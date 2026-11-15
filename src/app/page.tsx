@@ -451,6 +451,11 @@ export default function LandingPage() {
             <p style={{ fontSize: 18, color: TEXT_MUTED, maxWidth: 620, margin: "0 auto", lineHeight: 1.5, fontWeight: 400 }}>
               Schedule uploads, monitor channel health on autopilot, or plug your own product into our publishing API. Built for solo creators and teams alike.
             </p>
+
+            <p className="mt-3 text-sm">
+              Auto Post Scheduler is the TubeForge mobile app for scheduling YouTube videos.{' '}
+              <Link href="/support" className="underline">Get app support</Link>.
+            </p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 20, maxWidth: 780, margin: "0 auto" }} className="features-grid">
             {PUBLISHING_PLATFORM_FEATURES.map((feature, i) => (

@@ -254,6 +254,8 @@ export default function middleware(req: NextRequest) {
     '/api/free-tools',
     '/privacy',
     '/terms',
+    '/support',
+    '/delete-account',
     '/dpa',
     '/sla',
     '/security',

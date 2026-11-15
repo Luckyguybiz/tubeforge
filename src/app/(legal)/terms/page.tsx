@@ -1,3 +1,6 @@
+import { autopostTerms } from '../autopost-copy';
+import { AutopostDoc } from '../autopost-doc';
+
 export default function TermsPage() {
 
   return (
@@ -27,6 +30,7 @@ export default function TermsPage() {
             ['prekrashchenie', 'Termination'],
             ['primenimoe-pravo', 'Governing Law'],
             ['kontakty', 'Contact'],
+            ['autopost', 'Auto Post Scheduler'],
           ].map(([id, label]) => (
             <li key={id} className="text-sm leading-relaxed">
               <a href={`#${id}`} className="text-brand-500 font-medium underline-offset-4 hover:underline">
@@ -36,6 +40,8 @@ export default function TermsPage() {
           ))}
         </ol>
       </nav>
+
+      <AutopostDoc copy={autopostTerms} />
 
       {/* 1 */}
       <div className="mb-9">

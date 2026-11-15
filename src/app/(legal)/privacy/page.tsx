@@ -1,3 +1,6 @@
+import { autopostPrivacy } from '../autopost-copy';
+import { AutopostDoc } from '../autopost-doc';
+
 export default function PrivacyPage() {
 
   return (
@@ -29,6 +32,7 @@ export default function PrivacyPage() {
             ['bezopasnost', 'Data Security'],
             ['izmenenie-politiki', 'Policy Changes'],
             ['kontakty', 'Contact'],
+            ['autopost', 'Auto Post Scheduler'],
           ].map(([id, label]) => (
             <li key={id} className="text-sm leading-relaxed">
               <a href={`#${id}`} className="text-brand-500 font-medium underline-offset-4 hover:underline">
@@ -38,6 +42,8 @@ export default function PrivacyPage() {
           ))}
         </ol>
       </nav>
+
+      <AutopostDoc copy={autopostPrivacy} />
 
       {/* 1 */}
       <div className="mb-9">
