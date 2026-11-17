@@ -14,6 +14,7 @@ import { createLogger } from '@/lib/logger';
 import { removeMediaByUrl, removeUserMedia } from './media';
 import { AutopostError, ownedChannel } from './service';
 import { revokeGoogleToken } from './youtube-connect';
+import { revokeSocialToken } from './social/revoke';
 
 const log = createLogger('autopost-account');
 
@@ -26,9 +27,10 @@ interface Who {
 
 export async function disconnectChannel(who: Who, channelId: string): Promise<{ revoked: boolean; jobsRemoved: number }> {
   const channel = await ownedChannel(who.userId, channelId);
+  const provider = channel.platform === 'YOUTUBE' ? 'google' : `autopost_${channel.platform.toLowerCase()}`;
   const [accounts, jobs] = await Promise.all([
     db.account.findMany({
-      where: { userId: who.userId, provider: 'google', providerAccountId: channel.id },
+      where: { userId: who.userId, provider, providerAccountId: channel.id },
       select: { id: true, refresh_token: true, access_token: true },
     }),
     db.uploadJob.findMany({
@@ -52,7 +54,9 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   });
 
   let revoked = accounts.length === 0;
-  for (const a of accounts) revoked = (await revokeGoogleToken(a.refresh_token ?? a.access_token)) || revoked;
+  for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
+    ? await revokeGoogleToken(a.refresh_token ?? a.access_token)
+    : await revokeSocialToken(channel.platform === 'TIKTOK' ? 'tiktok' : 'instagram', who.userId, channel.id, a.access_token)) || revoked;
   if (accounts.length) await db.account.deleteMany({ where: { id: { in: accounts.map((a) => a.id) } } });
 
   for (const j of jobs) await removeMediaByUrl(j.videoUrl, { thumbUrl: j.thumbnailUrl });
@@ -114,6 +118,9 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en'): Promise<{ ch
     select: { refresh_token: true, access_token: true },
   });
   for (const a of accounts) await revokeGoogleToken(a.refresh_token ?? a.access_token);
+  const socialAccounts = await db.account.findMany({ where: { userId: user.id, provider: { in: ['autopost_tiktok', 'autopost_instagram'] } },
+    select: { provider: true, providerAccountId: true, access_token: true } });
+  for (const account of socialAccounts) await revokeSocialToken(account.provider === 'autopost_tiktok' ? 'tiktok' : 'instagram', user.id, account.providerAccountId, account.access_token);
 
   await removeUserMedia(user.id);
   // Cascades: accounts, sessions, channels, jobs, keys, settings, notifications.

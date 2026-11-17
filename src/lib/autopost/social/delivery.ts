@@ -1,0 +1,73 @@
+import type { TikTokPostSettings } from './api';
+import { SocialApi, SocialApiError, validateTikTokPost } from './api';
+import type { SocialPlatform } from './config';
+
+export interface Delivery {
+  stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
+  platform: SocialPlatform;
+  startedAt?: string;
+  providerId?: string;
+  remoteId?: string | null;
+  externalUrl?: string | null;
+  nextCheckAt?: string;
+  options?: TikTokPostSettings;
+  publicUsername?: string;
+}
+export interface DeliveryInput {
+  accountId: string; token: string; caption: string; videoUrl: string; durationSec: number | null;
+}
+export async function advanceDelivery(
+  state: Delivery, input: DeliveryInput,
+  save: (state: Delivery) => Promise<void>, api: SocialApi,
+): Promise<Delivery> {
+  const persist = async (patch: Partial<Delivery>) => {
+    state = { ...state, ...patch };
+    await save(state);
+    return state;
+  };
+  if (state.stage === 'published') return state;
+  if (state.stage === 'initializing') throw new SocialApiError('network', false, true, 'unknown_delivery');
+  if (state.startedAt && Date.now() - Date.parse(state.startedAt) > 24 * 3600_000) {
+    throw new SocialApiError('rejected', false, true, 'processing_timeout');
+  }
+  if (state.stage === 'new') {
+    if (state.platform === 'tiktok') {
+      const creator = await api.creatorInfo(input.token);
+      validateTikTokPost(creator, state.options, input.durationSec);
+      if (creator.creator_username && /^[A-Za-z0-9._]{1,64}$/.test(creator.creator_username)) state = { ...state, publicUsername: creator.creator_username };
+    }
+    await persist({ stage: 'initializing', startedAt: new Date().toISOString() });
+    try {
+      const providerId = state.platform === 'instagram'
+        ? await api.startInstagram(input.token, input.accountId, input.caption, input.videoUrl)
+        : await api.startTikTok(input.token, input.caption, input.videoUrl, state.options!);
+      return persist({ stage: 'processing', providerId, nextCheckAt: new Date(Date.now() + 60_000).toISOString() });
+    } catch (error) {
+      // Only a definite rejection permits starting a new request on retry.
+      if (error instanceof SocialApiError && !error.uncertain) await persist({ stage: 'new' });
+      throw error;
+    }
+  }
+  if (!state.providerId) throw new SocialApiError('invalid_response', false, true);
+  if (state.platform === 'tiktok') {
+    const result = await api.pollTikTok(input.token, state.providerId);
+    return persist(result.published
+      ? { stage: 'published', remoteId: result.remoteId, externalUrl: result.remoteId && state.publicUsername ? `https://www.tiktok.com/@${state.publicUsername}/video/${encodeURIComponent(result.remoteId)}` : null }
+      : { nextCheckAt: new Date(Date.now() + 60_000).toISOString() });
+  }
+  const result = await api.pollInstagram(input.token, state.providerId);
+  if (result.published) return persist({ stage: 'published' });
+  if (result.ready && state.stage === 'processing') {
+    await persist({ stage: 'publishing' });
+    let remoteId: string;
+    try { remoteId = await api.publishInstagram(input.token, input.accountId, state.providerId); }
+    catch (error) {
+      if (error instanceof SocialApiError && !error.uncertain) await persist({ stage: 'processing' });
+      throw error;
+    }
+    await persist({ stage: 'published', remoteId });
+    const externalUrl = await api.instagramPermalink(input.token, remoteId).catch(() => null);
+    return persist({ externalUrl });
+  }
+  return persist({ nextCheckAt: new Date(Date.now() + 60_000).toISOString() });
+}

@@ -16,13 +16,20 @@ const contacts = [
 export const autopostPrivacy = {
   en: {
     title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 16 November 2026',
+    revision: 'Revised 17 November 2026',
     sections: [
       {
         heading: 'Data we use',
         paragraphs: [
           'TubeForge runs Auto Post Scheduler. The app uses your email address to send a sign-in code and manage your account. Your phone keeps a sign-in key in secure storage and saves settings such as language and appearance. The app does not ask for your contacts or location. Demo data stays on the device.',
           'We use the videos you select, their titles, descriptions, thumbnails and duration, your channel rules and schedule, and upload status and history. Service logs may record request times and results, IP addresses and errors. We use this information to provide the app, troubleshoot it and protect the service.',
+        ],
+      },
+      {
+        heading: 'Instagram and TikTok connections',
+        paragraphs: [
+          'When you connect a supported Instagram or TikTok account, we receive its identifier, name, picture, permissions and access tokens. TikTok also supplies available privacy, interaction and duration settings. We send only the file, caption and settings you confirm and check the publication result. Instagram and TikTok access tokens are encrypted on our server. This publishing feature does not request private messages or advertising account access.',
+          'Availability depends on the account type and platform review. Disconnecting removes our saved tokens and connection. We also request TikTok revocation. A Meta grant may cover several channels, so remove the app in Facebook application settings to revoke the full grant at Meta.',
         ],
       },
       {
@@ -59,13 +66,20 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 16 ноября 2026',
+    revision: 'Редакция от 17 ноября 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
         paragraphs: [
           'TubeForge управляет приложением «Автопостинг видео». Почта нужна, чтобы отправить код для входа и вести аккаунт. Телефон хранит ключ входа в защищённом хранилище, а также настройки языка и оформления. Приложение не запрашивает контакты и геопозицию. Данные демо остаются на устройстве.',
           'Мы обрабатываем выбранные вами ролики, их названия, описания, обложки и длительность, правила и расписание канала, состояние и историю загрузок. В технических журналах могут храниться время и результат запросов, IP-адреса и ошибки. Эти сведения нужны для работы приложения, исправления сбоев и защиты сервиса.',
+        ],
+      },
+      {
+        heading: 'Подключение Instagram и TikTok',
+        paragraphs: [
+          'При подключении поддерживаемого аккаунта Instagram или TikTok мы получаем его идентификатор, название, изображение, разрешения и токены доступа. TikTok также сообщает доступные настройки видимости, взаимодействий и длительности видео. Мы передаём выбранный файл, подпись и подтверждённые настройки, затем проверяем результат публикации. Токены Instagram и TikTok зашифрованы на сервере. Для публикации мы не запрашиваем доступ к личным сообщениям и рекламным кабинетам.',
+          'Доступность зависит от типа аккаунта и проверки платформы. При отключении мы удаляем сохранённые токены и подключение, а также запрашиваем отзыв доступа у TikTok. Разрешение Meta может относиться к нескольким каналам. Для полного отзыва разрешения на стороне Meta удалите приложение в настройках приложений Facebook.',
         ],
       },
       {

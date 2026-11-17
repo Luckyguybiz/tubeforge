@@ -9,6 +9,7 @@ import type { Prisma, PrismaClient, UploadJob } from '@prisma/client';
 import crypto from 'crypto';
 import { openLocalMedia, removeMediaByUrl } from '@/lib/autopost/media';
 import { AUTOPOST_REF, classifyError, deferForQuota, isDailyQuotaError } from '@/lib/autopost/service';
+import { processSocialQueue } from '@/lib/autopost/social/worker';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes — chunked upload may take a while
@@ -462,12 +463,14 @@ async function handleRequest(request: Request) {
 
   const workerId = crypto.randomUUID();
   const startedAt = Date.now();
+  const socialWork = processSocialQueue().catch(() => ({ processed: 0, failed: true }));
 
   // Step 1: Atomic claim. Use updateMany with status guard.
   // Two-phase claim: select IDs first, then update each individually.
   // This avoids race conditions where two workers updateMany the same rows.
   const candidates = await db.uploadJob.findMany({
     where: {
+      targetPlatform: 'YOUTUBE',
       status: 'QUEUED',
       OR: [
         // Jobs of the autopost app without a time wait in the channel stock.
@@ -499,7 +502,7 @@ async function handleRequest(request: Request) {
   }
 
   if (claimed.length === 0) {
-    return NextResponse.json({ processed: 0, workerId, durationMs: Date.now() - startedAt });
+    return NextResponse.json({ processed: 0, social: await socialWork, workerId, durationMs: Date.now() - startedAt });
   }
 
   log.info('Worker tick claiming jobs', { workerId, count: claimed.length });
@@ -627,6 +630,7 @@ async function handleRequest(request: Request) {
 
   return NextResponse.json({
     processed: claimed.length,
+    social: await socialWork,
     workerId,
     durationMs: Date.now() - startedAt,
     ...summary,

@@ -1,0 +1,24 @@
+export type SocialPlatform = 'instagram' | 'tiktok';
+export function socialPlatform(value: string): value is SocialPlatform {
+  return value === 'instagram' || value === 'tiktok';
+}
+export function socialConfig(platform: SocialPlatform) {
+  const clientId = platform === 'instagram' ? process.env.AUTOPOST_META_APP_ID : process.env.AUTOPOST_TIKTOK_CLIENT_KEY;
+  const clientSecret = platform === 'instagram' ? process.env.AUTOPOST_META_APP_SECRET : process.env.AUTOPOST_TIKTOK_CLIENT_SECRET;
+  if (!clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
+  return {
+    clientId, clientSecret,
+    callback: `https://tubeforge.co/api/v1/auth/${platform}/callback`,
+    graphVersion: 'v27.0',
+  };
+}
+export function accountProvider(platform: SocialPlatform): string { return `autopost_${platform}`; }
+export function socialEnabled(platform: SocialPlatform, userId: string): boolean {
+  if (!socialConfig(platform)) return false;
+  if (process.env[`AUTOPOST_${platform.toUpperCase()}_PUBLIC`] === 'true') return true;
+  return (process.env.AUTOPOST_SOCIAL_TEST_USER_IDS ?? '').split(',').map(s => s.trim()).includes(userId);
+}
+export function channelId(platform: SocialPlatform, remoteId: string): string {
+  if (!/^[A-Za-z0-9_-]{1,90}$/.test(remoteId)) throw new Error('Invalid remote account identifier');
+  return `${platform === 'instagram' ? 'ig' : 'tt'}:${remoteId}`;
+}

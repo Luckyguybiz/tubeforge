@@ -1,0 +1,14 @@
+import { NextResponse } from 'next/server';
+import { ok, requireUser } from '@/lib/autopost/http';
+import { socialEnabled } from '@/lib/autopost/social/config';
+
+export const dynamic = 'force-dynamic';
+export async function GET(req: Request) {
+  const auth = await requireUser(req);
+  if (auth instanceof NextResponse) return auth;
+  return ok({ platforms: [
+    { platform: 'youtube', available: true },
+    { platform: 'instagram', available: socialEnabled('instagram', auth.userId) },
+    { platform: 'tiktok', available: socialEnabled('tiktok', auth.userId) },
+  ] });
+}

@@ -11,6 +11,7 @@ import type { AutopostChannel, Prisma, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
 import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
+import { prepareSocialPost } from './social/new-post';
 
 export const AUTOPOST_REF = 'autopost-app';
 /** Protection ceiling per channel and day. The rules may ask for less. */
@@ -316,6 +317,7 @@ function timeError(problem: ManualTimeProblem): AutopostError {
 }
 
 export interface NewVideo {
+  tikTokOptions?: unknown;
   channelId: string;
   title: string;
   description: string;
@@ -334,6 +336,12 @@ export async function createVideo(userId: string, apiKeyId: string, input: NewVi
   const s = await ensureSettings(channel.id);
   const title = checkTitle(input.title);
   const description = checkDescription(input.description);
+  let social;
+  try { social = await prepareSocialPost(userId, channel, input); }
+  catch { throw new AutopostError(400, 'social_settings', 'Review this network publishing settings and try again'); }
+  const tikTokVisibility: Record<string, string> = { SELF_ONLY: 'private', PUBLIC_TO_EVERYONE: 'public', MUTUAL_FOLLOW_FRIENDS: 'friends', FOLLOWER_OF_CREATOR: 'followers' };
+  const privacyStatus = social?.platform === 'tiktok' ? tikTokVisibility[social.options!.privacyLevel] : input.visibility;
+  if (!privacyStatus) throw new AutopostError(400, 'social_settings', 'This privacy option is not supported yet');
 
   let scheduledAt: Date | null = null;
   let slotReason: AutopostMeta['slotReason'] = null;
@@ -362,15 +370,16 @@ export async function createVideo(userId: string, apiKeyId: string, input: NewVi
       // One video per uploaded file: a repeated create returns the same job.
       idempotencyKey: input.fileId,
       channelId: channel.id,
-      targetPlatform: 'YOUTUBE',
+      targetPlatform: channel.platform,
       videoUrl: input.videoUrl,
       thumbnailUrl: input.thumbnailUrl,
       title,
       description: description || null,
-      privacyStatus: input.visibility,
+      privacyStatus,
       scheduledAt,
       status: 'QUEUED',
       metadata: {
+        ...(social ? { social: JSON.parse(JSON.stringify(social)) as Prisma.InputJsonValue } : {}),
         autopost: {
           fileId: input.fileId,
           ext: input.ext,
@@ -390,6 +399,7 @@ function isApp(job: UploadJob) {
 }
 
 export async function retryVideo(job: UploadJob, now = new Date()): Promise<UploadJob> {
+  if (job.errorMessage?.startsWith('unknown_delivery:')) throw new AutopostError(409, 'unknown_delivery', 'Check the platform before creating another post; this video may already be published');
   if (job.status !== 'FAILED') throw new AutopostError(409, 'invalid_state', 'Only a failed video can be retried');
   const s = await ensureSettings(job.channelId);
   if (s.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
@@ -559,12 +569,16 @@ export async function deferForQuota(job: UploadJob, error: string, now = new Dat
 
 // ───────── errors ─────────
 
-export type ErrorCode = 'quota' | 'auth' | 'file_missing' | 'duplicate' | 'network' | 'rejected' | 'unknown';
+export type ErrorCode = 'quota' | 'auth' | 'file_missing' | 'duplicate' | 'network' | 'rejected' | 'unknown' | 'unknown_delivery' | 'social_quota' | 'social_network';
 
 /** Maps a worker error message to a code the app explains to people. */
 export function classifyError(message: string | null | undefined): ErrorCode {
   const m = message ?? '';
   if (!m) return 'unknown';
+  if (/^unknown_delivery:/i.test(m)) return 'unknown_delivery';
+  if (/Social API quota/i.test(m)) return 'social_quota';
+  if (/Social API auth/i.test(m)) return 'auth';
+  if (/Social API network/i.test(m)) return 'social_network';
   if (/quotaExceeded|uploadLimitExceeded|rateLimitExceeded|dailyLimitExceeded|HTTP 429/i.test(m)) return 'quota';
   if (/not connected|Token refresh failed|invalid_grant|HTTP 401|unauthorized|youtubeSignupRequired|forbidden.*channel/i.test(m)) return 'auth';
   if (/Source video fetch failed|media file is missing|ENOENT|has no body/i.test(m)) return 'file_missing';

@@ -16,15 +16,17 @@ import { fail, ok, readBody, requireUser } from '@/lib/autopost/http';
 import { findVideo, isFileId, mediaUrl, videoFacts } from '@/lib/autopost/media';
 import { presentPost, statusOf, type MobilePostStatus } from '@/lib/autopost/present';
 import { AutopostError, createVideo, maintain } from '@/lib/autopost/service';
+import { TikTokSettings } from '@/lib/autopost/social/api';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const STATUSES: MobilePostStatus[] = ['ready', 'scheduled', 'uploading', 'published', 'failed', 'cancelled'];
+const STATUSES: MobilePostStatus[] = ['ready', 'scheduled', 'uploading', 'processing', 'published', 'failed', 'cancelled'];
 const DB_STATUS: Record<MobilePostStatus, UploadJobStatus> = {
   ready: 'QUEUED',
   scheduled: 'QUEUED',
   uploading: 'UPLOADING',
+  processing: 'UPLOADING',
   published: 'COMPLETED',
   failed: 'FAILED',
   cancelled: 'CANCELLED',
@@ -69,6 +71,7 @@ export async function GET(req: Request) {
 }
 
 const Create = z.object({
+  tikTokOptions: TikTokSettings.optional(),
   channelId: z.string().min(1).max(100),
   title: z.string().max(200),
   description: z.string().max(6000).optional(),
@@ -102,6 +105,7 @@ export async function POST(req: Request) {
       durationSec: facts.durationSec,
       publishAt: input.publishAt,
       visibility: input.visibility,
+      tikTokOptions: input.tikTokOptions,
       videoUrl: mediaUrl(auth.userId, input.fileId, 'video', file.ext),
       thumbnailUrl: facts.hasThumb ? mediaUrl(auth.userId, input.fileId, 'thumb') : null,
     });

@@ -7,9 +7,10 @@ import { db } from '@/server/db';
 import { DAY } from './time';
 import { AUTOPOST_REF, DAILY_CAP, classifyError, ensureSettings, metaOf, rulesOf, type ErrorCode } from './service';
 
-export type MobilePostStatus = 'ready' | 'scheduled' | 'uploading' | 'published' | 'failed' | 'cancelled';
+export type MobilePostStatus = 'ready' | 'scheduled' | 'uploading' | 'processing' | 'published' | 'failed' | 'cancelled';
 
 export interface MobilePost {
+  platformUrl: string | null;
   id: string;
   channelId: string;
   title: string;
@@ -19,7 +20,7 @@ export interface MobilePost {
   publishedAt: string | null;
   youtubeVideoId: string | null;
   youtubeUrl: string | null;
-  visibility: 'public' | 'unlisted' | 'private';
+  visibility: 'public' | 'unlisted' | 'private' | 'friends' | 'followers';
   slotReason: string | null;
   error: { code: ErrorCode; message: string; attempts: number; retrying: boolean } | null;
   uploadProgress: number | null;
@@ -34,7 +35,7 @@ export interface MobileChannel {
   title: string;
   thumbnail: string | null;
   subscribers: number | null;
-  platform: 'youtube';
+  platform: 'youtube' | 'instagram' | 'tiktok';
   connection: 'ok' | 'lost';
   autopostEnabled: boolean;
   pausedUntil: string | null;
@@ -52,7 +53,7 @@ export interface MobileChannel {
 }
 
 function visibility(v: string): MobilePost['visibility'] {
-  return v === 'unlisted' || v === 'private' ? v : 'public';
+  return v === 'unlisted' || v === 'private' || v === 'friends' || v === 'followers' ? v : 'public';
 }
 
 export function statusOf(job: UploadJob): MobilePostStatus {
@@ -60,7 +61,7 @@ export function statusOf(job: UploadJob): MobilePostStatus {
     case 'QUEUED':
       return job.scheduledAt ? 'scheduled' : job.consumerRef === AUTOPOST_REF ? 'ready' : 'scheduled';
     case 'UPLOADING':
-      return 'uploading';
+      return (job.metadata as { social?: { providerId?: string } } | null)?.social?.providerId ? 'processing' : 'uploading';
     case 'COMPLETED':
       return 'published';
     case 'FAILED':
@@ -75,6 +76,7 @@ export function presentPost(job: UploadJob): MobilePost {
   const status = statusOf(job);
   const failed = status === 'failed';
   const retrying = job.status === 'QUEUED' && job.retryCount > 0 && !!job.errorMessage;
+  const social = (job.metadata as { social?: { externalUrl?: unknown } } | null)?.social;
   return {
     id: job.id,
     channelId: job.channelId,
@@ -85,6 +87,9 @@ export function presentPost(job: UploadJob): MobilePost {
     publishedAt: status === 'published' ? (job.completedAt ?? job.scheduledAt)?.toISOString() ?? null : null,
     youtubeVideoId: job.youtubeVideoId,
     youtubeUrl: job.youtubeVideoId ? `https://www.youtube.com/watch?v=${job.youtubeVideoId}` : null,
+    platformUrl: job.targetPlatform === 'YOUTUBE'
+      ? (job.youtubeVideoId ? `https://www.youtube.com/watch?v=${job.youtubeVideoId}` : null)
+      : typeof social?.externalUrl === 'string' ? social.externalUrl : null,
     visibility: visibility(job.privacyStatus),
     slotReason: meta.slotReason ?? null,
     error:
@@ -107,7 +112,7 @@ export function presentPost(job: UploadJob): MobilePost {
 /** Channels of a user with settings, connection and counters. */
 export async function listMobileChannels(userId: string, now = new Date()): Promise<MobileChannel[]> {
   const channels = await db.channel.findMany({
-    where: { userId, platform: 'YOUTUBE' },
+    where: { userId },
     include: { autopost: true },
     orderBy: { createdAt: 'asc' },
   });
@@ -116,8 +121,8 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
 
   const [accounts, loginAccounts, byStatus, stock, next, last, recent, quota] = await Promise.all([
     db.account.findMany({
-      where: { userId, provider: 'google', providerAccountId: { in: ids } },
-      select: { providerAccountId: true, refresh_token: true },
+      where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok'] }, providerAccountId: { in: ids } },
+      select: { provider: true, providerAccountId: true, refresh_token: true, access_token: true },
     }),
     db.account.count({ where: { userId, provider: 'google', providerAccountId: { notIn: ids }, refresh_token: { not: null } } }),
     db.uploadJob.groupBy({ by: ['channelId', 'status'], where: { channelId: { in: ids } }, _count: { _all: true } }),
@@ -149,7 +154,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
     }),
   ]);
 
-  const tokens = new Map(accounts.map((a) => [a.providerAccountId, !!a.refresh_token]));
+  const tokens = new Map(accounts.map((a) => [a.providerAccountId, a.provider === 'google' ? !!a.refresh_token : !!a.access_token]));
   const count = (id: string, status: UploadJob['status']) =>
     byStatus.find((r) => r.channelId === id && r.status === status)?._count._all ?? 0;
 
@@ -157,7 +162,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
   for (const c of channels) {
     const s = c.autopost ?? (await ensureSettings(c.id));
     const own = tokens.get(c.id);
-    const hasToken = own ?? loginAccounts > 0;
+    const hasToken = own ?? (c.platform === 'YOUTUBE' && loginAccounts > 0);
     const stockCount = stock.find((r) => r.channelId === c.id)?._count._all ?? 0;
     out.push(
       presentChannel(c, s, {
@@ -195,7 +200,7 @@ export function presentChannel(
     title: c.title,
     thumbnail: c.thumbnail,
     subscribers: c.subscribers > 0 ? c.subscribers : null,
-    platform: 'youtube',
+    platform: c.platform.toLowerCase() as MobileChannel['platform'],
     connection: x.connection,
     autopostEnabled: s.autopostEnabled,
     pausedUntil: s.pausedUntil && s.pausedUntil.getTime() > now.getTime() ? s.pausedUntil.toISOString() : null,
