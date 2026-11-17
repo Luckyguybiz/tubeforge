@@ -110,8 +110,6 @@ function cleanupExpiredLocks(projectId: string) {
   }
 }
 
-/** Exported for use by broadcast/lock endpoints */
-export { broadcastToProject, getClientsForProject, getLocksForProject, cleanupExpiredLocks, sceneLocks, LOCK_TIMEOUT_MS };
 
 // ─── Zod validation schema for POST body ───────────────────────
 

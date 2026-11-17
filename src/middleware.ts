@@ -237,6 +237,7 @@ export default function middleware(req: NextRequest) {
     '/pricing',
     '/blog',
     '/about',
+    '/autopost',
     '/contact',
     '/help',
     '/compare',
