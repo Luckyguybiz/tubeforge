@@ -33,6 +33,7 @@ export class AutopostError extends Error {
 // ───────── metadata ─────────
 
 export interface AutopostMeta {
+  madeForKids?: boolean;
   fileId?: string;
   ext?: string;
   size?: number;
@@ -317,6 +318,7 @@ function timeError(problem: ManualTimeProblem): AutopostError {
 }
 
 export interface NewVideo {
+  madeForKids?: boolean;
   tikTokOptions?: unknown;
   channelId: string;
   title: string;
@@ -381,6 +383,7 @@ export async function createVideo(userId: string, apiKeyId: string, input: NewVi
       metadata: {
         ...(social ? { social: JSON.parse(JSON.stringify(social)) as Prisma.InputJsonValue } : {}),
         autopost: {
+          ...(typeof input.madeForKids === 'boolean' ? { madeForKids: input.madeForKids } : {}),
           fileId: input.fileId,
           ext: input.ext,
           size: input.size,

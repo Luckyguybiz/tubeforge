@@ -8,7 +8,8 @@ import { deliverWebhooks } from '@/server/routers/webhook';
 import type { Prisma, PrismaClient, UploadJob } from '@prisma/client';
 import crypto from 'crypto';
 import { openLocalMedia, removeMediaByUrl } from '@/lib/autopost/media';
-import { AUTOPOST_REF, classifyError, deferForQuota, isDailyQuotaError } from '@/lib/autopost/service';
+import { AUTOPOST_REF, classifyError, deferForQuota, isDailyQuotaError, metaOf } from '@/lib/autopost/service';
+import { youtubeUploadStatus } from '@/lib/autopost/youtube-options';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 
 export const dynamic = 'force-dynamic';
@@ -132,15 +133,8 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
     const token = await getYouTubeToken(job.userId, db, job.channelId);
 
     // Step 1: POST metadata → get YouTube's resumable session URL
-    const status: Record<string, string | boolean> = { privacyStatus: job.privacyStatus };
-    if (job.consumerRef === AUTOPOST_REF) {
-      // The app uploads at the slot time itself: the video goes out with the
-      // visibility the person chose. A publishAt in the past is rejected by
-      // YouTube, so it is never sent for these jobs.
-    } else if (job.scheduledAt) {
-      status.privacyStatus = 'private'; // YouTube requirement for scheduled
-      status.publishAt = job.scheduledAt.toISOString();
-    }
+    const status = youtubeUploadStatus({ visibility: job.privacyStatus, scheduledAt: job.scheduledAt,
+      fromApp: job.consumerRef === AUTOPOST_REF, madeForKids: metaOf(job).madeForKids });
     const metadataRes = await fetchWithTimeout(
       `${API_ENDPOINTS.YOUTUBE_UPLOAD}?uploadType=resumable&part=snippet,status`,
       {

@@ -71,6 +71,7 @@ export async function GET(req: Request) {
 }
 
 const Create = z.object({
+  madeForKids: z.boolean().optional(),
   tikTokOptions: TikTokSettings.optional(),
   channelId: z.string().min(1).max(100),
   title: z.string().max(200),
@@ -106,6 +107,7 @@ export async function POST(req: Request) {
       publishAt: input.publishAt,
       visibility: input.visibility,
       tikTokOptions: input.tikTokOptions,
+      madeForKids: input.madeForKids,
       videoUrl: mediaUrl(auth.userId, input.fileId, 'video', file.ext),
       thumbnailUrl: facts.hasThumb ? mediaUrl(auth.userId, input.fileId, 'thumb') : null,
     });
