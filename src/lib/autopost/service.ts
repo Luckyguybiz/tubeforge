@@ -447,7 +447,7 @@ export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now =
     slotReason = 'manual';
   }
   const updated = await db.uploadJob.updateMany({
-    where: { id: job.id, status: job.status, youtubeVideoId: job.youtubeVideoId },
+    where: { id: job.id, status: job.status, scheduledAt: job.scheduledAt, youtubeVideoId: job.youtubeVideoId },
     data: {
       status: 'QUEUED',
       scheduledAt,
@@ -467,7 +467,7 @@ export async function cancelVideo(job: UploadJob, now = new Date()): Promise<Upl
     throw new AutopostError(409, 'invalid_state', `Cannot cancel a video that is ${job.status.toLowerCase()}`);
   }
   const res = await db.uploadJob.updateMany({
-    where: { id: job.id, status: { in: ['QUEUED', 'FAILED'] } },
+    where: { id: job.id, status: job.status, scheduledAt: job.scheduledAt },
     data: { status: 'CANCELLED', completedAt: now, scheduledAt: null, metadata: withMeta(job, { slotReason: null }) },
   });
   if (res.count === 0) throw new AutopostError(409, 'invalid_state', 'The upload has already started');

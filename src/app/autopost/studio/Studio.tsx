@@ -7,6 +7,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Film, Layers, Pl
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { cn } from '@/lib/utils';
 import { Composer } from './Composer';
+import { PostDetails } from './PostDetails';
 import { platformLabel, studioRequest, type StudioData } from './studio-api';
 import type { MobilePost } from '@/lib/autopost/present';
 
@@ -119,6 +120,7 @@ export function Studio() {
   });
   const [day, setDay] = useState<string | null>(null);
   const [compose, setCompose] = useState(false);
+  const [selectedPost, setSelectedPost] = useState<MobilePost | null>(null);
   const [notice, setNotice] = useState('');
   const request = useRef<AbortController | null>(null);
 
@@ -145,6 +147,7 @@ export function Studio() {
   const channels = data?.channels;
   const posts = data?.posts;
   const byChannel = useMemo(() => new Map((channels ?? []).map((channel) => [channel.id, channel])), [channels]);
+  const selectedChannel = selectedPost ? byChannel.get(selectedPost.channelId) : undefined;
   const matching = (posts ?? []).filter((post) => (
     tabStatus[tab].includes(post.status)
     && (!network || byChannel.get(post.channelId)?.platform === network)
@@ -237,7 +240,9 @@ export function Studio() {
                   return <li key={post.id} className="flex items-center gap-3 py-3">
                     <span className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#ecf0f7] text-slate-500">{post.thumbnailUrl ? <img src={post.thumbnailUrl} alt="" className="size-full object-cover" loading="lazy" /> : <Film size={17} aria-hidden />}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold sm:text-base">{post.title || c.noTitle}</p>
+                      <button type="button" aria-haspopup="dialog" onClick={() => setSelectedPost(post)} className={cn('block max-w-full truncate rounded text-left text-sm font-semibold hover:text-[#234bc5] hover:underline sm:text-base', focus)}>
+                        {post.title || c.noTitle}
+                      </button>
                       <p className="truncate text-xs text-slate-600">{channel ? platformLabel[channel.platform] + ' · ' + channel.title : ''}{post.publishAt ? ' · ' + time(post.publishAt) : ''}</p>
                     </div>
                     <span className={cn('inline-flex max-w-28 shrink-0 items-center gap-1.5 text-right text-xs font-semibold', tone[post.status])}><span aria-hidden className="hidden size-1.5 rounded-full bg-current sm:inline-block" />{statusText[lang][post.status]}</span>
@@ -254,6 +259,19 @@ export function Studio() {
           </div>}
         </main>
       </div>
+      {selectedPost && <PostDetails key={selectedPost.id} lang={lang} post={selectedPost}
+        status={statusText[lang][selectedPost.status]}
+        channel={selectedChannel ? platformLabel[selectedChannel.platform] + ' · ' + selectedChannel.title : ''}
+        canPublish={Boolean(selectedChannel?.available && selectedChannel.connection === 'ok')}
+        onClose={() => setSelectedPost(null)} onRefresh={() => void load()}
+        onChanged={(post) => {
+          setSelectedPost(null);
+          setDay(null);
+          setTab(post.status === 'cancelled' ? 'history' : 'schedule');
+          setNotice(post.title + ' · ' + statusText[lang][post.status] + (post.publishAt ? ' · ' + time(post.publishAt) : ''));
+          void load();
+        }}
+      />}
       {compose && channels && <Composer lang={lang} channels={channels} onClose={() => setCompose(false)} onScheduled={(post) => {
         setCompose(false);
         setSurface('queue');
