@@ -17,7 +17,10 @@ try {
   const emails = [...new Set(rows.filter(row => row.action === requestAction && row.target === consentTarget(row.userId, row.email))
     .map(row => row.email.trim().toLowerCase()))].sort();
   if (mode === '--csv') {
-    const contents = emails.map(email => '"' + email.replaceAll('"', '""') + '"\n').join('');
+    if (emails.some(email => /[,"\r\n]/.test(email))) {
+      throw new Error('At least one address cannot be written as a single Play Console line');
+    }
+    const contents = emails.length ? emails.join('\n') + '\n' : '';
     await writeFile(destination, contents, { mode: 0o600, flag: 'wx' });
   }
   console.log(JSON.stringify({ invitationRequests: emails.length }));
