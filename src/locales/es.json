@@ -3262,5 +3262,19 @@
   "autopost.help.direct": "También puedes escribir a",
   "autopost.help.short": "Añade algún detalle, al menos 10 caracteres.",
   "autopost.help.failed": "No pudimos confirmar el envío. Revisa tu conexión y vuelve a intentarlo.",
-  "autopost.help.limit": "Has enviado demasiados mensajes. Inténtalo más tarde o escríbenos por correo."
+  "autopost.help.limit": "Has enviado demasiados mensajes. Inténtalo más tarde o escríbenos por correo.",
+  "autopost.preview.title": "Calendario",
+  "autopost.preview.demo": "Semana de ejemplo",
+  "autopost.preview.select": "Elegir un día",
+  "autopost.preview.scheduled": "Programado",
+  "autopost.preview.kitchen": "Cocina en un minuto",
+  "autopost.preview.travel": "Rutas con vistas",
+  "autopost.preview.pets": "Mascotas en cámara",
+  "autopost.preview.kitchen-2": "Tortitas para el desayuno",
+  "autopost.preview.travel-1": "Una mañana en el lago",
+  "autopost.preview.pets-0": "Un paseo con un beagle",
+  "autopost.preview.kitchen-3": "Pizza de masa fina",
+  "autopost.preview.travel-4": "A orillas del mar",
+  "autopost.preview.pets-3": "El gato y la cámara",
+  "autopost.preview.kitchen-1": "Un bol en un minuto"
 }

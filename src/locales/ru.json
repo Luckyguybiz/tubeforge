@@ -3327,5 +3327,19 @@
   "autopost.help.direct": "Или напишите на",
   "autopost.help.short": "Добавьте немного деталей, минимум 10 символов.",
   "autopost.help.failed": "Подтвердить отправку не удалось. Проверьте соединение и попробуйте ещё раз.",
-  "autopost.help.limit": "Слишком много обращений. Попробуйте позже или напишите нам по почте."
+  "autopost.help.limit": "Слишком много обращений. Попробуйте позже или напишите нам по почте.",
+  "autopost.preview.title": "Расписание",
+  "autopost.preview.demo": "Пример недели",
+  "autopost.preview.select": "Выбрать день",
+  "autopost.preview.scheduled": "Запланировано",
+  "autopost.preview.kitchen": "Кухня за минуту",
+  "autopost.preview.travel": "Маршруты",
+  "autopost.preview.pets": "Хвосты в кадре",
+  "autopost.preview.kitchen-2": "Панкейки к завтраку",
+  "autopost.preview.travel-1": "Утро на озере",
+  "autopost.preview.pets-0": "Прогулка с биглем",
+  "autopost.preview.kitchen-3": "Пицца на тонком тесте",
+  "autopost.preview.travel-4": "У самого моря",
+  "autopost.preview.pets-3": "Кот и камера",
+  "autopost.preview.kitchen-1": "Боул за минуту"
 }

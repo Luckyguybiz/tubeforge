@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { WeekPreview } from './WeekPreview';
 import { useLocaleStore, type Locale } from '@/stores/useLocaleStore';
 
 export function AutopostLanding() {
@@ -18,31 +19,23 @@ export function AutopostLanding() {
         <nav aria-label={tr('navigation')} className="flex items-center gap-7 text-sm font-medium">
           <a href="#how" className={`hidden md:block ${focus}`}>{tr('how')}</a>
           <a href="#faq" className={`hidden md:block ${focus}`}>{tr('faq')}</a>
+          <a href="/support" className={`hidden md:block ${focus}`}>{tr('support')}</a>
           <select aria-label={tr('language')} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className={`rounded-full border border-[#DADDE7] bg-white px-4 py-2 ${focus}`}>
             <option value="en">English</option><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="es">Español</option>
           </select>
         </nav>
       </header>
-      <section className="mx-auto grid max-w-7xl items-center gap-12 overflow-hidden px-6 pb-16 pt-10 md:grid-cols-2 md:px-12 md:pb-24 md:pt-16">
+      <section className="mx-auto grid max-w-7xl items-center gap-8 px-5 pb-12 pt-6 sm:px-8 md:gap-10 md:pb-20 md:pt-12 lg:grid-cols-[1fr_1.1fr] lg:px-12">
         <div className="relative z-10">
-          <h1 className="max-w-xl !text-[clamp(2.8rem,6.5vw,6.3rem)] font-semibold leading-[0.98] tracking-[-0.045em]">{tr('hero')}</h1>
+          <h1 className="max-w-xl !text-[clamp(2.75rem,5.4vw,4.65rem)] font-semibold leading-[0.98] tracking-[-0.045em]">{tr('hero')}</h1>
           <p className="mt-8 max-w-md text-lg leading-relaxed text-[#505669]">{tr('intro')}</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <a href="/autopost/studio" className={`inline-flex min-h-12 items-center rounded-full bg-[#2A5BFF] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#2047D1] ${focus}`}>{tr('webCta')}</a>
             <a href="https://apps.apple.com/app/auto-post-scheduler/id6835879670?uo=4" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
           </div>
           <p className="mt-4 text-sm text-[#62697B]">{tr('availability')}</p>
-          <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium"><span>{tr('featureA')}</span><span>{tr('featureB')}</span></div>
         </div>
-        <div className="relative mx-auto flex w-full max-w-xl items-center justify-center rounded-[48px] bg-[#EAE9FF] px-7 pb-10 pt-12">
-          <div className="w-[47%] -rotate-6 overflow-hidden rounded-[30px] border-[5px] border-[#121624] shadow-2xl">
-            <Image src={`/autopost/today-${imageLocale}.png`} width={1320} height={2868} priority alt={tr('todayAlt')} className="h-auto w-full" />
-          </div>
-          <div className="-ml-4 mt-20 w-[47%] rotate-6 overflow-hidden rounded-[30px] border-[5px] border-[#121624] shadow-2xl">
-            <Image src={`/autopost/schedule-${imageLocale}.png`} width={1320} height={2868} priority alt={tr('scheduleAlt')} className="h-auto w-full" />
-          </div>
-          <p className="absolute bottom-4 left-0 w-full text-center text-xs text-[#505669]">{tr('demo')}</p>
-        </div>
+        <WeekPreview />
       </section>
       <section id="how" className="bg-white px-6 py-20 md:px-12">
         <div className="mx-auto max-w-6xl">

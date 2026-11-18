@@ -2566,3 +2566,8 @@ html, body {
 @media (prefers-reduced-motion: no-preference) {
   .support-receipt { animation: studio-compose-in 180ms ease-out both; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .autopost-preview-item { animation: autopost-day-in 160ms ease-out both; }
+  @keyframes autopost-day-in { from { opacity: .65; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+}

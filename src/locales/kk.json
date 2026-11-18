@@ -3262,5 +3262,19 @@
   "autopost.help.direct": "Электрондық пошта:",
   "autopost.help.short": "Кемінде 10 таңба жазыңыз.",
   "autopost.help.failed": "Хабарламаның жіберілгенін растау мүмкін болмады. Интернет байланысын тексеріп, қайталап көріңіз.",
-  "autopost.help.limit": "Хабарлама тым көп. Кейінірек қайталаңыз немесе электрондық поштаға жазыңыз."
+  "autopost.help.limit": "Хабарлама тым көп. Кейінірек қайталаңыз немесе электрондық поштаға жазыңыз.",
+  "autopost.preview.title": "Кесте",
+  "autopost.preview.demo": "Апта үлгісі",
+  "autopost.preview.select": "Күнді таңдау",
+  "autopost.preview.scheduled": "Жоспарланған",
+  "autopost.preview.kitchen": "Бір минуттық асүй",
+  "autopost.preview.travel": "Саяхат жолдары",
+  "autopost.preview.pets": "Кадрдағы жануарлар",
+  "autopost.preview.kitchen-2": "Таңғы асқа панкейк",
+  "autopost.preview.travel-1": "Көлдегі таң",
+  "autopost.preview.pets-0": "Бигльмен серуен",
+  "autopost.preview.kitchen-3": "Жұқа қамырлы пицца",
+  "autopost.preview.travel-4": "Теңіз жағасында",
+  "autopost.preview.pets-3": "Мысық пен камера",
+  "autopost.preview.kitchen-1": "Бір минутта дайын боул"
 }
