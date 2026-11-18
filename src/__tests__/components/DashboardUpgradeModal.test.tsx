@@ -260,27 +260,14 @@ describeIfAvailable('DashboardUpgradeModal', () => {
       }
     });
 
-    it('timer does not go below 00:00:00 (no negative values)', () => {
+    it('hides the countdown and promo once the offer is past its expiry', () => {
       renderModal();
+      expect(screen.getByTestId('countdown-timer')).toBeDefined();
 
-      // Advance far into the future (48 hours)
       act(() => { vi.advanceTimersByTime(48 * 60 * 60 * 1000); });
 
-      const timerEl = screen.getByTestId?.('countdown-timer')
-        ?? document.querySelector('[data-testid="countdown-timer"]');
-      const text = timerEl?.textContent ?? '';
-
-      // Should not contain negative numbers
-      expect(text).not.toMatch(/-\d/);
-      // Should display zero or expired state
-      expect(
-        text.includes('00:00') ||
-        text.includes('0h') ||
-        text.includes('0m') ||
-        text.includes('expired') ||
-        text.includes('Expired') ||
-        text === ''
-      ).toBe(true);
+      expect(screen.queryByTestId('countdown-timer')).toBeNull();
+      expect(screen.queryByText(/limited time promo/i)).toBeNull();
     });
 
     it('timer survives component re-render without resetting', () => {
@@ -319,24 +306,15 @@ describeIfAvailable('DashboardUpgradeModal', () => {
 
     it('defaults to Monthly plan', () => {
       renderModal();
-      const monthlyBtn = screen.getByText(/monthly/i);
-      // Monthly should be the active/selected toggle
-      expect(
-        monthlyBtn.closest('[aria-pressed="true"]') ??
-        monthlyBtn.closest('[data-active="true"]') ??
-        monthlyBtn.closest('.active') ??
-        monthlyBtn.getAttribute('aria-pressed') === 'true'
-      ).toBeTruthy();
+      expect(screen.getByText('/mo', { exact: true })).toBeDefined();
+      expect(screen.queryByText('/yr', { exact: true })).toBeNull();
     });
 
     it('switches to Yearly when Yearly toggle is clicked', () => {
       renderModal();
-      const yearlyBtn = screen.getByText(/yearly/i);
-      fireEvent.click(yearlyBtn);
-
-      // Price should update (yearly typically shows discounted price)
-      // Check that the displayed price changes
-      expect(yearlyBtn).toBeDefined();
+      fireEvent.click(screen.getByRole('button', { name: /yearly/i }));
+      expect(screen.getByText('/yr', { exact: true })).toBeDefined();
+      expect(screen.queryByText('/mo', { exact: true })).toBeNull();
     });
 
     it('displays strikethrough old price and new discounted price', () => {
@@ -381,13 +359,10 @@ describeIfAvailable('DashboardUpgradeModal', () => {
 
     it('Pro column has more enabled features than Free column', () => {
       renderModal();
-      const container = document.querySelector('[data-testid="upgrade-modal"]') ?? document.body;
-      // Count check marks or enabled indicators in each column
-      const checkmarks = container.querySelectorAll('[data-check="true"], .check, [aria-label*="included"]');
-      const crosses = container.querySelectorAll('[data-check="false"], .cross, [aria-label*="not included"]');
-      // Pro should have more features enabled than Free
-      // At minimum, both columns should have some indicators
-      expect(checkmarks.length + crosses.length).toBeGreaterThan(0);
+      const rows = FEATURES.map(feature => screen.getByText(feature, { exact: true }).parentElement);
+      const included = (column: number) => rows.filter(row => row?.children[column]?.textContent?.trim() === '\u2713').length;
+      expect(included(2)).toBe(FEATURES.length);
+      expect(included(2)).toBeGreaterThan(included(1));
     });
   });
 
@@ -457,12 +432,13 @@ describeIfAvailable('DashboardUpgradeModal', () => {
       expect(screen.queryByText('Pay Now')).toBeNull();
     });
 
-    it('modal has dark overlay/backdrop', () => {
+    it('dismisses the modal when the backdrop is clicked', () => {
       renderModal();
-      const overlay = document.querySelector('[data-testid="modal-overlay"]')
-        ?? document.querySelector('[class*="overlay"]')
-        ?? document.querySelector('[class*="backdrop"]');
-      expect(overlay).not.toBeNull();
+      const modal = screen.getByRole('dialog', { name: 'Upgrade to Pro' });
+      const backdrop = modal.previousElementSibling;
+      expect(backdrop).toBeInstanceOf(HTMLElement);
+      fireEvent.click(backdrop!);
+      expect(screen.queryByRole('dialog', { name: 'Upgrade to Pro' })).toBeNull();
     });
   });
 

@@ -430,13 +430,13 @@ describe('Security invariants', () => {
     });
 
     it('monthly reset allows FREE user with exhausted limit', async () => {
-      const lastMonth = new Date();
-      lastMonth.setMonth(lastMonth.getMonth() - 1);
-      db.user.findUnique.mockResolvedValue({ plan: 'FREE', aiUsage: 999, aiResetAt: lastMonth });
+      const now = new Date();
+      const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      db.user.findUnique.mockResolvedValue({ plan: 'FREE', aiUsage: AI_LIMITS.FREE, aiResetAt: lastMonth });
       const caller = createCaller(db, makeSession());
       const result = await caller.checkAI();
       expect(result.allowed).toBe(true);
-      expect(result.remaining).toBe(5);
+      expect(result.remaining).toBe(AI_LIMITS.FREE);
     });
   });
 

@@ -52,10 +52,18 @@ describe('src/middleware — consolidated middleware', () => {
     config = mod.config;
   });
 
-  it('should export a catch-all matcher excluding _next/static, _next/image, and favicon.ico', () => {
-    expect(Array.isArray(config.matcher)).toBe(true);
+  it('applies middleware to protected routes and leaves upload handlers and assets to their own routing', () => {
     expect(config.matcher).toHaveLength(1);
-    expect(config.matcher[0]).toBe('/((?!_next/static|_next/image|favicon.ico|api/tools/video-translate|api/tools/mp4-to-gif).*)');
+    const matches = new RegExp(`^${config.matcher[0]}$`);
+    for (const route of protectedRoutes) expect(matches.test(route), route).toBe(true);
+    expect(matches.test('/api/v1/mobile/channels')).toBe(true);
+    for (const route of [
+      '/_next/static/chunk.js', '/_next/image', '/favicon.ico',
+      '/api/tools/video-translate', '/api/tools/mp4-to-gif',
+      '/api/v1/mobile/uploads', '/api/v1/mobile/uploads/job-id',
+    ]) {
+      expect(matches.test(route), route).toBe(false);
+    }
   });
 
   // Replicate the runtime public-path logic for testability

@@ -101,6 +101,7 @@ vi.mock('@/stores/useLocaleStore', () => ({
           'sidebar.upgradeToPro': 'Upgrade to Pro',
           'sidebar.creditsRemaining': 'credits remaining',
           'sidebar.signOut': 'Sign Out',
+          'sidebar.userMenu': 'User menu',
           'common.user': 'User',
           'common.free': 'Free',
           'common.pro': 'Pro',
@@ -114,6 +115,9 @@ vi.mock('@/stores/useLocaleStore', () => ({
 // Mock tRPC — needed by usePlanLimits hook used by SidebarUsageWidget
 vi.mock('@/lib/trpc', () => ({
   trpc: {
+    uploadJobs: {
+      pendingCount: { useQuery: () => ({ data: { count: 0 } }) },
+    },
     user: {
       getProfile: {
         useQuery: () => ({
@@ -170,10 +174,9 @@ describe('Sidebar', () => {
 
   it('renders tools section items', () => {
     render(<Sidebar />);
-    expect(screen.getByText('All Tools')).toBeDefined();
-    expect(screen.getByText('Design Studio')).toBeDefined();
-    expect(screen.getByText('Keywords')).toBeDefined();
-    expect(screen.getByText('Analytics')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'All Tools' }).getAttribute('href')).toBe('/tools');
+    expect(screen.getByRole('link', { name: 'Design Studio' }).getAttribute('href')).toBe('/thumbnails');
+    expect(screen.getByRole('link', { name: 'Keywords' }).getAttribute('href')).toBe('/keywords');
   });
 
   it('renders account section items', () => {
@@ -211,15 +214,13 @@ describe('Sidebar', () => {
 
   it('marks the current page as active with aria-current', () => {
     render(<Sidebar />);
-    const dashboardBtn = screen.getByText('My Works').closest('button');
-    expect(dashboardBtn?.getAttribute('aria-current')).toBe('page');
+    const dashboardLink = screen.getByRole('link', { name: 'My Works' });
+    expect(dashboardLink.getAttribute('aria-current')).toBe('page');
   });
 
-  it('navigates when a nav button is clicked', () => {
+  it('links to the editor route', () => {
     render(<Sidebar />);
-    const editorBtn = screen.getByText('Editor').closest('button');
-    if (editorBtn) fireEvent.click(editorBtn);
-    expect(mockPush).toHaveBeenCalledWith('/editor');
+    expect(screen.getByRole('link', { name: 'Editor' }).getAttribute('href')).toBe('/editor');
   });
 
   it('renders section labels', () => {
@@ -242,17 +243,13 @@ describe('Sidebar', () => {
 
   it('opens profile dropdown and shows sign out', () => {
     render(<Sidebar />);
-    // Click user panel to open dropdown
-    const userName = screen.getByText('Test User');
-    fireEvent.click(userName.closest('div[style]')!);
+    fireEvent.click(screen.getByRole('button', { name: 'User menu' }));
     expect(screen.getByText('Sign Out')).toBeDefined();
   });
 
   it('calls signOut when sign out is clicked in dropdown', () => {
     render(<Sidebar />);
-    // Click user panel to open dropdown
-    const userName = screen.getByText('Test User');
-    fireEvent.click(userName.closest('div[style]')!);
+    fireEvent.click(screen.getByRole('button', { name: 'User menu' }));
     const signOutBtn = screen.getByText('Sign Out');
     fireEvent.click(signOutBtn);
     expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: '/' });

@@ -74,6 +74,20 @@ vi.mock('@/lib/constants', () => ({
   Z_INDEX: { DROPDOWN: 100, MODAL: 200 },
 }));
 
+vi.mock('@/lib/trpc', () => {
+  const useMutation = () => ({ mutate: vi.fn() });
+  return {
+    trpc: {
+      notification: {
+        list: { useQuery: () => ({ data: undefined }) },
+        markRead: { useMutation },
+        markAllRead: { useMutation },
+        clearAll: { useMutation },
+      },
+    },
+  };
+});
+
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TopBar } from '@/components/layout/TopBar';
