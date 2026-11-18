@@ -17,6 +17,21 @@ const TikToken = z.object({
   expires_in: z.number().positive(), scope: z.string(),
 });
 
+const META_PAGE_FIELDS = 'id,access_token,instagram_business_account{id,username,profile_picture_url}';
+const MetaPage = z.object({
+  id: z.string().optional(),
+  access_token: z.string().min(1).optional(),
+  instagram_business_account: z.object({ id: z.string(), username: z.string(), profile_picture_url: z.string().optional() }).nullish(),
+});
+
+function instagramIdentity(page: z.infer<typeof MetaPage>): SocialIdentity | null {
+  const ig = page.instagram_business_account;
+  if (!ig || !page.access_token) return null;
+  return { remoteId: ig.id, title: ig.username, thumbnail: ig.profile_picture_url ?? null,
+    accessToken: page.access_token, refreshToken: null, expiresAt: null,
+    scope: 'instagram_basic,instagram_content_publish,pages_read_engagement' };
+}
+
 async function json(url: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
   const res = await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(20_000) }).catch(() => null);
   if (!res) throw new SocialApiError('network', true);
@@ -76,8 +91,9 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
       body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, ...params }) }));
   const short = await metaToken({ redirect_uri: cfg.callback, code });
   const long = await metaToken({ grant_type: 'fb_exchange_token', fb_exchange_token: short.access_token });
+  const headers = { Authorization: `Bearer ${long.access_token}` };
   const permissions = z.object({ data: z.array(z.object({ permission: z.string(), status: z.string() })) })
-    .parse(await json(`${graph}/me/permissions`, { headers: { Authorization: `Bearer ${long.access_token}` } }));
+    .parse(await json(`${graph}/me/permissions`, { headers }));
   const granted = new Set(permissions.data.filter(p => p.status === 'granted').map(p => p.permission));
   if (!['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'].every(p => granted.has(p))) {
     throw new SocialApiError('auth', false, false, 'scope_missing');
@@ -86,21 +102,41 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
   let after: string | undefined;
   for (let page = 0; page < 10; page++) {
     const url = new URL(`${graph}/me/accounts`);
-    url.searchParams.set('fields', 'id,name,access_token,instagram_business_account{id,username,profile_picture_url}');
+    url.searchParams.set('fields', META_PAGE_FIELDS);
     url.searchParams.set('limit', '100');
     if (after) url.searchParams.set('after', after);
     const data = z.object({
-      data: z.array(z.object({ access_token: z.string(), instagram_business_account: z.object({ id: z.string(), username: z.string(), profile_picture_url: z.string().optional() }).optional() })),
+      data: z.array(MetaPage),
       paging: z.object({ next: z.string().optional(), cursors: z.object({ after: z.string().optional() }).optional() }).optional(),
-    }).parse(await json(url.toString(), { headers: { Authorization: `Bearer ${long.access_token}` } }));
+    }).parse(await json(url.toString(), { headers }));
     for (const pageAccount of data.data) {
-      const ig = pageAccount.instagram_business_account;
-      if (ig) identities.push({ remoteId: ig.id, title: ig.username, thumbnail: ig.profile_picture_url ?? null,
-        accessToken: pageAccount.access_token, refreshToken: null, expiresAt: null,
-        scope: 'instagram_basic,instagram_content_publish,pages_read_engagement' });
+      const identity = instagramIdentity(pageAccount);
+      if (identity) identities.push(identity);
     }
     if (!data.paging?.next || !data.paging.cursors?.after) break;
     after = data.paging.cursors.after;
+  }
+  if (identities.length) return identities;
+
+  // Meta omits business-portfolio Pages from /me/accounts. The existing grant
+  // still allows reading explicitly selected targets directly by ID.
+  const debugUrl = new URL(`${graph}/debug_token`);
+  debugUrl.searchParams.set('input_token', long.access_token);
+  const { data: token } = z.object({ data: z.object({
+    app_id: z.string(), is_valid: z.boolean(),
+    granular_scopes: z.array(z.object({ scope: z.string(), target_ids: z.array(z.string()).optional() })).default([]),
+  }) }).parse(await json(debugUrl.toString(), { headers }));
+  if (!token.is_valid || token.app_id !== cfg.clientId) throw new SocialApiError('auth');
+
+  const targets = new Map(token.granular_scopes.map(grant => [grant.scope, new Set(grant.target_ids)]));
+  for (const pageId of targets.get('pages_show_list') ?? []) {
+    if (!/^\d+$/.test(pageId) || !targets.get('pages_read_engagement')?.has(pageId)) continue;
+    const url = new URL(`${graph}/${pageId}`);
+    url.searchParams.set('fields', META_PAGE_FIELDS);
+    const page = MetaPage.parse(await json(url.toString(), { headers }));
+    const identity = instagramIdentity(page);
+    if (page.id === pageId && identity && targets.get('instagram_basic')?.has(identity.remoteId)
+      && targets.get('instagram_content_publish')?.has(identity.remoteId)) identities.push(identity);
   }
   return identities;
 }

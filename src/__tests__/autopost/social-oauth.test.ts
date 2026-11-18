@@ -67,4 +67,41 @@ describe('social authorization', () => {
     });
     expect(await exchangeSocialCode('instagram', 'code')).toEqual([{ remoteId: '123', title: 'creator', thumbnail: null, accessToken: 'page-token', refreshToken: null, expiresAt: null, scope: 'instagram_basic,instagram_content_publish,pages_read_engagement' }]);
   });
+
+  it.each([
+    ['123', [{ remoteId: '123', title: 'creator', accessToken: 'page-token' }]],
+    ['999', []],
+  ])('uses consent targets when a business Page is omitted by /me/accounts (Instagram grant %s)', async (grantedInstagram, expected) => {
+    const permissions = ['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'];
+    const pageRead = vi.fn();
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const endpoint = new URL(url);
+      expect(endpoint.hostname).toBe('graph.facebook.com');
+      expect(url).not.toContain('meta-secret');
+      if (endpoint.pathname.endsWith('/oauth/access_token')) {
+        const params = new URLSearchParams(String(init.body));
+        return Response.json({ access_token: params.has('code') ? 'short' : 'long' });
+      }
+      expect(new Headers(init.headers).get('Authorization')).toBe('Bearer long');
+      if (endpoint.pathname.endsWith('/me/permissions')) {
+        return Response.json({ data: permissions.map(permission => ({ permission, status: 'granted' })) });
+      }
+      if (endpoint.pathname.endsWith('/me/accounts')) return Response.json({ data: [] });
+      if (endpoint.pathname.endsWith('/debug_token')) {
+        expect(endpoint.searchParams.get('input_token')).toBe('long');
+        return Response.json({ data: { is_valid: true, app_id: 'meta-client', granular_scopes: [
+          { scope: 'pages_show_list', target_ids: ['42', '43'] },
+          { scope: 'pages_read_engagement', target_ids: ['42'] },
+          { scope: 'instagram_basic', target_ids: [grantedInstagram] },
+          { scope: 'instagram_content_publish', target_ids: [grantedInstagram] },
+        ] } });
+      }
+      pageRead(endpoint.pathname.split('/').at(-1));
+      return Response.json({ id: '42', access_token: 'page-token', instagram_business_account: { id: '123', username: 'creator' } });
+    });
+
+    const result = await exchangeSocialCode('instagram', 'code');
+    expect(pageRead.mock.calls).toEqual([['42']]);
+    expect(result.map(({ remoteId, title, accessToken }) => ({ remoteId, title, accessToken }))).toEqual(expected);
+  });
 });
