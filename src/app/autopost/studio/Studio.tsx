@@ -42,11 +42,6 @@ const titles = {
     connectionMissing: 'В выбранном аккаунте не найден подходящий канал.',
     connectionBusy: 'Слишком много попыток. Попробуйте через несколько минут.',
     added: 'Канал подключён',
-    connected: 'Подключён',
-    reconnect: 'Требуется подключение',
-    limited: 'Доступ ограничен',
-    channelEmpty: 'Подключите канал, чтобы планировать публикации.',
-    noNext: 'В расписании пока пусто',
     pastWeek: 'Прошлая неделя',
     nextWeek: 'Следующая неделя',
     filterEmpty: 'По этим фильтрам ничего не найдено',
@@ -77,11 +72,6 @@ const titles = {
     connectionMissing: 'No eligible channel was found in the selected account.',
     connectionBusy: 'Too many attempts. Try again in a few minutes.',
     added: 'Channel connected',
-    connected: 'Connected',
-    reconnect: 'Reconnect required',
-    limited: 'Limited access',
-    channelEmpty: 'Connect a channel to schedule videos.',
-    noNext: 'Your schedule is empty',
     pastWeek: 'Previous week',
     nextWeek: 'Next week',
     filterEmpty: 'No results for these filters',
@@ -204,7 +194,10 @@ export function Studio() {
   const today = dayKey(new Date());
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const zoneLabel = new Intl.DateTimeFormat(lang, { timeZoneName: 'short' }).formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value;
-  const weekLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(week, visibleWeek[6]);
+  const endOfWeek = visibleWeek[6];
+  const startLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: week.getFullYear() !== endOfWeek.getFullYear() ? 'numeric' : undefined }).format(week);
+  const endLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(endOfWeek);
+  const weekLabel = lang === 'ru' ? 'От ' + startLabel + ' до ' + endLabel : startLabel + ' to ' + endLabel;
   const chooseChannels = surface === 'channels' || (!!data && !data.channels.length && !data.posts.length);
   const returnedChannel = params.get('status') === 'ok' ? byChannel.get(params.get('channelId') ?? '') : null;
   const reason = params.get('status') === 'error' ? params.get('reason') : null;
@@ -279,7 +272,7 @@ export function Studio() {
           {chooseChannels && (connectError || reason) && <p role="alert" className="mt-4 rounded-xl bg-[#fff2e7] p-4 text-sm text-[#743e17]">{connectError || reasonLabel}</p>}
           {chooseChannels && returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
           {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} create={channelId => startVideo({ channelId })} />}
-          {data && !chooseChannels && <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+          {data && !chooseChannels && <div className="studio-surface mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
             <section aria-label={c.queue} className="min-w-0 overflow-hidden rounded-xl bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7ebf3] px-4 py-3 sm:px-5">
                 <div className="flex flex-wrap gap-1" aria-label={c.queue}>

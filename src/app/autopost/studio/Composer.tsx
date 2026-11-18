@@ -252,7 +252,25 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
       </header>
       <form onSubmit={(event) => void submit(event)}>
         <fieldset disabled={busy} className="grid min-w-0 items-start gap-6 px-5 py-5 sm:px-7 md:grid-cols-[minmax(0,1fr)_minmax(240px,.7fr)]">
-          <div className="space-y-4">
+          <section aria-label={c.preview} className="min-w-0 space-y-3 md:col-start-2 md:row-start-1">
+            <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className="flex min-h-20 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#abbcd6] bg-[#f4f7fc] p-4 text-[#214bbb] hover:border-[#2854ec] focus-within:outline-2 focus-within:outline-[#2854ec]">
+              <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" aria-label={file ? c.replace : c.pick} onChange={(event) => pickFile(event.target.files?.[0])} className="sr-only" />
+              <FileUp size={23} aria-hidden className="shrink-0" />
+              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? c.formats}</span></span>
+            </label>
+            {preview && <figure className="overflow-hidden rounded-xl bg-[#182c49] text-white">
+              <figcaption className="flex flex-wrap items-center justify-between gap-1 px-4 py-3 text-xs text-[#d4e0ef]">
+                <span>{c.previewLabel}</span>{selected && <strong>{platformLabel[selected.platform]}</strong>}
+              </figcaption>
+              <video src={preview} controls playsInline preload="metadata" aria-label={c.preview} className="block max-h-52 w-full bg-[#101a2b] md:max-h-72" />
+              <div className="space-y-1 px-4 py-3">
+                {selected && <p className="break-words text-xs text-[#d4e0ef]">{selected.title}</p>}
+                {title.trim() && <p className="break-words text-base font-semibold leading-tight">{title.trim()}</p>}
+                {description.trim() && <p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#d4e0ef]">{description.trim()}</p>}
+              </div>
+            </figure>}
+          </section>
+          <div className="space-y-4 md:col-start-1 md:row-start-1">
             <label className="grid gap-1.5 text-sm font-semibold">{c.channel}
               <select value={channelId} onChange={(event) => chooseChannel(event.target.value)} className={field} required>
                 <option value="">{c.choose}</option>
@@ -293,24 +311,6 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
               <p className="text-xs text-slate-600 sm:col-span-2">{c.timezone} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
             </div>}
           </div>
-          <section aria-label={c.preview} className="order-first min-w-0 space-y-3 md:order-none">
-            <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className="flex min-h-20 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#abbcd6] bg-[#f4f7fc] p-4 text-[#214bbb] hover:border-[#2854ec] focus-within:outline-2 focus-within:outline-[#2854ec]">
-              <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" aria-label={file ? c.replace : c.pick} onChange={(event) => pickFile(event.target.files?.[0])} className="sr-only" />
-              <FileUp size={23} aria-hidden className="shrink-0" />
-              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? c.formats}</span></span>
-            </label>
-            {preview && <figure className="overflow-hidden rounded-xl bg-[#182c49] text-white">
-              <figcaption className="flex flex-wrap items-center justify-between gap-1 px-4 py-3 text-xs text-[#d4e0ef]">
-                <span>{c.previewLabel}</span>{selected && <strong>{platformLabel[selected.platform]}</strong>}
-              </figcaption>
-              <video src={preview} controls playsInline preload="metadata" aria-label={c.preview} className="block max-h-52 w-full bg-[#101a2b] md:max-h-72" />
-              <div className="space-y-1 px-4 py-3">
-                {selected && <p className="break-words text-xs text-[#d4e0ef]">{selected.title}</p>}
-                {title.trim() && <p className="break-words text-base font-semibold leading-tight">{title.trim()}</p>}
-                {description.trim() && <p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#d4e0ef]">{description.trim()}</p>}
-              </div>
-            </figure>}
-          </section>
           {selected && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
             <label className="flex items-start gap-2"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isTikTok ? c.tiktokConsent : isYouTube ? c.contentConsent : c.instagramConsent}</span></label>
             {(isTikTok || isYouTube) && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href={isTikTok ? 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en' : 'https://www.youtube.com/t/terms'} target="_blank" rel="noreferrer">{isTikTok ? c.music : c.youtubeTerms}</a>}

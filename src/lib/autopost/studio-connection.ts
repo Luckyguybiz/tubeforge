@@ -1,10 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/server/db';
 import { studioSocialEnabled, type SocialPlatform } from './social/config';
 
 export type StudioPlatform = 'youtube' | SocialPlatform;
 
+const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok']), timezone: z.string() });
 const contextPrefix = 'autopost-studio-connect:';
 const statePrefix = (platform: StudioPlatform) => platform === 'youtube' ? 'tfy1.studio.' : 'studio.';
 const hash = (state: string) => createHash('sha256').update(state).digest('hex');
@@ -44,7 +46,9 @@ export async function consumeStudioState(state: string, platform: StudioPlatform
   const token = hash(state);
   const row = await db.verificationToken.findUnique({ where: { token } });
   if (!row?.identifier.startsWith(contextPrefix) || row.expires <= new Date()) return fail('expired');
-  const context = JSON.parse(row.identifier.slice(contextPrefix.length)) as { platform: StudioPlatform; userId: string; timezone: string };
+  let context: z.infer<typeof storedContext>;
+  try { context = storedContext.parse(JSON.parse(row.identifier.slice(contextPrefix.length))); }
+  catch { return fail('expired'); }
   if (context.platform !== platform) return fail('expired');
   const { auth } = await import('@/server/auth');
   const user = (await auth())?.user;
