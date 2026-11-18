@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import { openLocalMedia, removeMediaByUrl } from '@/lib/autopost/media';
 import { AUTOPOST_REF, classifyError, deferForQuota, isDailyQuotaError, metaOf } from '@/lib/autopost/service';
 import { youtubeUploadStatus } from '@/lib/autopost/youtube-options';
+import { readYouTubePublication } from '@/lib/autopost/youtube-publication';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 
 export const dynamic = 'force-dynamic';
@@ -61,16 +62,18 @@ const MAX_JOBS_PER_TICK = 5;
 const MAX_RETRIES = 3;
 const FETCH_TIMEOUT_MS = 30_000;
 const UPLOAD_TIMEOUT_MS = 180_000; // 3 minutes for the PUT
+const VERIFY_INTERVAL_MS = 60_000;
+const VERIFY_DEADLINE_MS = 24 * 60 * 60_000;
 
-async function getYouTubeToken(userId: string, db: PrismaClient, channelId?: string): Promise<string> {
+async function getYouTubeToken(userId: string, db: PrismaClient, channelId?: string, verifyFallback = false): Promise<string> {
   const select = { id: true, access_token: true, refresh_token: true, expires_at: true } as const;
   // A channel connected through /api/v1/auth/youtube/start has its own
   // Google account row keyed by the channel id: with several channels per
   // user, the upload must use the token of the target channel.
-  const account =
-    (channelId
-      ? await db.account.findFirst({ where: { userId, provider: 'google', providerAccountId: channelId }, select })
-      : null) ??
+  const channelAccount = channelId
+    ? await db.account.findFirst({ where: { userId, provider: 'google', providerAccountId: channelId }, select })
+    : null;
+  const account = channelAccount ??
     (await db.account.findFirst({
       where: { userId, provider: 'google' },
       select,
@@ -79,6 +82,7 @@ async function getYouTubeToken(userId: string, db: PrismaClient, channelId?: str
   if (!account?.access_token) {
     throw new Error('YouTube account not connected');
   }
+  let accessToken = account.access_token;
   // Refresh if expired (or about to, so a long upload does not start with a dying token)
   if (account.expires_at && account.expires_at * 1000 < Date.now() + 60_000 && account.refresh_token) {
     const res = await fetch(API_ENDPOINTS.GOOGLE_OAUTH_TOKEN, {
@@ -99,9 +103,22 @@ async function getYouTubeToken(userId: string, db: PrismaClient, channelId?: str
       where: { id: account.id },
       data: { access_token: data.access_token, expires_at: Math.floor(Date.now() / 1000) + expiresIn },
     });
-    return data.access_token;
+    accessToken = data.access_token;
   }
-  return account.access_token;
+  if (verifyFallback && channelId && !channelAccount) {
+    const endpoint = new URL(API_ENDPOINTS.YOUTUBE_CHANNELS);
+    endpoint.searchParams.set('part', 'id');
+    endpoint.searchParams.set('mine', 'true');
+    const response = await fetchWithTimeout(endpoint.toString(), {
+      headers: { Authorization: `Bearer ${accessToken}` }, redirect: 'error',
+    }, FETCH_TIMEOUT_MS);
+    if (!response.ok) throw new Error(`YouTube channel verification failed: HTTP ${response.status}`);
+    const data = (await response.json()) as { items?: { id?: string }[] };
+    if (data.items?.length !== 1 || data.items[0]?.id !== channelId) {
+      throw new Error('YouTube account not connected to the selected channel');
+    }
+  }
+  return accessToken;
 }
 
 async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
@@ -123,6 +140,9 @@ interface YouTubeUploadResponse {
 
 async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string } | { ok: false; error: string; retriable: boolean }> {
   try {
+    const fromApp = job.consumerRef === AUTOPOST_REF;
+    if (fromApp && job.youtubeVideoId) return { ok: true, videoId: job.youtubeVideoId };
+
     // Videos of the autopost app live on our media disk: check the file
     // before a YouTube upload session is opened.
     const local = await openLocalMedia(job.videoUrl);
@@ -130,11 +150,11 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
       return { ok: false, error: 'Source video fetch failed: the media file is missing', retriable: false };
     }
 
-    const token = await getYouTubeToken(job.userId, db, job.channelId);
+    const token = await getYouTubeToken(job.userId, db, job.channelId, fromApp);
 
     // Step 1: POST metadata → get YouTube's resumable session URL
     const status = youtubeUploadStatus({ visibility: job.privacyStatus, scheduledAt: job.scheduledAt,
-      fromApp: job.consumerRef === AUTOPOST_REF, madeForKids: metaOf(job).madeForKids });
+      fromApp, madeForKids: metaOf(job).madeForKids });
     const metadataRes = await fetchWithTimeout(
       `${API_ENDPOINTS.YOUTUBE_UPLOAD}?uploadType=resumable&part=snippet,status`,
       {
@@ -229,7 +249,13 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
       }
 
       const result = (await putRes.json().catch(() => ({}))) as YouTubeUploadResponse;
-      if (!result.id) return { ok: false, error: 'YouTube did not return a video ID', retriable: true };
+      if (!result.id) {
+        return {
+          ok: false,
+          error: fromApp ? 'unknown_delivery: YouTube accepted the upload but returned no video ID' : 'YouTube did not return a video ID',
+          retriable: !fromApp,
+        };
+      }
       return { ok: true, videoId: result.id };
     }
 
@@ -257,6 +283,9 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
         }
       },
     });
+    if (fromApp && !result.ok && result.error === 'YouTube did not return a video ID on final chunk') {
+      return { ok: false, error: 'unknown_delivery: YouTube accepted the upload but returned no video ID', retriable: false };
+    }
     return result;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -442,6 +471,82 @@ export async function POST(request: Request) {
   return handleRequest(request);
 }
 
+async function completeYouTubeJob(job: UploadJob, workerId: string, videoId: string) {
+  const updated = await db.uploadJob.updateMany({
+    where: { id: job.id, status: 'UPLOADING', lockedBy: workerId },
+    data: {
+      status: 'COMPLETED', youtubeVideoId: videoId, completedAt: new Date(), uploadProgress: 100,
+      errorMessage: null, lockedBy: null, lockedAt: null,
+    },
+  });
+  if (!updated.count) return;
+  if (job.consumerRef === AUTOPOST_REF) void removeMediaByUrl(job.videoUrl);
+  void deliverWebhooks(job.userId, 'job.completed', {
+    jobId: job.id, youtubeVideoId: videoId, channelId: job.channelId, title: job.title,
+  });
+}
+
+async function verifyAcceptedYouTubeJobs(workerId: string) {
+  const now = new Date();
+  const eligible: Prisma.UploadJobWhereInput = {
+    targetPlatform: 'YOUTUBE',
+    consumerRef: AUTOPOST_REF,
+    status: 'UPLOADING',
+    youtubeVideoId: { not: null },
+    OR: [{ lockedAt: null }, { lockedAt: { lte: new Date(now.getTime() - VERIFY_INTERVAL_MS) } }],
+  };
+  const jobs = await db.uploadJob.findMany({
+    where: eligible,
+    orderBy: { lockedAt: { sort: 'asc', nulls: 'first' } },
+    take: MAX_JOBS_PER_TICK,
+  });
+  const results = await Promise.allSettled(jobs.map(async job => {
+    const videoId = job.youtubeVideoId;
+    if (!videoId) return;
+    const startedAt = job.startedAt ?? now;
+    const claim = await db.uploadJob.updateMany({
+      where: { ...eligible, id: job.id },
+      data: { lockedBy: workerId, lockedAt: now, startedAt },
+    });
+    if (!claim.count) return;
+    const observation = await getYouTubeToken(job.userId, db, job.channelId, true)
+      .then(token => readYouTubePublication({ videoId, channelId: job.channelId, visibility: job.privacyStatus, token }))
+      .catch(() => null);
+    if (observation?.state === 'published') {
+      await completeYouTubeJob(job, workerId, videoId);
+      return;
+    }
+
+    const reason = observation?.state === 'needs_check'
+      ? observation.reason
+      : now.getTime() - startedAt.getTime() >= VERIFY_DEADLINE_MS ? 'timeout' : null;
+    const messages = {
+      channel: 'YouTube returned an unexpected channel',
+      visibility: 'YouTube returned a different visibility than requested',
+      rejected: 'YouTube did not accept the video after processing',
+      timeout: 'YouTube did not confirm publication before the verification deadline',
+    };
+    const errorMessage = reason ? `unknown_delivery: ${messages[reason]}` : null;
+    const update = await db.uploadJob.updateMany({
+      where: { id: job.id, status: 'UPLOADING', lockedBy: workerId },
+      data: errorMessage
+        ? { status: 'FAILED', errorMessage, completedAt: now, lockedBy: null, lockedAt: null }
+        : { lockedBy: null },
+    });
+    if (update.count && errorMessage) {
+      void deliverWebhooks(job.userId, 'job.failed', { jobId: job.id, channelId: job.channelId, error: errorMessage });
+    }
+  }));
+  for (const [index, result] of results.entries()) {
+    if (result.status === 'rejected') {
+      captureWorkerError('Could not update YouTube publication verification', {
+        jobId: jobs[index]?.id, operation: 'youtube-verification',
+      });
+    }
+  }
+  return { checked: results.filter(result => result.status === 'fulfilled').length };
+}
+
 async function handleRequest(request: Request) {
   // Auth: either Authorization: Bearer <CRON_SECRET> OR ?key=<CRON_SECRET>
   const cronSecret = process.env.CRON_SECRET;
@@ -458,6 +563,7 @@ async function handleRequest(request: Request) {
   const workerId = crypto.randomUUID();
   const startedAt = Date.now();
   const socialWork = processSocialQueue().catch(() => ({ processed: 0, failed: true }));
+  const verification = verifyAcceptedYouTubeJobs(workerId).catch(() => ({ checked: 0, failed: true }));
 
   // Step 1: Atomic claim. Use updateMany with status guard.
   // Two-phase claim: select IDs first, then update each individually.
@@ -496,7 +602,9 @@ async function handleRequest(request: Request) {
   }
 
   if (claimed.length === 0) {
-    return NextResponse.json({ processed: 0, social: await socialWork, workerId, durationMs: Date.now() - startedAt });
+    return NextResponse.json({
+      processed: 0, social: await socialWork, youtubeVerification: await verification, workerId, durationMs: Date.now() - startedAt,
+    });
   }
 
   log.info('Worker tick claiming jobs', { workerId, count: claimed.length });
@@ -506,26 +614,14 @@ async function handleRequest(request: Request) {
     claimed.map(async (job) => {
       const result = await processJob(job);
       if (result.ok) {
-        await db.uploadJob.update({
-          where: { id: job.id },
-          data: {
-            status: 'COMPLETED',
-            youtubeVideoId: result.videoId,
-            completedAt: new Date(),
-            uploadProgress: 100,
-            lockedBy: null,
-            lockedAt: null,
-          },
-        });
-        // Fire-and-forget webhook delivery
-        // The app keeps its videos only until YouTube has them.
-        if (job.consumerRef === AUTOPOST_REF) void removeMediaByUrl(job.videoUrl);
-        deliverWebhooks(job.userId, 'job.completed', {
-          jobId: job.id,
-          youtubeVideoId: result.videoId,
-          channelId: job.channelId,
-          title: job.title,
-        });
+        if (job.consumerRef === AUTOPOST_REF) {
+          await db.uploadJob.updateMany({
+            where: { id: job.id, status: 'UPLOADING', lockedBy: workerId },
+            data: { youtubeVideoId: result.videoId, uploadProgress: 100, errorMessage: null, lockedBy: null, lockedAt: null },
+          });
+          return { id: job.id, status: 'verifying' as const, videoId: result.videoId };
+        }
+        await completeYouTubeJob(job, workerId, result.videoId);
         return { id: job.id, status: 'completed' as const, videoId: result.videoId };
       } else {
         // YouTube daily limit (project or channel): videos of the autopost app
@@ -583,6 +679,7 @@ async function handleRequest(request: Request) {
       if (r.status === 'fulfilled') {
         if (r.value.status === 'completed') acc.completed++;
         else if (r.value.status === 'failed') acc.failed++;
+        else if (r.value.status === 'verifying') acc.verifying++;
         else acc.requeued++;
       } else {
         acc.crashed++;
@@ -602,11 +699,13 @@ async function handleRequest(request: Request) {
         // hang in UPLOADING forever
         if (failedJob) {
           db.uploadJob
-            .update({
-              where: { id: failedJob.id, status: 'UPLOADING' },
+            .updateMany({
+              where: { id: failedJob.id, status: 'UPLOADING', lockedBy: workerId },
               data: {
                 status: 'FAILED',
-                errorMessage: 'Worker crashed during job processing',
+                errorMessage: failedJob.consumerRef === AUTOPOST_REF
+                  ? 'unknown_delivery: Worker stopped before confirming the upload result'
+                  : 'Worker crashed during job processing',
                 completedAt: new Date(),
                 lockedBy: null,
                 lockedAt: null,
@@ -619,12 +718,13 @@ async function handleRequest(request: Request) {
       }
       return acc;
     },
-    { completed: 0, failed: 0, requeued: 0, crashed: 0 },
+    { completed: 0, failed: 0, requeued: 0, crashed: 0, verifying: 0 },
   );
 
   return NextResponse.json({
     processed: claimed.length,
     social: await socialWork,
+    youtubeVerification: await verification,
     workerId,
     durationMs: Date.now() - startedAt,
     ...summary,

@@ -61,6 +61,7 @@ export function statusOf(job: UploadJob): MobilePostStatus {
     case 'QUEUED':
       return job.scheduledAt ? 'scheduled' : job.consumerRef === AUTOPOST_REF ? 'ready' : 'scheduled';
     case 'UPLOADING':
+      if (job.targetPlatform === 'YOUTUBE' && job.consumerRef === AUTOPOST_REF && job.youtubeVideoId) return 'processing';
       return (job.metadata as { social?: { providerId?: string } } | null)?.social?.providerId ? 'processing' : 'uploading';
     case 'COMPLETED':
       return 'published';

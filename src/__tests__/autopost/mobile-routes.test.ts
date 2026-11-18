@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
+import type { UploadJob } from '@prisma/client';
 
 vi.hoisted(() => {
   process.env.AUTOPOST_MEDIA_DIR = '/tmp/autopost-test-media';
@@ -60,6 +61,25 @@ beforeEach(() => {
   delete process.env.AUTOPOST_REVIEW_CODE;
   process.env.NEXT_PUBLIC_APP_URL = 'https://tubeforge.co';
   process.env.AUTH_SECRET = 'test-secret';
+});
+
+describe('accepted YouTube uploads in the mobile app', () => {
+  const job = { id: 'job_1', status: 'UPLOADING', targetPlatform: 'YOUTUBE',
+    consumerRef: 'autopost-app', youtubeVideoId: 'video1', metadata: null } as UploadJob;
+
+  it('shows processing once YouTube returns an ID, and published only on completion', async () => {
+    const { statusOf } = await import('@/lib/autopost/present');
+    expect(statusOf({ ...job, youtubeVideoId: null })).toBe('uploading');
+    expect(statusOf(job)).toBe('processing');
+    expect(statusOf({ ...job, status: 'COMPLETED' })).toBe('published');
+  });
+
+  it('blocks manual retries and rescheduling once there is a remote video ID', async () => {
+    const { retryVideo, rescheduleVideo } = await import('@/lib/autopost/service');
+    const failed = { ...job, status: 'FAILED' as const };
+    await expect(retryVideo(failed)).rejects.toMatchObject({ code: 'unknown_delivery' });
+    await expect(rescheduleVideo(failed, 'auto')).rejects.toMatchObject({ code: 'unknown_delivery' });
+  });
 });
 
 describe('POST /api/v1/mobile/auth/code', () => {

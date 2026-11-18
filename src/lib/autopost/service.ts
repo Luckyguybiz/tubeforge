@@ -401,20 +401,28 @@ function isApp(job: UploadJob) {
   return job.consumerRef === AUTOPOST_REF;
 }
 
+function assertCanSendAgain(job: UploadJob) {
+  if (job.errorMessage?.startsWith('unknown_delivery:') || (isApp(job) && job.targetPlatform === 'YOUTUBE' && job.youtubeVideoId)) {
+    throw new AutopostError(409, 'unknown_delivery', 'Check the platform before creating another post; this video may already be published');
+  }
+}
+
 export async function retryVideo(job: UploadJob, now = new Date()): Promise<UploadJob> {
-  if (job.errorMessage?.startsWith('unknown_delivery:')) throw new AutopostError(409, 'unknown_delivery', 'Check the platform before creating another post; this video may already be published');
+  assertCanSendAgain(job);
   if (job.status !== 'FAILED') throw new AutopostError(409, 'invalid_state', 'Only a failed video can be retried');
   const s = await ensureSettings(job.channelId);
   if (s.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
-  await db.uploadJob.update({
-    where: { id: job.id },
+  const claimed = await db.uploadJob.updateMany({
+    where: { id: job.id, status: 'FAILED', youtubeVideoId: job.youtubeVideoId },
     data: { status: 'QUEUED', retryCount: 0, errorMessage: null, startedAt: null, completedAt: null, uploadProgress: 0, scheduledAt: null },
   });
+  if (!claimed.count) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
   await placeInOrder(s, [job], now);
   return db.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
 }
 
 export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now = new Date()): Promise<UploadJob> {
+  assertCanSendAgain(job);
   if (job.status !== 'QUEUED' && job.status !== 'FAILED') {
     throw new AutopostError(409, 'invalid_state', 'This video can no longer be moved');
   }
@@ -436,8 +444,8 @@ export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now =
     scheduledAt = when;
     slotReason = 'manual';
   }
-  return db.uploadJob.update({
-    where: { id: job.id },
+  const updated = await db.uploadJob.updateMany({
+    where: { id: job.id, status: job.status, youtubeVideoId: job.youtubeVideoId },
     data: {
       status: 'QUEUED',
       scheduledAt,
@@ -448,6 +456,8 @@ export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now =
       metadata: withMeta(job, { slotReason }),
     },
   });
+  if (!updated.count) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
+  return db.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
 }
 
 export async function cancelVideo(job: UploadJob, now = new Date()): Promise<UploadJob> {
@@ -463,6 +473,7 @@ export async function cancelVideo(job: UploadJob, now = new Date()): Promise<Upl
 }
 
 export async function restoreVideo(job: UploadJob, fileExists: boolean, now = new Date()): Promise<UploadJob> {
+  assertCanSendAgain(job);
   if (job.status !== 'CANCELLED' || !isApp(job)) throw new AutopostError(409, 'invalid_state', 'Only a cancelled video can be restored');
   if (!fileExists) throw new AutopostError(409, 'file_missing', 'The video file is gone, upload it again');
   await db.uploadJob.update({
@@ -475,6 +486,7 @@ export async function restoreVideo(job: UploadJob, fileExists: boolean, now = ne
 }
 
 export async function publishVideoNow(job: UploadJob, now = new Date()): Promise<UploadJob> {
+  assertCanSendAgain(job);
   if (job.status !== 'QUEUED') throw new AutopostError(409, 'invalid_state', 'Only a waiting video can go out now');
   const s = await ensureSettings(job.channelId);
   if (s.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
