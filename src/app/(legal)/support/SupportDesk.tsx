@@ -51,7 +51,7 @@ export function SupportDesk() {
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: 'autopost', email, subject: tr(topic), message: message.trim(), website: data.get('website') || '' }),
+        body: JSON.stringify({ product: 'autopost', locale, email, subject: tr(topic), message: message.trim(), website: data.get('website') || '' }),
       });
       if (response.status === 429) { setError('limit'); return; }
       if (!response.ok || (await response.json()).success !== true) { setError('failed'); return; }

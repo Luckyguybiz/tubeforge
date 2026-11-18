@@ -25,3 +25,15 @@ it('renders a support message with plain text and safe HTML', () => {
   expect(email.html).toContain('Channels &amp; videos');
   expect(email.html).toContain('mailto:writer@example.com');
 });
+
+it.each([
+  ['ru', 'Поддержка', 'Почта для ответа'],
+  ['es', 'Soporte', 'Responder a'],
+  ['kk', 'Қолдау', 'Жауап беруге арналған пошта'],
+])('matches the support form language in %s', (locale, heading, reply) => {
+  const email = getTemplate('autopost-support', { locale, subject: 'Topic', message: 'Example message', email: 'writer@example.com' });
+  expect(email.html).toContain(`lang="${locale}"`);
+  expect(email.html).toContain(heading);
+  expect(email.html).toContain(reply);
+  expect(email.text).toContain(reply);
+});

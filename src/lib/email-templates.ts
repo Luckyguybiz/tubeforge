@@ -907,22 +907,31 @@ function emailVerificationTemplate(data: TemplateData): TemplateResult {
 // Autopost mobile app («Автопостинг» / Auto Post Scheduler)
 // ---------------------------------------------------------------------------
 
+const supportMailCopy = {
+  en: { team: 'Support', reply: 'Reply to' },
+  ru: { team: 'Поддержка', reply: 'Почта для ответа' },
+  kk: { team: 'Қолдау', reply: 'Жауап беруге арналған пошта' },
+  es: { team: 'Soporte', reply: 'Responder a' },
+} as const;
+
 function autopostSupportTemplate(data: TemplateData): TemplateResult {
+  const locale = data.locale === 'ru' || data.locale === 'kk' || data.locale === 'es' ? data.locale : 'en';
+  const copy = supportMailCopy[locale];
   const topic = String(data.subject);
   const email = String(data.email);
   const message = String(data.message);
   const subject = `Auto Post · ${topic}`;
   return {
     subject,
-    text: `${subject}\n\n${message}\n\nReply to: ${email}`,
-    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+    text: `${subject}\n\n${message}\n\n${copy.reply}: ${email}`,
+    html: `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
 <body style="margin:0;background:#f3f5fa;color:#15203a;font-family:Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px"><tr><td style="padding:28px">
-<p style="margin:0 0 24px;color:#254bc1;font-size:16px;font-weight:bold">Auto Post · Support</p>
+<p style="margin:0 0 24px;color:#254bc1;font-size:16px;font-weight:bold">Auto Post · ${copy.team}</p>
 <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${escapeHtml(topic)}</h1>
 <p style="margin:0 0 24px;line-height:1.6;overflow-wrap:anywhere">${escapeHtml(message).replace(/\r?\n/g, '<br>')}</p>
-<p style="margin:0;padding-top:16px;border-top:1px solid #dbe2ef;font-size:14px;color:#44506a">Reply to <a style="color:#254bc1" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>
+<p style="margin:0;padding-top:16px;border-top:1px solid #dbe2ef;font-size:14px;color:#44506a">${copy.reply}: <a style="color:#254bc1" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>
 </td></tr></table></td></tr></table></body></html>`,
   };
 }
