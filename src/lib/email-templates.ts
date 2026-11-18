@@ -6,6 +6,8 @@
  * and support English (default) locale with locale-aware fallback.
  */
 
+import { escapeHtml } from './sanitize';
+
 interface TemplateResult {
   subject: string;
   html: string;
@@ -905,6 +907,26 @@ function emailVerificationTemplate(data: TemplateData): TemplateResult {
 // Autopost mobile app («Автопостинг» / Auto Post Scheduler)
 // ---------------------------------------------------------------------------
 
+function autopostSupportTemplate(data: TemplateData): TemplateResult {
+  const topic = String(data.subject);
+  const email = String(data.email);
+  const message = String(data.message);
+  const subject = `Auto Post · ${topic}`;
+  return {
+    subject,
+    text: `${subject}\n\n${message}\n\nReply to: ${email}`,
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;background:#f3f5fa;color:#15203a;font-family:Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px"><tr><td style="padding:28px">
+<p style="margin:0 0 24px;color:#254bc1;font-size:16px;font-weight:bold">Auto Post · Support</p>
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${escapeHtml(topic)}</h1>
+<p style="margin:0 0 24px;line-height:1.6;overflow-wrap:anywhere">${escapeHtml(message).replace(/\r?\n/g, '<br>')}</p>
+<p style="margin:0;padding-top:16px;border-top:1px solid #dbe2ef;font-size:14px;color:#44506a">Reply to <a style="color:#254bc1" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>
+</td></tr></table></td></tr></table></body></html>`,
+  };
+}
+
 function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
   const isRu = data.locale === 'ru';
   const locale = isRu ? 'ru' : 'en';
@@ -977,7 +999,7 @@ function autopostAccountDeletedTemplate(data: TemplateData): TemplateResult {
 // Public API
 // ---------------------------------------------------------------------------
 
-export type EmailTemplate = 'welcome' | 'payment-receipt' | 'plan-change' | 'referral-commission' | 'day-three' | 'day-seven' | 'reengagement-day3' | 'reengagement-day7' | 'reengagement-day14' | 'team-invite' | 'plan-change-confirmation' | 'comment-mention' | 'payment-failed' | 'contact-form' | 'email-verification' | 'autopost-sign-in-code' | 'autopost-account-deleted';
+export type EmailTemplate = 'welcome' | 'payment-receipt' | 'plan-change' | 'referral-commission' | 'day-three' | 'day-seven' | 'reengagement-day3' | 'reengagement-day7' | 'reengagement-day14' | 'team-invite' | 'plan-change-confirmation' | 'comment-mention' | 'payment-failed' | 'contact-form' | 'email-verification' | 'autopost-support' | 'autopost-sign-in-code' | 'autopost-account-deleted';
 
 const templates: Record<EmailTemplate, (data: TemplateData) => TemplateResult> = {
   'welcome': welcomeTemplate,
@@ -994,6 +1016,7 @@ const templates: Record<EmailTemplate, (data: TemplateData) => TemplateResult> =
   'comment-mention': commentMentionTemplate,
   'payment-failed': paymentFailedTemplate,
   'contact-form': contactFormTemplate,
+  'autopost-support': autopostSupportTemplate,
   'email-verification': emailVerificationTemplate,
   'autopost-sign-in-code': autopostSignInCodeTemplate,
   'autopost-account-deleted': autopostAccountDeletedTemplate,

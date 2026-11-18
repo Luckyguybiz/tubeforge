@@ -34,6 +34,7 @@ interface SendEmailOpts {
   to: string;
   template: EmailTemplate;
   data: Record<string, string | number>;
+  replyTo?: string;
 }
 
 /**
@@ -42,11 +43,16 @@ interface SendEmailOpts {
  * This function NEVER throws. If RESEND_API_KEY is missing, the call is
  * silently skipped. Any Resend API errors are logged to the console.
  */
-export async function sendEmail({ to, template, data }: SendEmailOpts): Promise<void> {
+export async function sendEmail(options: SendEmailOpts): Promise<void> {
+  await sendEmailWithReceipt(options);
+}
+
+/** True only when the provider accepts the message and returns its ID. */
+export async function sendEmailWithReceipt({ to, template, data, replyTo }: SendEmailOpts): Promise<boolean> {
   const resend = getResend();
   if (!resend) {
     console.warn('[email] RESEND_API_KEY not set, skipping email');
-    return;
+    return false;
   }
 
   const { getTemplate } = await import('@/lib/email-templates');
@@ -68,6 +74,7 @@ export async function sendEmail({ to, template, data }: SendEmailOpts): Promise<
       to,
       subject,
       html,
+      ...(replyTo ? { replyTo } : {}),
       ...(text !== undefined ? { text } : {}),
     });
     if (result.error) {
@@ -78,7 +85,9 @@ export async function sendEmail({ to, template, data }: SendEmailOpts): Promise<
         error: result.error,
       });
     }
+    return !result.error && Boolean(result.data?.id);
   } catch (err) {
     console.error('[email] Failed to send:', err);
+    return false;
   }
 }

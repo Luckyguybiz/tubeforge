@@ -17,3 +17,11 @@ describe('Auto Post sign-in email', () => {
     expect(email.text).toContain(expiry);
   });
 });
+
+it('renders a support message with plain text and safe HTML', () => {
+  const email = getTemplate('autopost-support', { subject: 'Channels & videos', message: 'First line\nSecond <line>', email: 'writer@example.com' });
+  expect(email.text).toContain('First line\nSecond <line>');
+  expect(email.html).toContain('First line<br>Second &lt;line&gt;');
+  expect(email.html).toContain('Channels &amp; videos');
+  expect(email.html).toContain('mailto:writer@example.com');
+});

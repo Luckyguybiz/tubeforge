@@ -2561,3 +2561,8 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .studio-compose[open] { animation: none; }
 }
+
+.autopost-help { color-scheme: light; }
+@media (prefers-reduced-motion: no-preference) {
+  .support-receipt { animation: studio-compose-in 180ms ease-out both; }
+}

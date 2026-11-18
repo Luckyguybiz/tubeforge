@@ -9,6 +9,11 @@ describe('Autopost landing access', () => {
     expect(response.headers.get('x-middleware-next')).toBe('1');
   });
 
+  it('allows signed-out visitors to send a support request', () => {
+    const response = middleware(new NextRequest('https://tubeforge.co/api/contact', { method: 'POST' }));
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+  });
+
   it('keeps the dashboard behind sign in', () => {
     const response = middleware(new NextRequest('https://tubeforge.co/dashboard'));
     expect(response.headers.get('location')).toContain('/login?callbackUrl=');

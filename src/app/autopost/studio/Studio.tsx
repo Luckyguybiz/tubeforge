@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Film, Layers, Plus, Radio, Search } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { cn } from '@/lib/utils';
 import { Composer } from './Composer';
@@ -24,6 +24,7 @@ const titles = {
     channels: 'Каналы',
     queue: 'Публикации',
     search: 'Найти ролик',
+    allDates: 'Все даты', clear: 'Сбросить фильтры', weekEmpty: 'На выбранные даты публикаций пока нет.', count: 'Публикаций',
     all: 'Все площадки',
     next: 'Следующий выход',
     empty: 'Здесь пока нет роликов',
@@ -51,6 +52,7 @@ const titles = {
     channels: 'Channels',
     queue: 'Publishing',
     search: 'Find a video',
+    allDates: 'All dates', clear: 'Clear filters', weekEmpty: 'No publications scheduled for these dates.', count: 'Publications',
     all: 'All platforms',
     next: 'Next to publish',
     empty: 'No videos here yet',
@@ -105,6 +107,7 @@ function safePlatformUrl(value: string | null) {
 
 export function Studio() {
   const locale = useLocaleStore((s) => s.locale);
+  const t = useLocaleStore((s) => s.t);
   const setLocale = useLocaleStore((s) => s.setLocale);
   const lang = locale === 'ru' ? 'ru' : 'en';
   const c = titles[lang];
@@ -118,6 +121,7 @@ export function Studio() {
     const date = new Date();
     return withDayOffset(date, -((date.getDay() + 6) % 7));
   });
+  const [weekOnly, setWeekOnly] = useState(false);
   const [day, setDay] = useState<string | null>(null);
   const [compose, setCompose] = useState(false);
   const [selectedPost, setSelectedPost] = useState<MobilePost | null>(null);
@@ -148,16 +152,26 @@ export function Studio() {
   const posts = data?.posts;
   const byChannel = useMemo(() => new Map((channels ?? []).map((channel) => [channel.id, channel])), [channels]);
   const selectedChannel = selectedPost ? byChannel.get(selectedPost.channelId) : undefined;
-  const matching = (posts ?? []).filter((post) => (
+  const visibleWeek = Array.from({ length: 7 }, (_, index) => withDayOffset(week, index));
+  const weekStart = dayKey(week);
+  const weekEnd = dayKey(visibleWeek[6]);
+  const filtered = (posts ?? []).filter((post) => (
     tabStatus[tab].includes(post.status)
     && (!network || byChannel.get(post.channelId)?.platform === network)
     && (!query || (post.title + ' ' + (byChannel.get(post.channelId)?.title ?? '')).toLowerCase().includes(query.trim().toLowerCase()))
-    && (!day || (post.publishAt && dayKey(new Date(post.publishAt)) === day))
   ));
+  const counts = new Map<string, number>();
+  const matching = filtered.filter((post) => {
+    const date = post.publishAt ? dayKey(new Date(post.publishAt)) : '';
+    if (date) counts.set(date, (counts.get(date) ?? 0) + 1);
+    return day ? date === day : !weekOnly || (date >= weekStart && date <= weekEnd);
+  });
+  function resetFilters() {
+    setQuery(''); setNetwork(''); setDay(null); setWeekOnly(false);
+  }
   const next = posts?.find((post) => post.status === 'scheduled' && post.publishAt);
   const time = (value: string) => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
   const hasChannel = channels?.some((channel) => channel.available && channel.connection === 'ok') ?? false;
-  const visibleWeek = Array.from({ length: 7 }, (_, index) => withDayOffset(week, index));
   const today = dayKey(new Date());
 
   return (
@@ -172,6 +186,7 @@ export function Studio() {
             <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
             <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
             <Link href="/publish/calendar" className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', focus)}><CalendarDays size={17} aria-hidden />{c.calendar}</Link>
+            <Link href="/support" className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', focus)}><MessageSquare size={17} aria-hidden />{t('autopost.support')}</Link>
           </nav>
         </aside>
         <main className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
@@ -203,7 +218,7 @@ export function Studio() {
             <section aria-label={c.queue} className="min-w-0 overflow-hidden rounded-xl bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7ebf3] px-4 py-3 sm:px-5">
                 <div className="flex flex-wrap gap-1" aria-label={c.queue}>
-                  {(['schedule', 'stock', 'history'] as const).map((item) => <button key={item} type="button" onClick={() => { setTab(item); setDay(null); }} aria-pressed={tab === item} className={cn('min-h-9 rounded-lg px-3 text-sm font-semibold hover:bg-[#edf2ff]', tab === item ? 'bg-[#e8eeff] text-[#2048c6]' : 'text-slate-600', focus)}>{c[item]}</button>)}
+                  {(['schedule', 'stock', 'history'] as const).map((item) => <button key={item} type="button" onClick={() => { setTab(item); setDay(null); setWeekOnly(false); }} aria-pressed={tab === item} className={cn('min-h-9 rounded-lg px-3 text-sm font-semibold hover:bg-[#edf2ff]', tab === item ? 'bg-[#e8eeff] text-[#2048c6]' : 'text-slate-600', focus)}>{c[item]}</button>)}
                 </div>
                 <select aria-label={c.all} value={network} onChange={(event) => setNetwork(event.target.value)} className={cn('h-9 max-w-full rounded-lg border border-[#dbe2ef] bg-white px-2 text-sm', focus)}>
                   <option value="">{c.all}</option>
@@ -214,16 +229,18 @@ export function Studio() {
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold">{new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(week)}</p>
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => { setWeek(withDayOffset(week, -7)); setDay(null); }} aria-label={c.pastWeek} className={cn('rounded-md p-1.5 text-slate-700 hover:bg-slate-100', focus)}><ChevronLeft size={17} aria-hidden /></button>
-                    <button type="button" onClick={() => { setWeek(withDayOffset(week, 7)); setDay(null); }} aria-label={c.nextWeek} className={cn('rounded-md p-1.5 text-slate-700 hover:bg-slate-100', focus)}><ChevronRight size={17} aria-hidden /></button>
+                    <button type="button" aria-pressed={!weekOnly && !day} onClick={() => { setWeekOnly(false); setDay(null); }} className={cn('min-h-9 rounded-md px-2 text-xs font-semibold', !weekOnly && !day ? 'bg-[#e8eeff] text-[#2048c6]' : 'text-slate-600 hover:bg-[#edf2ff]', focus)}>{c.allDates}</button>
+                    <button type="button" onClick={() => { setWeekOnly(true); setWeek(withDayOffset(week, -7)); setDay(null); }} aria-label={c.pastWeek} className={cn('rounded-md p-1.5 text-slate-700 hover:bg-slate-100', focus)}><ChevronLeft size={17} aria-hidden /></button>
+                    <button type="button" onClick={() => { setWeekOnly(true); setWeek(withDayOffset(week, 7)); setDay(null); }} aria-label={c.nextWeek} className={cn('rounded-md p-1.5 text-slate-700 hover:bg-slate-100', focus)}><ChevronRight size={17} aria-hidden /></button>
                   </div>
                 </div>
                 <div className="grid grid-cols-7 gap-1">
                   {visibleWeek.map((date) => {
                     const key = dayKey(date);
-                    return <button key={key} type="button" aria-pressed={day === key} aria-current={key === today ? 'date' : undefined} onClick={() => setDay(day === key ? null : key)} className={cn('grid min-h-14 place-content-center rounded-lg text-center transition-colors hover:bg-[#edf2ff]', day === key ? 'bg-[#2854ec] text-white hover:bg-[#2048cf]' : 'text-slate-700', focus)}>
+                    return <button key={key} type="button" aria-label={new Intl.DateTimeFormat(lang, { dateStyle: 'full' }).format(date) + '. ' + c.count + ': ' + (counts.get(key) ?? 0)} aria-current={key === today ? 'date' : undefined} aria-pressed={day === key} onClick={() => setDay(day === key ? null : key)} className={cn('grid min-h-14 place-content-center rounded-lg text-center transition-colors hover:bg-[#edf2ff]', day === key ? 'bg-[#2854ec] text-white hover:bg-[#2048cf]' : 'text-slate-700', focus)}>
                       <span className="text-xs">{new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(date)}</span>
                       <span className={cn('text-base font-semibold tabular-nums', key === today && day !== key && 'text-[#2048c6]')}>{date.getDate()}</span>
+                      <span aria-hidden className={cn('mx-auto mt-1 h-1 w-3 rounded-full', counts.has(key) ? (day === key ? 'bg-white' : 'bg-[#2854ec]') : 'bg-transparent')} />
                     </button>;
                   })}
                 </div>
@@ -249,11 +266,13 @@ export function Studio() {
                     {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={c.openPost} className={cn('shrink-0 rounded-md p-1.5 text-[#234bc5] hover:bg-[#edf2ff]', focus)}><ExternalLink size={16} aria-hidden /></a>}
                   </li>;
                 })}
-              </ul> : <p className="px-5 py-9 text-sm text-slate-600">{query || network || day ? c.filterEmpty : c.empty}</p>}
+              </ul> : <div className="px-5 py-8 text-sm text-slate-600"><p>{query || network ? c.filterEmpty : day || weekOnly ? c.weekEmpty : c.empty}</p>
+                {(query || network || day || weekOnly) && <button type="button" onClick={resetFilters} className={cn('mt-2 min-h-10 rounded text-sm font-semibold text-[#214bbb] underline underline-offset-4', focus)}>{c.clear}</button>}
+              </div>}
             </section>
             <aside className="grid gap-3 rounded-xl bg-[#183354] p-5 text-[#f7faff]">
               <h2 className="text-sm font-semibold text-[#ccdcf4]">{c.next}</h2>
-              <p className="break-words text-xl font-semibold leading-tight">{next?.title || c.noNext}</p>
+              {next ? <button type="button" aria-haspopup="dialog" onClick={() => setSelectedPost(next)} className="min-h-11 rounded text-left text-xl font-semibold leading-tight break-words underline decoration-[#627f9f] underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-white">{next.title || c.noTitle}</button> : <p className="text-xl font-semibold leading-tight">{c.noNext}</p>}
               {next?.publishAt && <p className="text-sm text-[#ccdcf4]">{time(next.publishAt)}</p>}
             </aside>
           </div>}
@@ -266,7 +285,7 @@ export function Studio() {
         onClose={() => setSelectedPost(null)} onRefresh={() => void load()}
         onChanged={(post) => {
           setSelectedPost(null);
-          setDay(null);
+          resetFilters();
           setTab(post.status === 'cancelled' ? 'history' : 'schedule');
           setNotice(post.title + ' · ' + statusText[lang][post.status] + (post.publishAt ? ' · ' + time(post.publishAt) : ''));
           void load();
@@ -276,9 +295,7 @@ export function Studio() {
         setCompose(false);
         setSurface('queue');
         setTab(post.status === 'ready' ? 'stock' : 'schedule');
-        setDay(null);
-        setNetwork('');
-        setQuery('');
+        resetFilters();
         setNotice(post.title + ' · ' + statusText[lang][post.status] + (post.publishAt ? ' · ' + time(post.publishAt) : ''));
         void load();
       }} />}

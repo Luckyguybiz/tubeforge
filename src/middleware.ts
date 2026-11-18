@@ -269,7 +269,7 @@ export default function middleware(req: NextRequest) {
     '/features',
     '/oferta',
   ];
-  const isPublic = publicPaths.some(
+  const isPublic = pathname === '/api/contact' || publicPaths.some(
     (p) => pathname === p || pathname.startsWith(p + '/'),
   );
 

@@ -1,121 +1,34 @@
 // @vitest-environment node
-/**
- * Tests for the POST /api/contact route handler.
- *
- * We replicate the route logic in-test (same pattern as other router tests)
- * so we can test validation, rate limiting, sanitization, and DB persistence.
- */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { z } from 'zod';
+import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { POST } from '@/app/api/contact/route';
 
-/* ── Mock modules ──────────────────────────────────────────────── */
+const { mockRateLimit, mockDbCreate, mockSendEmail } = vi.hoisted(() => ({
+  mockRateLimit: vi.fn(), mockDbCreate: vi.fn(), mockSendEmail: vi.fn(),
+}));
+vi.mock('@/lib/rate-limit', () => ({ rateLimit: mockRateLimit }));
+vi.mock('@/lib/email', () => ({ sendEmailWithReceipt: mockSendEmail }));
+vi.mock('@/server/db', () => ({ db: { contactSubmission: { create: mockDbCreate } } }));
 
-const mockRateLimit = vi.fn().mockResolvedValue({ success: true, remaining: 2, reset: Date.now() + 3600_000 });
-vi.mock('@/lib/rate-limit', () => ({ rateLimit: (...args: unknown[]) => mockRateLimit(...args) }));
-
-const mockStripTags = vi.fn((s: string) => s.replace(/<[^>]*>/g, ''));
-vi.mock('@/lib/sanitize', () => ({ stripTags: (s: string) => mockStripTags(s) }));
-
-const mockSendEmail = vi.fn().mockResolvedValue({});
-vi.mock('@/lib/email', () => ({ sendEmail: (...args: unknown[]) => mockSendEmail(...args) }));
-
-const mockDbCreate = vi.fn().mockResolvedValue({ id: 'cs-1' });
-const mockDb = {
-  contactSubmission: { create: mockDbCreate },
-};
-vi.mock('@/server/db', () => ({ db: mockDb }));
-
-/* ── Replicate contact route logic ────────────────────────────── */
-
-const { rateLimit } = await import('@/lib/rate-limit');
-const { stripTags } = await import('@/lib/sanitize');
-
-const contactSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(200),
-  email: z.string().email('Invalid email address').max(320),
-  subject: z.string().min(1).max(200),
-  message: z.string().min(10, 'Message must be at least 10 characters').max(5000),
-  website: z.string().max(0, 'Bot detected').optional().default(''),
-});
-
-interface ContactResult {
-  status: number;
-  body: Record<string, unknown>;
-  headers?: Record<string, string>;
-}
-
-async function handleContactPost(
-  rawBody: unknown,
-  ip = '127.0.0.1',
-  userAgent = 'test-agent',
-): Promise<ContactResult> {
-  // Rate limit
-  const { success, reset } = await rateLimit({
-    identifier: `contact:${ip}`,
-    limit: 3,
-    window: 3600,
+async function handleContactPost(payload: unknown, ip = '127.0.0.1', userAgent = 'test-agent') {
+  const req = new NextRequest('https://tubeforge.co/api/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-real-ip': ip, 'user-agent': userAgent },
+    body: JSON.stringify(payload),
   });
-  if (!success) {
-    return {
-      status: 429,
-      body: { error: 'Too many submissions. Please try again later.' },
-      headers: { 'Retry-After': String(Math.ceil((reset - Date.now()) / 1000)) },
-    };
-  }
-
-  // Validate
-  const parsed = contactSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return {
-      status: 400,
-      body: { error: 'Validation failed', details: parsed.error.flatten().fieldErrors },
-    };
-  }
-
-  const { name, email, subject, message, website } = parsed.data;
-
-  // Honeypot
-  if (website && website.length > 0) {
-    return { status: 200, body: { success: true } };
-  }
-
-  // Sanitize
-  const cleanName = stripTags(name.trim());
-  const cleanSubject = stripTags(subject.trim());
-  const cleanMessage = stripTags(message.trim());
-
-  // Save to DB
-  try {
-    await mockDb.contactSubmission.create({
-      data: {
-        name: cleanName,
-        email: email.trim().toLowerCase(),
-        subject: cleanSubject,
-        message: cleanMessage,
-        ipAddress: ip,
-        userAgent,
-      },
-    });
-  } catch {
-    // Don't fail — email still valuable
-  }
-
-  return { status: 200, body: { success: true } };
+  const response = await POST(req);
+  return { status: response.status, body: await response.json(), headers: { 'Retry-After': response.headers.get('Retry-After') } };
 }
-
-/* ── Tests ─────────────────────────────────────────────────────── */
 
 describe('POST /api/contact', () => {
   const validPayload = {
-    name: 'John Doe',
-    email: 'john@example.com',
-    subject: 'Feedback',
-    message: 'This is a test message that is long enough.',
+    name: 'John Doe', email: 'john@example.com', subject: 'Feedback', message: 'This is a test message that is long enough.',
   };
-
   beforeEach(() => {
-    vi.clearAllMocks();
-    mockRateLimit.mockResolvedValue({ success: true, remaining: 2, reset: Date.now() + 3600_000 });
+    vi.resetAllMocks();
+    mockRateLimit.mockResolvedValue({ success: true, reset: Date.now() + 3600_000 });
+    mockDbCreate.mockResolvedValue({ id: 'cs-1' });
+    mockSendEmail.mockResolvedValue(true);
   });
 
   it('validates required fields', async () => {
@@ -171,9 +84,7 @@ describe('POST /api/contact', () => {
       message: '<img src=x onerror=alert(1)>This is a test message.',
     });
 
-    expect(mockStripTags).toHaveBeenCalledWith('<b>John</b>');
-    expect(mockStripTags).toHaveBeenCalledWith('<script>alert(1)</script>Feedback');
-    expect(mockStripTags).toHaveBeenCalledWith('<img src=x onerror=alert(1)>This is a test message.');
+    expect(mockDbCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ name: 'John', subject: 'alert(1)Feedback', message: 'This is a test message.' }) });
   });
 
   it('rate limits by IP', async () => {
@@ -220,14 +131,15 @@ describe('POST /api/contact', () => {
     expect(result.body.success).toBe(true);
   });
 
-  it('silently accepts honeypot submissions without saving', async () => {
+  it('rejects honeypot submissions without saving', async () => {
     const result = await handleContactPost({
       ...validPayload,
       website: 'http://spam.com',
     });
 
-    // Honeypot field max(0) means it fails validation
     expect(result.status).toBe(400);
+    expect(mockDbCreate).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
   it('lowercases email before saving', async () => {
@@ -241,5 +153,26 @@ describe('POST /api/contact', () => {
         email: 'john@example.com',
       }),
     });
+  });
+
+  it('accepts an Auto Post request with just a reply address and sends to the fixed support mailbox', async () => {
+    const result = await handleContactPost({ ...validPayload, name: undefined, product: 'autopost' });
+    expect(result.status).toBe(200);
+    expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({
+      to: 'support@tubeforge.co', replyTo: validPayload.email, template: 'autopost-support',
+    }));
+  });
+
+  it('keeps a durable request when the email provider declines', async () => {
+    mockSendEmail.mockResolvedValue(false);
+    expect((await handleContactPost(validPayload)).body.success).toBe(true);
+  });
+
+  it('returns a retryable error when neither destination accepts the message', async () => {
+    mockDbCreate.mockRejectedValue(new Error('unavailable'));
+    mockSendEmail.mockResolvedValue(false);
+    const result = await handleContactPost(validPayload);
+    expect(result.status).toBe(503);
+    expect(result.body.success).toBeUndefined();
   });
 });

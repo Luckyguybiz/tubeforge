@@ -2,19 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { rateLimit } from '@/lib/rate-limit';
 import { db } from '@/server/db';
-import { sendEmail } from '@/lib/email';
+import { sendEmailWithReceipt } from '@/lib/email';
 import { stripTags } from '@/lib/sanitize';
 
 const SUPPORT_EMAIL = 'support@tubeforge.co';
 
 const contactSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(200),
-  email: z.string().email('Invalid email address').max(320),
-  subject: z.string().min(1).max(200),
-  message: z.string().min(10, 'Message must be at least 10 characters').max(5000),
+  name: z.string().trim().min(1).max(200).optional(),
+  product: z.literal('autopost').optional(),
+  email: z.string().trim().email('Invalid email address').max(320),
+  subject: z.string().trim().min(1).max(200),
+  message: z.string().trim().min(10, 'Message must be at least 10 characters').max(5000),
   /** Honeypot field — must be empty. Bots tend to fill hidden fields. */
   website: z.string().max(0, 'Bot detected').optional().default(''),
-});
+}).refine((data) => data.product === 'autopost' || Boolean(data.name), { path: ['name'], message: 'Name is required' });
 
 export async function POST(req: NextRequest) {
   // --- IP extraction ---
@@ -52,55 +53,53 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { name, email, subject, message, website } = parsed.data;
-
-  // --- Honeypot check ---
-  if (website && website.length > 0) {
-    // Silently accept to not reveal the trap, but do nothing
-    return NextResponse.json({ success: true });
+  const { name, email, subject, message, product } = parsed.data;
+  const sender = email.toLowerCase();
+  const cleanName = stripTags(name ?? sender).trim();
+  const cleanSubject = stripTags(subject).replace(/[\r\n]+/g, ' ').trim();
+  const cleanMessage = stripTags(message).trim();
+  if (!cleanName || !cleanSubject || cleanMessage.length < 10) {
+    return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   }
 
-  // Sanitize inputs
-  const cleanName = stripTags(name.trim());
-  const cleanSubject = stripTags(subject.trim());
-  const cleanMessage = stripTags(message.trim());
-  const userAgent = req.headers.get('user-agent') || undefined;
-
-  // --- Save to database ---
+  let saved = false;
   try {
     await db.contactSubmission.create({
       data: {
         name: cleanName,
-        email: email.trim().toLowerCase(),
-        subject: cleanSubject,
+        email: sender,
+        subject: product === 'autopost' ? `Auto Post · ${cleanSubject}` : cleanSubject,
         message: cleanMessage,
         ipAddress: ip,
-        userAgent,
+        userAgent: req.headers.get('user-agent') || undefined,
       },
     });
-  } catch (err) {
-    console.error('[contact] Failed to save submission:', err);
-    // Don't fail the request — the email notification is still valuable
+    saved = true;
+  } catch {
+    console.error('[contact] Could not save submission');
   }
 
-  // --- Send email notification to support ---
+  let sent = false;
   try {
-    await sendEmail({
+    sent = await sendEmailWithReceipt({
       to: SUPPORT_EMAIL,
-      template: 'contact-form',
+      replyTo: sender,
+      template: product === 'autopost' ? 'autopost-support' : 'contact-form',
       data: {
         name: cleanName,
-        email: email.trim().toLowerCase(),
+        email: sender,
         subject: cleanSubject,
         message: cleanMessage,
         ip,
         submittedAt: new Date().toISOString(),
       },
     });
-  } catch (err) {
-    console.error('[contact] Failed to send email notification:', err);
-    // Still return success — submission is saved in DB
+  } catch {
+    console.error('[contact] Could not notify support');
   }
 
+  if (!saved && !sent) {
+    return NextResponse.json({ error: 'Could not accept the message' }, { status: 503 });
+  }
   return NextResponse.json({ success: true });
 }

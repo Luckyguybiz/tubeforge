@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { YouTubeMark } from "@/components/YouTubeMark";
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   const t = useLocaleStore((s) => s.t);
+
+  const pathname = usePathname();
+  if (pathname === "/support" || pathname === "/support/") return <>{children}</>;
 
   return (
     <main role="main" className="min-h-dvh bg-background text-foreground">
