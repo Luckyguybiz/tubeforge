@@ -3233,7 +3233,7 @@
   "autopost.platformQuestion": "¿En qué plataformas puedo publicar?",
   "autopost.platformAnswer": "La primera versión pública admite YouTube. Los canales de las capturas son ficticios y muestran el funcionamiento de la aplicación.",
   "autopost.releaseQuestion": "¿Dónde puedo descargar la aplicación?",
-  "autopost.releaseAnswer": "Descarga Auto Post Scheduler en el App Store desde tu iPhone. También puedes programar vídeos en el navegador.",
+  "autopost.releaseAnswer": "Descarga la aplicación para iPhone en el App Store. En Android o en un ordenador, abre Auto Post en tu navegador. Si ofrece la opción de instalar, añade el estudio web a la pantalla de inicio. El estudio requiere conexión a internet.",
   "autopost.accessQuestion": "¿Qué permite conectar el canal?",
   "autopost.accessAnswer": "TubeForge identifica el canal autorizado y sube los vídeos que eliges publicar. Google solicita tu consentimiento al conectar el canal.",
   "autopost.documents": "Documentos",
@@ -3276,5 +3276,7 @@
   "autopost.preview.kitchen-3": "Pizza de masa fina",
   "autopost.preview.travel-4": "A orillas del mar",
   "autopost.preview.pets-3": "El gato y la cámara",
-  "autopost.preview.kitchen-1": "Un bol en un minuto"
+  "autopost.preview.kitchen-1": "Un bol en un minuto",
+  "autopost.installWeb": "Instalar el estudio web",
+  "autopost.manualInstall": "Abre el menú del navegador y elige la opción de instalar la aplicación web."
 }

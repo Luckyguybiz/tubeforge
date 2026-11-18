@@ -3298,7 +3298,7 @@
   "autopost.platformQuestion": "На какие площадки можно публиковать?",
   "autopost.platformAnswer": "Первая публичная версия поддерживает YouTube. На скриншотах используются вымышленные каналы для демонстрации приложения.",
   "autopost.releaseQuestion": "Где скачать приложение?",
-  "autopost.releaseAnswer": "На iPhone скачайте «Автопостинг видео» в App Store. Планировать ролики также можно в браузере.",
+  "autopost.releaseAnswer": "На iPhone скачайте приложение в App Store. На Android и компьютере откройте Автопостинг в браузере. Если браузер предлагает установку, добавьте веб-студию на главный экран. Для работы нужен интернет.",
   "autopost.accessQuestion": "Что даёт подключение канала?",
   "autopost.accessAnswer": "TubeForge определяет выбранный канал и загружает видео, которые вы решили опубликовать. Google запрашивает согласие при подключении.",
   "autopost.documents": "Документы",
@@ -3341,5 +3341,7 @@
   "autopost.preview.kitchen-3": "Пицца на тонком тесте",
   "autopost.preview.travel-4": "У самого моря",
   "autopost.preview.pets-3": "Кот и камера",
-  "autopost.preview.kitchen-1": "Боул за минуту"
+  "autopost.preview.kitchen-1": "Боул за минуту",
+  "autopost.installWeb": "Установить веб-студию",
+  "autopost.manualInstall": "Откройте меню браузера и выберите установку веб-приложения."
 }

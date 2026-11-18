@@ -3280,7 +3280,7 @@
   "autopost.platformQuestion": "Which platforms can I publish to?",
   "autopost.platformAnswer": "The first public version supports YouTube. The screenshots use fictional channels to demonstrate the app.",
   "autopost.releaseQuestion": "Where can I download the app?",
-  "autopost.releaseAnswer": "Download Auto Post Scheduler from the App Store on your iPhone. You can also schedule videos from your browser.",
+  "autopost.releaseAnswer": "Get the iPhone app on the App Store. On Android or a computer, open Auto Post in your browser. If your browser offers installation, add the web studio to your home screen. The studio needs an internet connection.",
   "autopost.accessQuestion": "What does connecting a channel allow?",
   "autopost.accessAnswer": "TubeForge identifies the channel you authorize and uploads the videos you choose to publish. Google asks for consent during connection.",
   "autopost.documents": "Documents",
@@ -3323,5 +3323,7 @@
   "autopost.preview.kitchen-3": "Thin crust pizza",
   "autopost.preview.travel-4": "Down by the sea",
   "autopost.preview.pets-3": "The cat and the camera",
-  "autopost.preview.kitchen-1": "A bowl in a minute"
+  "autopost.preview.kitchen-1": "A bowl in a minute",
+  "autopost.installWeb": "Install web studio",
+  "autopost.manualInstall": "Open your browser menu and choose the option to install the web app."
 }

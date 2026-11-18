@@ -3233,7 +3233,7 @@
   "autopost.platformQuestion": "Қай платформалар қолдау табады?",
   "autopost.platformAnswer": "Алғашқы нұсқа YouTube платформасын қолдайды. Скриншоттардағы арналар демонстрация үшін жасалған.",
   "autopost.releaseQuestion": "Қосымшаны қайдан жүктеуге болады?",
-  "autopost.releaseAnswer": "iPhone үшін Auto Post Scheduler қолданбасын App Store дүкенінен жүктеңіз. Видеоларды браузерде де жоспарлауға болады.",
+  "autopost.releaseAnswer": "iPhone қолданбасын App Store дүкенінен жүктеңіз. Android құрылғысында немесе компьютерде Auto Post қызметін браузерде ашыңыз. Егер браузер орнатуды ұсынса, веб-студияны басты экранға қосыңыз. Студияға интернет қажет.",
   "autopost.accessQuestion": "Арнаны қосу қандай рұқсат береді?",
   "autopost.accessAnswer": "TubeForge рұқсат берген арнаны анықтап, сіз жариялауға таңдаған видеоларды жүктейді. Қосу кезінде Google келісіміңізді сұрайды.",
   "autopost.documents": "Құжаттар",
@@ -3276,5 +3276,7 @@
   "autopost.preview.kitchen-3": "Жұқа қамырлы пицца",
   "autopost.preview.travel-4": "Теңіз жағасында",
   "autopost.preview.pets-3": "Мысық пен камера",
-  "autopost.preview.kitchen-1": "Бір минутта дайын боул"
+  "autopost.preview.kitchen-1": "Бір минутта дайын боул",
+  "autopost.installWeb": "Веб-студияны орнату",
+  "autopost.manualInstall": "Браузер мәзірінен веб-қолданбаны орнату пәрменін таңдаңыз."
 }

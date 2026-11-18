@@ -1,0 +1,15 @@
+{
+  "id": "/autopost/studio",
+  "name": "Auto Post Scheduler",
+  "short_name": "Auto Post",
+  "description": "Schedule your videos and track their publication.",
+  "start_url": "/autopost/open",
+  "scope": "/autopost",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#f7f8fc",
+  "icons": [
+    { "src": "/autopost/app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/autopost/app-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

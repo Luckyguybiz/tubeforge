@@ -46,6 +46,10 @@ self.addEventListener('fetch', (event) => {
   // Skip cross-origin requests (analytics, external CDNs, etc.)
   if (url.origin !== self.location.origin) return;
 
+  // Auto Post owns its install metadata and handles private studio traffic online.
+  if (url.pathname === '/autopost' || url.pathname.startsWith('/autopost/') ||
+      url.pathname === '/autopost-worker.js' || /^\/api\/v1\/(?:autopost-web|mobile)(?:\/|$)/.test(url.pathname)) return;
+
   // Network-first for API routes and Next.js data fetches
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/trpc/') || url.searchParams.has('_rsc')) {
     event.respondWith(networkFirst(request));

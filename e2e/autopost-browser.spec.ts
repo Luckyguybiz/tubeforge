@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
 
 test('sample week switches with the keyboard on a narrow screen', async ({ page }) => {
@@ -35,4 +37,57 @@ test('support keeps the draft after a failure and acknowledges only a successful
   await expect(page.getByRole('textbox', { name: 'Your reply email' })).toBeFocused();
   await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toBeEmpty();
   expect(attempts).toBe(2);
+});
+
+test('Auto Post has its own launch target and install icons', async ({ page, request }) => {
+  await page.goto('/autopost');
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL || '')).toContain('/autopost-worker.js');
+  const link = page.locator('link[rel="manifest"]');
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute('href', '/autopost/app.webmanifest');
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/autopost/apple-touch.png');
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Auto Post');
+  const response = await request.get('/autopost/app.webmanifest');
+  expect(response.ok()).toBe(true);
+  const manifest = await response.json();
+  expect(manifest).toMatchObject({ name: 'Auto Post Scheduler', id: '/autopost/studio', start_url: '/autopost/open', display: 'standalone' });
+  for (const icon of manifest.icons) {
+    expect((await request.get(icon.src)).headers()['content-type']).toContain('image/png');
+  }
+  await page.goto(manifest.start_url);
+  await expect(page.getByRole('link', { name: 'Open Auto Post' })).toBeVisible();
+  await page.goto('/support');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.json');
+});
+
+test('the studio worker recovers after its origin stops answering', async ({ page, request }) => {
+  const worker = await request.get('/autopost-worker.js');
+  expect(worker.ok()).toBe(true);
+  const script = await worker.body();
+  let connected = true;
+  // A real loopback outage also disconnects Firefox and WebKit worker processes.
+  const origin = createServer((req, res) => {
+    if (!connected) { req.socket.destroy(); return; }
+    if (req.url === '/autopost-worker.js') {
+      res.writeHead(200, { 'Content-Type': 'application/javascript' }).end(script);
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' }).end('<h1>Online</h1>');
+  });
+  await new Promise<void>(resolve => origin.listen(0, '127.0.0.1', resolve));
+  const base = 'http://127.0.0.1:' + (origin.address() as AddressInfo).port;
+  try {
+    await page.goto(base + '/autopost');
+    await page.evaluate(() => navigator.serviceWorker.register('/autopost-worker.js', { scope: '/autopost' }).then(() => true));
+    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL || '')).toContain('/autopost-worker.js');
+    connected = false;
+    await page.goto(base + '/autopost/open?connection=offline');
+    await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
+    connected = true;
+    await page.getByRole('link', { name: 'Open studio' }).click();
+    await expect(page.getByRole('heading', { name: 'Online' })).toBeVisible();
+  } finally {
+    origin.closeAllConnections();
+    await new Promise<void>(resolve => origin.close(() => resolve()));
+  }
 });

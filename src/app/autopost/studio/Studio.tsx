@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { cn } from '@/lib/utils';
+import { InstallStudio } from '../InstallStudio';
 import { Composer } from './Composer';
 import { PostDetails } from './PostDetails';
 import { platformLabel, studioRequest, type StudioData } from './studio-api';
@@ -187,6 +188,7 @@ export function Studio() {
             <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
             <Link href="/publish/calendar" className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', focus)}><CalendarDays size={17} aria-hidden />{c.calendar}</Link>
             <Link href="/support" className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', focus)}><MessageSquare size={17} aria-hidden />{t('autopost.support')}</Link>
+            <InstallStudio />
           </nav>
         </aside>
         <main className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
