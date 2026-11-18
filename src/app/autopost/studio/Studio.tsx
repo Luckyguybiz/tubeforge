@@ -18,6 +18,7 @@ const titles = {
     stock: 'В запасе',
     history: 'История',
     create: 'Новый ролик',
+    language: 'Язык',
     calendar: 'Календарь месяца',
     channels: 'Каналы',
     queue: 'Публикации',
@@ -44,6 +45,7 @@ const titles = {
     stock: 'In stock',
     history: 'History',
     create: 'New video',
+    language: 'Language',
     calendar: 'Monthly calendar',
     channels: 'Channels',
     queue: 'Publishing',
@@ -102,6 +104,7 @@ function safePlatformUrl(value: string | null) {
 
 export function Studio() {
   const locale = useLocaleStore((s) => s.locale);
+  const setLocale = useLocaleStore((s) => s.setLocale);
   const lang = locale === 'ru' ? 'ru' : 'en';
   const c = titles[lang];
   const [data, setData] = useState<StudioData | null>(null);
@@ -171,9 +174,15 @@ export function Studio() {
         <main className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dbe1eb] pb-5">
             <h1 className="text-3xl font-semibold tracking-tight text-[#15203a] sm:text-4xl">{c[surface]}</h1>
-            {data && (hasChannel
-              ? <button type="button" onClick={() => setCompose(true)} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>
-              : <Link href="/publish" className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Radio size={17} aria-hidden />{c.connect}</Link>)}
+            <div className="flex flex-wrap items-center gap-2">
+              <select aria-label={c.language} value={lang} onChange={(event) => setLocale(event.target.value === 'ru' ? 'ru' : 'en')} className={cn('min-h-11 rounded-lg border border-[#dbe2ef] bg-white px-2 text-sm', focus)}>
+                <option value="ru">Русский</option>
+                <option value="en">English</option>
+              </select>
+              {data && (hasChannel
+                ? <button type="button" onClick={() => setCompose(true)} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>
+                : <Link href="/publish" className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Radio size={17} aria-hidden />{c.connect}</Link>)}
+            </div>
           </header>
           {notice && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{notice}</p>}
           {error && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-4 text-sm text-rose-800">{c.loadError}<button type="button" onClick={() => void load()} className={cn('font-semibold underline', focus)}>{c.retry}</button></div>}

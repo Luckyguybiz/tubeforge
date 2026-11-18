@@ -30,6 +30,8 @@ const copy = {
     when: 'Время выхода',
     auto: 'Ближайший свободный слот',
     manual: 'Выбрать дату и время',
+    day: 'Дата выхода',
+    time: 'Время выхода',
     timezone: 'Часовой пояс',
     schedule: 'Запланировать ролик',
     preparing: 'Проверяем видео',
@@ -76,6 +78,8 @@ const copy = {
     when: 'Publishing time',
     auto: 'Next available slot',
     manual: 'Choose date and time',
+    day: 'Publish date',
+    time: 'Publish time',
     timezone: 'Time zone',
     schedule: 'Schedule video',
     preparing: 'Checking the video',
@@ -126,7 +130,6 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
   const [visibility, setVisibility] = useState<'public' | 'unlisted' | 'private' | ''>('');
   const [audience, setAudience] = useState('');
   const [manual, setManual] = useState(false);
-  const [date, setDate] = useState('');
   const [consent, setConsent] = useState(false);
   const [tiktok, setTiktok] = useState(defaultTik);
   const [tikPrivacy, setTikPrivacy] = useState('');
@@ -191,14 +194,15 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
   }
 
   const validTikTok = Boolean(creator && tikPrivacy && (!tiktok.brandedContent || tikPrivacy !== 'SELF_ONLY'));
-  const canSchedule = Boolean(file && selected && title.trim() && consent && (!manual || date)
+  const canSchedule = Boolean(file && selected && title.trim() && consent
     && (!isYouTube || (visibility && audience)) && (!isTikTok || validTikTok));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSchedule || !file || !selected || busy) return;
     setError('');
-    const at = manual ? new Date(date) : null;
+    const values = new FormData(event.currentTarget);
+    const at = manual ? new Date(String(values.get('publish-day')) + 'T' + String(values.get('publish-time'))) : null;
     if (at && (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now())) { setError(c.invalidTime); return; }
     if (at && at.getTime() - Date.now() < 15 * 60_000) { setError(c.tooClose); return; }
     setBusy(true);
@@ -276,7 +280,15 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
               ))}
             </div> : <p className="text-sm text-slate-700">{creatorFailed ? <>{c.creatorError} <button type="button" className="font-semibold underline" onClick={() => setCreatorRetry((value) => value + 1)}>{c.tryAgain}</button></> : c.loadingCreator}</p>)}
             <label className="grid gap-1.5 text-sm font-semibold">{c.when}<select value={manual ? 'manual' : 'auto'} onChange={(event) => { setManual(event.target.value === 'manual'); setConsent(false); }} className={field}><option value="auto">{c.auto}</option><option value="manual">{c.manual}</option></select></label>
-            {manual && <label className="grid gap-1.5 text-sm font-semibold">{c.timezone} · {Intl.DateTimeFormat().resolvedOptions().timeZone}<input type="datetime-local" required value={date} onChange={(event) => { setDate(event.target.value); setConsent(false); }} className={field} /></label>}
+            {manual && <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-semibold">{c.day}
+                <input name="publish-day" type="date" required onInput={() => setConsent(false)} className={field} />
+              </label>
+              <label className="grid gap-1.5 text-sm font-semibold">{c.time}
+                <input name="publish-time" type="time" required onInput={() => setConsent(false)} className={field} />
+              </label>
+              <p className="text-xs text-slate-600 sm:col-span-2">{c.timezone} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+            </div>}
           </div>
           <section aria-label={c.preview} className="space-y-3">
             <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-[#aebddd] bg-[#f4f7ff] p-4 text-center text-[#214bbb] focus-within:outline-2 focus-within:outline-[#2854ec]">
