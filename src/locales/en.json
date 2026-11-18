@@ -3325,5 +3325,6 @@
   "autopost.preview.pets-3": "The cat and the camera",
   "autopost.preview.kitchen-1": "A bowl in a minute",
   "autopost.installWeb": "Install web studio",
-  "autopost.manualInstall": "Open your browser menu and choose the option to install the web app."
+  "autopost.manualInstall": "Open your browser menu and choose the option to install the web app.",
+  "nav.autopostStudio": "Auto Post Studio"
 }

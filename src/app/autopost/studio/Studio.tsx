@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { cn } from '@/lib/utils';
 import { InstallStudio } from '../InstallStudio';
+import { ChannelRail, ChannelsPanel, type StudioNetwork } from './ChannelsPanel';
+import { EmptySchedule } from './EmptySchedule';
 import { Composer } from './Composer';
 import { PostDetails } from './PostDetails';
-import { platformLabel, studioRequest, type StudioData } from './studio-api';
+import { platformLabel, StudioError, studioRequest, type ComposerStart, type StudioData } from './studio-api';
 import type { MobilePost } from '@/lib/autopost/present';
 
 type Tab = 'schedule' | 'stock' | 'history';
@@ -31,7 +34,14 @@ const titles = {
     empty: 'Здесь пока нет роликов',
     retry: 'Обновить',
     loadError: 'Данные не обновились. Проверьте интернет и нажмите «Обновить».',
-    connect: 'Подключить YouTube',
+    connect: 'Подключить канал', backPlatform: 'В TubeForge', dates: 'Даты публикации',
+    connectionCancelled: 'Вы отменили подключение. Можно выбрать площадку снова.',
+    connectionExpired: 'Время подключения истекло. Начните заново из этого кабинета.',
+    connectionFailed: 'Канал не подключён. Проверьте разрешения аккаунта и повторите попытку.',
+    connectionTaken: 'Этот канал уже связан с другим профилем TubeForge.',
+    connectionMissing: 'В выбранном аккаунте не найден подходящий канал.',
+    connectionBusy: 'Слишком много попыток. Попробуйте через несколько минут.',
+    added: 'Канал подключён',
     connected: 'Подключён',
     reconnect: 'Требуется подключение',
     limited: 'Доступ ограничен',
@@ -59,7 +69,14 @@ const titles = {
     empty: 'No videos here yet',
     retry: 'Refresh',
     loadError: 'Could not refresh the workspace. Check your connection and try again.',
-    connect: 'Connect YouTube',
+    connect: 'Connect a channel', backPlatform: 'Back to TubeForge', dates: 'Publishing dates',
+    connectionCancelled: 'Connection cancelled. You can choose a platform again.',
+    connectionExpired: 'This connection expired. Start again from this workspace.',
+    connectionFailed: 'Channel not connected. Check the account permissions and try again.',
+    connectionTaken: 'This channel is already linked to a different TubeForge profile.',
+    connectionMissing: 'No eligible channel was found in the selected account.',
+    connectionBusy: 'Too many attempts. Try again in a few minutes.',
+    added: 'Channel connected',
     connected: 'Connected',
     reconnect: 'Reconnect required',
     limited: 'Limited access',
@@ -115,7 +132,13 @@ export function Studio() {
   const [data, setData] = useState<StudioData | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('schedule');
-  const [surface, setSurface] = useState<'queue' | 'channels'>('queue');
+  const params = useSearchParams();
+  const router = useRouter();
+  const surface = params.get('view') === 'channels' ? 'channels' : 'queue';
+  const setSurface = (value: 'queue' | 'channels') => router.push(value === 'channels' ? '/autopost/studio?view=channels' : '/autopost/studio', { scroll: false });
+  const [opening, setOpening] = useState<StudioNetwork | null>(null);
+  const openingRef = useRef(false);
+  const [connectError, setConnectError] = useState('');
   const [network, setNetwork] = useState('');
   const [query, setQuery] = useState('');
   const [week, setWeek] = useState(() => {
@@ -124,7 +147,7 @@ export function Studio() {
   });
   const [weekOnly, setWeekOnly] = useState(false);
   const [day, setDay] = useState<string | null>(null);
-  const [compose, setCompose] = useState(false);
+  const [compose, setCompose] = useState<ComposerStart | null>(null);
   const [selectedPost, setSelectedPost] = useState<MobilePost | null>(null);
   const [notice, setNotice] = useState('');
   const request = useRef<AbortController | null>(null);
@@ -137,9 +160,14 @@ export function Studio() {
       const result = await studioRequest<StudioData>('', { signal: controller.signal });
       if (!controller.signal.aborted) { setData(result); setError(''); }
     } catch (reason) {
+      if (!controller.signal.aborted && reason instanceof StudioError && reason.code === 'unauthorized') {
+        setData(null);
+        router.replace('/login?callbackUrl=%2Fautopost%2Fstudio');
+        return;
+      }
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'unavailable');
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     void load();
@@ -174,22 +202,64 @@ export function Studio() {
   const time = (value: string) => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
   const hasChannel = channels?.some((channel) => channel.available && channel.connection === 'ok') ?? false;
   const today = dayKey(new Date());
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zoneLabel = new Intl.DateTimeFormat(lang, { timeZoneName: 'short' }).formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value;
+  const weekLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).formatRange(week, visibleWeek[6]);
+  const chooseChannels = surface === 'channels' || (!!data && !data.channels.length && !data.posts.length);
+  const returnedChannel = params.get('status') === 'ok' ? byChannel.get(params.get('channelId') ?? '') : null;
+  const reason = params.get('status') === 'error' ? params.get('reason') : null;
+  const reasonLabel = reason === 'cancelled' ? c.connectionCancelled
+    : reason === 'signed_out' || reason === 'expired' ? c.connectionExpired
+    : reason === 'channel_taken' ? c.connectionTaken
+    : reason === 'no_channel' || reason === 'social_no_channel' ? c.connectionMissing : c.connectionFailed;
+  const startVideo = (initial: ComposerStart = {}) => {
+    setNotice('');
+    setCompose({ ...initial, day: day && day >= today ? day : undefined });
+  };
+
+  useEffect(() => {
+    // Browsers can restore a returning OAuth tab from the back-forward cache.
+    const reset = () => { openingRef.current = false; setOpening(null); };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
+  async function connect(platform: StudioNetwork) {
+    if (openingRef.current) return;
+    openingRef.current = true;
+    setOpening(platform);
+    setConnectError('');
+    try {
+      const { authorizationUrl } = await studioRequest<{ authorizationUrl: string }>('/connect', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
+      });
+      window.location.assign(authorizationUrl);
+    } catch (e) {
+      openingRef.current = false;
+      setOpening(null);
+      setConnectError(e instanceof StudioError && e.code === 'rate_limited' ? c.connectionBusy : c.connectionFailed);
+    }
+  }
 
   return (
     <div className="autopost-studio min-h-dvh bg-[#f2f4f8] text-[#15203a] selection:bg-[#dbe5ff]">
-      <div className="mx-auto grid max-w-[1600px] md:grid-cols-[208px_minmax(0,1fr)]">
-        <aside className="border-b border-[#dfe5ef] bg-[#f9fafc] px-5 pt-4 md:sticky md:top-0 md:h-dvh md:border-b-0 md:border-r md:px-5 md:pt-7">
+      <div className="mx-auto grid max-w-[1600px] md:grid-cols-[222px_minmax(0,1fr)]">
+        <aside className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-[#dfe5ef] bg-[#f9fafc] px-4 pt-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:items-stretch md:border-b-0 md:border-r md:px-5 md:pt-7">
           <Link href="/autopost" className={cn('inline-flex items-center gap-3 rounded-lg font-semibold', focus)}>
             <Image src="/autopost/icon.png" width={34} height={34} alt="" className="rounded-lg" />
             Auto Post
           </Link>
-          <nav aria-label={lang === 'ru' ? 'Разделы кабинета' : 'Workspace sections'} className="mt-4 flex flex-wrap gap-1 pb-3 md:mt-10 md:flex-col md:flex-nowrap md:gap-2">
-            <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
-            <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
-            <Link href="/publish/calendar" className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', focus)}><CalendarDays size={17} aria-hidden />{c.calendar}</Link>
-            <Link href="/support" className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', focus)}><MessageSquare size={17} aria-hidden />{t('autopost.support')}</Link>
-            <InstallStudio />
+          <nav aria-label={lang === 'ru' ? 'Разделы кабинета' : 'Workspace sections'} className="col-span-2 row-start-2 mt-3 grid grid-cols-3 gap-1 pb-2 md:mt-10 md:flex md:flex-col md:gap-2">
+            <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
+            <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
+            <Link href="/publish/calendar" className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', focus)}><CalendarDays size={17} aria-hidden />{c.calendar}</Link>
           </nav>
+          <div className="col-start-2 row-start-1 flex items-center gap-0.5 md:mt-auto md:flex-col md:items-stretch md:border-t md:border-[#dfe5ef] md:py-4">
+            <Link href="/dashboard" aria-label={c.backPlatform} title={c.backPlatform} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm text-[#485a74] hover:bg-white md:justify-start', focus)}><ArrowLeft size={16} aria-hidden /><span className="hidden md:inline">{c.backPlatform}</span></Link>
+            <Link href="/support" aria-label={t('autopost.support')} title={t('autopost.support')} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-white md:justify-start', focus)}><MessageSquare size={16} aria-hidden /><span className="hidden md:inline">{t('autopost.support')}</span></Link>
+            <InstallStudio compactOnMobile />
+          </div>
         </aside>
         <main className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dbe1eb] pb-5">
@@ -199,24 +269,17 @@ export function Studio() {
                 <option value="ru">Русский</option>
                 <option value="en">English</option>
               </select>
-              {data && (hasChannel
-                ? <button type="button" onClick={() => setCompose(true)} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>
-                : <Link href="/publish" className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Radio size={17} aria-hidden />{c.connect}</Link>)}
+              {data && hasChannel && <button type="button" onClick={() => startVideo()} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white transition-colors hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>}
+              {data && !hasChannel && !chooseChannels && <button type="button" onClick={() => setSurface('channels')} className={cn('min-h-11 rounded-lg bg-[#2854ec] px-4 font-semibold text-white', focus)}>{c.connect}</button>}
             </div>
           </header>
           {notice && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{notice}</p>}
           {error && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-4 text-sm text-rose-800">{c.loadError}<button type="button" onClick={() => void load()} className={cn('font-semibold underline', focus)}>{c.retry}</button></div>}
           {!data && !error && <div aria-busy="true" className="mt-6 space-y-3"><div className="h-20 rounded-xl bg-white" /><div className="h-44 rounded-xl bg-white" /></div>}
-          {data && surface === 'channels' && <section className="mt-6 divide-y divide-[#e4e9f1] rounded-xl bg-white px-5">
-            {data.channels.map((channel) => (
-              <div key={channel.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-                <div className="min-w-0"><p className="truncate font-semibold">{channel.title}</p><p className="mt-0.5 text-sm text-slate-600">{platformLabel[channel.platform]}</p></div>
-                <span className={cn('text-sm font-medium', channel.available && channel.connection === 'ok' ? 'text-emerald-700' : 'text-amber-800')}>{!channel.available ? c.limited : channel.connection === 'ok' ? c.connected : c.reconnect}</span>
-              </div>
-            ))}
-            {!data.channels.length && <p className="py-5 text-sm text-slate-600">{c.channelEmpty}</p>}
-          </section>}
-          {data && surface === 'queue' && <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
+          {chooseChannels && (connectError || reason) && <p role="alert" className="mt-4 rounded-xl bg-[#fff2e7] p-4 text-sm text-[#743e17]">{connectError || reasonLabel}</p>}
+          {chooseChannels && returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
+          {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} create={channelId => startVideo({ channelId })} />}
+          {data && !chooseChannels && <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
             <section aria-label={c.queue} className="min-w-0 overflow-hidden rounded-xl bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7ebf3] px-4 py-3 sm:px-5">
                 <div className="flex flex-wrap gap-1" aria-label={c.queue}>
@@ -229,14 +292,14 @@ export function Studio() {
               </div>
               {tab === 'schedule' && <div className="border-b border-[#e7ebf3] px-4 py-4 sm:px-5">
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold">{new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(week)}</p>
+                  <div className="min-w-0"><p className="text-sm font-semibold">{weekLabel}</p><p title={zone} className="mt-0.5 text-xs text-[#526078]">{zoneLabel}</p></div>
                   <div className="flex items-center gap-2">
                     <button type="button" aria-pressed={!weekOnly && !day} onClick={() => { setWeekOnly(false); setDay(null); }} className={cn('min-h-9 rounded-md px-2 text-xs font-semibold', !weekOnly && !day ? 'bg-[#e8eeff] text-[#2048c6]' : 'text-slate-600 hover:bg-[#edf2ff]', focus)}>{c.allDates}</button>
                     <button type="button" onClick={() => { setWeekOnly(true); setWeek(withDayOffset(week, -7)); setDay(null); }} aria-label={c.pastWeek} className={cn('rounded-md p-1.5 text-slate-700 hover:bg-slate-100', focus)}><ChevronLeft size={17} aria-hidden /></button>
                     <button type="button" onClick={() => { setWeekOnly(true); setWeek(withDayOffset(week, 7)); setDay(null); }} aria-label={c.nextWeek} className={cn('rounded-md p-1.5 text-slate-700 hover:bg-slate-100', focus)}><ChevronRight size={17} aria-hidden /></button>
                   </div>
                 </div>
-                <div className="grid grid-cols-7 gap-1">
+                <div aria-label={c.dates} className="grid grid-cols-7 gap-1">
                   {visibleWeek.map((date) => {
                     const key = dayKey(date);
                     return <button key={key} type="button" aria-label={new Intl.DateTimeFormat(lang, { dateStyle: 'full' }).format(date) + '. ' + c.count + ': ' + (counts.get(key) ?? 0)} aria-current={key === today ? 'date' : undefined} aria-pressed={day === key} onClick={() => setDay(day === key ? null : key)} className={cn('grid min-h-14 place-content-center rounded-lg text-center transition-colors hover:bg-[#edf2ff]', day === key ? 'bg-[#2854ec] text-white hover:bg-[#2048cf]' : 'text-slate-700', focus)}>
@@ -268,14 +331,17 @@ export function Studio() {
                     {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={c.openPost} className={cn('shrink-0 rounded-md p-1.5 text-[#234bc5] hover:bg-[#edf2ff]', focus)}><ExternalLink size={16} aria-hidden /></a>}
                   </li>;
                 })}
-              </ul> : <div className="px-5 py-8 text-sm text-slate-600"><p>{query || network ? c.filterEmpty : day || weekOnly ? c.weekEmpty : c.empty}</p>
+              </ul> : tab === 'schedule' && !query && !network && (!day || day >= today) && hasChannel ? <EmptySchedule lang={lang} create={file => startVideo({ file })} /> : <div className="px-5 py-8 text-sm text-slate-600"><p>{query || network ? c.filterEmpty : day || weekOnly ? c.weekEmpty : c.empty}</p>
                 {(query || network || day || weekOnly) && <button type="button" onClick={resetFilters} className={cn('mt-2 min-h-10 rounded text-sm font-semibold text-[#214bbb] underline underline-offset-4', focus)}>{c.clear}</button>}
               </div>}
             </section>
-            <aside className="grid gap-3 rounded-xl bg-[#183354] p-5 text-[#f7faff]">
-              <h2 className="text-sm font-semibold text-[#ccdcf4]">{c.next}</h2>
-              {next ? <button type="button" aria-haspopup="dialog" onClick={() => setSelectedPost(next)} className="min-h-11 rounded text-left text-xl font-semibold leading-tight break-words underline decoration-[#627f9f] underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-white">{next.title || c.noTitle}</button> : <p className="text-xl font-semibold leading-tight">{c.noNext}</p>}
-              {next?.publishAt && <p className="text-sm text-[#ccdcf4]">{time(next.publishAt)}</p>}
+            <aside className="grid gap-4">
+              {next && <section className="space-y-2 rounded-2xl bg-[#1c3354] p-5 text-white">
+                <h2 className="text-sm font-semibold text-[#ccdcf4]">{c.next}</h2>
+                <button type="button" aria-haspopup="dialog" onClick={() => setSelectedPost(next)} className="block min-h-11 rounded text-left text-xl font-semibold leading-tight break-words underline decoration-[#627f9f] underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-white">{next.title || c.noTitle}</button>
+                {next.publishAt && <p className="text-sm text-[#d2dff0]">{time(next.publishAt)}</p>}
+              </section>}
+              <ChannelRail channels={data.channels} lang={lang} openChannels={() => setSurface('channels')} />
             </aside>
           </div>}
         </main>
@@ -293,8 +359,8 @@ export function Studio() {
           void load();
         }}
       />}
-      {compose && channels && <Composer lang={lang} channels={channels} onClose={() => setCompose(false)} onScheduled={(post) => {
-        setCompose(false);
+      {compose && channels && <Composer lang={lang} channels={channels} initial={compose} onClose={() => setCompose(null)} onScheduled={(post) => {
+        setCompose(null);
         setSurface('queue');
         setTab(post.status === 'ready' ? 'stock' : 'schedule');
         resetFilters();

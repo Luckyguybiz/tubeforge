@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { FileUp, Film, X } from 'lucide-react';
+import { FileUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TikTokCreator } from '@/lib/autopost/social/api';
 import type { MobilePost } from '@/lib/autopost/present';
-import { MAX_UPLOAD_BYTES, platformLabel, StudioError, studioRequest, uploadStudioVideo, type StudioChannel } from './studio-api';
+import { isStudioVideo, platformLabel, StudioError, studioRequest, uploadStudioVideo, type StudioChannel, type ComposerStart } from './studio-api';
 
 const copy = {
   ru: {
-    title: 'Новый ролик',
+    title: 'Новый ролик', previewLabel: 'Предпросмотр', shorten: 'Сократите описание для этой площадки.',
     close: 'Закрыть',
     pick: 'Выбрать видео',
     drop: 'Перетащите видео сюда',
@@ -57,7 +57,7 @@ const copy = {
     unexpected: 'Не получилось запланировать ролик. Попробуйте снова.',
   },
   en: {
-    title: 'New video',
+    title: 'New video', previewLabel: 'Preview', shorten: 'Shorten the description for this platform.',
     close: 'Close',
     pick: 'Choose video',
     drop: 'Drop your video here',
@@ -113,7 +113,8 @@ const field = 'min-h-11 w-full rounded-lg border border-[#dce3ef] bg-white px-3 
 const button = 'rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const defaultTik = { allowComments: false, allowDuet: false, allowStitch: false, brandOrganic: false, brandedContent: false };
 
-export function Composer({ lang, channels, onClose, onScheduled }: {
+export function Composer({ lang, channels, initial, onClose, onScheduled }: {
+  initial: ComposerStart;
   lang: 'ru' | 'en';
   channels: StudioChannel[];
   onClose: () => void;
@@ -121,15 +122,15 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
 }) {
   const c = copy[lang];
   const available = channels.filter((channel) => channel.available && channel.connection === 'ok');
-  const [channelId, setChannelId] = useState('');
+  const [channelId, setChannelId] = useState(() => available.find(ch => ch.id === initial.channelId)?.id ?? '');
   const selected = available.find((channel) => channel.id === channelId);
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(initial.file ?? null);
   const [preview, setPreview] = useState('');
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(() => initial.file?.name.replace(/\.[^.]+$/, '').slice(0, 100) ?? '');
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'unlisted' | 'private' | ''>('');
   const [audience, setAudience] = useState('');
-  const [manual, setManual] = useState(false);
+  const [manual, setManual] = useState(!!initial.day);
   const [consent, setConsent] = useState(false);
   const [tiktok, setTiktok] = useState(defaultTik);
   const [tikPrivacy, setTikPrivacy] = useState('');
@@ -171,7 +172,7 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
 
   function pickFile(candidate: File | undefined) {
     if (!candidate) return;
-    if (candidate.size === 0 || candidate.size > MAX_UPLOAD_BYTES || !/\.(mp4|mov|webm)$/i.test(candidate.name)) {
+    if (!isStudioVideo(candidate)) {
       setError(c.invalidFile);
       return;
     }
@@ -194,7 +195,8 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
   }
 
   const validTikTok = Boolean(creator && tikPrivacy && (!tiktok.brandedContent || tikPrivacy !== 'SELF_ONLY'));
-  const canSchedule = Boolean(file && selected && title.trim() && consent
+  const descriptionLimit = isYouTube ? 5000 : 2100;
+  const canSchedule = Boolean(file && selected && title.trim() && description.length <= descriptionLimit && consent
     && (!isYouTube || (visibility && audience)) && (!isTikTok || validTikTok));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -243,13 +245,13 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby="studio-compose-title" onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }} className="studio-compose fixed inset-0 m-auto max-h-[94dvh] w-[min(96vw,850px)] max-w-none overflow-auto rounded-2xl border-0 bg-white p-0 text-[#15203a] shadow-xl">
+    <dialog ref={dialog} aria-labelledby="studio-compose-title" onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }} className="studio-compose fixed inset-0 m-auto max-h-[94dvh] w-[min(96vw,920px)] max-w-none overflow-auto rounded-2xl border-0 bg-white p-0 text-[#15203a] shadow-xl">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#e5eaf4] bg-white px-5 py-4 sm:px-7">
         <h2 id="studio-compose-title" className="text-xl font-semibold tracking-tight">{c.title}</h2>
         <button type="button" aria-label={c.close} disabled={busy} onClick={onClose} className={cn(button, 'p-2 text-slate-700 hover:bg-[#edf2ff] disabled:opacity-50')}><X size={20} aria-hidden /></button>
       </header>
       <form onSubmit={(event) => void submit(event)}>
-        <fieldset disabled={busy} className="grid min-w-0 gap-5 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_250px] sm:px-7">
+        <fieldset disabled={busy} className="grid min-w-0 items-start gap-6 px-5 py-5 sm:px-7 md:grid-cols-[minmax(0,1fr)_minmax(240px,.7fr)]">
           <div className="space-y-4">
             <label className="grid gap-1.5 text-sm font-semibold">{c.channel}
               <select value={channelId} onChange={(event) => chooseChannel(event.target.value)} className={field} required>
@@ -261,7 +263,8 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
               <input required maxLength={100} value={title} onChange={(event) => { setTitle(event.target.value); setConsent(false); }} className={field} />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold">{c.description}
-              <textarea rows={3} maxLength={selected?.platform === 'youtube' ? 5000 : 2100} value={description} onChange={(event) => { setDescription(event.target.value); setConsent(false); }} className={cn(field, 'resize-y py-2')} />
+              <textarea rows={3} aria-describedby="studio-caption-count" maxLength={descriptionLimit} value={description} onChange={(event) => { setDescription(event.target.value); setConsent(false); }} className={cn(field, 'resize-y py-2')} />
+              <span id="studio-caption-count" className="flex justify-between gap-2 text-xs font-normal tabular-nums text-slate-600"><span>{description.length > descriptionLimit ? c.shorten : ''}</span>{description.length} / {descriptionLimit}</span>
             </label>
             {isYouTube && <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold">{c.visibility}<select required value={visibility} onChange={(event) => { setVisibility(event.target.value as typeof visibility); setConsent(false); }} className={field}><option value="">{c.choose}</option><option value="private">{c.private}</option><option value="unlisted">{c.unlisted}</option><option value="public">{c.public}</option></select></label>
@@ -282,7 +285,7 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
             <label className="grid gap-1.5 text-sm font-semibold">{c.when}<select value={manual ? 'manual' : 'auto'} onChange={(event) => { setManual(event.target.value === 'manual'); setConsent(false); }} className={field}><option value="auto">{c.auto}</option><option value="manual">{c.manual}</option></select></label>
             {manual && <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold">{c.day}
-                <input name="publish-day" type="date" required onInput={() => setConsent(false)} className={field} />
+                <input name="publish-day" type="date" defaultValue={initial.day} required onInput={() => setConsent(false)} className={field} />
               </label>
               <label className="grid gap-1.5 text-sm font-semibold">{c.time}
                 <input name="publish-time" type="time" required onInput={() => setConsent(false)} className={field} />
@@ -290,17 +293,25 @@ export function Composer({ lang, channels, onClose, onScheduled }: {
               <p className="text-xs text-slate-600 sm:col-span-2">{c.timezone} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
             </div>}
           </div>
-          <section aria-label={c.preview} className="space-y-3">
-            <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed border-[#aebddd] bg-[#f4f7ff] p-4 text-center text-[#214bbb] focus-within:outline-2 focus-within:outline-[#2854ec]">
+          <section aria-label={c.preview} className="order-first min-w-0 space-y-3 md:order-none">
+            <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className="flex min-h-20 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#abbcd6] bg-[#f4f7fc] p-4 text-[#214bbb] hover:border-[#2854ec] focus-within:outline-2 focus-within:outline-[#2854ec]">
               <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" aria-label={file ? c.replace : c.pick} onChange={(event) => pickFile(event.target.files?.[0])} className="sr-only" />
-              <FileUp size={20} aria-hidden />
-              <span className="text-sm font-semibold">{file ? c.replace : c.pick}</span>
-              <span className="text-xs text-[#36558a]">{file?.name ?? c.drop}</span>
-              {!file && <span className="text-xs text-[#36558a]">{c.formats}</span>}
+              <FileUp size={23} aria-hidden className="shrink-0" />
+              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? c.formats}</span></span>
             </label>
-            {preview ? <video src={preview} controls playsInline preload="metadata" aria-label={c.preview} className="mx-auto max-h-[330px] w-full rounded-xl bg-[#13233f]" /> : <div aria-hidden className="hidden min-h-52 items-center justify-center rounded-xl bg-[#edf1f7] text-slate-500 sm:flex"><Film size={26} /></div>}
+            {preview && <figure className="overflow-hidden rounded-xl bg-[#182c49] text-white">
+              <figcaption className="flex flex-wrap items-center justify-between gap-1 px-4 py-3 text-xs text-[#d4e0ef]">
+                <span>{c.previewLabel}</span>{selected && <strong>{platformLabel[selected.platform]}</strong>}
+              </figcaption>
+              <video src={preview} controls playsInline preload="metadata" aria-label={c.preview} className="block max-h-52 w-full bg-[#101a2b] md:max-h-72" />
+              <div className="space-y-1 px-4 py-3">
+                {selected && <p className="break-words text-xs text-[#d4e0ef]">{selected.title}</p>}
+                {title.trim() && <p className="break-words text-base font-semibold leading-tight">{title.trim()}</p>}
+                {description.trim() && <p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#d4e0ef]">{description.trim()}</p>}
+              </div>
+            </figure>}
           </section>
-          {selected && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm sm:col-span-2">
+          {selected && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
             <label className="flex items-start gap-2"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isTikTok ? c.tiktokConsent : isYouTube ? c.contentConsent : c.instagramConsent}</span></label>
             {(isTikTok || isYouTube) && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href={isTikTok ? 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en' : 'https://www.youtube.com/t/terms'} target="_blank" rel="noreferrer">{isTikTok ? c.music : c.youtubeTerms}</a>}
           </div>}

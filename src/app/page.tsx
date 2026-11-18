@@ -90,8 +90,8 @@ const PUBLISHING_PLATFORM_FEATURES = [
     icon: "calendar",
     title: "Schedule & auto-publish",
     desc: "Drop your videos into a calendar, set publish times, and TubeForge uploads them to your YouTube channel on time. Built-in retry, chunked upload for large files, and per-channel pacing.",
-    href: "/publish",
-    cta: "See the publish flow",
+    href: "/autopost",
+    cta: "Open Auto Post Scheduler",
   },
   {
     icon: "autopilot",

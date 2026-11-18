@@ -1,0 +1,32 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { requireBrowserUser } from '@/lib/autopost/browser-auth';
+import { fail, ok, readBody } from '@/lib/autopost/http';
+import { isValidTimeZone } from '@/lib/autopost/time';
+import { authorizationUrl, connectCallbackUrl } from '@/lib/autopost/youtube-connect';
+import { socialAuthorizationUrl } from '@/lib/autopost/social/oauth-api';
+import { studioSocialEnabled } from '@/lib/autopost/social/config';
+import { createStudioState } from '@/lib/autopost/studio-connection';
+import { rateLimit } from '@/lib/rate-limit';
+
+const Input = z.object({
+  platform: z.enum(['youtube', 'instagram', 'tiktok']),
+  timezone: z.string().max(64).refine(isValidTimeZone).default('UTC'),
+}).strict();
+
+export async function POST(req: Request) {
+  const user = await requireBrowserUser(req);
+  if (user instanceof NextResponse) return user;
+  const body = await readBody(req, Input);
+  if (!body.ok) return body.response;
+  const { platform, timezone } = body.data;
+  if (platform !== 'youtube' && !studioSocialEnabled(platform, user.userId)) {
+    return fail(403, 'unavailable', 'This network is not available for this account yet');
+  }
+  const limit = await rateLimit({ identifier: 'studio-connect:' + user.userId, limit: 10, window: 600 });
+  if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
+  const state = await createStudioState(user.userId, platform, timezone);
+  return ok({ authorizationUrl: platform === 'youtube'
+    ? authorizationUrl(state, connectCallbackUrl())
+    : socialAuthorizationUrl(platform, state) });
+}

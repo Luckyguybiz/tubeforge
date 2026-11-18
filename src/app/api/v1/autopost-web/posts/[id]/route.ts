@@ -4,7 +4,7 @@ import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
 import { presentPost } from '@/lib/autopost/present';
 import { AUTOPOST_REF, AutopostError, cancelVideo, ownedJob, rescheduleVideo } from '@/lib/autopost/service';
-import { socialEnabled, socialPlatform } from '@/lib/autopost/social/config';
+import { studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
 
 const timestamp = z.string().datetime({ offset: true });
 const Change = z.discriminatedUnion('action', [
@@ -27,7 +27,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     if (change.action === 'cancel') return ok({ post: presentPost(await cancelVideo(job)) });
     const platform = job.targetPlatform.toLowerCase();
-    if (socialPlatform(platform) && !socialEnabled(platform, user.userId)) {
+    if (socialPlatform(platform) && !studioSocialEnabled(platform, user.userId)) {
       return fail(403, 'platform_unavailable', 'Publishing to this network is unavailable for this account');
     }
     return ok({ post: presentPost(await rescheduleVideo(job, change.at)) });

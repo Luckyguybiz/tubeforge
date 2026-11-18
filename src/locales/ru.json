@@ -3343,5 +3343,6 @@
   "autopost.preview.pets-3": "Кот и камера",
   "autopost.preview.kitchen-1": "Боул за минуту",
   "autopost.installWeb": "Установить веб-студию",
-  "autopost.manualInstall": "Откройте меню браузера и выберите установку веб-приложения."
+  "autopost.manualInstall": "Откройте меню браузера и выберите установку веб-приложения.",
+  "nav.autopostStudio": "Студия автопостинга"
 }

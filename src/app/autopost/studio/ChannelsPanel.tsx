@@ -1,0 +1,97 @@
+'use client';
+
+import { ArrowUpRight, Check, CircleAlert, Link2, Plus } from 'lucide-react';
+import { platformLabel, type StudioChannel, type StudioData } from './studio-api';
+
+export type StudioNetwork = StudioChannel['platform'];
+type Language = 'ru' | 'en';
+const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
+const copy = {
+  ru: {
+    yours: 'Мои каналы', add: 'Подключить площадку', first: 'Подключите первый канал',
+    intro: 'Выберите площадку и подтвердите доступ. После подключения вы сможете загрузить первый ролик.',
+    addVideo: 'Добавить ролик', connect: 'Подключить', reconnect: 'Подключить заново', opening: 'Открываем',
+    connected: 'Подключён', lost: 'Требуется подключение', limited: 'Доступ ограничен', review: 'Пока недоступно для этого кабинета',
+    queued: 'В расписании', next: 'Следующий выход', paused: 'На паузе', off: 'Расписание выключено',
+    youtube: 'Видео и Shorts', instagram: 'Reels профессиональных аккаунтов', tiktok: 'Короткие видео',
+  },
+  en: {
+    yours: 'My channels', add: 'Connect a platform', first: 'Connect your first channel',
+    intro: 'Choose a platform and authorize access. Then you can upload your first video.',
+    addVideo: 'Add video', connect: 'Connect', reconnect: 'Reconnect', opening: 'Opening',
+    connected: 'Connected', lost: 'Reconnect required', limited: 'Limited access', review: 'Not yet available in this workspace',
+    queued: 'Scheduled', next: 'Next to publish', paused: 'Paused', off: 'Scheduling is off',
+    youtube: 'Videos and Shorts', instagram: 'Reels for professional accounts', tiktok: 'Short videos',
+  },
+};
+
+function ChannelPortrait({ channel }: { channel: StudioChannel }) {
+  return <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e8edf6] text-sm font-bold text-[#314566]">
+    {channel.title.trim().slice(0, 2).toLocaleUpperCase()}
+    {channel.thumbnail && <img src={channel.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
+  </span>;
+}
+
+export function ChannelsPanel({ lang, data, connect, opening, create }: {
+  lang: Language; data: StudioData; opening: StudioNetwork | null;
+  connect: (platform: StudioNetwork) => void; create: (channelId: string) => void;
+}) {
+  const c = copy[lang];
+  const first = data.channels.length === 0;
+  const networks = data.networks ?? { youtube: true, instagram: false, tiktok: false };
+  const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return <div className={'mt-6 grid items-start gap-5 ' + (first ? 'max-w-3xl' : 'xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]')}>
+    {!first && <section aria-labelledby="studio-owned-channels" className="min-w-0 overflow-hidden rounded-2xl bg-white">
+      <h2 id="studio-owned-channels" className="px-5 pt-5 !text-xl font-semibold tracking-tight sm:px-6">{c.yours}</h2>
+      <ul className="divide-y divide-[#e5eaf1] px-5 sm:px-6">
+        {data.channels.map(channel => {
+          const usable = channel.available && channel.connection === 'ok';
+          const paused = !!channel.pausedUntil && Date.parse(channel.pausedUntil) > Date.now();
+          return <li key={channel.id} className="py-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="flex min-w-0 items-center gap-3"><ChannelPortrait channel={channel} />
+                <div className="min-w-0"><h3 className="break-words !text-base font-semibold">{channel.title}</h3><p className="text-sm text-[#526078]">{platformLabel[channel.platform]}</p></div>
+              </div>
+              <span className={'inline-flex items-center gap-1 text-xs font-semibold ' + (usable ? 'text-[#176644]' : 'text-[#875017]')}>
+                {usable ? <Check size={14} aria-hidden /> : <CircleAlert size={14} aria-hidden />}
+                {usable ? c.connected : channel.available ? c.lost : c.limited}
+              </span>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-l-2 border-[#d9e4fa] pl-3 text-sm">
+              <div className="text-[#526078]">
+                <p>{c.queued} <strong className="tabular-nums text-[#15203a]">{channel.scheduledCount}</strong></p>
+                {paused || !channel.autopostEnabled ? <p>{paused ? c.paused : c.off}</p> : channel.nextPublishAt && <p>{c.next} · {timestamp.format(new Date(channel.nextPublishAt))}</p>}
+              </div>
+              {usable ? <button type="button" onClick={() => create(channel.id)} className={'inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#edf2ff] px-3 text-sm font-semibold text-[#214bbb] hover:bg-[#dfe8ff] ' + focus}><Plus size={15} aria-hidden />{c.addVideo}</button>
+                : networks[channel.platform] && <button type="button" disabled={!!opening} onClick={() => connect(channel.platform)} className={'min-h-10 rounded-lg px-3 font-semibold text-[#214bbb] underline ' + focus}>{c.reconnect}</button>}
+            </div>
+          </li>;
+        })}
+      </ul>
+    </section>}
+    <section aria-labelledby="studio-add-channels" className="min-w-0 overflow-hidden rounded-2xl bg-white">
+      <div className="bg-[#1c3354] px-5 py-5 text-white sm:px-6">
+        <Link2 size={21} aria-hidden className="mb-3 text-[#c2d7fe]" />
+        <h2 id="studio-add-channels" className="!text-xl font-semibold tracking-tight">{first ? c.first : c.add}</h2>
+        {first && <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#d3def1]">{c.intro}</p>}
+      </div>
+      <ul className="divide-y divide-[#e5eaf1] px-5 sm:px-6">
+        {(Object.keys(platformLabel) as StudioNetwork[]).map(platform => <li key={platform} className="flex flex-wrap items-center justify-between gap-2 py-4">
+          <div className="min-w-0"><h3 className="!text-base font-semibold">{platformLabel[platform]}</h3>
+            <p className="mt-0.5 text-sm text-[#526078]">{networks[platform] ? c[platform] : c.review}</p>
+          </div>
+          {networks[platform] && <button type="button" aria-label={(opening === platform ? c.opening : c.connect) + ' ' + platformLabel[platform]} disabled={!!opening} onClick={() => connect(platform)}
+            className={'inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-semibold text-[#214bbb] transition-colors hover:bg-[#edf2ff] disabled:opacity-50 motion-reduce:transition-none ' + focus}>
+            {opening === platform ? c.opening : c.connect}<ArrowUpRight size={15} aria-hidden /></button>}
+        </li>)}
+      </ul>
+    </section>
+  </div>;
+}
+
+export function ChannelRail({ channels, lang, openChannels }: { channels: StudioChannel[]; lang: Language; openChannels: () => void }) {
+  return <section className="rounded-2xl bg-white p-5">
+    <div className="flex items-center justify-between gap-2"><h2 className="!text-base font-semibold">{copy[lang].yours}</h2><button type="button" onClick={openChannels} aria-label={copy[lang].yours} className={'grid size-9 place-items-center rounded-lg text-[#214bbb] hover:bg-[#edf2ff] ' + focus}><ArrowUpRight size={18} aria-hidden /></button></div>
+    <ul className="mt-1 divide-y divide-[#e5eaf1]">{channels.slice(0, 3).map(channel => <li key={channel.id} className="flex items-center gap-3 py-3"><ChannelPortrait channel={channel} /><div className="min-w-0"><p className="truncate text-sm font-semibold">{channel.title}</p><p className="text-xs text-[#526078]">{platformLabel[channel.platform]}</p></div></li>)}</ul>
+  </section>;
+}

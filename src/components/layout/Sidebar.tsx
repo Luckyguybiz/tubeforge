@@ -62,6 +62,9 @@ const icons: Record<string, (color: string, accent?: string) => React.ReactNode>
       <path d="M10 12L13 16L17 4" stroke={c} strokeWidth="1.2" strokeLinejoin="round" opacity=".4" />
     </svg>
   ),
+  'autopost/studio': () => (
+    <img src="/autopost/app-192.png" width="20" height="20" alt="" className="rounded-[5px]" />
+  ),
   'publish/calendar': (c) => (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
       <rect x="3" y="4.5" width="14" height="13" rx="2" stroke={c} strokeWidth="1.4" opacity=".85" />
@@ -270,6 +273,7 @@ function getNavGroups(t: (key: string) => string): NavGroup[] {
         { id: 'editor', label: t('nav.editor') },
         { id: 'preview', label: t('nav.preview') },
         { id: 'publish', label: t('nav.publish') },
+        { id: 'autopost/studio', label: t('nav.autopostStudio') },
         { id: 'publish/calendar', label: t('nav.publishCalendar') },
         { id: 'publish/autopilot', label: t('nav.publishAutopilot') },
       ],

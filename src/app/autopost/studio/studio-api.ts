@@ -3,8 +3,11 @@ import type { MobileChannel, MobilePost } from '@/lib/autopost/present';
 export const STUDIO_API = '/api/v1/autopost-web';
 export const platformLabel = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok' } as const;
 export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
+export const isStudioVideo = (file: File) => file.size > 0 && file.size <= MAX_UPLOAD_BYTES && /\.(mp4|mov|webm)$/i.test(file.name);
+export type ComposerStart = { file?: File; channelId?: string; day?: string };
 export type StudioChannel = MobileChannel & { available: boolean };
-export type StudioData = { channels: StudioChannel[]; posts: MobilePost[] };
+export type StudioNetworks = Record<StudioChannel['platform'], boolean>;
+export type StudioData = { networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };
 
 export class StudioError extends Error {
   constructor(readonly code: string, message: string) {

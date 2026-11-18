@@ -1,0 +1,134 @@
+// @vitest-environment node
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { POST } from '@/app/api/v1/autopost-web/connect/route';
+import { consumeStudioState } from '@/lib/autopost/studio-connection';
+import { handleConnectCallback, signState, connectCallbackUrl } from '@/lib/autopost/youtube-connect';
+import { completeSocialConnection } from '@/lib/autopost/social/connect';
+import { studioSocialEnabled } from '@/lib/autopost/social/config';
+
+const m = vi.hoisted(() => ({
+  session: vi.fn(), limit: vi.fn(), tokens: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
+  key: vi.fn(), channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn() },
+  external: vi.fn(), audit: vi.fn().mockResolvedValue({}), settings: vi.fn(), reconnect: vi.fn(),
+  social: vi.fn(), socialAccount: vi.fn(),
+}));
+vi.mock('@/server/auth', () => ({ auth: m.session }));
+vi.mock('@/lib/rate-limit', () => ({ rateLimit: m.limit }));
+vi.mock('@/lib/env', () => ({ env: { AUTH_GOOGLE_ID: 'test-client', AUTH_GOOGLE_SECRET: 'test-secret', AUTH_SECRET: 'test-secret' } }));
+vi.mock('@/lib/autopost/service', () => ({ afterReconnect: m.reconnect, ensureSettings: m.settings }));
+vi.mock('@/lib/autopost/social/oauth-api', async (load) => ({
+  ...await load<typeof import('@/lib/autopost/social/oauth-api')>(), exchangeSocialCode: m.social,
+}));
+vi.mock('@/lib/api-auth', () => ({ authenticateApiRequest: vi.fn() }));
+vi.mock('@/server/db', () => {
+  const tx = { account: m.account, channel: m.channel, externalUser: { update: m.external }, auditLog: { create: m.audit }, autopostChannel: { upsert: m.socialAccount } };
+  return { db: { ...tx, verificationToken: m.tokens, apiKey: { findFirst: m.key }, $transaction: (run: (client: typeof tx) => unknown) => run(tx) } };
+});
+
+const origin = 'https://tubeforge.co';
+function start(platform = 'youtube', from = origin) {
+  return POST(new Request(origin + '/api/v1/autopost-web/connect', { method: 'POST', headers: { origin: from }, body: JSON.stringify({ platform, timezone: 'Asia/Almaty' }) }));
+}
+async function oauthState(platform = 'youtube') {
+  const res = await start(platform);
+  expect(res.status).toBe(200);
+  const { authorizationUrl } = await res.json();
+  return new URL(authorizationUrl).searchParams.get('state')!;
+}
+function callback(state: string, query = 'code=provider-code') {
+  return new Request(origin + '/api/auth/callback/google?state=' + encodeURIComponent(state) + '&' + query);
+}
+function location(response: Response) {
+  return new URL(response.headers.get('location')!);
+}
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv('NEXT_PUBLIC_APP_URL', origin);
+  vi.stubEnv('AUTH_SECRET', 'a'.repeat(40));
+  vi.stubEnv('AUTOPOST_META_APP_ID', 'meta-client');
+  vi.stubEnv('AUTOPOST_META_APP_SECRET', 'meta-secret');
+  vi.stubEnv('AUTOPOST_TIKTOK_CLIENT_KEY', 'tik-client');
+  vi.stubEnv('AUTOPOST_TIKTOK_CLIENT_SECRET', 'tik-secret');
+  vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS', 'owner');
+  m.session.mockResolvedValue({ user: { id: 'owner' } });
+  m.limit.mockResolvedValue({ success: true });
+  let row: { token: string; identifier: string; expires: Date } | null = null;
+  m.tokens.create.mockImplementation(async ({ data }) => { row = data; });
+  m.tokens.findUnique.mockImplementation(async ({ where }) => row?.token === where.token ? row : null);
+  m.tokens.deleteMany.mockImplementation(async () => { const count = row ? 1 : 0; row = null; return { count }; });
+  m.reconnect.mockResolvedValue(undefined);
+  m.audit.mockResolvedValue({});
+  m.account.upsert.mockResolvedValue({ id: 'account-id' });
+});
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+describe('channel connection from Auto Post Studio', () => {
+  it('requires an active session and the application origin before creating any state', async () => {
+    expect((await start('youtube', 'https://example.com')).status).toBe(403);
+    m.session.mockResolvedValueOnce(null);
+    expect((await start()).status).toBe(401);
+    expect(m.tokens.create).not.toHaveBeenCalled();
+  });
+  it('honours provider access, request limits and the distinct TikTok web approval', async () => {
+    vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS', '');
+    expect((await start('instagram')).status).toBe(403);
+    vi.stubEnv('AUTOPOST_TIKTOK_PUBLIC', 'true');
+    expect(studioSocialEnabled('tiktok', 'owner')).toBe(false);
+    vi.stubEnv('AUTOPOST_TIKTOK_WEB_PUBLIC', 'true');
+    expect(studioSocialEnabled('tiktok', 'owner')).toBe(true);
+    m.limit.mockResolvedValueOnce({ success: false });
+    expect((await start()).status).toBe(429);
+    expect(m.tokens.create).not.toHaveBeenCalled();
+  });
+  it('checks the returning workspace and consumes a connection only once', async () => {
+    const state = await oauthState();
+    m.session.mockResolvedValueOnce({ user: { id: 'another-workspace' } });
+    expect(location(await handleConnectCallback(callback(state))).searchParams.get('reason')).toBe('signed_out');
+    expect(m.tokens.deleteMany).not.toHaveBeenCalled();
+    const cancelled = location(await handleConnectCallback(callback(state, 'error=access_denied')));
+    expect([cancelled.origin, cancelled.pathname, cancelled.searchParams.get('view'), cancelled.searchParams.get('reason')]).toEqual([origin, '/autopost/studio', 'channels', 'cancelled']);
+    expect(location(await handleConnectCallback(callback(state))).searchParams.get('reason')).toBe('expired');
+  });
+  it('returns an expired attempt to channels without contacting the provider', async () => {
+    const state = await oauthState();
+    const stored = m.tokens.create.mock.calls[0][0].data;
+    m.tokens.findUnique.mockResolvedValueOnce({ ...stored, expires: new Date(0) });
+    const res = await consumeStudioState(state, 'youtube');
+    expect(res).toBeInstanceOf(Response);
+    expect(location(res as Response).searchParams.get('reason')).toBe('expired');
+    expect(m.account.upsert).not.toHaveBeenCalled();
+  });
+  it.each(['youtube', 'mobile'] as const)('preserves the owner and callback for the %s path', async mode => {
+    const browser = mode === 'youtube';
+    const state = browser ? await oauthState() : signState({ k: 'device', e: 'external', r: 'autopost://channels', tz: 'Asia/Almaty', cb: connectCallbackUrl() });
+    m.key.mockResolvedValue({ userId: 'mobile-owner' });
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(Response.json({ access_token: 'sample-access', refresh_token: 'sample-refresh', scope: 'https://www.googleapis.com/auth/youtube.upload' }))
+      .mockResolvedValueOnce(Response.json({ items: [{ id: 'channel-id', snippet: { title: 'Sample channel' } }] })));
+    const target = location(await handleConnectCallback(callback(state)));
+    expect(target.searchParams.get('channelId')).toBe('channel-id');
+    expect(target.searchParams.get('status')).toBe('ok');
+    expect(target.protocol).toBe(browser ? 'https:' : 'autopost:');
+    expect(m.channel.upsert.mock.calls[0][0].create.userId).toBe(browser ? 'owner' : 'mobile-owner');
+    expect(m.external).toHaveBeenCalledTimes(browser ? 0 : 1);
+    expect(m.key).toHaveBeenCalledTimes(browser ? 0 : 1);
+  });
+  it.each(['instagram', 'tiktok'] as const)('links an eligible %s account to the same workspace', async platform => {
+    const state = await oauthState(platform);
+    m.social.mockResolvedValue([{ remoteId: '123', title: 'Demo', accessToken: 'sample', refreshToken: null, scope: 'test', expiresAt: null }]);
+    const target = location(await completeSocialConnection(callback(state), platform));
+    expect(target.pathname).toBe('/autopost/studio');
+    expect(target.searchParams.get('status')).toBe('ok');
+    expect(target.searchParams.get('platform')).toBe(platform);
+    expect(m.channel.upsert.mock.calls[0][0].create.userId).toBe('owner');
+    expect(m.socialAccount).toHaveBeenCalledOnce();
+  });
+  it('preserves an existing channel when it belongs to another workspace', async () => {
+    const state = await oauthState('instagram');
+    m.social.mockResolvedValue([{ remoteId: '123' }]);
+    m.channel.findUnique.mockResolvedValue({ userId: 'another-owner' });
+    const target = location(await completeSocialConnection(callback(state), 'instagram'));
+    expect(target.searchParams.get('reason')).toBe('channel_taken');
+    expect(m.channel.upsert).not.toHaveBeenCalled();
+  });
+});

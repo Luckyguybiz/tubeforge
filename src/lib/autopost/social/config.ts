@@ -13,10 +13,17 @@ export function socialConfig(platform: SocialPlatform) {
   };
 }
 export function accountProvider(platform: SocialPlatform): string { return `autopost_${platform}`; }
+function isSocialTester(userId: string): boolean {
+  return (process.env.AUTOPOST_SOCIAL_TEST_USER_IDS ?? '').split(',').some(id => id.trim() === userId);
+}
 export function socialEnabled(platform: SocialPlatform, userId: string): boolean {
   if (!socialConfig(platform)) return false;
   if (process.env[`AUTOPOST_${platform.toUpperCase()}_PUBLIC`] === 'true') return true;
-  return (process.env.AUTOPOST_SOCIAL_TEST_USER_IDS ?? '').split(',').map(s => s.trim()).includes(userId);
+  return isSocialTester(userId);
+}
+// TikTok approves its web product separately from the native clients.
+export function studioSocialEnabled(platform: SocialPlatform, userId: string): boolean {
+  return socialEnabled(platform, userId) && (platform !== 'tiktok' || isSocialTester(userId) || process.env.AUTOPOST_TIKTOK_WEB_PUBLIC === 'true');
 }
 export function channelId(platform: SocialPlatform, remoteId: string): string {
   if (!/^[A-Za-z0-9_-]{1,90}$/.test(remoteId)) throw new Error('Invalid remote account identifier');

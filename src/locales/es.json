@@ -3278,5 +3278,6 @@
   "autopost.preview.pets-3": "El gato y la cámara",
   "autopost.preview.kitchen-1": "Un bol en un minuto",
   "autopost.installWeb": "Instalar el estudio web",
-  "autopost.manualInstall": "Abre el menú del navegador y elige la opción de instalar la aplicación web."
+  "autopost.manualInstall": "Abre el menú del navegador y elige la opción de instalar la aplicación web.",
+  "nav.autopostStudio": "Estudio de publicación"
 }

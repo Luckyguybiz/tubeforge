@@ -17,6 +17,7 @@ import { env } from '@/lib/env';
 import { API_ENDPOINTS } from '@/lib/constants';
 import { createLogger } from '@/lib/logger';
 import { afterReconnect, ensureSettings } from './service';
+import { consumeStudioState, isStudioState } from './studio-connection';
 
 const log = createLogger('youtube-connect');
 
@@ -112,7 +113,10 @@ export function authorizationUrl(state: string, callbackUrl: string, loginHint?:
 function back(redirect: string, params: Record<string, string>): NextResponse {
   const url = new URL(redirect);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  return NextResponse.redirect(url.toString(), { status: 302 });
+  const response = NextResponse.redirect(url.toString(), { status: 302 });
+  response.headers.set('Cache-Control', 'no-store');
+  response.headers.set('Referrer-Policy', 'no-referrer');
+  return response;
 }
 
 /** Revokes a Google token. Never throws: the account is cleaned up either way. */
@@ -138,12 +142,22 @@ export async function revokeGoogleToken(token: string | null | undefined): Promi
  * with status=ok|error and a reason code, so a phone never lands on a bare
  * error page.
  */
-export async function handleConnectCallback(req: Request): Promise<NextResponse> {
-  const url = new URL(req.url);
-  const verified = verifyState(url.searchParams.get('state'));
+async function resolveConnectState(raw: string | null) {
+  if (isStudioState(raw, 'youtube')) {
+    const studio = await consumeStudioState(raw, 'youtube');
+    if (studio instanceof NextResponse) return studio;
+    return { k: null, e: null, r: studio.returnTo, cb: connectCallbackUrl(), tz: studio.timezone, userId: studio.userId };
+  }
+  const verified = verifyState(raw);
   if (verified === null) return new NextResponse('Invalid state', { status: 400 });
   if (verified === 'expired') return new NextResponse('This link has expired. Start connecting the channel again.', { status: 400 });
-  const st = verified;
+  return { ...verified, userId: null };
+}
+
+export async function handleConnectCallback(req: Request): Promise<NextResponse> {
+  const url = new URL(req.url);
+  const st = await resolveConnectState(url.searchParams.get('state'));
+  if (st instanceof NextResponse) return st;
   const fail = (reason: string) => back(st.r, { status: 'error', reason });
 
   const oauthError = url.searchParams.get('error');
@@ -151,8 +165,9 @@ export async function handleConnectCallback(req: Request): Promise<NextResponse>
   const code = url.searchParams.get('code');
   if (!code) return fail('google_error');
 
-  const apiKey = await db.apiKey.findUnique({ where: { id: st.k }, select: { id: true, userId: true, revokedAt: true } });
-  if (!apiKey || apiKey.revokedAt) return fail('signed_out');
+  const key = st.k ? await db.apiKey.findFirst({ where: { id: st.k, revokedAt: null }, select: { userId: true } }) : null;
+  const ownerId = st.userId ?? key?.userId;
+  if (!ownerId) return fail('signed_out');
 
   const tokenRes = await fetch(API_ENDPOINTS.GOOGLE_OAUTH_TOKEN, {
     method: 'POST',
@@ -203,67 +218,77 @@ export async function handleConnectCallback(req: Request): Promise<NextResponse>
 
   // A channel belongs to one TubeForge account. Proof of Google access does
   // not silently move it away from somebody else.
-  const [existingChannel, existingAccount] = await Promise.all([
-    db.channel.findUnique({ where: { id: yt.id }, select: { userId: true } }),
-    db.account.findUnique({
+  const issue = await db.$transaction(async tx => {
+    const [existingChannel, existingAccount] = await Promise.all([
+      tx.channel.findUnique({ where: { id: yt.id }, select: { userId: true } }),
+      tx.account.findUnique({
+        where: { provider_providerAccountId: { provider: 'google', providerAccountId: yt.id } },
+        select: { userId: true, refresh_token: true },
+      }),
+    ]);
+    if ((existingChannel && existingChannel.userId !== ownerId) || (existingAccount && existingAccount.userId !== ownerId)) {
+      log.warn('Channel already linked to another account', { channelId: yt.id });
+      return 'channel_taken';
+    }
+    const refresh = token.refresh_token ?? existingAccount?.refresh_token ?? null;
+    if (!refresh) return 'no_refresh_token';
+
+    const expiresAt = Math.floor(Date.now() / 1000) + (token.expires_in || 3600);
+    const account = await tx.account.upsert({
       where: { provider_providerAccountId: { provider: 'google', providerAccountId: yt.id } },
-      select: { userId: true, refresh_token: true },
-    }),
-  ]);
-  if ((existingChannel && existingChannel.userId !== apiKey.userId) || (existingAccount && existingAccount.userId !== apiKey.userId)) {
-    log.warn('Channel already linked to another account', { channelId: yt.id });
-    return fail('channel_taken');
-  }
-  const refresh = token.refresh_token ?? existingAccount?.refresh_token ?? null;
-  if (!refresh) return fail('no_refresh_token');
+      create: {
+        userId: ownerId,
+        provider: 'google',
+        providerAccountId: yt.id,
+        type: 'oauth',
+        access_token: token.access_token,
+        refresh_token: refresh,
+        expires_at: expiresAt,
+        scope: token.scope,
+        id_token: token.id_token,
+        token_type: token.token_type ?? 'Bearer',
+      },
+      update: {
+        access_token: token.access_token,
+        refresh_token: refresh,
+        expires_at: expiresAt,
+        scope: token.scope,
+      },
+    });
 
-  const expiresAt = Math.floor(Date.now() / 1000) + (token.expires_in || 3600);
-  const account = await db.account.upsert({
-    where: { provider_providerAccountId: { provider: 'google', providerAccountId: yt.id } },
-    create: {
-      userId: apiKey.userId,
-      provider: 'google',
-      providerAccountId: yt.id,
-      type: 'oauth',
-      access_token: token.access_token,
-      refresh_token: refresh,
-      expires_at: expiresAt,
-      scope: token.scope,
-      id_token: token.id_token,
-      token_type: token.token_type ?? 'Bearer',
-    },
-    update: {
-      access_token: token.access_token,
-      refresh_token: refresh,
-      expires_at: expiresAt,
-      scope: token.scope,
-    },
-  });
+    const thumb = yt.snippet.thumbnails?.medium?.url ?? yt.snippet.thumbnails?.default?.url ?? null;
+    const subs = yt.statistics?.hiddenSubscriberCount ? 0 : Number.parseInt(yt.statistics?.subscriberCount ?? '0', 10) || 0;
+    await tx.channel.upsert({
+      where: { id: yt.id },
+      create: { id: yt.id, title: yt.snippet.title, thumbnail: thumb, subscribers: subs, userId: ownerId },
+      update: { title: yt.snippet.title, thumbnail: thumb, subscribers: subs },
+    });
 
-  const thumb = yt.snippet.thumbnails?.medium?.url ?? yt.snippet.thumbnails?.default?.url ?? null;
-  const subs = yt.statistics?.hiddenSubscriberCount ? 0 : Number.parseInt(yt.statistics?.subscriberCount ?? '0', 10) || 0;
-  await db.channel.upsert({
-    where: { id: yt.id },
-    create: { id: yt.id, title: yt.snippet.title, thumbnail: thumb, subscribers: subs, userId: apiKey.userId },
-    update: { title: yt.snippet.title, thumbnail: thumb, subscribers: subs },
+    if (st.e && st.k) {
+      await tx.externalUser.update({
+        where: { apiKeyId_externalUserId: { apiKeyId: st.k, externalUserId: st.e } },
+        data: { oauthAccountId: account.id, channelId: yt.id },
+      });
+    }
+
+    return null;
+  }, { isolationLevel: 'Serializable' }).catch((error: unknown) => {
+    const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+    if (code === 'P2034' || code === 'P2002') return 'connection_conflict';
+    log.error('Could not persist channel connection');
+    return 'google_error';
   });
+  if (issue) return fail(issue);
   await ensureSettings(yt.id, st.tz);
   await afterReconnect(yt.id).catch((e) => log.warn('afterReconnect failed', { error: String(e) }));
-
-  if (st.e) {
-    await db.externalUser.update({
-      where: { apiKeyId_externalUserId: { apiKeyId: st.k, externalUserId: st.e } },
-      data: { oauthAccountId: account.id, channelId: yt.id },
-    });
-  }
 
   await db.auditLog
     .create({
       data: {
-        userId: apiKey.userId,
+        userId: ownerId,
         action: 'youtube.channel.connect',
         target: yt.id,
-        metadata: { via: st.e ? 'external_user' : 'api_key', apiKeyId: st.k },
+        metadata: st.k ? { via: st.e ? 'external_user' : 'api_key', apiKeyId: st.k } : { via: 'studio' },
       },
     })
     .catch(() => undefined);

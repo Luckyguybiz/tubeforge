@@ -6,7 +6,7 @@ import { fail, ok } from '@/lib/autopost/http';
 import { listMobileChannels, presentPost } from '@/lib/autopost/present';
 import { AutopostError, maintain, ownedChannel } from '@/lib/autopost/service';
 import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
-import { socialEnabled, socialPlatform } from '@/lib/autopost/social/config';
+import { studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
 import { socialToken } from '@/lib/autopost/social/tokens';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   if (creatorFor) {
     try {
       const channel = await ownedChannel(userId, creatorFor);
-      if (channel.platform !== 'TIKTOK' || !socialEnabled('tiktok', userId)) {
+      if (channel.platform !== 'TIKTOK' || !studioSocialEnabled('tiktok', userId)) {
         return fail(403, 'unavailable', 'TikTok publishing is not available for this account');
       }
       const token = await socialToken(userId, 'tiktok', channel.id);
@@ -48,9 +48,10 @@ export async function GET(req: Request) {
     }),
   ]);
   return ok({
+    networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId) },
     channels: channels.map((channel) => ({
       ...channel,
-      available: channel.platform === 'youtube' || socialEnabled(channel.platform, userId),
+      available: channel.platform === 'youtube' || studioSocialEnabled(channel.platform, userId),
     })),
     posts: [...upcoming, ...history].map(presentPost),
   });
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
     }
     const channel = await ownedChannel(user.userId, input.channelId);
     const platform = channel.platform.toLowerCase();
-    if (socialPlatform(platform) && !socialEnabled(platform, user.userId)) {
+    if (socialPlatform(platform) && !studioSocialEnabled(platform, user.userId)) {
       throw new AutopostError(403, 'unavailable', 'This network is not available for this account yet');
     }
     if (platform === 'youtube' && typeof input.madeForKids !== 'boolean') {

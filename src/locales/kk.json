@@ -3278,5 +3278,6 @@
   "autopost.preview.pets-3": "Мысық пен камера",
   "autopost.preview.kitchen-1": "Бір минутта дайын боул",
   "autopost.installWeb": "Веб-студияны орнату",
-  "autopost.manualInstall": "Браузер мәзірінен веб-қолданбаны орнату пәрменін таңдаңыз."
+  "autopost.manualInstall": "Браузер мәзірінен веб-қолданбаны орнату пәрменін таңдаңыз.",
+  "nav.autopostStudio": "Автожариялау студиясы"
 }

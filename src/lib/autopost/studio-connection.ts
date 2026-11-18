@@ -1,0 +1,56 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { db } from '@/server/db';
+import { studioSocialEnabled, type SocialPlatform } from './social/config';
+
+export type StudioPlatform = 'youtube' | SocialPlatform;
+
+const contextPrefix = 'autopost-studio-connect:';
+const statePrefix = (platform: StudioPlatform) => platform === 'youtube' ? 'tfy1.studio.' : 'studio.';
+const hash = (state: string) => createHash('sha256').update(state).digest('hex');
+
+export function studioReturnUrl(platform: StudioPlatform) {
+  const url = new URL('/autopost/studio', process.env.NEXT_PUBLIC_APP_URL || 'https://tubeforge.co');
+  url.searchParams.set('view', 'channels');
+  url.searchParams.set('platform', platform);
+  return url.toString();
+}
+
+export function isStudioState(state: string | null, platform: StudioPlatform): state is `tfy1.studio.${string}` | `studio.${string}` {
+  return state !== null && state.startsWith(statePrefix(platform));
+}
+
+export async function createStudioState(userId: string, platform: StudioPlatform, timezone: string) {
+  const state = statePrefix(platform) + randomBytes(32).toString('hex');
+  const expires = new Date(Date.now() + 10 * 60_000);
+  await db.verificationToken.create({ data: {
+    token: hash(state), identifier: contextPrefix + JSON.stringify({ userId, platform, timezone }), expires,
+  } });
+  return state;
+}
+
+export async function consumeStudioState(state: string, platform: StudioPlatform) {
+  const returnTo = studioReturnUrl(platform);
+  const fail = (reason: string) => {
+    const url = new URL(returnTo);
+    url.searchParams.set('status', 'error');
+    url.searchParams.set('reason', reason);
+    const response = NextResponse.redirect(url, 302);
+    response.headers.set('Cache-Control', 'no-store');
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    return response;
+  };
+  if (!isStudioState(state, platform) || !/^[a-f0-9]{64}$/.test(state.slice(statePrefix(platform).length))) return fail('expired');
+  const token = hash(state);
+  const row = await db.verificationToken.findUnique({ where: { token } });
+  if (!row?.identifier.startsWith(contextPrefix) || row.expires <= new Date()) return fail('expired');
+  const context = JSON.parse(row.identifier.slice(contextPrefix.length)) as { platform: StudioPlatform; userId: string; timezone: string };
+  if (context.platform !== platform) return fail('expired');
+  const { auth } = await import('@/server/auth');
+  const user = (await auth())?.user;
+  if (!user?.id || user.id !== context.userId) return fail('signed_out');
+  if (platform !== 'youtube' && !studioSocialEnabled(platform, user.id)) return fail('unavailable');
+  const used = await db.verificationToken.deleteMany({ where: { token, identifier: row.identifier, expires: { gt: new Date() } } });
+  if (used.count !== 1) return fail('expired');
+  return { userId: user.id, timezone: context.timezone, returnTo };
+}

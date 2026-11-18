@@ -8,7 +8,7 @@ interface InstallPrompt extends Event {
   prompt(): Promise<unknown>;
 }
 
-export function InstallStudio() {
+export function InstallStudio({ compactOnMobile = false }: { compactOnMobile?: boolean } = {}) {
   const t = useLocaleStore(state => state.t);
   const [offer, setOffer] = useState<InstallPrompt | null>(null);
 
@@ -34,10 +34,10 @@ export function InstallStudio() {
 
   if (manual) return <span role="status" className="px-2 text-sm text-[#46546c]">{t('autopost.manualInstall')}</span>;
   if (!offer) return null;
-  return <button type="button" onClick={() => {
+  return <button type="button" aria-label={t('autopost.installWeb')} title={t('autopost.installWeb')} onClick={() => {
     setOffer(null);
     void offer.prompt().catch(() => setManual(true));
-  }} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#214bbb] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[#2854ec]">
-    <Download aria-hidden size={16} />{t('autopost.installWeb')}
+  }} className="inline-flex min-h-11 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold text-[#214bbb] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[#2854ec] md:justify-start">
+    <Download aria-hidden size={16} /><span className={compactOnMobile ? 'hidden md:inline' : undefined}>{t('autopost.installWeb')}</span>
   </button>;
 }

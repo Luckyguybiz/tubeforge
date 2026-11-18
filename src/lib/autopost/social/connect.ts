@@ -7,6 +7,7 @@ import { accountProvider, channelId, socialConfig, type SocialPlatform } from '.
 import { exchangeSocialCode, socialAuthorizationUrl } from './oauth-api';
 import { allowedReturn, openToken, sealToken } from './security';
 import { SocialApiError } from './api';
+import { consumeStudioState, isStudioState } from '../studio-connection';
 
 const State = z.object({
   platform: z.enum(['instagram', 'tiktok']), userId: z.string(), apiKeyId: z.string(),
@@ -39,6 +40,11 @@ function back(url: string, params: Record<string, string>) {
 export async function completeSocialConnection(req: Request, platform: SocialPlatform) {
   const query = new URL(req.url).searchParams;
   const state = query.get('state');
+  if (isStudioState(state, platform)) {
+    const studio = await consumeStudioState(state, platform);
+    if (studio instanceof NextResponse) return studio;
+    return finishSocialConnection(query, { ...studio, apiKeyId: null, platform });
+  }
   if (!state || !/^[a-f0-9]{64}$/.test(state)) return new NextResponse('Invalid connection state', { status: 400 });
   const digest = hash(state);
   const row = await db.verificationToken.findUnique({ where: { token: digest } });
@@ -54,6 +60,12 @@ export async function completeSocialConnection(req: Request, platform: SocialPla
   const fail = (reason: string) => back(input.returnTo, { status: 'error', reason });
   const key = await db.apiKey.findFirst({ where: { id: input.apiKeyId, userId: input.userId, revokedAt: null }, select: { id: true } });
   if (!key) return fail('signed_out');
+  return finishSocialConnection(query, input);
+}
+
+async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infer<typeof State>, 'apiKeyId'> & { apiKeyId: string | null }) {
+  const { platform } = input;
+  const fail = (reason: string) => back(input.returnTo, { status: 'error', reason });
   if (query.get('error')) return fail('cancelled');
   const code = query.get('code');
   if (!code) return fail('provider_error');
@@ -88,7 +100,7 @@ export async function completeSocialConnection(req: Request, platform: SocialPla
           create: { channelId: id, timezone: input.timezone }, update: { connectionLostAt: null },
         });
         await tx.auditLog.create({ data: { userId: input.userId, action: `autopost.${platform}.connect`, target: id,
-          metadata: { apiKeyId: input.apiKeyId } } });
+          metadata: input.apiKeyId ? { apiKeyId: input.apiKeyId } : { via: 'studio' } } });
         connected.push(id);
       }
     }, { isolationLevel: 'Serializable' });
