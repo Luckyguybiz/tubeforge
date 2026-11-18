@@ -29,7 +29,7 @@ export function AutopostLanding() {
           <p className="mt-8 max-w-md text-lg leading-relaxed text-[#505669]">{tr('intro')}</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <a href="/autopost/studio" className={`inline-flex min-h-12 items-center rounded-full bg-[#2A5BFF] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#2047D1] ${focus}`}>{tr('webCta')}</a>
-            <a href="mailto:support@tubeforge.co?subject=Auto%20Post%20Scheduler%20early%20access" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
+            <a href="https://apps.apple.com/app/auto-post-scheduler/id6835879670?uo=4" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
           </div>
           <p className="mt-4 text-sm text-[#62697B]">{tr('availability')}</p>
           <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium"><span>{tr('featureA')}</span><span>{tr('featureB')}</span></div>
