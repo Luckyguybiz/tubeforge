@@ -48,14 +48,17 @@ export function ChannelsPanel({ lang, data, connect, opening, create }: {
           const usable = channel.available && channel.connection === 'ok';
           const paused = !!channel.pausedUntil && Date.parse(channel.pausedUntil) > Date.now();
           return <li key={channel.id} className="py-5">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <div className="flex min-w-0 items-center gap-3"><ChannelPortrait channel={channel} />
-                <div className="min-w-0"><h3 className="break-words !text-base font-semibold">{channel.title}</h3><p className="text-sm text-[#526078]">{platformLabel[channel.platform]}</p></div>
+            <div className="flex min-w-0 items-center gap-3"><ChannelPortrait channel={channel} />
+              <div className="grid min-w-0 flex-1 gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                <h3 className="break-words !text-base font-semibold sm:col-start-1 sm:row-start-1">{channel.title}</h3>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">
+                  <p className="text-sm text-[#526078] sm:col-start-1 sm:row-start-2">{platformLabel[channel.platform]}</p>
+                  <span className={'inline-flex items-center gap-1 text-xs font-semibold sm:col-start-2 sm:row-span-2 sm:row-start-1 ' + (usable ? 'text-[#176644]' : 'text-[#875017]')}>
+                    {usable ? <Check size={14} aria-hidden /> : <CircleAlert size={14} aria-hidden />}
+                    {usable ? c.connected : channel.available ? c.lost : c.limited}
+                  </span>
+                </div>
               </div>
-              <span className={'inline-flex items-center gap-1 text-xs font-semibold ' + (usable ? 'text-[#176644]' : 'text-[#875017]')}>
-                {usable ? <Check size={14} aria-hidden /> : <CircleAlert size={14} aria-hidden />}
-                {usable ? c.connected : channel.available ? c.lost : c.limited}
-              </span>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-l-2 border-[#d9e4fa] pl-3 text-sm">
               <div className="text-[#526078]">
@@ -72,7 +75,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create }: {
     <section aria-labelledby="studio-add-channels" className="min-w-0 overflow-hidden rounded-2xl bg-white">
       <div className="bg-[#1c3354] px-5 py-5 text-white sm:px-6">
         <Link2 size={21} aria-hidden className="mb-3 text-[#c2d7fe]" />
-        <h2 id="studio-add-channels" className="!text-xl font-semibold tracking-tight">{first ? c.first : c.add}</h2>
+        <h2 id="studio-add-channels" tabIndex={-1} className="rounded !text-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white font-semibold tracking-tight">{first ? c.first : c.add}</h2>
         {first && <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#d3def1]">{c.intro}</p>}
       </div>
       <ul className="divide-y divide-[#e5eaf1] px-5 sm:px-6">

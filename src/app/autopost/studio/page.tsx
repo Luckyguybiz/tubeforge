@@ -9,8 +9,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AutopostStudioPage() {
+export default async function AutopostStudioPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
   const session = await auth();
-  if (!session?.user?.id) redirect('/login?callbackUrl=%2Fautopost%2Fstudio');
+  if (!session?.user?.id) {
+    const { view } = await searchParams;
+    const returnTo = view === 'channels' ? '/autopost/studio?view=channels' : '/autopost/studio';
+    redirect('/login?callbackUrl=' + encodeURIComponent(returnTo));
+  }
   return <Studio />;
 }

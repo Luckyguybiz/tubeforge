@@ -262,8 +262,13 @@ export function Studio() {
                 <option value="ru">Русский</option>
                 <option value="en">English</option>
               </select>
-              {data && hasChannel && <button type="button" onClick={() => startVideo()} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white transition-colors hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>}
-              {data && !hasChannel && !chooseChannels && <button type="button" onClick={() => setSurface('channels')} className={cn('min-h-11 rounded-lg bg-[#2854ec] px-4 font-semibold text-white', focus)}>{c.connect}</button>}
+              {data && surface === 'queue' && hasChannel && <button type="button" onClick={() => startVideo()} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white transition-colors hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>}
+              {data && ((surface === 'channels' && data.channels.length > 0) || (!hasChannel && !chooseChannels)) && <button type="button" onClick={() => {
+                if (!chooseChannels) { setSurface('channels'); return; }
+                const heading = document.getElementById('studio-add-channels');
+                heading?.focus({ preventScroll: true });
+                heading?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+              }} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.connect}</button>}
             </div>
           </header>
           {notice && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{notice}</p>}

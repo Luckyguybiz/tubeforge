@@ -41,7 +41,7 @@ function LoginContent() {
   const { status } = useSession();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') ?? '/dashboard';
-  const isAutopost = callbackUrl === '/autopost/studio';
+  const isAutopost = callbackUrl.split('?')[0] === '/autopost/studio';
 
   const [mode, setMode] = useState<LoginMode>('code');
   const [step, setStep] = useState<LoginStep>('email');

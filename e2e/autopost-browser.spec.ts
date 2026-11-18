@@ -91,3 +91,11 @@ test('the studio worker recovers after its origin stops answering', async ({ pag
     await new Promise<void>(resolve => origin.close(() => resolve()));
   }
 });
+
+test('the channel link keeps its workspace destination through signed-out entry', async ({ page }) => {
+  await page.goto('/autopost/studio?view=channels', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Sign in to Auto Post', exact: true })).toBeVisible();
+  const url = new URL(page.url());
+  expect(url.pathname).toBe('/login');
+  expect(url.searchParams.get('callbackUrl')).toBe('/autopost/studio?view=channels');
+});
