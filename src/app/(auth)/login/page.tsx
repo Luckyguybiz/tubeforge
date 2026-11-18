@@ -58,6 +58,7 @@ function LoginContent() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [signingInPassword, setSigningInPassword] = useState(false);
   const codeRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const verifyingCode = useRef(false);
 
   // Restore mode preference
   useEffect(() => {
@@ -155,11 +156,13 @@ function LoginContent() {
   );
 
   const submitCode = useCallback(async () => {
+    if (verifyingCode.current) return;
     const code = codeDigits.join('');
     if (code.length !== CODE_LENGTH) {
       setCodeError(t('auth.login.code.incomplete'));
       return;
     }
+    verifyingCode.current = true;
     setVerifying(true);
     setCodeError(null);
     try {
@@ -194,6 +197,8 @@ function LoginContent() {
     } catch {
       setCodeError(t('auth.login.code.serverError'));
       setVerifying(false);
+    } finally {
+      verifyingCode.current = false;
     }
   }, [codeDigits, email, callbackUrl, t]);
 

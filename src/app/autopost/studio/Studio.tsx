@@ -19,7 +19,7 @@ const titles = {
     history: 'История',
     create: 'Новый ролик',
     language: 'Язык',
-    calendar: 'Календарь месяца',
+    calendar: 'Календарь',
     channels: 'Каналы',
     queue: 'Публикации',
     search: 'Найти ролик',
@@ -46,7 +46,7 @@ const titles = {
     history: 'History',
     create: 'New video',
     language: 'Language',
-    calendar: 'Monthly calendar',
+    calendar: 'Calendar',
     channels: 'Channels',
     queue: 'Publishing',
     search: 'Find a video',
@@ -165,7 +165,7 @@ export function Studio() {
             <Image src="/autopost/icon.png" width={34} height={34} alt="" className="rounded-lg" />
             Auto Post
           </Link>
-          <nav aria-label={lang === 'ru' ? 'Разделы кабинета' : 'Workspace sections'} className="mt-4 flex gap-1 overflow-x-auto pb-3 md:mt-10 md:flex-col md:gap-2">
+          <nav aria-label={lang === 'ru' ? 'Разделы кабинета' : 'Workspace sections'} className="mt-4 flex flex-wrap gap-1 pb-3 md:mt-10 md:flex-col md:flex-nowrap md:gap-2">
             <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
             <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
             <Link href="/publish/calendar" className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-white', focus)}><CalendarDays size={17} aria-hidden />{c.calendar}</Link>
