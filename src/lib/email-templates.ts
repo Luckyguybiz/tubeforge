@@ -9,6 +9,7 @@
 interface TemplateResult {
   subject: string;
   html: string;
+  text?: string;
 }
 
 type TemplateData = Record<string, string | number>;
@@ -905,34 +906,49 @@ function emailVerificationTemplate(data: TemplateData): TemplateResult {
 // ---------------------------------------------------------------------------
 
 function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
-  const isRu = String(data.locale || 'en') === 'ru';
+  const isRu = data.locale === 'ru';
+  const locale = isRu ? 'ru' : 'en';
+  const brand = isRu ? 'Автопостинг' : 'Auto Post Scheduler';
   const code = String(data.code || '');
   const ttlMinutes = Number(data.ttlMinutes || 15);
-  const subject = isRu ? `Код для входа в Автопостинг: ${code}` : `Your Auto Post Scheduler sign-in code: ${code}`;
+  const subject = isRu ? 'Код для входа в Автопостинг' : 'Your Auto Post Scheduler sign-in code';
   const heading = isRu ? 'Код для входа' : 'Your sign-in code';
   const intro = isRu
-    ? 'Введите этот код в приложении «Автопостинг», чтобы войти:'
-    : 'Enter this code in the Auto Post Scheduler app to sign in:';
+    ? 'Введите этот код на экране входа в Автопостинг.'
+    : 'Enter this code on the Auto Post Scheduler sign-in screen.';
   const expiry = isRu
     ? `Код действует ${ttlMinutes} минут и срабатывает один раз.`
     : `This code is valid for ${ttlMinutes} minutes and works only once.`;
   const ignoreNote = isRu
-    ? 'Если вы не входили в приложение, просто удалите письмо. Без доступа к вашей почте войти никто не сможет.'
-    : 'If you did not try to sign in, just delete this email. Nobody can sign in without access to your inbox.';
-  const codeBlock = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px auto;">
-    <tr><td style="background:#eef2ff;border-radius:12px;padding:20px 32px;">
-      <div style="font-family:'SF Mono','Menlo','Consolas',monospace;font-size:36px;font-weight:700;letter-spacing:8px;color:#1e3a8a;text-align:center;">${code}</div>
-    </td></tr>
-  </table>`;
+    ? 'Никому не сообщайте код. Если вы его не запрашивали, проигнорируйте письмо.'
+    : 'Never share this code. If you did not request it, ignore this email.';
   return {
     subject,
-    html: layout(`
-      <h1 class="text-primary" style="margin:0 0 16px;font-size:24px;color:#333;text-align:center;">${heading}</h1>
-      <p class="text-primary" style="color:#555;font-size:16px;line-height:1.6;margin:0 0 8px;text-align:center;">${intro}</p>
-      ${codeBlock}
-      <p class="text-secondary" style="color:#888;font-size:14px;line-height:1.5;margin:0 0 12px;text-align:center;">${expiry}</p>
-      <p class="text-secondary" style="color:#888;font-size:13px;line-height:1.5;margin:24px 0 0;text-align:center;">${ignoreNote}</p>
-    `, isRu ? 'ru' : 'en'),
+    text: [brand, intro, code, expiry, ignoreNote].join('\n\n'),
+    html: `<!doctype html>
+<html lang="${locale}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${subject}</title>
+</head>
+<body style="margin:0;background:#f6f4ff;font-family:Arial,sans-serif;color:#1e1833;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f4ff;">
+    <tr><td align="center" style="padding:32px 14px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;border:1px solid #e4dff3;border-radius:18px;">
+        <tr><td style="padding:28px 24px;">
+          <p style="margin:0 0 22px;font-size:17px;font-weight:700;color:#593ac4;">${brand}</p>
+          <h1 style="margin:0 0 12px;font-size:27px;line-height:1.2;color:#1e1833;">${heading}</h1>
+          <p style="margin:0 0 20px;font-size:16px;line-height:1.55;color:#3f3756;">${intro}</p>
+          <p style="margin:0 0 16px;padding:16px 10px;background:#eee9ff;border-radius:12px;color:#402795;font-family:Menlo,Consolas,monospace;font-size:36px;font-weight:700;line-height:1.2;letter-spacing:5px;text-align:center;">${code}</p>
+          <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#51476b;">${expiry}</p>
+          <p style="margin:0;padding-top:16px;border-top:1px solid #e4dff3;font-size:14px;line-height:1.55;color:#51476b;">${ignoreNote}</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
   };
 }
 

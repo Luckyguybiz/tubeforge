@@ -50,7 +50,7 @@ export async function sendEmail({ to, template, data }: SendEmailOpts): Promise<
   }
 
   const { getTemplate } = await import('@/lib/email-templates');
-  const { subject, html } = getTemplate(template, data);
+  const { subject, html, text } = getTemplate(template, data);
 
   // EMAIL_FROM lets us flip to Resend's onboarding sender during initial
   // setup before our domain's SPF/DKIM/DMARC are verified, then back to
@@ -68,6 +68,7 @@ export async function sendEmail({ to, template, data }: SendEmailOpts): Promise<
       to,
       subject,
       html,
+      ...(text !== undefined ? { text } : {}),
     });
     if (result.error) {
       console.error('[email] Resend rejected send:', {
