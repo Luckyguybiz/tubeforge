@@ -5,8 +5,7 @@
  * Simple HTTP endpoint tests that verify the app is serving correctly.
  * These tests require the application to be running on localhost:3000.
  *
- * By default these tests are SKIPPED unless the server is reachable.
- * Set TEST_E2E=1 or pass --e2e to enable.
+ * Set TEST_E2E=1 to run these tests against a reachable server.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 
@@ -18,10 +17,7 @@ const E2E_ENABLED = process.env.TEST_E2E === '1';
  */
 async function isServerReachable(): Promise<boolean> {
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3000);
-    const res = await fetch(`${BASE_URL}/api/health`, { signal: controller.signal });
-    clearTimeout(timeout);
+    const res = await fetch(`${BASE_URL}/api/health`, { signal: AbortSignal.timeout(3000) });
     return res.ok || res.status === 503; // 503 = degraded (DB issue) but server is up
   } catch {
     return false;
@@ -29,24 +25,14 @@ async function isServerReachable(): Promise<boolean> {
 }
 
 /**
- * These tests will be skipped if the server is not running.
- * To run them: start the app on port 3000 and set TEST_E2E=1.
+ * Set TEST_BASE_URL to exercise a server running outside localhost.
  */
 describe.skipIf(!E2E_ENABLED)('E2E smoke tests', () => {
-  let serverUp = false;
-
   beforeAll(async () => {
-    serverUp = await isServerReachable();
-    if (!serverUp) {
-      console.warn(
-        `[smoke] Server at ${BASE_URL} not reachable — skipping E2E tests. ` +
-        'Start the app and set TEST_E2E=1 to run these.'
-      );
-    }
+    expect(await isServerReachable(), `Smoke test server at ${BASE_URL} is not reachable`).toBe(true);
   });
 
   it('GET / -> 200, contains "TubeForge"', async () => {
-    if (!serverUp) return;
     const res = await fetch(BASE_URL);
     expect(res.status).toBe(200);
     const html = await res.text();
@@ -54,13 +40,11 @@ describe.skipIf(!E2E_ENABLED)('E2E smoke tests', () => {
   });
 
   it('GET /login -> 200', async () => {
-    if (!serverUp) return;
     const res = await fetch(`${BASE_URL}/login`, { redirect: 'follow' });
     expect(res.status).toBe(200);
   });
 
   it('GET /api/health -> 200 or 503, JSON with status field', async () => {
-    if (!serverUp) return;
     const res = await fetch(`${BASE_URL}/api/health`);
     expect([200, 503]).toContain(res.status);
     const json = await res.json();
@@ -71,19 +55,16 @@ describe.skipIf(!E2E_ENABLED)('E2E smoke tests', () => {
   });
 
   it('GET /privacy -> 200', async () => {
-    if (!serverUp) return;
     const res = await fetch(`${BASE_URL}/privacy`, { redirect: 'follow' });
     expect(res.status).toBe(200);
   });
 
   it('GET /terms -> 200', async () => {
-    if (!serverUp) return;
     const res = await fetch(`${BASE_URL}/terms`, { redirect: 'follow' });
     expect(res.status).toBe(200);
   });
 
   it('GET /dashboard without auth -> redirects to /login', async () => {
-    if (!serverUp) return;
     const res = await fetch(`${BASE_URL}/dashboard`, { redirect: 'manual' });
     // Should redirect to login
     expect([301, 302, 307, 308]).toContain(res.status);
@@ -92,15 +73,13 @@ describe.skipIf(!E2E_ENABLED)('E2E smoke tests', () => {
   });
 
   it('GET /api/trpc without auth -> 401', async () => {
-    if (!serverUp) return;
     const res = await fetch(`${BASE_URL}/api/trpc/project.list`, { redirect: 'manual' });
     // Should return 401 JSON
     expect(res.status).toBe(401);
   });
 
-  it('GET /nonexistent -> 404', async () => {
-    if (!serverUp) return;
-    const res = await fetch(`${BASE_URL}/this-page-definitely-does-not-exist-xyz`);
+  it('GET an unknown public API route returns 404', async () => {
+    const res = await fetch(`${BASE_URL}/api/v1/this-route-does-not-exist`, { redirect: 'manual' });
     expect(res.status).toBe(404);
   });
 });
