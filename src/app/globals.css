@@ -2550,3 +2550,14 @@ html, body {
 .tf-ds-cta:hover { transform: translateY(-1px); opacity: 0.95; }
 .tf-ds-cta:active { transform: translateY(0); }
 .tf-ds-cta:focus-visible { outline: 2px solid var(--color-brand-500, #6366f1); outline-offset: 3px; }
+
+.autopost-studio, .studio-compose { color-scheme: light; }
+.studio-compose::backdrop { background: rgb(18 35 64 / 48%); }
+.studio-compose[open] { animation: studio-compose-in 200ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes studio-compose-in {
+  from { opacity: 0; transform: translateY(8px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-compose[open] { animation: none; }
+}

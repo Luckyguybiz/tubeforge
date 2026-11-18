@@ -17,6 +17,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,7 @@ function LoginContent() {
   const { status } = useSession();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') ?? '/dashboard';
+  const isAutopost = callbackUrl === '/autopost/studio';
 
   const [mode, setMode] = useState<LoginMode>('code');
   const [step, setStep] = useState<LoginStep>('email');
@@ -124,7 +126,7 @@ function LoginContent() {
         const res = await fetch('/api/auth/email/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: trimmed, locale }),
+          body: JSON.stringify({ email: trimmed, locale: locale === 'ru' ? 'ru' : 'en', journey: isAutopost ? 'autopost' : undefined }),
         });
         if (res.status === 429) {
           const data = await res.json().catch(() => ({}));
@@ -149,7 +151,7 @@ function LoginContent() {
         setSending(false);
       }
     },
-    [email, locale, t],
+    [email, isAutopost, locale, t],
   );
 
   const submitCode = useCallback(async () => {
@@ -294,7 +296,7 @@ function LoginContent() {
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-10">
       {/* Logo */}
       <div className="mb-8 flex items-center gap-2.5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-500">
+        {isAutopost ? <Image src="/autopost/icon.png" width={36} height={36} alt="" className="rounded-lg" /> : <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-500">
           <svg
             width="20"
             height="20"
@@ -304,9 +306,9 @@ function LoginContent() {
           >
             <path d="M8 5v14l11-7L8 5z" fill="#fff" />
           </svg>
-        </div>
+        </div>}
         <span className="text-xl font-bold tracking-tight text-foreground">
-          TubeForge
+          {isAutopost ? 'Auto Post' : 'TubeForge'}
         </span>
       </div>
 
@@ -321,7 +323,7 @@ function LoginContent() {
               id="login-title"
               className="mb-1.5 text-center text-2xl font-semibold tracking-tight text-foreground"
             >
-              {t('auth.login.title')}
+              {isAutopost ? (locale === 'ru' ? 'Вход в Автопостинг' : 'Sign in to Auto Post') : t('auth.login.title')}
             </h1>
             {/* The subtitle follows the selected tab. The static
                 "no password needed" line used to stay on screen while the

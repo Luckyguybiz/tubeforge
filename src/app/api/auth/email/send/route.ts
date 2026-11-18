@@ -21,6 +21,7 @@ const log = createLogger('auth-email-send');
 const BodySchema = z.object({
   email: z.string().email().max(254),
   locale: z.enum(['en', 'ru']).optional(),
+  journey: z.literal('autopost').optional(),
 });
 
 function clientIp(req: NextRequest): string {
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
     // logged and skipped — production must have it set, see deploy checklist.
     await sendEmail({
       to: email,
-      template: 'email-verification',
+      template: parsed.journey === 'autopost' ? 'autopost-sign-in-code' : 'email-verification',
       data: { code, locale, ttlMinutes: Math.floor(CODE_TTL_MS / 60_000) },
     });
     log.info('Code issued', { email, ip });

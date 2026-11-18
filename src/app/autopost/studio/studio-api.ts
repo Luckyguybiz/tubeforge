@@ -1,0 +1,44 @@
+import type { MobileChannel, MobilePost } from '@/lib/autopost/present';
+
+export const STUDIO_API = '/api/v1/autopost-web';
+export const platformLabel = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok' } as const;
+export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
+export type StudioChannel = MobileChannel & { available: boolean };
+export type StudioData = { channels: StudioChannel[]; posts: MobilePost[] };
+
+export class StudioError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+  }
+}
+
+function decode<T>(data: unknown, success: boolean): T {
+  if (success && data) return data as T;
+  const error = (data as { error?: { code?: string; message?: string } } | null)?.error;
+  throw new StudioError(error?.code ?? 'unavailable', error?.message ?? 'The service did not respond');
+}
+
+export async function studioRequest<T>(path = '', init?: RequestInit): Promise<T> {
+  const response = await fetch(STUDIO_API + path, { cache: 'no-store', ...init });
+  return decode<T>(await response.json().catch(() => null), response.ok);
+}
+
+export function uploadStudioVideo(file: File, onProgress: (value: number) => void) {
+  return new Promise<{ fileId: string }>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', STUDIO_API + '/uploads');
+    request.responseType = 'json';
+    request.timeout = 15 * 60_000;
+    request.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    request.upload.onprogress = ({ loaded, total }) => onProgress(Math.min(95, Math.round(loaded / (total || file.size) * 95)));
+    request.onload = () => {
+      try {
+        resolve(decode<{ fileId: string }>(request.response, request.status === 201));
+      } catch (error) {
+        reject(error);
+      }
+    };
+    request.onerror = request.ontimeout = () => reject(new StudioError('network', 'The upload was interrupted'));
+    request.send(file);
+  });
+}

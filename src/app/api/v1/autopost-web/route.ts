@@ -1,0 +1,75 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/server/db';
+import { requireBrowserUser } from '@/lib/autopost/browser-auth';
+import { createVideoRequest } from '@/lib/autopost/post-request';
+import { fail, ok } from '@/lib/autopost/http';
+import { listMobileChannels, presentPost } from '@/lib/autopost/present';
+import { AutopostError, maintain, ownedChannel } from '@/lib/autopost/service';
+import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
+import { socialEnabled, socialPlatform } from '@/lib/autopost/social/config';
+import { socialToken } from '@/lib/autopost/social/tokens';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: Request) {
+  const user = await requireBrowserUser(req);
+  if (user instanceof NextResponse) return user;
+  const { userId } = user;
+  const creatorFor = new URL(req.url).searchParams.get('creatorFor');
+  if (creatorFor) {
+    try {
+      const channel = await ownedChannel(userId, creatorFor);
+      if (channel.platform !== 'TIKTOK' || !socialEnabled('tiktok', userId)) {
+        return fail(403, 'unavailable', 'TikTok publishing is not available for this account');
+      }
+      const token = await socialToken(userId, 'tiktok', channel.id);
+      return ok({ creator: await new SocialApi().creatorInfo(token) });
+    } catch (error) {
+      if (error instanceof AutopostError) return fail(error.status, error.code, error.message);
+      if (error instanceof SocialApiError && error.code === 'auth') {
+        return fail(409, 'channel_lost', 'Reconnect the TikTok account');
+      }
+      return fail(502, 'provider_error', 'Could not load TikTok publishing options');
+    }
+  }
+
+  await maintain(userId);
+  const [channels, upcoming, history] = await Promise.all([
+    listMobileChannels(userId),
+    db.uploadJob.findMany({
+      where: { userId, status: { in: ['QUEUED', 'UPLOADING', 'FAILED'] } },
+      orderBy: [{ scheduledAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
+      take: 300,
+    }),
+    db.uploadJob.findMany({
+      where: { userId, status: { in: ['COMPLETED', 'CANCELLED'] } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    }),
+  ]);
+  return ok({
+    channels: channels.map((channel) => ({
+      ...channel,
+      available: channel.platform === 'youtube' || socialEnabled(channel.platform, userId),
+    })),
+    posts: [...upcoming, ...history].map(presentPost),
+  });
+}
+
+export async function POST(req: Request) {
+  const user = await requireBrowserUser(req);
+  if (user instanceof NextResponse) return user;
+  return createVideoRequest(req, user.userId, null, async (input) => {
+    if (!input.confirmPublication) {
+      throw new AutopostError(400, 'confirmation_required', 'Confirm publication to the selected account');
+    }
+    const channel = await ownedChannel(user.userId, input.channelId);
+    const platform = channel.platform.toLowerCase();
+    if (socialPlatform(platform) && !socialEnabled(platform, user.userId)) {
+      throw new AutopostError(403, 'unavailable', 'This network is not available for this account yet');
+    }
+    if (platform === 'youtube' && typeof input.madeForKids !== 'boolean') {
+      throw new AutopostError(400, 'audience_required', 'Choose whether this video is made for children');
+    }
+  });
+}

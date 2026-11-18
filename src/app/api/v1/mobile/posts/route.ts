@@ -9,14 +9,12 @@
  *      Idempotent per fileId: a repeated call returns the same video.
  */
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
 import type { Prisma, UploadJobStatus } from '@prisma/client';
 import { db } from '@/server/db';
-import { fail, ok, readBody, requireUser } from '@/lib/autopost/http';
-import { findVideo, isFileId, mediaUrl, videoFacts } from '@/lib/autopost/media';
+import { ok, requireUser } from '@/lib/autopost/http';
+import { createVideoRequest } from '@/lib/autopost/post-request';
 import { presentPost, statusOf, type MobilePostStatus } from '@/lib/autopost/present';
-import { AutopostError, createVideo, maintain } from '@/lib/autopost/service';
-import { TikTokSettings } from '@/lib/autopost/social/api';
+import { maintain } from '@/lib/autopost/service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -70,50 +68,8 @@ export async function GET(req: Request) {
   return ok({ posts });
 }
 
-const Create = z.object({
-  madeForKids: z.boolean().optional(),
-  tikTokOptions: TikTokSettings.optional(),
-  channelId: z.string().min(1).max(100),
-  title: z.string().max(200),
-  description: z.string().max(6000).optional(),
-  fileId: z.string().refine(isFileId, 'Unknown file'),
-  publishAt: z.union([z.literal('auto'), z.string().datetime({ offset: true })]),
-  visibility: z.enum(['public', 'unlisted', 'private']).default('public'),
-});
-
 export async function POST(req: Request) {
   const auth = await requireUser(req);
   if (auth instanceof NextResponse) return auth;
-  const body = await readBody(req, Create);
-  if (!body.ok) return body.response;
-  const input = body.data;
-
-  const existing = await db.uploadJob.findFirst({ where: { userId: auth.userId, idempotencyKey: input.fileId } });
-  if (existing) return ok({ post: presentPost(existing) });
-
-  const file = await findVideo(auth.userId, input.fileId);
-  if (!file) return fail(404, 'file_missing', 'The file was not found. Upload it again.');
-
-  const facts = await videoFacts(auth.userId, input.fileId, file.ext);
-  try {
-    const job = await createVideo(auth.userId, auth.apiKeyId, {
-      channelId: input.channelId,
-      title: input.title,
-      description: input.description ?? '',
-      fileId: input.fileId,
-      ext: file.ext,
-      size: file.size,
-      durationSec: facts.durationSec,
-      publishAt: input.publishAt,
-      visibility: input.visibility,
-      tikTokOptions: input.tikTokOptions,
-      madeForKids: input.madeForKids,
-      videoUrl: mediaUrl(auth.userId, input.fileId, 'video', file.ext),
-      thumbnailUrl: facts.hasThumb ? mediaUrl(auth.userId, input.fileId, 'thumb') : null,
-    });
-    return ok({ post: presentPost(job) }, 201);
-  } catch (e) {
-    if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
-    throw e;
-  }
+  return createVideoRequest(req, auth.userId, auth.apiKeyId);
 }

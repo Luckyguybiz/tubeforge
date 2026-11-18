@@ -333,7 +333,7 @@ export interface NewVideo {
   thumbnailUrl: string | null;
 }
 
-export async function createVideo(userId: string, apiKeyId: string, input: NewVideo, now = new Date()): Promise<UploadJob> {
+export async function createVideo(userId: string, apiKeyId: string | null, input: NewVideo, now = new Date()): Promise<UploadJob> {
   const channel = await ownedChannel(userId, input.channelId);
   const s = await ensureSettings(channel.id);
   const title = checkTitle(input.title);
@@ -367,7 +367,7 @@ export async function createVideo(userId: string, apiKeyId: string, input: NewVi
     data: {
       userId,
       apiKeyId,
-      source: 'API',
+      source: apiKeyId ? 'API' : 'WEB_UI',
       consumerRef: AUTOPOST_REF,
       // One video per uploaded file: a repeated create returns the same job.
       idempotencyKey: input.fileId,
@@ -393,7 +393,9 @@ export async function createVideo(userId: string, apiKeyId: string, input: NewVi
       },
     },
   });
-  await db.apiKey.update({ where: { id: apiKeyId }, data: { monthlyUsage: { increment: 1 } } }).catch(() => undefined);
+  if (apiKeyId) {
+    await db.apiKey.update({ where: { id: apiKeyId }, data: { monthlyUsage: { increment: 1 } } }).catch(() => undefined);
+  }
   return job;
 }
 
