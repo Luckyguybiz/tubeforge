@@ -56,7 +56,7 @@ function visibility(v: string): MobilePost['visibility'] {
   return v === 'unlisted' || v === 'private' || v === 'friends' || v === 'followers' ? v : 'public';
 }
 
-export function statusOf(job: UploadJob): MobilePostStatus {
+export function statusOf(job: Pick<UploadJob, 'status' | 'scheduledAt' | 'consumerRef' | 'targetPlatform' | 'youtubeVideoId' | 'metadata'>): MobilePostStatus {
   switch (job.status) {
     case 'QUEUED':
       return job.scheduledAt ? 'scheduled' : job.consumerRef === AUTOPOST_REF ? 'ready' : 'scheduled';

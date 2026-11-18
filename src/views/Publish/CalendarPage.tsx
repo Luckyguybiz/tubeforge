@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import type { MobilePostStatus } from "@/lib/autopost/present";
 import {
   Calendar,
   ChevronLeft,
@@ -30,7 +31,6 @@ import {
   Clock,
   AlertCircle,
   Loader2,
-  PlayCircle as YoutubeIcon,
   ExternalLink,
   Image as ImageIcon,
   X,
@@ -46,22 +46,34 @@ function tx(t: (k: string) => string, key: string, fallback: string): string {
 }
 
 /* ── Status mapping ──────────────────────────────────────────────── */
-type CalStatus = "queued" | "uploading" | "scheduled" | "completed" | "failed";
+type CalStatus = Exclude<MobilePostStatus, "published"> | "queued" | "completed";
+const PLATFORM_NAME = { YOUTUBE: "YouTube", INSTAGRAM: "Instagram", TIKTOK: "TikTok" } as const;
+const STATUS_LABEL: Record<CalStatus, [string, string]> = {
+  queued: ["publishJobs.filter.queued", "Queued"],
+  ready: ["publishCal.status.ready", "In stock"],
+  scheduled: ["publishJobs.filter.scheduled", "Scheduled"],
+  uploading: ["publishJobs.filter.uploading", "Uploading"],
+  processing: ["publishCal.status.processing", "Processing"],
+  completed: ["publishJobs.filter.completed", "Published"],
+  failed: ["publishJobs.filter.failed", "Failed"],
+  cancelled: ["publishCal.status.cancelled", "Cancelled"],
+};
 
 const STATUS_TINT: Record<CalStatus, { dot: string; bg: string; text: string }> = {
   scheduled: { dot: "bg-amber-500",   bg: "bg-amber-500/15",   text: "text-amber-600 dark:text-amber-400" },
   uploading: { dot: "bg-blue-500",    bg: "bg-blue-500/15",    text: "text-blue-600 dark:text-blue-400" },
+  processing: { dot: "bg-blue-500",   bg: "bg-blue-500/15",    text: "text-blue-600 dark:text-blue-400" },
   queued:    { dot: "bg-slate-400",   bg: "bg-slate-500/15",   text: "text-slate-600 dark:text-slate-300" },
+  ready:     { dot: "bg-slate-400",   bg: "bg-slate-500/15",   text: "text-slate-600 dark:text-slate-300" },
+  cancelled: { dot: "bg-slate-400",   bg: "bg-slate-500/15",   text: "text-slate-600 dark:text-slate-300" },
   completed: { dot: "bg-emerald-500", bg: "bg-emerald-500/15", text: "text-emerald-600 dark:text-emerald-400" },
   failed:    { dot: "bg-rose-500",    bg: "bg-rose-500/15",    text: "text-rose-600 dark:text-rose-400" },
 };
 
-function mapStatus(s: string, scheduledAt: Date | string | null): CalStatus {
-  if (s === "QUEUED" && scheduledAt) return "scheduled";
-  if (s === "UPLOADING") return "uploading";
-  if (s === "COMPLETED") return "completed";
-  if (s === "FAILED" || s === "CANCELLED") return "failed";
-  return "queued";
+function mapStatus(status: MobilePostStatus, scheduledAt: Date | string | null): CalStatus {
+  if (status === "scheduled" && !scheduledAt) return "queued";
+  if (status === "published") return "completed";
+  return status;
 }
 
 interface CalJob {
@@ -69,6 +81,7 @@ interface CalJob {
   title: string;
   thumbnailUrl: string | null;
   status: CalStatus;
+  platform: keyof typeof PLATFORM_NAME;
   uploadProgress: number;
   youtubeVideoId: string | null;
   scheduledAt: string | null;
@@ -163,7 +176,8 @@ export function CalendarPage() {
       id: j.id,
       title: j.title,
       thumbnailUrl: j.thumbnailUrl ?? null,
-      status: mapStatus(j.status, j.scheduledAt),
+      status: mapStatus(j.publicationStatus, j.scheduledAt),
+      platform: j.targetPlatform,
       uploadProgress: j.uploadProgress ?? 0,
       youtubeVideoId: j.youtubeVideoId,
       scheduledAt: j.scheduledAt ? new Date(j.scheduledAt).toISOString() : null,
@@ -194,7 +208,7 @@ export function CalendarPage() {
       if (j.status === "scheduled") s.scheduled++;
       else if (j.status === "completed") s.completed++;
       else if (j.status === "failed") s.failed++;
-      else s.active++;
+      else if (j.status !== "cancelled" && j.status !== "ready") s.active++;
     }
     return s;
   }, [jobs]);
@@ -211,7 +225,7 @@ export function CalendarPage() {
       if (d < new Date(today.getFullYear(), today.getMonth(), today.getDate())) continue;
       monthDays++;
       const k = dayKey(d);
-      if (!byDay.has(k)) empty++;
+      if (!byDay.get(k)?.some((job) => job.status !== "cancelled" && job.status !== "ready")) empty++;
     }
     return { empty, considered: monthDays };
   }, [grid, byDay, cursor]);
@@ -489,7 +503,7 @@ function DayCell({
   // emerald if any completed, amber if scheduled, else default.
   const accent =
     jobs.some((j) => j.status === "failed") ? "rose"
-    : jobs.some((j) => j.status === "uploading") ? "blue"
+    : jobs.some((j) => j.status === "uploading" || j.status === "processing") ? "blue"
     : jobs.some((j) => j.status === "completed") ? "emerald"
     : jobs.some((j) => j.status === "scheduled") ? "amber"
     : "neutral";
@@ -700,7 +714,10 @@ function DayDrawer({
 }
 
 function DrawerJobItem({ job }: { job: CalJob }) {
+  const t = useLocaleStore((s) => s.t);
   const tint = STATUS_TINT[job.status];
+  const [statusKey, statusFallback] = STATUS_LABEL[job.status];
+  const openYouTube = tx(t, "publishJobs.openYt", "Open on YouTube");
   const time = job.scheduledAt ?? job.createdAt;
   const timeStr = new Date(time).toLocaleTimeString(undefined, {
     hour: "2-digit",
@@ -737,25 +754,22 @@ function DrawerJobItem({ job }: { job: CalJob }) {
         <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
           <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold", tint.bg, tint.text)}>
             <span className={cn("size-1 rounded-full", tint.dot)} />
-            {job.status}
+            {tx(t, statusKey, statusFallback)}
           </span>
           <span className="font-mono text-muted-foreground">{timeStr}</span>
-          {job.channelTitle && (
-            <span className="flex items-center gap-1 truncate text-muted-foreground">
-              <YoutubeIcon className="size-2.5 text-red-500" />
-              <span className="truncate">{job.channelTitle}</span>
-            </span>
-          )}
+          <span className="truncate text-muted-foreground">
+            {PLATFORM_NAME[job.platform]}{job.channelTitle ? ` · ${job.channelTitle}` : ""}
+          </span>
         </div>
       </div>
-      {job.youtubeVideoId && (
+      {job.status === "completed" && job.platform === "YOUTUBE" && job.youtubeVideoId && (
         <a
           href={`https://youtube.com/watch?v=${job.youtubeVideoId}`}
           target="_blank"
           rel="noopener noreferrer"
           className="tf-focusable flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-all hover:border-brand-500/40 hover:text-brand-500"
-          title="Open on YouTube"
-          aria-label="Open on YouTube"
+          title={openYouTube}
+          aria-label={openYouTube}
         >
           <ExternalLink className="size-3.5" />
         </a>

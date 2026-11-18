@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { router, protectedProcedure } from '../trpc';
 import { TRPCError } from '@trpc/server';
 import type { UploadJobStatus } from '@prisma/client';
+import { statusOf } from '@/lib/autopost/present';
 
 /**
  * uploadJobs router — async video upload queue + lifecycle.
@@ -258,6 +259,9 @@ export const uploadJobsRouter = router({
           createdAt: true,
           completedAt: true,
           channelId: true,
+          targetPlatform: true,
+          consumerRef: true,
+          metadata: true,
           channel: { select: { title: true, thumbnail: true } },
         },
         orderBy: [
@@ -269,6 +273,11 @@ export const uploadJobsRouter = router({
         ],
         take: 500,
       });
-      return { items };
+      return {
+        items: items.map(({ consumerRef, metadata, ...item }) => ({
+          ...item,
+          publicationStatus: statusOf({ ...item, consumerRef, metadata }),
+        })),
+      };
     }),
 });
