@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Auto Post Scheduler',
-    description: 'Plan your YouTube uploads from your phone.',
+    description: 'Schedule and track your YouTube uploads with TubeForge.',
     images: ['/autopost/og.png'],
   },
   alternates: { canonical: 'https://tubeforge.co/autopost' },

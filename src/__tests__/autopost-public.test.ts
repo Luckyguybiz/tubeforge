@@ -13,4 +13,11 @@ describe('Autopost landing access', () => {
     const response = middleware(new NextRequest('https://tubeforge.co/dashboard'));
     expect(response.headers.get('location')).toContain('/login?callbackUrl=');
   });
+
+  it('returns signed-out visitors to publishing after sign in', () => {
+    const response = middleware(new NextRequest('https://tubeforge.co/publish'));
+    const location = new URL(response.headers.get('location') ?? '');
+    expect(location.pathname).toBe('/login');
+    expect(location.searchParams.get('callbackUrl')).toBe('/publish');
+  });
 });
