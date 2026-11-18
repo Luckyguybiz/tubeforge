@@ -99,3 +99,15 @@ test('the channel link keeps its workspace destination through signed-out entry'
   expect(url.pathname).toBe('/login');
   expect(url.searchParams.get('callbackUrl')).toBe('/autopost/studio?view=channels');
 });
+
+test('a visitor can find the Android test and sign in before deciding to request an invitation', async ({ page }) => {
+  await page.goto('/autopost', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('link', { name: 'Join the Android test', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Android closed test' })).toBeVisible();
+  const signIn = page.getByRole('link', { name: 'Sign in to request an invitation' });
+  await expect(signIn).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await signIn.click();
+  await expect(page.getByRole('heading', { name: 'Sign in to Auto Post', exact: true })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe('/autopost/android-test');
+});

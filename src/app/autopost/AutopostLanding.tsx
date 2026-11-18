@@ -35,7 +35,9 @@ export function AutopostLanding() {
             <a href="https://apps.apple.com/app/auto-post-scheduler/id6835879670?uo=4" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
             <InstallStudio />
           </div>
-          <p className="mt-4 text-sm text-[#62697B]">{tr('availability')}</p>
+          <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-[#62697B]">
+            <span>{tr('availability')}</span><a href="/autopost/android-test" className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{tr('androidTest.link')}</a>
+          </p>
         </div>
         <WeekPreview />
       </section>
