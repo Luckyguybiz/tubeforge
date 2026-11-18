@@ -111,3 +111,12 @@ test('a visitor can find the Android test and sign in before deciding to request
   await expect(page.getByRole('heading', { name: 'Sign in to Auto Post', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe('/autopost/android-test');
 });
+
+test('a shared Russian invitation keeps its language and card through sign-in', async ({ page }) => {
+  await page.goto('/autopost/android-test?lang=ru', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Закрытый тест Android' })).toBeVisible();
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Закрытый тест Android · Auto Post Scheduler');
+  await page.getByRole('link', { name: 'Войти для подачи заявки' }).click();
+  await expect(page.getByRole('heading', { name: 'Вход в Автопостинг', exact: true })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe('/autopost/android-test?lang=ru');
+});

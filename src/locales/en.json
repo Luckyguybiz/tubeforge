@@ -3347,5 +3347,6 @@
   "autopost.androidTest.rate": "Too many attempts. Try again later.",
   "autopost.androidTest.failure": "We couldn’t confirm the request status. Reload the page and try again.",
   "autopost.androidTest.refresh": "Reload page",
-  "autopost.androidTest.noEmail": "This account has no invitation email. Contact support."
+  "autopost.androidTest.noEmail": "This account has no invitation email. Contact support.",
+  "autopost.loginTitle": "Sign in to Auto Post"
 }

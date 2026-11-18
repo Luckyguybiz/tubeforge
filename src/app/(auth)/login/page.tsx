@@ -328,7 +328,7 @@ function LoginContent() {
               id="login-title"
               className="mb-1.5 text-center text-2xl font-semibold tracking-tight text-foreground"
             >
-              {isAutopost ? (locale === 'ru' ? 'Вход в Автопостинг' : 'Sign in to Auto Post') : t('auth.login.title')}
+              {isAutopost ? t('autopost.loginTitle') : t('auth.login.title')}
             </h1>
             {/* The subtitle follows the selected tab. The static
                 "no password needed" line used to stay on screen while the

@@ -36,7 +36,7 @@ export function AutopostLanding() {
             <InstallStudio />
           </div>
           <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-[#62697B]">
-            <span>{tr('availability')}</span><a href="/autopost/android-test" className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{tr('androidTest.link')}</a>
+            <span>{tr('availability')}</span><a href={locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale} className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{tr('androidTest.link')}</a>
           </p>
         </div>
         <WeekPreview />

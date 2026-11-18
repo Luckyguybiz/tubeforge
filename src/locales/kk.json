@@ -3300,5 +3300,6 @@
   "autopost.androidTest.rate": "Әрекет саны тым көп. Кейінірек қайталаңыз.",
   "autopost.androidTest.failure": "Өтінім күйін растау мүмкін болмады. Бетті жаңартып, қайталап көріңіз.",
   "autopost.androidTest.refresh": "Бетті жаңарту",
-  "autopost.androidTest.noEmail": "Бұл аккаунтта шақыру жіберетін пошта жоқ. Қолдау қызметіне жазыңыз."
+  "autopost.androidTest.noEmail": "Бұл аккаунтта шақыру жіберетін пошта жоқ. Қолдау қызметіне жазыңыз.",
+  "autopost.loginTitle": "Auto Post жүйесіне кіру"
 }

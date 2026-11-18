@@ -3365,5 +3365,6 @@
   "autopost.androidTest.rate": "Слишком много попыток. Попробуйте позже.",
   "autopost.androidTest.failure": "Не удалось подтвердить состояние заявки. Обновите страницу и попробуйте снова.",
   "autopost.androidTest.refresh": "Обновить страницу",
-  "autopost.androidTest.noEmail": "У этого аккаунта нет почты для приглашения. Обратитесь в поддержку."
+  "autopost.androidTest.noEmail": "У этого аккаунта нет почты для приглашения. Обратитесь в поддержку.",
+  "autopost.loginTitle": "Вход в Автопостинг"
 }
