@@ -39,7 +39,7 @@ async function json(url: string, init: RequestInit = {}): Promise<Record<string,
   if (!body || typeof body !== 'object') throw new SocialApiError('invalid_response');
   if (!res.ok || (body.error && body.error.code !== 'ok')) {
     const code = typeof body.error === 'string' ? body.error : String(body.error?.code ?? '');
-    throw new SocialApiError(res.status === 401 || /invalid_grant|invalid_token|invalid_client|access_denied/.test(code) ? 'auth' : 'rejected');
+    throw new SocialApiError(res.status === 401 || code === '190' || /invalid_grant|invalid_token|invalid_client|access_denied/.test(code) ? 'auth' : 'rejected');
   }
   return body;
 }
@@ -98,7 +98,8 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
   if (!['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'].every(p => granted.has(p))) {
     throw new SocialApiError('auth', false, false, 'scope_missing');
   }
-  const identities: SocialIdentity[] = [];
+  const identities = new Map<string, SocialIdentity>();
+  const listedPages = new Set<string>();
   let after: string | undefined;
   for (let page = 0; page < 10; page++) {
     const url = new URL(`${graph}/me/accounts`);
@@ -111,32 +112,56 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
     }).parse(await json(url.toString(), { headers }));
     for (const pageAccount of data.data) {
       const identity = instagramIdentity(pageAccount);
-      if (identity) identities.push(identity);
+      if (!identity) continue;
+      if (!identities.has(identity.remoteId)) identities.set(identity.remoteId, identity);
+      if (pageAccount.id) listedPages.add(pageAccount.id);
     }
     if (!data.paging?.next || !data.paging.cursors?.after) break;
     after = data.paging.cursors.after;
   }
-  if (identities.length) return identities;
+  // A grant can mix Pages returned above with business-portfolio Pages that
+  // Meta only exposes by their explicit target IDs.
+  let lookupFailure: SocialApiError | undefined;
+  async function readSupplement(url: URL) {
+    try {
+      return await json(url.toString(), { headers });
+    } catch (error) {
+      if (!(error instanceof SocialApiError) || (error.code !== 'network' && error.code !== 'rejected')) throw error;
+      lookupFailure = error;
+      return null;
+    }
+  }
 
-  // Meta omits business-portfolio Pages from /me/accounts. The existing grant
-  // still allows reading explicitly selected targets directly by ID.
   const debugUrl = new URL(`${graph}/debug_token`);
   debugUrl.searchParams.set('input_token', long.access_token);
-  const { data: token } = z.object({ data: z.object({
-    app_id: z.string(), is_valid: z.boolean(),
-    granular_scopes: z.array(z.object({ scope: z.string(), target_ids: z.array(z.string()).optional() })).default([]),
-  }) }).parse(await json(debugUrl.toString(), { headers }));
-  if (!token.is_valid || token.app_id !== cfg.clientId) throw new SocialApiError('auth');
+  const inspection = await readSupplement(debugUrl);
+  if (inspection) {
+    const { data: token } = z.object({ data: z.object({
+      app_id: z.string(), is_valid: z.boolean(),
+      granular_scopes: z.array(z.object({ scope: z.string(), target_ids: z.array(z.string()).optional() })).default([]),
+    }) }).parse(inspection);
+    if (!token.is_valid || token.app_id !== cfg.clientId) throw new SocialApiError('auth');
 
-  const targets = new Map(token.granular_scopes.map(grant => [grant.scope, new Set(grant.target_ids)]));
-  for (const pageId of targets.get('pages_show_list') ?? []) {
-    if (!/^\d+$/.test(pageId) || !targets.get('pages_read_engagement')?.has(pageId)) continue;
-    const url = new URL(`${graph}/${pageId}`);
-    url.searchParams.set('fields', META_PAGE_FIELDS);
-    const page = MetaPage.parse(await json(url.toString(), { headers }));
-    const identity = instagramIdentity(page);
-    if (page.id === pageId && identity && targets.get('instagram_basic')?.has(identity.remoteId)
-      && targets.get('instagram_content_publish')?.has(identity.remoteId)) identities.push(identity);
+    const targets = new Map(token.granular_scopes.map(grant => [grant.scope, new Set(grant.target_ids)]));
+    for (const pageId of targets.get('pages_show_list') ?? []) {
+      if (listedPages.has(pageId) || !/^\d+$/.test(pageId) || !targets.get('pages_read_engagement')?.has(pageId)) continue;
+      const url = new URL(`${graph}/${pageId}`);
+      url.searchParams.set('fields', META_PAGE_FIELDS);
+      const raw = await readSupplement(url);
+      if (!raw) {
+        if (lookupFailure?.code === 'network') break;
+        continue;
+      }
+      const page = MetaPage.parse(raw);
+      const identity = instagramIdentity(page);
+      if (page.id !== pageId || !identity || identities.has(identity.remoteId)) continue;
+      if (targets.get('instagram_basic')?.has(identity.remoteId) && targets.get('instagram_content_publish')?.has(identity.remoteId)) {
+        identities.set(identity.remoteId, identity);
+      }
+    }
   }
-  return identities;
+  // An unavailable supplemental Page does not discard other confirmed accounts.
+  // If nothing was discovered, keep provider failure distinct from an empty grant.
+  if (!identities.size && lookupFailure) throw lookupFailure;
+  return [...identities.values()];
 }

@@ -1,7 +1,10 @@
 // @vitest-environment node
+import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exchangeSocialCode, socialAuthorizationUrl, tikTokenRequest } from '@/lib/autopost/social/oauth-api';
 import { channelId, socialConfig, socialEnabled } from '@/lib/autopost/social/config';
+
+vi.mock('@/lib/env', () => ({ env: { AUTH_SECRET: 'fixture-auth', AUTH_GOOGLE_ID: 'fixture-id', AUTH_GOOGLE_SECRET: 'fixture-secret' } }));
 
 beforeEach(() => {
   vi.stubEnv('AUTH_SECRET', 'x'.repeat(40));
@@ -63,17 +66,22 @@ describe('social authorization', () => {
         expect(init.method).toBe('POST');
         expect(new URLSearchParams(String(init.body)).get('client_secret')).toBe('meta-secret');
       }
+      if (new URL(url).pathname.endsWith('/debug_token')) {
+        return Response.json({ error: { code: 10 } }, { status: 403 });
+      }
       return Response.json(responses.shift());
     });
     expect(await exchangeSocialCode('instagram', 'code')).toEqual([{ remoteId: '123', title: 'creator', thumbnail: null, accessToken: 'page-token', refreshToken: null, expiresAt: null, scope: 'instagram_basic,instagram_content_publish,pages_read_engagement' }]);
   });
 
-  it.each([
-    ['123', [{ remoteId: '123', title: 'creator', accessToken: 'page-token' }]],
-    ['999', []],
-  ])('uses consent targets when a business Page is omitted by /me/accounts (Instagram grant %s)', async (grantedInstagram, expected) => {
-    const permissions = ['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'];
-    const pageRead = vi.fn();
+  const listed = { id: '41', access_token: 'listed-token', instagram_business_account: { id: '101', username: 'listed' } };
+  const omitted = { id: '42', access_token: 'omitted-token', instagram_business_account: { id: '123', username: 'omitted' } };
+  const permissions = ['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'];
+  const listedAccount = ['101', 'listed-token'];
+  const omittedAccount = ['123', 'omitted-token'];
+
+  function grantFor(listedPages: typeof listed[], ig: string) {
+    const pageReads: string[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const endpoint = new URL(url);
       expect(endpoint.hostname).toBe('graph.facebook.com');
@@ -86,22 +94,119 @@ describe('social authorization', () => {
       if (endpoint.pathname.endsWith('/me/permissions')) {
         return Response.json({ data: permissions.map(permission => ({ permission, status: 'granted' })) });
       }
-      if (endpoint.pathname.endsWith('/me/accounts')) return Response.json({ data: [] });
+      if (endpoint.pathname.endsWith('/me/accounts')) return Response.json({ data: listedPages });
       if (endpoint.pathname.endsWith('/debug_token')) {
         expect(endpoint.searchParams.get('input_token')).toBe('long');
+        const pages = [...new Set([...listedPages.map(page => page.id), '42'])];
         return Response.json({ data: { is_valid: true, app_id: 'meta-client', granular_scopes: [
-          { scope: 'pages_show_list', target_ids: ['42', '43'] },
-          { scope: 'pages_read_engagement', target_ids: ['42'] },
-          { scope: 'instagram_basic', target_ids: [grantedInstagram] },
-          { scope: 'instagram_content_publish', target_ids: [grantedInstagram] },
+          { scope: 'pages_show_list', target_ids: [...pages, '43'] },
+          { scope: 'pages_read_engagement', target_ids: pages },
+          { scope: 'instagram_basic', target_ids: ['101', ig] },
+          { scope: 'instagram_content_publish', target_ids: ['101', ig] },
         ] } });
       }
-      pageRead(endpoint.pathname.split('/').at(-1));
-      return Response.json({ id: '42', access_token: 'page-token', instagram_business_account: { id: '123', username: 'creator' } });
+      pageReads.push(endpoint.pathname.split('/').at(-1)!);
+      const page = listedPages.length && ig === '101'
+        ? { ...omitted, instagram_business_account: listed.instagram_business_account }
+        : omitted;
+      return Response.json(page);
     });
+    return pageReads;
+  }
 
+  it.each([
+    { scenario: 'omitted Page', listedPages: [], ig: '123', expected: [omittedAccount] },
+    { scenario: 'missing Instagram target', listedPages: [], ig: '999', expected: [] },
+    { scenario: 'listed Page and omitted Page', listedPages: [listed], ig: '123', expected: [listedAccount, omittedAccount] },
+    { scenario: 'duplicate in listing and direct lookup', listedPages: [listed, listed], ig: '101', expected: [listedAccount] },
+  ])('reconciles approved Instagram accounts: $scenario', async ({ listedPages, ig, expected }) => {
+    const pageReads = grantFor(listedPages, ig);
     const result = await exchangeSocialCode('instagram', 'code');
-    expect(pageRead.mock.calls).toEqual([['42']]);
-    expect(result.map(({ remoteId, title, accessToken }) => ({ remoteId, title, accessToken }))).toEqual(expected);
+    expect(result.map(account => [account.remoteId, account.accessToken])).toEqual(expected);
+    expect(pageReads).toEqual(['42']);
+  });
+
+  it.each([
+    { data: { is_valid: false, app_id: 'meta-client' } },
+    { data: { is_valid: true, app_id: 'another-app' } },
+    { error: { code: 190 } },
+  ])('rejects invalid credentials even after a listed Page was found', async (inspection) => {
+    grantFor([listed], '123');
+    const provider = fetch;
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit) =>
+      new URL(input).pathname.endsWith('/debug_token')
+        ? Response.json(inspection, { status: 'error' in inspection ? 400 : 200 })
+        : provider(input, init));
+    await expect(exchangeSocialCode('instagram', 'code')).rejects.toMatchObject({ code: 'auth' });
+  });
+
+  it('continues past one inaccessible grant target to a later approved Page', async () => {
+    grantFor([], '123');
+    const provider = fetch;
+    const reads: string[] = [];
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+      const path = new URL(input).pathname;
+      if (path.endsWith('/debug_token')) {
+        const details = await (await provider(input, init)).json();
+        for (const permission of details.data.granular_scopes) {
+          if (permission.scope.startsWith('pages_')) permission.target_ids.unshift('40');
+        }
+        return Response.json(details);
+      }
+      if (path.endsWith('/40') || path.endsWith('/42')) reads.push(path.split('/').at(-1)!);
+      if (path.endsWith('/40')) return Response.json({ error: { code: 100 } }, { status: 400 });
+      return provider(input, init);
+    });
+    expect((await exchangeSocialCode('instagram', 'code')).map(account => account.remoteId)).toEqual(['123']);
+    expect(reads).toEqual(['40', '42']);
+  });
+
+  it.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('keeps both Instagram links and independent settings across real callbacks and disconnects', async () => {
+    const { db } = await import('@/server/db');
+    const { generateApiKey } = await import('@/lib/api-keys');
+    const { POST } = await import('@/app/api/v1/auth/[platform]/start/route');
+    const callback = await import('@/app/api/v1/auth/[platform]/callback/route');
+    const channelRoute = await import('@/app/api/v1/mobile/channels/[id]/route');
+    const { socialToken } = await import('@/lib/autopost/social/tokens');
+    const { listMobileChannels } = await import('@/lib/autopost/present');
+    try {
+      const [cluster] = await db.$queryRaw<{ name: string; dir: string }[]>
+        `SELECT current_database() AS name, current_setting('data_directory') AS dir`;
+      expect(cluster).toEqual({ name: 'autopost_dispatch_test', dir: process.env.AUTOPOST_DISPATCH_TEST_DIR });
+      const owner = await db.user.create({ data: { email: randomUUID() + '@example.invalid' } });
+      const key = await generateApiKey(owner.id, 'fixture');
+      vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS', owner.id);
+      const ctx = { params: Promise.resolve({ platform: 'instagram' }) };
+      const base = 'https://fixture.invalid/api/v1/auth/instagram';
+      const headers = { 'X-Forge-Key': key.fullKey, 'Content-Type': 'application/json' };
+      const connect = async () => {
+        const req = new Request(base + '/start', { method: 'POST', headers, body: JSON.stringify({ redirectUri: 'autopost://channels' }) });
+        const started = await POST(req, ctx);
+        expect(started.status).toBe(200);
+        const authUrl = new URL((await started.json()).authorizationUrl);
+        const location = new URL(base + '/callback');
+        location.searchParams.set('state', authUrl.searchParams.get('state')!);
+        location.searchParams.set('code', 'fixture-approval');
+        const response = await callback.GET(new Request(location), ctx);
+        expect(response.status).toBe(302);
+        const params = new URL(response.headers.get('location')!).searchParams;
+        expect(params.get('status')).toBe('ok');
+        expect(params.get('count')).toBe('2');
+      };
+      grantFor([listed], '123');
+      await connect();
+      await db.autopostChannel.update({ where: { channelId: 'ig:123' }, data: { slotTimes: ['16:20'], timezone: 'Asia/Almaty' } });
+      await connect();
+      expect((await listMobileChannels(owner.id)).map(c => c.id).sort()).toEqual(['ig:101', 'ig:123']);
+      expect(await socialToken(owner.id, 'instagram', 'ig:101')).toBe('listed-token');
+      expect(await socialToken(owner.id, 'instagram', 'ig:123')).toBe('omitted-token');
+      const disconnect = await channelRoute.DELETE(new Request('https://fixture.invalid/api/v1/mobile/channels/ig:101', { method: 'DELETE', headers }), { params: Promise.resolve({ id: 'ig:101' }) });
+      expect(disconnect.status).toBe(200);
+      expect((await listMobileChannels(owner.id)).map(c => c.id)).toEqual(['ig:123']);
+      expect(await db.autopostChannel.findUnique({ where: { channelId: 'ig:123' } })).toMatchObject({ slotTimes: ['16:20'], timezone: 'Asia/Almaty' });
+      expect(await socialToken(owner.id, 'instagram', 'ig:123')).toBe('omitted-token');
+    } finally {
+      await db.$disconnect();
+    }
   });
 });
