@@ -7,24 +7,26 @@
  *   <dir>/<userId>/<fileId>.<ext>   the video
  *   <dir>/<userId>/<fileId>.jpg     a frame for the app list
  *
- * fileId is 24 random bytes, so links are unguessable; every link we hand
+ * Each fileId is independent and opaque. A per-user content bucket plus 180
+ * random bits keep destinations distinct. Every link we hand
  * out also carries an HMAC so a file of one user is never served by a
  * guessed path of another. The upload worker reads the video straight from
  * disk (see openLocalMedia) and deletes it after YouTube accepts it.
  */
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, open, rename, rm, stat, unlink } from 'node:fs/promises';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { open, rm, stat, unlink } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { commitVideoSource, forgetVideoSource, prepareMediaIndex } from './media-content';
 
 const run = promisify(execFile);
 
 export const MEDIA_DIR = resolve(process.env.AUTOPOST_MEDIA_DIR || '/mnt/storage/tubeforge/autopost-media');
-/** 2 GB: a long 4K short is far below, and the data disk has room. */
+/** Maximum size accepted by both browser and mobile upload endpoints. */
 export const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
 const MEDIA_PATH = '/api/v1/mobile/media';
 
@@ -90,45 +92,55 @@ export interface StoredVideo {
 /** Streams a request body to disk with a hard size limit and a type check. */
 export async function storeVideo(userId: string, body: ReadableStream<Uint8Array>): Promise<StoredVideo> {
   const dir = userDir(userId);
-  await mkdir(dir, { recursive: true, mode: 0o750 });
-  const fileId = randomBytes(24).toString('base64url');
-  const tmp = join(dir, `${fileId}.part`);
+  await prepareMediaIndex(dir);
+  const nonce = randomBytes(24).toString('base64url');
+  const tmp = join(dir, `${nonce}.part`);
+  const handle = await open(tmp, 'wx', 0o640);
+  const hash = createHash('sha256');
+  const head = Buffer.alloc(16);
+  let headSize = 0;
+  let ext: ReturnType<typeof sniffVideo> = null;
+  let fileId: string;
 
   let size = 0;
   const limiter = async function* (source: AsyncIterable<Uint8Array>) {
     for await (const chunk of source) {
       size += chunk.byteLength;
       if (size > MAX_VIDEO_BYTES) throw new MediaError('too_large', 'File is larger than 2 GB');
+      if (headSize < head.length) {
+        const part = chunk.subarray(0, head.length - headSize);
+        head.set(part, headSize);
+        headSize += part.length;
+        if (headSize >= 12 && !sniffVideo(head.subarray(0, headSize))) {
+          throw new MediaError('not_video', 'File is not an MP4, MOV or WebM video');
+        }
+      }
+      hash.update(chunk);
       yield chunk;
     }
   };
 
   try {
-    await pipeline(Readable.fromWeb(body as import('node:stream/web').ReadableStream<Uint8Array>), limiter, createWriteStream(tmp, { mode: 0o640 }));
-  } catch (e) {
-    await unlink(tmp).catch(() => undefined);
-    if (e instanceof MediaError) throw e;
-    throw new MediaError('aborted', 'The upload was interrupted');
-  }
+    try {
+      await pipeline(Readable.fromWeb(body as import('node:stream/web').ReadableStream<Uint8Array>), limiter, handle.createWriteStream());
+    } catch (error) {
+      if (error instanceof MediaError) throw error;
+      throw new MediaError('aborted', 'The upload was interrupted');
+    }
+    if (!size) throw new MediaError('empty', 'File is empty');
+    ext = sniffVideo(head.subarray(0, headSize));
+    if (!ext) throw new MediaError('not_video', 'File is not an MP4, MOV or WebM video');
 
-  if (size === 0) {
+    const digest = hash.digest('hex');
+    const shard = createHmac('sha256', secret()).update(userId + '/' + digest).digest('hex').slice(0, 2);
+    fileId = shard + nonce.slice(2);
+    await commitVideoSource(userId, tmp, videoPath(userId, fileId, ext), digest, size);
+  } finally {
+    await handle.close().catch(() => undefined);
     await unlink(tmp).catch(() => undefined);
-    throw new MediaError('empty', 'File is empty');
-  }
-
-  const fh = await open(tmp, 'r');
-  const head = new Uint8Array(16);
-  await fh.read(head, 0, 16, 0);
-  await fh.close();
-  const ext = sniffVideo(head);
-  if (!ext) {
-    await unlink(tmp).catch(() => undefined);
-    throw new MediaError('not_video', 'File is not an MP4, MOV or WebM video');
   }
 
   const final = videoPath(userId, fileId, ext);
-  await rename(tmp, final);
-
   const [durationSec, hasThumb] = await Promise.all([probeDuration(final), makeThumb(final, thumbPath(userId, fileId))]);
   return { fileId, ext, size, durationSec, hasThumb };
 }
@@ -255,7 +267,13 @@ export async function removeMediaByUrl(videoUrl: string | null | undefined, opts
   for (const url of [videoUrl, opts.thumbUrl]) {
     if (!url) continue;
     const path = localPathFromUrl(url);
-    if (path) await unlink(path).catch(() => undefined);
+    if (!path) continue;
+    try {
+      await unlink(path);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') continue;
+    }
+    await forgetVideoSource(path).catch(() => undefined);
   }
 }
 
