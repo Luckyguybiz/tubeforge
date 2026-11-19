@@ -276,7 +276,11 @@ export function Studio() {
           {!data && !error && <div aria-busy="true" className="mt-6 space-y-3"><div className="h-20 rounded-xl bg-white" /><div className="h-44 rounded-xl bg-white" /></div>}
           {chooseChannels && (connectError || reason) && <p role="alert" className="mt-4 rounded-xl bg-[#fff2e7] p-4 text-sm text-[#743e17]">{connectError || reasonLabel}</p>}
           {chooseChannels && returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
-          {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} create={channelId => startVideo({ channelId })} />}
+          {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} create={channelId => startVideo({ channelId })} onRulesSaved={channel => {
+            setData(current => current && ({ ...current, channels: current.channels.map(item => item.id === channel.id ? { ...item, rules: channel.rules } : item) }));
+            setNotice((lang === 'ru' ? 'Расписание сохранено · ' : 'Schedule saved · ') + channel.title);
+            void load();
+          }} />}
           {data && !chooseChannels && <div className="studio-surface mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
             <section aria-label={c.queue} className="min-w-0 overflow-hidden rounded-xl bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7ebf3] px-4 py-3 sm:px-5">

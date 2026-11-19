@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import type { AutopostChannel, Prisma, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
 import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
-import { checkManualTime, nextFreeSlots, usedOnDay, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
+import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
 import { TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
 
@@ -75,8 +75,8 @@ export async function ensureSettings(channelId: string, timezone?: string | null
   });
 }
 
-export async function ownedChannel(userId: string, channelId: string) {
-  const channel = await db.channel.findFirst({ where: { id: channelId, userId } });
+export async function ownedChannel(userId: string, channelId: string, client: Pick<Prisma.TransactionClient, 'channel'> = db) {
+  const channel = await client.channel.findFirst({ where: { id: channelId, userId } });
   if (!channel) throw new AutopostError(404, 'channel_not_found', 'Channel not found');
   return channel;
 }
@@ -122,31 +122,45 @@ export async function slotContext(s: AutopostChannel, now: Date, exceptIds: stri
 
 // ───────── planning ─────────
 
-type Placeable = Pick<UploadJob, 'id' | 'metadata'>;
+type Placeable = Pick<UploadJob, 'id' | 'metadata'> & Partial<Pick<UploadJob, 'scheduledAt'>>;
+
+async function lockSchedule(tx: Prisma.TransactionClient, userId: string) {
+  await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${'autopost:create:' + userId}, 0))`;
+}
+
+async function writePlan(writes: Prisma.PrismaPromise<{ count: number }>[], tx?: Prisma.TransactionClient) {
+  const changes = tx ? await Promise.all(writes) : await db.$transaction(writes);
+  if (tx && changes.some(change => change.count === 0)) {
+    throw new AutopostError(409, 'queue_changed', 'The queue changed during scheduling. Please try again.');
+  }
+}
 
 /**
  * Puts jobs into the nearest free slots one after another, in the given
  * order. Jobs without a slot go to the stock. Returns how many were placed.
  */
-async function placeInOrder(s: AutopostChannel, jobs: Placeable[], now: Date): Promise<number> {
+async function placeInOrder(s: AutopostChannel, jobs: Placeable[], now: Date, tx?: Prisma.TransactionClient): Promise<number> {
   if (jobs.length === 0) return 0;
-  const ctx = await slotContext(s, now, jobs.map((j) => j.id));
+  const ctx = await slotContext(s, now, jobs.map((j) => j.id), tx);
   let placed = 0;
-  const writes: Prisma.PrismaPromise<unknown>[] = [];
+  let slotsRemain = s.autopostEnabled;
+  const writes: Prisma.PrismaPromise<{ count: number }>[] = [];
   for (const job of jobs) {
-    const [slot] = s.autopostEnabled ? nextFreeSlots(ctx, now, 1) : [];
+    const [slot] = slotsRemain ? nextFreeSlots(ctx, now, 1) : [];
     if (slot) {
       ctx.occupied.push(slot.at);
       placed++;
+    } else {
+      slotsRemain = false;
     }
     writes.push(
-      db.uploadJob.updateMany({
-        where: { id: job.id, status: 'QUEUED' },
+      (tx ?? db).uploadJob.updateMany({
+        where: { id: job.id, status: 'QUEUED', scheduledAt: job.scheduledAt },
         data: { scheduledAt: slot ? slot.at : null, metadata: withMeta(job, { slotReason: slot ? slot.reason : null }) },
       }),
     );
   }
-  await db.$transaction(writes);
+  await writePlan(writes, tx);
   return placed;
 }
 
@@ -158,8 +172,8 @@ const stockWhere = (channelId: string): Prisma.UploadJobWhereInput => ({
 });
 
 /** Future planned jobs of the app, earliest first. */
-async function futurePlan(channelId: string, now: Date, before?: Date) {
-  return db.uploadJob.findMany({
+async function futurePlan(channelId: string, now: Date, before?: Date, tx?: Prisma.TransactionClient) {
+  return (tx ?? db).uploadJob.findMany({
     where: {
       channelId,
       consumerRef: AUTOPOST_REF,
@@ -167,53 +181,53 @@ async function futurePlan(channelId: string, now: Date, before?: Date) {
       scheduledAt: { gt: new Date(now.getTime() + MINUTE), ...(before ? { lt: before } : {}) },
     },
     orderBy: { scheduledAt: 'asc' },
-    select: { id: true, metadata: true },
+    select: { id: true, metadata: true, scheduledAt: true },
   });
 }
 
 /** Moves stock into free slots while the channel publishes. */
-export async function fillStock(s: AutopostChannel, now = new Date()): Promise<number> {
+export async function fillStock(s: AutopostChannel, now = new Date(), tx?: Prisma.TransactionClient): Promise<number> {
   if (!s.autopostEnabled) return 0;
-  const stock = await db.uploadJob.findMany({
+  const stock = await (tx ?? db).uploadJob.findMany({
     where: stockWhere(s.channelId),
     orderBy: { createdAt: 'asc' },
-    select: { id: true, metadata: true },
+    select: { id: true, metadata: true, scheduledAt: true },
     take: 500,
   });
-  return placeInOrder(s, stock, now);
+  return placeInOrder(s, stock, now, tx);
 }
 
 /** New rules: the whole future plan is laid out again, order kept. */
-export async function replan(s: AutopostChannel, now = new Date()): Promise<void> {
-  const plan = await futurePlan(s.channelId, now);
-  const stock = await db.uploadJob.findMany({
+export async function replan(s: AutopostChannel, now = new Date(), tx?: Prisma.TransactionClient): Promise<void> {
+  const plan = await futurePlan(s.channelId, now, undefined, tx);
+  const stock = await (tx ?? db).uploadJob.findMany({
     where: stockWhere(s.channelId),
     orderBy: { createdAt: 'asc' },
-    select: { id: true, metadata: true },
+    select: { id: true, metadata: true, scheduledAt: true },
     take: 500,
   });
-  await placeInOrder(s, [...plan, ...stock], now);
+  await placeInOrder(s, [...plan, ...stock], now, tx);
 }
 
 /** Autopost switched off: the future plan goes back to the stock. */
-export async function releasePlan(s: AutopostChannel, now = new Date()): Promise<void> {
-  const plan = await futurePlan(s.channelId, now);
+export async function releasePlan(s: AutopostChannel, now = new Date(), tx?: Prisma.TransactionClient): Promise<void> {
+  const plan = await futurePlan(s.channelId, now, undefined, tx);
   if (plan.length === 0) return;
-  await db.$transaction(
+  await writePlan(
     plan.map((job) =>
-      db.uploadJob.updateMany({
-        where: { id: job.id, status: 'QUEUED' },
+      (tx ?? db).uploadJob.updateMany({
+        where: { id: job.id, status: 'QUEUED', scheduledAt: job.scheduledAt },
         data: { scheduledAt: null, metadata: withMeta(job, { slotReason: null }) },
       }),
-    ),
+    ), tx,
   );
 }
 
 /** Pause: everything planned inside the pause moves to slots after it. */
-export async function shiftOutOfPause(s: AutopostChannel, now = new Date()): Promise<void> {
+export async function shiftOutOfPause(s: AutopostChannel, now = new Date(), tx?: Prisma.TransactionClient): Promise<void> {
   if (!s.pausedUntil || s.pausedUntil.getTime() <= now.getTime()) return;
-  const inside = await futurePlan(s.channelId, now, s.pausedUntil);
-  await placeInOrder(s, inside, now);
+  const inside = await futurePlan(s.channelId, now, s.pausedUntil, tx);
+  await placeInOrder(s, inside, now, tx);
 }
 
 const lastMaintain = new Map<string, number>();
@@ -229,7 +243,13 @@ export async function maintain(userId: string, now = new Date()): Promise<void> 
   });
   for (const s of settings) {
     const has = await db.uploadJob.count({ where: stockWhere(s.channelId) });
-    if (has > 0) await fillStock(s, now);
+    if (has > 0) {
+      await db.$transaction(async tx => {
+        await lockSchedule(tx, userId);
+        const latest = await tx.autopostChannel.findFirst({ where: { channelId: s.channelId, channel: { userId } } });
+        if (latest) await fillStock(latest, now, tx);
+      }, { timeout: 30000 });
+    }
   }
 }
 
@@ -243,12 +263,9 @@ export interface RulesPatch {
   timezone?: string;
 }
 
-export async function updateSettings(
-  channelId: string,
-  patch: { rules?: RulesPatch; autopostEnabled?: boolean; pausedUntil?: string | null },
-  now = new Date(),
-): Promise<AutopostChannel> {
-  const current = await ensureSettings(channelId);
+type SettingsPatch = { rules?: RulesPatch; autopostEnabled?: boolean; pausedUntil?: string | null };
+
+function settingsChanges(patch: SettingsPatch, now: Date) {
   const data: Prisma.AutopostChannelUpdateInput = {};
   const r = patch.rules;
   if (r) {
@@ -280,14 +297,30 @@ export async function updateSettings(
     }
   }
 
-  const next = await db.autopostChannel.update({ where: { channelId }, data });
+  return data;
+}
 
-  if (r) await replan(next, now);
-  if (patch.autopostEnabled === false && current.autopostEnabled) await releasePlan(next, now);
-  if (patch.autopostEnabled === true) await fillStock(next, now);
-  if (patch.pausedUntil) await shiftOutOfPause(next, now);
-  if (patch.pausedUntil === null) await fillStock(next, now);
-  return next;
+export async function updateSettings(userId: string, channelId: string, patch: SettingsPatch, expected?: Rules, now = new Date()) {
+  const data = settingsChanges(patch, now);
+  return db.$transaction(async tx => {
+    await lockSchedule(tx, userId);
+    await ownedChannel(userId, channelId, tx);
+    const current = await ensureSettings(channelId, null, tx);
+    const rules = rulesOf(current);
+    const changed = !!patch.rules && rulesKey(rules) !== rulesKey({ ...rules, ...patch.rules });
+    if (changed && expected && rulesKey(expected) !== rulesKey(rules)) {
+      throw new AutopostError(409, 'rules_changed', 'The channel schedule changed on another device.');
+    }
+    const shouldReplan = !!patch.rules && (changed || !expected);
+    if (!shouldReplan && patch.autopostEnabled === undefined && patch.pausedUntil === undefined) return current;
+    const next = await tx.autopostChannel.update({ where: { channelId }, data });
+    if (shouldReplan) await replan(next, now, tx);
+    if (patch.autopostEnabled === false && current.autopostEnabled) await releasePlan(next, now, tx);
+    if (patch.autopostEnabled === true) await fillStock(next, now, tx);
+    if (patch.pausedUntil) await shiftOutOfPause(next, now, tx);
+    if (patch.pausedUntil === null) await fillStock(next, now, tx);
+    return next;
+  }, { timeout: 30000, isolationLevel: 'ReadCommitted' });
 }
 
 // ───────── videos ─────────
@@ -392,7 +425,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   const result = await db.$transaction(async tx => {
     // All app and browser creates for this owner share a short critical section.
     // Provider calls and media probing have already finished.
-    await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${'autopost:create:' + userId}, 0))`;
+    await lockSchedule(tx, userId);
     const existing = await findVideoReplay(userId, input, tx);
     if (existing) return { post: existing, created: false };
     const s = await ensureSettings(channel.id, null, tx);

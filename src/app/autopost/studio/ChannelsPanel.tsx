@@ -1,6 +1,8 @@
 'use client';
 
-import { ArrowUpRight, Check, CircleAlert, Link2, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { ChannelSchedule } from './ChannelSchedule';
+import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, Plus } from 'lucide-react';
 import { platformLabel, type StudioChannel, type StudioData } from './studio-api';
 
 export type StudioNetwork = StudioChannel['platform'];
@@ -8,7 +10,7 @@ type Language = 'ru' | 'en';
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const copy = {
   ru: {
-    yours: 'Мои каналы', add: 'Подключить площадку', first: 'Подключите первый канал',
+    schedule: 'Настроить расписание', yours: 'Мои каналы', add: 'Подключить площадку', first: 'Подключите первый канал',
     intro: 'Выберите площадку и подтвердите доступ. После подключения вы сможете загрузить первый ролик.',
     addVideo: 'Добавить ролик', connect: 'Подключить', reconnect: 'Подключить заново', opening: 'Открываем',
     connected: 'Подключён', lost: 'Требуется подключение', limited: 'Доступ ограничен', review: 'Пока недоступно для этого кабинета',
@@ -16,7 +18,7 @@ const copy = {
     youtube: 'Видео и Shorts', instagram: 'Reels профессиональных аккаунтов', tiktok: 'Короткие видео',
   },
   en: {
-    yours: 'My channels', add: 'Connect a platform', first: 'Connect your first channel',
+    schedule: 'Edit schedule', yours: 'My channels', add: 'Connect a platform', first: 'Connect your first channel',
     intro: 'Choose a platform and authorize access. Then you can upload your first video.',
     addVideo: 'Add video', connect: 'Connect', reconnect: 'Reconnect', opening: 'Opening',
     connected: 'Connected', lost: 'Reconnect required', limited: 'Limited access', review: 'Not yet available in this workspace',
@@ -32,11 +34,13 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
   </span>;
 }
 
-export function ChannelsPanel({ lang, data, connect, opening, create }: {
+export function ChannelsPanel({ lang, data, connect, opening, create, onRulesSaved }: {
   lang: Language; data: StudioData; opening: StudioNetwork | null;
   connect: (platform: StudioNetwork) => void; create: (channelId: string) => void;
+  onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
+  const [editing, setEditing] = useState<StudioChannel | null>(null);
   const first = data.channels.length === 0;
   const networks = data.networks ?? { youtube: true, instagram: false, tiktok: false };
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -65,8 +69,11 @@ export function ChannelsPanel({ lang, data, connect, opening, create }: {
                 <p>{c.queued} <strong className="tabular-nums text-[#15203a]">{channel.scheduledCount}</strong></p>
                 {paused || !channel.autopostEnabled ? <p>{paused ? c.paused : c.off}</p> : channel.nextPublishAt && <p>{c.next} · {timestamp.format(new Date(channel.nextPublishAt))}</p>}
               </div>
+              <div className="flex flex-wrap items-center gap-1">
+              {channel.available && <button type="button" aria-haspopup="dialog" onClick={() => setEditing(channel)} className={'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 font-semibold text-[#214bbb] hover:bg-[#edf2ff] ' + focus}><CalendarDays size={15} aria-hidden />{c.schedule}</button>}
               {usable ? <button type="button" onClick={() => create(channel.id)} className={'inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#edf2ff] px-3 text-sm font-semibold text-[#214bbb] hover:bg-[#dfe8ff] ' + focus}><Plus size={15} aria-hidden />{c.addVideo}</button>
                 : networks[channel.platform] && <button type="button" disabled={!!opening} onClick={() => connect(channel.platform)} className={'min-h-10 rounded-lg px-3 font-semibold text-[#214bbb] underline ' + focus}>{c.reconnect}</button>}
+              </div>
             </div>
           </li>;
         })}
@@ -89,6 +96,10 @@ export function ChannelsPanel({ lang, data, connect, opening, create }: {
         </li>)}
       </ul>
     </section>
+    {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={rules => {
+      onRulesSaved({ ...editing, rules });
+      setEditing(null);
+    }} />}
   </div>;
 }
 

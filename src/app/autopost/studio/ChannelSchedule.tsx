@@ -1,0 +1,157 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { CalendarDays, Plus, X } from 'lucide-react';
+import { rulesKey, type Rules } from '@/lib/autopost/slots';
+import { isValidTimeZone } from '@/lib/autopost/time';
+import { platformLabel, StudioError, studioRequest, type StudioChannel } from './studio-api';
+
+const copy = {
+  ru: {
+    title: 'Расписание канала', days: 'Дни публикации', times: 'Время выхода', add: 'Добавить время', remove: 'Убрать время',
+    zone: 'Часовой пояс канала', limit: 'Роликов в день', gap: 'Мин. интервал, мин',
+    scope: 'При сохранении будущие ролики этого канала будут распределены по новым правилам.',
+    save: 'Сохранить расписание', busy: 'Сохраняем', cancel: 'Отмена', close: 'Закрыть',
+    noDays: 'Выберите хотя бы один день публикации.', badTimes: 'Укажите разное время для каждого выхода.',
+    badZone: 'Выберите действующий часовой пояс, например Asia/Almaty.',
+    stale: 'Расписание изменилось на другом устройстве. Загрузите его перед редактированием.',
+    reload: 'Загрузить текущее расписание', fail: 'Не удалось подтвердить изменения. Попробуйте ещё раз.',
+    unavailable: 'Этот канал сейчас недоступен в веб-студии.', noSlots: 'Добавьте хотя бы одно время выхода.',
+    dayNames: ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
+    shortDays: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+  },
+  en: {
+    title: 'Channel schedule', days: 'Publishing days', times: 'Publishing times', add: 'Add time', remove: 'Remove time',
+    zone: 'Channel time zone', limit: 'Videos per day', gap: 'Minimum gap, minutes',
+    scope: 'Saving these rules reschedules this channel’s upcoming videos.',
+    save: 'Save schedule', busy: 'Saving', cancel: 'Cancel', close: 'Close',
+    noDays: 'Select at least one publishing day.', badTimes: 'Choose a different time for each slot.',
+    badZone: 'Choose a valid time zone, for example America/New_York.',
+    stale: 'This schedule changed on another device. Load the current rules before editing.',
+    reload: 'Load current schedule', fail: 'Could not confirm the changes. Please try again.',
+    unavailable: 'This channel is currently unavailable in the web studio.', noSlots: 'Add at least one publishing time.',
+    dayNames: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+    shortDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  },
+};
+const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2854ec]';
+const field = 'min-h-11 min-w-0 w-full rounded-lg border border-[#cbd6e6] bg-white px-3 text-base text-[#15203a] ' + focus;
+const zoneSuggestions = [...new Set(['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])])];
+
+export function ChannelSchedule({ channel, lang, close, saved }: {
+  channel: StudioChannel; lang: 'ru' | 'en'; close: () => void; saved: (rules: Rules) => void;
+}) {
+  const c = copy[lang];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const inFlight = useRef(false);
+  const [expected, setExpected] = useState(channel.rules);
+  const [draft, setDraft] = useState(channel.rules);
+  const [busy, setBusy] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [error, setError] = useState('');
+  const apiPath = '/channels/' + encodeURIComponent(channel.id) + '/rules';
+  const dirty = rulesKey(expected) !== rulesKey(draft);
+  const duplicate = new Set(draft.slotTimes).size !== draft.slotTimes.length;
+
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => { if (element?.open) element.close(); };
+  }, []);
+
+  async function change(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (inFlight.current || (!stale && !dirty)) return;
+    const rules = { ...draft, timezone: draft.timezone.trim() };
+    if (!stale) {
+      if (!rules.weekdays.length) { setError(c.noDays); return; }
+      if (!rules.slotTimes.length) { setError(c.noSlots); return; }
+      if (duplicate) { setError(c.badTimes); return; }
+      if (!isValidTimeZone(rules.timezone)) { setError(c.badZone); return; }
+    }
+    inFlight.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await studioRequest<{ rules: Rules }>(apiPath, stale ? {} : {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rules, expected }),
+      });
+      if (stale) {
+        setExpected(result.rules);
+        setDraft(result.rules);
+        setStale(false);
+      } else {
+        saved(result.rules);
+      }
+    } catch (failure) {
+      const code = failure instanceof StudioError ? failure.code : '';
+      if (code === 'rules_changed') { setStale(true); setError(c.stale); }
+      else setError(code === 'platform_unavailable' || code === 'channel_not_found' ? c.unavailable : c.fail);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <dialog ref={dialog} lang={lang} aria-labelledby="studio-rules-title" onCancel={e => { e.preventDefault(); if (!inFlight.current) close(); }}
+    className="studio-compose fixed inset-0 m-auto max-h-[92dvh] w-[min(94vw,550px)] overflow-y-auto rounded-2xl border border-[#dbe3f1] bg-white p-0 text-[#15203a] shadow-xl backdrop:bg-[#15203a]/40">
+    <div className="flex items-start justify-between gap-4 border-b border-[#e3e9f2] px-5 py-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <CalendarDays size={22} className="shrink-0 text-[#2854ec]" aria-hidden />
+        <div className="min-w-0"><h2 id="studio-rules-title" className="!text-xl font-semibold tracking-tight">{c.title}</h2>
+          <p className="mt-0.5 break-words text-sm text-[#526078]">{channel.title} · {platformLabel[channel.platform]}</p>
+        </div>
+      </div>
+      <button type="button" aria-label={c.close} disabled={busy} onClick={close} className={'grid size-9 shrink-0 place-items-center rounded-lg hover:bg-[#edf2ff] ' + focus}><X size={18} aria-hidden /></button>
+    </div>
+    <form onSubmit={e => void change(e)} className="px-5 pb-5 pt-4 sm:px-6">
+      <fieldset disabled={busy || stale} className="min-w-0 space-y-4" onChange={() => setError('')}>
+        <fieldset className="min-w-0"><legend className="mb-2 text-sm font-semibold">{c.days}</legend>
+          <div className="grid grid-cols-7 gap-1">
+            {c.shortDays.map((name, i) => {
+              const selected = draft.weekdays.includes(i);
+              return <button key={i} type="button" aria-label={c.dayNames[i]} aria-pressed={selected}
+                onClick={() => { setError(''); setDraft({ ...draft, weekdays: selected ? draft.weekdays.filter(d => d !== i) : [...draft.weekdays, i] }); }}
+                className={'min-h-11 min-w-0 rounded-lg border text-xs font-semibold transition-colors motion-reduce:transition-none ' + focus + (selected ? ' border-[#2854ec] bg-[#2854ec] text-white' : ' border-[#d6dfed] bg-white text-[#526078] hover:bg-[#f3f6fb]')}>
+                {name}
+              </button>;
+            })}
+          </div>
+        </fieldset>
+        <fieldset className="min-w-0"><legend className="mb-2 text-sm font-semibold">{c.times}</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {draft.slotTimes.map((at, i) => <div key={i} className="flex min-w-0 items-center rounded-lg border border-[#cbd6e6]">
+              <input type="time" required value={at} aria-label={c.times + ' ' + (i+1)} onChange={e => setDraft({ ...draft, slotTimes: draft.slotTimes.map((v, j) => i === j ? e.target.value : v) })}
+                className={'min-h-11 min-w-0 flex-1 rounded-lg bg-white pl-2 text-sm tabular-nums ' + focus} />
+              <button type="button" aria-label={c.remove + ' ' + (at || String(i+1))} disabled={draft.slotTimes.length === 1}
+                onClick={() => { setError(''); setDraft({ ...draft, slotTimes: draft.slotTimes.filter((_, j) => i !== j) }); }}
+                className={'grid min-h-11 w-8 shrink-0 place-items-center rounded-lg text-[#526078] hover:bg-[#f3f6fb] disabled:opacity-35 ' + focus}><X size={14} aria-hidden /></button>
+            </div>)}
+            {draft.slotTimes.length < 12 && <button type="button" onClick={() => { setError(''); setDraft({ ...draft, slotTimes: [...draft.slotTimes, ''] }); }}
+              className={'inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-dashed border-[#9fb5d9] px-1 text-xs sm:px-2 sm:text-sm font-semibold text-[#214bbb] hover:bg-[#edf2ff] ' + focus}><Plus size={15} aria-hidden />{c.add}</button>}
+          </div>
+        </fieldset>
+        <label className="grid gap-1.5 text-sm font-semibold">{c.zone}
+          <input required maxLength={64} list="studio-rules-zones" value={draft.timezone} autoComplete="off" spellCheck={false} onChange={e => setDraft({ ...draft, timezone: e.target.value })} className={field} />
+          <datalist id="studio-rules-zones">{zoneSuggestions.map(zone => <option key={zone} value={zone} />)}</datalist>
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex flex-col justify-between gap-1.5 text-sm font-semibold">{c.limit}
+            <input type="number" min={1} max={10} step={1} required value={Number.isFinite(draft.postsPerDay) ? draft.postsPerDay : ''} onChange={e => setDraft({ ...draft, postsPerDay: e.target.valueAsNumber })} className={field} />
+          </label>
+          <label className="flex flex-col justify-between gap-1.5 text-sm font-semibold">{c.gap}
+            <input type="number" min={0} max={1440} step={1} required value={Number.isFinite(draft.minGapMinutes) ? draft.minGapMinutes : ''} onChange={e => setDraft({ ...draft, minGapMinutes: e.target.valueAsNumber })} className={field} />
+          </label>
+        </div>
+      </fieldset>
+      <p className="mt-4 text-sm leading-relaxed text-[#526078]">{c.scope}</p>
+      {(error || duplicate) && <p role="alert" className="mt-2 text-sm text-rose-800">{error || c.badTimes}</p>}
+      <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#e3e9f2] pt-4">
+        <button type="button" disabled={busy} onClick={close} className={'min-h-11 rounded-lg px-3 text-sm font-semibold hover:bg-[#edf2ff] ' + focus}>{c.cancel}</button>
+        <button type="submit" disabled={busy || (!stale && !dirty)} className={'min-h-11 rounded-lg bg-[#2854ec] px-4 text-sm font-semibold text-white disabled:bg-[#dce4f1] disabled:text-[#526078] ' + focus}>
+          {busy ? c.busy : stale ? c.reload : c.save}
+        </button>
+      </div>
+    </form>
+  </dialog>;
+}

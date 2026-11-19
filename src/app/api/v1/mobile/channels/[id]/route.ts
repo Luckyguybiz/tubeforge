@@ -8,9 +8,9 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { clientIp, fail, ok, readBody, requireUser } from '@/lib/autopost/http';
 import { listMobileChannels } from '@/lib/autopost/present';
-import { AutopostError, ownedChannel, updateSettings } from '@/lib/autopost/service';
+import { AutopostError, updateSettings } from '@/lib/autopost/service';
 import { disconnectChannel } from '@/lib/autopost/account';
-import { isValidTimeZone, normaliseSlot } from '@/lib/autopost/time';
+import { rulesSchema } from '@/lib/autopost/rules-schema';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,30 +21,7 @@ const Patch = z
   .object({
     autopostEnabled: z.boolean().optional(),
     pausedUntil: z.string().datetime({ offset: true }).nullable().optional(),
-    rules: z
-      .object({
-        slotTimes: z
-          .array(z.string().max(5))
-          .max(12)
-          .transform((list, ctx) => {
-            const out: string[] = [];
-            for (const s of list) {
-              const n = normaliseSlot(s);
-              if (!n) {
-                ctx.addIssue({ code: 'custom', message: `Bad slot time: ${s}` });
-                return z.NEVER;
-              }
-              out.push(n);
-            }
-            return out;
-          })
-          .optional(),
-        weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
-        postsPerDay: z.number().int().min(1).max(10).optional(),
-        minGapMinutes: z.number().int().min(0).max(1440).optional(),
-        timezone: z.string().max(64).refine(isValidTimeZone, 'Unknown time zone').optional(),
-      })
-      .optional(),
+    rules: rulesSchema.partial().optional(),
   })
   .strict();
 
@@ -77,8 +54,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const body = await readBody(req, Patch);
   if (!body.ok) return body.response;
   try {
-    await ownedChannel(auth.userId, id);
-    await updateSettings(id, body.data);
+    await updateSettings(auth.userId, id, body.data);
     return ok({ channel: await one(auth.userId, id) });
   } catch (e) {
     return handle(e);

@@ -38,6 +38,11 @@ export interface SlotSuggestion {
 export const HORIZON_DAYS = 60;
 export const DEFAULT_LEAD_MINUTES = 15;
 
+export function rulesKey(rules: Rules): string {
+  return JSON.stringify([rules.timezone, rules.postsPerDay, rules.minGapMinutes,
+    [...new Set(rules.weekdays)].sort(), [...new Set(rules.slotTimes)].sort()]);
+}
+
 export function effectivePerDay(rules: Rules, dailyCap: number): number {
   return Math.max(0, Math.min(rules.postsPerDay, dailyCap, rules.slotTimes.length));
 }

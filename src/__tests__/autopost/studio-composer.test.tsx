@@ -25,7 +25,7 @@ afterEach(cleanup);
 describe('browser publishing workspace', () => {
   it('offers only approved networks and opens the channel-specific composer', () => {
     const create = vi.fn(); const connect = vi.fn();
-    render(<ChannelsPanel lang="en" data={data} create={create} connect={connect} opening={null} />);
+    render(<ChannelsPanel onRulesSaved={vi.fn()} lang="en" data={data} create={create} connect={connect} opening={null} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add video' }));
     expect(create).toHaveBeenCalledWith(channel.id);
     fireEvent.click(screen.getByRole('button', { name: 'Connect YouTube' }));
@@ -33,7 +33,7 @@ describe('browser publishing workspace', () => {
     expect(screen.queryByRole('button', { name: 'Connect TikTok' })).toBeNull();
   });
   it('gives an empty account a first connection action', () => {
-    render(<ChannelsPanel lang="ru" data={{ ...data, channels: [] }} create={vi.fn()} connect={vi.fn()} opening="youtube" />);
+    render(<ChannelsPanel onRulesSaved={vi.fn()} lang="ru" data={{ ...data, channels: [] }} create={vi.fn()} connect={vi.fn()} opening="youtube" />);
     expect(screen.getByRole('heading', { name: 'Подключите первый канал' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Открываем YouTube' })).toBeDisabled();
     expect(screen.queryByRole('heading', { name: 'Мои каналы' })).toBeNull();
