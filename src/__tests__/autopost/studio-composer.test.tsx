@@ -63,4 +63,48 @@ describe('browser publishing workspace', () => {
     expect(within(screen.getByRole('figure')).getByText('Walk by the lake')).toBeVisible();
     expect(within(screen.getByRole('figure')).getByText(channel.title)).toBeVisible();
   });
+  it('points to the first missing requirement and keeps manual time when switching modes', () => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    render(<Composer lang="en" channels={[channel]} initial={{
+      file: new File(['video'], 'short.mp4'), channelId: channel.id, day: '2027-01-04',
+    }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Visibility' }));
+    expect(screen.getByRole('combobox', { name: 'Visibility' })).toHaveFocus();
+    fireEvent.change(screen.getByLabelText('Visibility'), { target: { value: 'private' } });
+    fireEvent.change(screen.getByRole('combobox', { name: /made for kids/ }), { target: { value: 'no' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish time' }));
+    expect(screen.getByLabelText('Publish time')).toHaveFocus();
+    fireEvent.change(screen.getByLabelText('Publish time'), { target: { value: '12:45' } });
+    const mode = screen.getByRole('combobox', { name: 'Publishing time' });
+    fireEvent.change(mode, { target: { value: 'auto' } });
+    fireEvent.change(mode, { target: { value: 'manual' } });
+    expect(screen.getByLabelText('Publish time')).toHaveValue('12:45');
+    fireEvent.click(screen.getByRole('button', { name: 'Publishing confirmation' }));
+    expect(screen.getByRole('checkbox')).toHaveFocus();
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(screen.getByRole('button', { name: 'Schedule video' })).toBeEnabled();
+  });
+
+  it('retains an edited draft on Escape until its owner explicitly discards it', () => {
+    const close = vi.fn();
+    render(<Composer lang="en" channels={[channel]} initial={{}} onScheduled={vi.fn()} onClose={close} />);
+    const editor = screen.getByRole('dialog', { name: 'New video' });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'First draft' } });
+    fireEvent(editor, new Event('cancel', { bubbles: false, cancelable: true }));
+    const warning = screen.getByRole('dialog', { name: 'Discard this draft?' });
+    fireEvent.click(within(warning).getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Title')).toHaveValue('First draft');
+    expect(close).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard draft' }));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('closes an untouched editor without prompting', () => {
+    const close = vi.fn();
+    render(<Composer lang="en" channels={[channel]} initial={{ channelId: channel.id }} onScheduled={vi.fn()} onClose={close} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(close).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog', { name: 'Discard this draft?' })).toBeNull();
+  });
 });

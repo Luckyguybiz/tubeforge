@@ -33,7 +33,7 @@ export function uploadStudioVideo(file: File, onProgress: (value: number) => voi
     request.responseType = 'json';
     request.timeout = 15 * 60_000;
     request.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-    request.upload.onprogress = ({ loaded, total }) => onProgress(Math.min(95, Math.round(loaded / (total || file.size) * 95)));
+    request.upload.onprogress = ({ loaded, total }) => onProgress(Math.min(100, Math.round(loaded / (total || file.size) * 100)));
     request.onload = () => {
       try {
         resolve(decode<{ fileId: string }>(request.response, request.status === 201));

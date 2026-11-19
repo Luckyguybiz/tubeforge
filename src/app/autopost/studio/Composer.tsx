@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { FileUp, X } from 'lucide-react';
+import { ArrowRight, FileUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TikTokCreator } from '@/lib/autopost/social/api';
 import type { MobilePost } from '@/lib/autopost/present';
@@ -10,7 +10,9 @@ import { isStudioVideo, platformLabel, StudioError, studioRequest, uploadStudioV
 const copy = {
   ru: {
     title: 'Новый ролик', previewLabel: 'Предпросмотр', shorten: 'Сократите описание для этой площадки.',
-    close: 'Закрыть',
+    close: 'Закрыть', nextField: 'Осталось заполнить', confirm: 'Подтверждение публикации',
+    discardTitle: 'Закрыть черновик?', discardBody: 'Выбранное видео и введённые настройки будут сброшены.',
+    keep: 'Продолжить редактирование', discard: 'Закрыть черновик', uploading: 'Загрузка видео', scheduling: 'Сохраняем публикацию',
     pick: 'Выбрать видео',
     drop: 'Перетащите видео сюда',
     formats: 'MP4, MOV или WebM, до 2 ГБ',
@@ -34,7 +36,6 @@ const copy = {
     time: 'Время выхода',
     timezone: 'Часовой пояс',
     schedule: 'Запланировать ролик',
-    preparing: 'Проверяем видео',
     loadingCreator: 'Получаем настройки TikTok',
     tryAgain: 'Повторить',
     comments: 'Разрешить комментарии',
@@ -58,7 +59,9 @@ const copy = {
   },
   en: {
     title: 'New video', previewLabel: 'Preview', shorten: 'Shorten the description for this platform.',
-    close: 'Close',
+    close: 'Close', nextField: 'Still needed', confirm: 'Publishing confirmation',
+    discardTitle: 'Discard this draft?', discardBody: 'Your selected video and publishing settings will be cleared.',
+    keep: 'Keep editing', discard: 'Discard draft', uploading: 'Uploading video', scheduling: 'Saving publication',
     pick: 'Choose video',
     drop: 'Drop your video here',
     formats: 'MP4, MOV or WebM, up to 2 GB',
@@ -82,7 +85,6 @@ const copy = {
     time: 'Publish time',
     timezone: 'Time zone',
     schedule: 'Schedule video',
-    preparing: 'Checking the video',
     loadingCreator: 'Getting TikTok settings',
     tryAgain: 'Try again',
     comments: 'Allow comments',
@@ -131,6 +133,10 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
   const [visibility, setVisibility] = useState<'public' | 'unlisted' | 'private' | ''>('');
   const [audience, setAudience] = useState('');
   const [manual, setManual] = useState(!!initial.day);
+  const [publishDay, setPublishDay] = useState(initial.day ?? '');
+  const [publishTime, setPublishTime] = useState('');
+  const [dirty, setDirty] = useState(Boolean(initial.file));
+  const discardDialog = useRef<HTMLDialogElement>(null);
   const [consent, setConsent] = useState(false);
   const [tiktok, setTiktok] = useState(defaultTik);
   const [tikPrivacy, setTikPrivacy] = useState('');
@@ -140,6 +146,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [saving, setSaving] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const uploaded = useRef<{ file: File; fileId: string } | null>(null);
   const isTikTok = selected?.platform === 'tiktok';
@@ -170,6 +177,22 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     return () => controller.abort();
   }, [channelId, creatorRetry, isTikTok]);
 
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  function requestClose() {
+    if (busy) return;
+    if (dirty) discardDialog.current?.showModal();
+    else onClose();
+  }
+
   function pickFile(candidate: File | undefined) {
     if (!candidate) return;
     if (!isStudioVideo(candidate)) {
@@ -178,6 +201,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     }
     setError('');
     setConsent(false);
+    setDirty(true);
     setFile(candidate);
     uploaded.current = null;
     if (!title) setTitle(candidate.name.replace(/\.[^.]+$/, '').slice(0, 100));
@@ -196,15 +220,35 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
 
   const validTikTok = Boolean(creator && tikPrivacy && (!tiktok.brandedContent || tikPrivacy !== 'SELF_ONLY'));
   const descriptionLimit = isYouTube ? 5000 : 2100;
-  const canSchedule = Boolean(file && selected && title.trim() && description.length <= descriptionLimit && consent
-    && (!isYouTube || (visibility && audience)) && (!isTikTok || validTikTok));
+  const requirements: Array<[boolean, string, string]> = [
+    [Boolean(file), 'video', c.pick],
+    [Boolean(selected), 'channel', c.channel],
+    [Boolean(title.trim()), 'title', c.name],
+    [description.length <= descriptionLimit, 'description', c.shorten],
+    [!isYouTube || Boolean(visibility), 'visibility', c.visibility],
+    [!isYouTube || Boolean(audience), 'audience', c.audience],
+    [!isTikTok || Boolean(creator), 'creator', creatorFailed ? c.tryAgain : c.loadingCreator],
+    [!isTikTok || validTikTok, 'tik-privacy', c.visibility],
+    [!manual || Boolean(publishDay), 'publish-day', c.day],
+    [!manual || Boolean(publishTime), 'publish-time', c.time],
+    [consent, 'consent', c.confirm],
+  ];
+  const missing = requirements.find(([complete]) => !complete);
+
+  function focusMissing() {
+    if (!missing) return;
+    const target = dialog.current?.querySelector<HTMLElement>('[data-field="' + missing[1] + '"]');
+    if (!target) return;
+    target.scrollIntoView({ block: 'center', behavior: 'instant' });
+    target.focus({ preventScroll: true });
+    if (missing[1] === 'video') target.click();
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canSchedule || !file || !selected || busy) return;
+    if (missing || !file || !selected || busy) return;
     setError('');
-    const values = new FormData(event.currentTarget);
-    const at = manual ? new Date(String(values.get('publish-day')) + 'T' + String(values.get('publish-time'))) : null;
+    const at = manual ? new Date(publishDay + 'T' + publishTime) : null;
     if (at && (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now())) { setError(c.invalidTime); return; }
     if (at && at.getTime() - Date.now() < 15 * 60_000) { setError(c.tooClose); return; }
     setBusy(true);
@@ -214,7 +258,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
         const stored = await uploadStudioVideo(file, setProgress);
         uploaded.current = { file, fileId: stored.fileId };
       }
-      setProgress(96);
+      setSaving(true);
       const result = await studioRequest<{ post: MobilePost }>('', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -241,22 +285,25 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
       else if (['cap', 'gap', 'paused', 'past', 'horizon'].includes(code)) message = c.conflict;
       else if (lang === 'en' && failure instanceof StudioError) message = failure.message;
       setError(message);
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+      setSaving(false);
+    }
   }
 
   return (
-    <dialog ref={dialog} aria-labelledby="studio-compose-title" onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }} className="studio-compose fixed inset-0 m-auto max-h-[94dvh] w-[min(96vw,920px)] max-w-none overflow-auto rounded-2xl border-0 bg-white p-0 text-[#15203a] shadow-xl">
+    <dialog ref={dialog} aria-labelledby="studio-compose-title" onCancel={(event) => { event.preventDefault(); requestClose(); }} className="studio-compose fixed inset-0 m-auto max-h-[94dvh] w-[min(96vw,920px)] max-w-none overflow-auto rounded-2xl border-0 bg-white p-0 text-[#15203a] shadow-xl">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#e5eaf4] bg-white px-5 py-4 sm:px-7">
         <h2 id="studio-compose-title" className="text-xl font-semibold tracking-tight">{c.title}</h2>
-        <button type="button" aria-label={c.close} disabled={busy} onClick={onClose} className={cn(button, 'p-2 text-slate-700 hover:bg-[#edf2ff] disabled:opacity-50')}><X size={20} aria-hidden /></button>
+        <button type="button" aria-label={c.close} disabled={busy} onClick={requestClose} className={cn(button, 'p-2 text-slate-700 hover:bg-[#edf2ff] disabled:opacity-50')}><X size={20} aria-hidden /></button>
       </header>
-      <form onSubmit={(event) => void submit(event)}>
+      <form onChange={() => setDirty(true)} onSubmit={(event) => void submit(event)}>
         <fieldset disabled={busy} className="grid min-w-0 items-start gap-6 px-5 py-5 sm:px-7 md:grid-cols-[minmax(0,1fr)_minmax(240px,.7fr)]">
           <section aria-label={c.preview} className="min-w-0 space-y-3 md:col-start-2 md:row-start-1">
-            <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className="flex min-h-20 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#abbcd6] bg-[#f4f7fc] p-4 text-[#214bbb] hover:border-[#2854ec] focus-within:outline-2 focus-within:outline-[#2854ec]">
-              <input type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" aria-label={file ? c.replace : c.pick} onChange={(event) => pickFile(event.target.files?.[0])} className="sr-only" />
+            <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className={cn('group flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#abbcd6] bg-[#f4f7fc] p-4 text-[#214bbb] hover:border-[#2854ec] hover:bg-[#edf2ff] focus-within:outline-2 focus-within:outline-[#2854ec]', file ? 'min-h-20' : 'min-h-28 md:min-h-44 md:flex-col md:justify-center md:text-center')}>
+              <input data-field="video" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" aria-label={file ? c.replace : c.pick} onChange={(event) => pickFile(event.target.files?.[0])} className="sr-only" />
               <FileUp size={23} aria-hidden className="shrink-0" />
-              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? c.formats}</span></span>
+              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? c.formats}</span>{!file && <span className="mt-2 hidden text-xs text-slate-600 [@media(pointer:fine)]:block">{c.drop}</span>}</span>
             </label>
             {preview && <figure className="overflow-hidden rounded-xl bg-[#182c49] text-white">
               <figcaption className="flex flex-wrap items-center justify-between gap-1 px-4 py-3 text-xs text-[#d4e0ef]">
@@ -272,26 +319,26 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
           </section>
           <div className="space-y-4 md:col-start-1 md:row-start-1">
             <label className="grid gap-1.5 text-sm font-semibold">{c.channel}
-              <select value={channelId} onChange={(event) => chooseChannel(event.target.value)} className={field} required>
+              <select data-field="channel" value={channelId} onChange={(event) => chooseChannel(event.target.value)} className={field} required>
                 <option value="">{c.choose}</option>
                 {available.map((channel) => <option key={channel.id} value={channel.id}>{platformLabel[channel.platform]} · {channel.title}</option>)}
               </select>
             </label>
             <label className="grid gap-1.5 text-sm font-semibold">{c.name}
-              <input required maxLength={100} value={title} onChange={(event) => { setTitle(event.target.value); setConsent(false); }} className={field} />
+              <input data-field="title" required maxLength={100} value={title} onChange={(event) => { setTitle(event.target.value); setConsent(false); }} className={field} />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold">{c.description}
-              <textarea rows={3} aria-describedby="studio-caption-count" maxLength={descriptionLimit} value={description} onChange={(event) => { setDescription(event.target.value); setConsent(false); }} className={cn(field, 'resize-y py-2')} />
+              <textarea data-field="description" rows={3} aria-describedby="studio-caption-count" maxLength={descriptionLimit} value={description} onChange={(event) => { setDescription(event.target.value); setConsent(false); }} className={cn(field, 'resize-y py-2')} />
               <span id="studio-caption-count" className="flex justify-between gap-2 text-xs font-normal tabular-nums text-slate-600"><span>{description.length > descriptionLimit ? c.shorten : ''}</span>{description.length} / {descriptionLimit}</span>
             </label>
             {isYouTube && <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-semibold">{c.visibility}<select required value={visibility} onChange={(event) => { setVisibility(event.target.value as typeof visibility); setConsent(false); }} className={field}><option value="">{c.choose}</option><option value="private">{c.private}</option><option value="unlisted">{c.unlisted}</option><option value="public">{c.public}</option></select></label>
-              <label className="grid gap-1.5 text-sm font-semibold">{c.audience}<select required value={audience} onChange={(event) => { setAudience(event.target.value); setConsent(false); }} className={field}><option value="">{c.choose}</option><option value="no">{c.no}</option><option value="yes">{c.yes}</option></select></label>
+              <label className="grid gap-1.5 text-sm font-semibold">{c.visibility}<select data-field="visibility" required value={visibility} onChange={(event) => { setVisibility(event.target.value as typeof visibility); setConsent(false); }} className={field}><option value="">{c.choose}</option><option value="private">{c.private}</option><option value="unlisted">{c.unlisted}</option><option value="public">{c.public}</option></select></label>
+              <label className="grid gap-1.5 text-sm font-semibold">{c.audience}<select data-field="audience" required value={audience} onChange={(event) => { setAudience(event.target.value); setConsent(false); }} className={field}><option value="">{c.choose}</option><option value="no">{c.no}</option><option value="yes">{c.yes}</option></select></label>
             </div>}
             {isTikTok && (creator ? <div className="space-y-3 rounded-xl bg-[#f3f6fb] p-3">
               <p className="text-sm font-semibold">{creator.creator_nickname} · {c.maxDuration} {creator.max_video_post_duration_sec}</p>
               <label className="grid gap-1.5 text-sm font-semibold">{c.visibility}
-                <select required value={tikPrivacy} onChange={(event) => { setTikPrivacy(event.target.value); setConsent(false); }} className={field}>
+                <select data-field="tik-privacy" required value={tikPrivacy} onChange={(event) => { setTikPrivacy(event.target.value); setConsent(false); }} className={field}>
                   <option value="">{c.choose}</option>
                   {creator.privacy_level_options.map((value) => <option key={value} value={value} disabled={value === 'SELF_ONLY' && tiktok.brandedContent}>{privacyLabels[lang][value as keyof typeof privacyLabels.ru] ?? value}</option>)}
                 </select>
@@ -299,29 +346,50 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
               {([{ key: 'allowComments', label: c.comments, disabled: creator.comment_disabled }, { key: 'allowDuet', label: c.duet, disabled: creator.duet_disabled }, { key: 'allowStitch', label: c.stitch, disabled: creator.stitch_disabled }, { key: 'brandOrganic', label: c.ownBrand, disabled: false }, { key: 'brandedContent', label: c.paidBrand, disabled: tikPrivacy === 'SELF_ONLY' }] as const).map(({ key, label, disabled }) => (
                 <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={disabled} checked={tiktok[key]} onChange={(event) => { setTiktok({ ...tiktok, [key]: event.target.checked }); setConsent(false); }} className="accent-[#2854ec]" />{label}</label>
               ))}
-            </div> : <p className="text-sm text-slate-700">{creatorFailed ? <>{c.creatorError} <button type="button" className="font-semibold underline" onClick={() => setCreatorRetry((value) => value + 1)}>{c.tryAgain}</button></> : c.loadingCreator}</p>)}
+            </div> : <p tabIndex={-1} data-field={creatorFailed ? undefined : 'creator'} className="text-sm text-slate-700">{creatorFailed ? <>{c.creatorError} <button data-field="creator" type="button" className="font-semibold underline" onClick={() => setCreatorRetry((value) => value + 1)}>{c.tryAgain}</button></> : c.loadingCreator}</p>)}
             <label className="grid gap-1.5 text-sm font-semibold">{c.when}<select value={manual ? 'manual' : 'auto'} onChange={(event) => { setManual(event.target.value === 'manual'); setConsent(false); }} className={field}><option value="auto">{c.auto}</option><option value="manual">{c.manual}</option></select></label>
             {manual && <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold">{c.day}
-                <input name="publish-day" type="date" defaultValue={initial.day} required onInput={() => setConsent(false)} className={field} />
+                <input data-field="publish-day" name="publish-day" type="date" value={publishDay} required onChange={event => { setPublishDay(event.target.value); setConsent(false); }} className={field} />
               </label>
               <label className="grid gap-1.5 text-sm font-semibold">{c.time}
-                <input name="publish-time" type="time" required onInput={() => setConsent(false)} className={field} />
+                <input data-field="publish-time" name="publish-time" type="time" value={publishTime} required onChange={event => { setPublishTime(event.target.value); setConsent(false); }} className={field} />
               </label>
               <p className="text-xs text-slate-600 sm:col-span-2">{c.timezone} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
             </div>}
           </div>
           {selected && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
-            <label className="flex items-start gap-2"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isTikTok ? c.tiktokConsent : isYouTube ? c.contentConsent : c.instagramConsent}</span></label>
+            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isTikTok ? c.tiktokConsent : isYouTube ? c.contentConsent : c.instagramConsent}</span></label>
             {(isTikTok || isYouTube) && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href={isTikTok ? 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en' : 'https://www.youtube.com/t/terms'} target="_blank" rel="noreferrer">{isTikTok ? c.music : c.youtubeTerms}</a>}
           </div>}
         </fieldset>
         <footer className="sticky bottom-0 border-t border-[#e5eaf4] bg-white px-5 py-4 sm:px-7">
           {error && <p role="alert" className="mb-3 rounded-lg bg-[#fcebee] p-3 text-sm text-rose-900">{error}</p>}
-          {busy && <div role="status" className="mb-3 space-y-1.5 text-sm text-[#214bbb]"><span>{progress > 95 ? c.preparing : progress + '%'}</span><progress value={progress} max={100} className="block h-2 w-full accent-[#2854ec]" /></div>}
-          <button type="submit" disabled={!canSchedule || busy} className={cn(button, 'min-h-11 w-full bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf] disabled:bg-[#d8e1f6] disabled:text-[#475d85] sm:w-auto')}>{c.schedule}</button>
+          {busy && <div role="status" className="mb-3 space-y-1.5 text-sm text-[#214bbb]">
+            <span>{saving ? c.scheduling : c.uploading + ' · ' + progress + '%'}</span>
+            <progress aria-label={saving ? c.scheduling : c.uploading} value={saving ? undefined : progress} max={100} className="block h-2 w-full accent-[#2854ec]" />
+          </div>}
+          <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
+            {!busy && missing && <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
+              <span className="text-slate-600">{c.nextField}</span>
+              <button type="button" onClick={focusMissing} className={cn(button, 'inline-flex min-h-10 items-center gap-1.5 text-left font-semibold text-[#214bbb] hover:underline')}>
+                {missing[2]}<ArrowRight size={15} aria-hidden />
+              </button>
+            </div>}
+            <button type="submit" disabled={Boolean(missing) || busy} className={cn(button, 'min-h-11 w-full bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf] disabled:bg-[#d8e1f6] disabled:text-[#475d85] sm:w-auto')}>{c.schedule}</button>
+          </div>
         </footer>
       </form>
+      <dialog ref={discardDialog} aria-labelledby="studio-discard-title" aria-describedby="studio-discard-body"
+        onCancel={event => event.stopPropagation()}
+        className="studio-compose fixed inset-0 m-auto w-[min(90vw,420px)] rounded-2xl border-0 bg-white p-6 text-[#15203a] shadow-xl">
+        <h3 id="studio-discard-title" className="text-xl font-semibold tracking-tight">{c.discardTitle}</h3>
+        <p id="studio-discard-body" className="mt-2 text-sm leading-relaxed text-slate-600">{c.discardBody}</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="button" autoFocus onClick={() => discardDialog.current?.close()} className={cn(button, 'min-h-11 bg-[#2854ec] px-3 text-sm font-semibold text-white hover:bg-[#2048cf]')}>{c.keep}</button>
+          <button type="button" onClick={onClose} className={cn(button, 'min-h-11 px-3 text-sm font-semibold text-rose-800 hover:bg-rose-50')}>{c.discard}</button>
+        </div>
+      </dialog>
     </dialog>
   );
 }
