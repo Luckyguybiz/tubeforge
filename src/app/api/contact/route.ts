@@ -17,12 +17,20 @@ const contactFields = z.object({
   website: z.string().max(0, 'Bot detected').optional().default(''),
 });
 const contactSchema = contactFields.refine((data) => data.product === 'autopost' || Boolean(data.name), { path: ['name'], message: 'Name is required' });
+const deletionMail = {
+  en: ['Account deletion request', 'Request received through the website. Verify that the requester controls the account email before deleting any data.'],
+  ru: ['Запрос на удаление аккаунта', 'Запрос получен через сайт. Перед удалением данных проверьте, что отправитель владеет почтой аккаунта.'],
+  de: ['Anfrage zur Kontolöschung', 'Die Anfrage kam über die Website. Prüfen Sie vor der Löschung, ob die Person Zugriff auf die E-Mail-Adresse des Kontos hat.'],
+  fr: ['Demande de suppression de compte', 'Demande reçue via le site. Vérifiez que la personne a accès à l’adresse e-mail du compte avant de supprimer les données.'],
+  es: ['Solicitud de eliminación de cuenta', 'Solicitud recibida a través del sitio web. Comprueba que la persona tiene acceso al correo de la cuenta antes de eliminar los datos.'],
+  'pt-br': ['Solicitação de exclusão de conta', 'Solicitação recebida pelo site. Antes de excluir os dados, confirme se a pessoa tem acesso ao e-mail da conta.'],
+  kk: ['Аккаунтты жою туралы өтініш', 'Өтініш сайт арқылы келді. Деректерді жоймас бұрын, өтініш берушінің аккаунттың электрондық поштасына қол жеткізе алатынын тексеріңіз.'],
+} as const;
 const deletionRequestSchema = contactFields.pick({ email: true, locale: true, website: true }).extend({
   product: z.literal('autopost'),
   topic: z.literal('delete-account'),
 }).transform(data => ({
-  ...data, name: undefined, subject: 'Account deletion request',
-  message: 'Unverified website request. Verify that the requester controls the account email before processing deletion.',
+  ...data, name: undefined, subject: deletionMail[data.locale][0], message: deletionMail[data.locale][1],
 }));
 
 export async function POST(req: NextRequest) {

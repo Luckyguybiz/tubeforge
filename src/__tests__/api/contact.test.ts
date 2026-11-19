@@ -175,8 +175,17 @@ describe('POST /api/contact', () => {
     expect(mockDbCreate).not.toHaveBeenCalled();
     expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({
       to: 'privacy@tubeforge.co', replyTo: 'creator@example.com', template: 'autopost-support',
-      data: expect.objectContaining({ subject: 'Account deletion request', message: expect.stringContaining('Verify') }),
+      data: expect.objectContaining({ subject: 'Demande de suppression de compte', message: expect.stringContaining('Vérifiez') }),
     }));
+  });
+
+  it.each([
+    ['en', 'Account deletion request'], ['ru', 'Запрос на удаление аккаунта'], ['de', 'Anfrage zur Kontolöschung'],
+    ['es', 'Solicitud de eliminación de cuenta'], ['pt-br', 'Solicitação de exclusão de conta'],
+    ['fr', 'Demande de suppression de compte'], ['kk', 'Аккаунтты жою туралы өтініш'],
+  ])('uses the form language for the privacy email in %s', async (locale, subject) => {
+    await handleContactPost({ product: 'autopost', topic: 'delete-account', email: validPayload.email, locale });
+    expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ locale, subject }) }));
   });
 
   it('allows a privacy request to be retried if its mailbox did not accept it', async () => {
