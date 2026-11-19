@@ -19,6 +19,7 @@
             "kind": "list",
             "items": [
               "Account: your name, email address, workspace name and your role in it.",
+              "When you sign in with Apple, we receive an identifier specific to our service and an email address if Apple supplies one. If you hide your email, we see a relay address. Our server stores the link to your account and Apple tokens for sign-in and to revoke access when you delete your account.",
               "Connected channels: the channel name, ID and avatar, the platform and the state of the connection.",
               "Videos: the files you upload, their titles, descriptions, thumbnails and length.",
               "Schedule: publishing slots and days, channel rules, the publishing time of each video and the publishing history.",

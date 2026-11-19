@@ -19,6 +19,7 @@
             "kind": "list",
             "items": [
               "Compte : votre nom, votre adresse e-mail, le nom de l’espace de travail et votre rôle.",
+              "Lorsque vous vous connectez avec Apple, nous recevons un identifiant propre à notre service et une adresse e-mail si Apple la fournit. Si vous masquez votre e-mail, nous voyons une adresse de relais. Le serveur conserve le lien avec votre compte et les jetons Apple nécessaires à la connexion et à la révocation de l’accès lors de la suppression du compte.",
               "Chaînes connectées : nom, identifiant et avatar de la chaîne, plateforme et état de la connexion.",
               "Vidéos : fichiers que vous envoyez, titres, descriptions, miniatures et durée.",
               "Calendrier : créneaux et jours, règles de la chaîne, horaire de chaque vidéo et historique des publications.",

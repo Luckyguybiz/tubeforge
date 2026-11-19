@@ -22,6 +22,7 @@ export const autopostPrivacy = {
         heading: 'Data we use',
         paragraphs: [
           'TubeForge runs Auto Post Scheduler. The app uses your email address to send a sign-in code and manage your account. Your phone keeps a sign-in key in secure storage and saves settings such as language and appearance. The app does not ask for your contacts or location. Demo data stays on the device.',
+          "When you sign in with Apple, we receive an identifier specific to our service and an email address if Apple supplies one. If you hide your email, we see a relay address. Our server stores the link to your account and Apple tokens for sign-in and to revoke access when you delete your account.",
           'We use the videos you select, their titles, descriptions, thumbnails and duration, your channel rules and schedule, and upload status and history. Service logs may record request times and results, IP addresses and errors. We use this information to provide the app, troubleshoot it and protect the service.',
         ],
       },
@@ -72,6 +73,7 @@ export const autopostPrivacy = {
         heading: 'Какие данные мы используем',
         paragraphs: [
           'TubeForge управляет приложением «Автопостинг видео». Почта нужна, чтобы отправить код для входа и вести аккаунт. Телефон хранит ключ входа в защищённом хранилище, а также настройки языка и оформления. Приложение не запрашивает контакты и геопозицию. Данные демо остаются на устройстве.',
+          "При входе через Apple мы получаем идентификатор, который Apple выдаёт нашему сервису, и адрес электронной почты, если Apple его передаёт. Если вы скрываете почту, мы видим адрес для переадресации. Сервер хранит связь с вашим аккаунтом и токены Apple для входа и отзыва доступа при удалении аккаунта.",
           'Мы обрабатываем выбранные вами ролики, их названия, описания, обложки и длительность, правила и расписание канала, состояние и историю загрузок. В технических журналах могут храниться время и результат запросов, IP-адреса и ошибки. Эти сведения нужны для работы приложения, исправления сбоев и защиты сервиса.',
         ],
       },

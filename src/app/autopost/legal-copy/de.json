@@ -19,6 +19,7 @@
             "kind": "list",
             "items": [
               "Konto: Name, E-Mail-Adresse, Name des Arbeitsbereichs und deine Rolle darin.",
+              "Bei der Anmeldung mit Apple erhalten wir eine Kennung für unseren Dienst und, falls von Apple bereitgestellt, eine E-Mail-Adresse. Wenn du deine E-Mail-Adresse verbirgst, sehen wir eine Weiterleitungsadresse. Unser Server speichert die Verknüpfung mit deinem Konto und Apple-Tokens für die Anmeldung und den Widerruf beim Löschen deines Kontos.",
               "Verbundene Kanäle: Name, Kennung und Profilbild des Kanals, Plattform und Verbindungsstatus.",
               "Videos: hochgeladene Dateien, Titel, Beschreibungen, Vorschaubilder und Dauer.",
               "Zeitplan: Termine und Wochentage, Kanalregeln, Veröffentlichungszeit jedes Videos und Verlauf.",

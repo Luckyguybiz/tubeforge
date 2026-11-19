@@ -19,6 +19,7 @@
             "kind": "list",
             "items": [
               "Cuenta: nombre, correo electrónico, nombre del espacio de trabajo y tu función en él.",
+              "Al iniciar sesión con Apple, recibimos un identificador específico de nuestro servicio y una dirección de correo si Apple la facilita. Si ocultas tu correo, vemos una dirección de reenvío. El servidor guarda el vínculo con tu cuenta y los tokens de Apple para iniciar sesión y revocar el acceso cuando eliminas tu cuenta.",
               "Canales conectados: nombre, identificador y avatar del canal, plataforma y estado de la conexión.",
               "Vídeos: archivos que subes, títulos, descripciones, miniaturas y duración.",
               "Calendario: días y horarios, reglas del canal, fecha de cada vídeo e historial de publicaciones.",
