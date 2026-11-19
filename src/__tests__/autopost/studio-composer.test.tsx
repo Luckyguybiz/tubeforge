@@ -28,9 +28,21 @@ describe('browser publishing workspace', () => {
     render(<ChannelsPanel onRulesSaved={vi.fn()} lang="en" data={data} create={create} connect={connect} opening={null} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add video' }));
     expect(create).toHaveBeenCalledWith(channel.id);
-    fireEvent.click(screen.getByRole('button', { name: 'Connect YouTube' }));
+    expect(screen.getByText('Connected channels · 1')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'YouTube, Add another' }));
     expect(connect).toHaveBeenCalledWith('youtube');
     expect(screen.queryByRole('button', { name: 'Connect TikTok' })).toBeNull();
+  });
+  it('distinguishes first connections from adding a second channel and leaves unavailable networks inactive', () => {
+    const connect = vi.fn();
+    const second = { ...channel, id: 'test-yt-2', title: 'Scenic Routes' };
+    const lost = { ...channel, id: 'test-yt-3', title: 'Old channel', connection: 'lost' as const };
+    render(<ChannelsPanel onRulesSaved={vi.fn()} lang="en" data={{ ...data, channels: [channel, second, lost],
+      networks: { youtube: true, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
+    expect(screen.getByText('Connected channels · 2')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
+    expect(connect).toHaveBeenCalledWith('instagram');
+    expect(screen.queryByRole('button', { name: /TikTok/ })).toBeNull();
   });
   it('gives an empty account a first connection action', () => {
     render(<ChannelsPanel onRulesSaved={vi.fn()} lang="ru" data={{ ...data, channels: [] }} create={vi.fn()} connect={vi.fn()} opening="youtube" />);

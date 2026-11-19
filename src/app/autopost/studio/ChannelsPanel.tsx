@@ -2,16 +2,20 @@
 import type { StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
+import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { ChannelSchedule } from './ChannelSchedule';
-import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, Plus } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
 import { platformLabel, type StudioChannel, type StudioData } from './studio-api';
 
 export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
+const connectedIcon: Record<StudioNetwork, string> = {
+  youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]',
+};
 const copy = {
   ru: {
-    schedule: 'Настроить расписание', yours: 'Мои каналы', add: 'Подключить площадку', first: 'Подключите первый канал',
+    schedule: 'Настроить расписание', yours: 'Мои каналы', add: 'Подключить площадку', another: "Добавить ещё", count: "Подключено каналов", first: 'Подключите первый канал',
     intro: 'Выберите площадку и подтвердите доступ. После подключения вы сможете загрузить первый ролик.',
     addVideo: 'Добавить ролик', connect: 'Подключить', reconnect: 'Подключить заново', opening: 'Открываем',
     connected: 'Подключён', lost: 'Требуется подключение', limited: 'Доступ ограничен', review: 'Пока недоступно для этого кабинета',
@@ -19,7 +23,7 @@ const copy = {
     youtube: 'Видео и Shorts', instagram: 'Reels профессиональных аккаунтов', tiktok: 'Короткие видео',
   },
   en: {
-    schedule: 'Edit schedule', yours: 'My channels', add: 'Connect a platform', first: 'Connect your first channel',
+    schedule: 'Edit schedule', yours: 'My channels', add: 'Connect a platform', another: "Add another", count: "Connected channels", first: 'Connect your first channel',
     intro: 'Choose a platform and authorize access. Then you can upload your first video.',
     addVideo: 'Add video', connect: 'Connect', reconnect: 'Reconnect', opening: 'Opening',
     connected: 'Connected', lost: 'Reconnect required', limited: 'Limited access', review: 'Not yet available in this workspace',
@@ -27,7 +31,7 @@ const copy = {
     youtube: 'Videos and Shorts', instagram: 'Reels for professional accounts', tiktok: 'Short videos',
   },
   es: {
-    schedule: "Editar calendario", yours: "Mis canales", add: "Conectar una plataforma", first: "Conecta tu primer canal",
+    schedule: "Editar calendario", yours: "Mis canales", add: "Conectar una plataforma", another: "Añadir otro", count: "Canales conectados", first: "Conecta tu primer canal",
     intro: "Elige una plataforma y autoriza el acceso. Después podrás subir tu primer vídeo.",
     addVideo: "Añadir vídeo", connect: "Conectar", reconnect: "Volver a conectar", opening: "Abriendo",
     connected: "Conectado", lost: "Vuelve a conectar", limited: "Acceso limitado", review: "Todavía no disponible en este espacio",
@@ -35,7 +39,7 @@ const copy = {
     youtube: "Vídeos y Shorts", instagram: "Reels para cuentas profesionales", tiktok: "Vídeos cortos",
   },
   "pt-br": {
-    schedule: "Editar agenda", yours: "Meus canais", add: "Conectar uma plataforma", first: "Conecte seu primeiro canal",
+    schedule: "Editar agenda", yours: "Meus canais", add: "Conectar uma plataforma", another: "Adicionar outro", count: "Canais conectados", first: "Conecte seu primeiro canal",
     intro: "Escolha uma plataforma e autorize o acesso. Depois, envie seu primeiro vídeo.",
     addVideo: "Adicionar vídeo", connect: "Conectar", reconnect: "Reconectar", opening: "Abrindo",
     connected: "Conectado", lost: "Reconexão necessária", limited: "Acesso limitado", review: "Ainda indisponível neste espaço",
@@ -43,7 +47,7 @@ const copy = {
     youtube: "Vídeos e Shorts", instagram: "Reels para contas profissionais", tiktok: "Vídeos curtos",
   },
   de: {
-    schedule: "Zeitplan bearbeiten", yours: "Meine Kanäle", add: "Plattform verbinden", first: "Verbinde deinen ersten Kanal",
+    schedule: "Zeitplan bearbeiten", yours: "Meine Kanäle", add: "Plattform verbinden", another: "Weiteren hinzufügen", count: "Verbundene Kanäle", first: "Verbinde deinen ersten Kanal",
     intro: "Wähle eine Plattform und erlaube den Zugriff. Danach kannst du dein erstes Video hochladen.",
     addVideo: "Video hinzufügen", connect: "Verbinden", reconnect: "Erneut verbinden", opening: "Wird geöffnet",
     connected: "Verbunden", lost: "Erneut verbinden", limited: "Eingeschränkter Zugriff", review: "In diesem Arbeitsbereich noch nicht verfügbar",
@@ -51,7 +55,7 @@ const copy = {
     youtube: "Videos und Shorts", instagram: "Reels für professionelle Konten", tiktok: "Kurzvideos",
   },
   fr: {
-    schedule: "Modifier le calendrier", yours: "Mes chaînes", add: "Associer une plateforme", first: "Associez votre première chaîne",
+    schedule: "Modifier le calendrier", yours: "Mes chaînes", add: "Associer une plateforme", another: "Ajouter une chaîne", count: "Chaînes associées", first: "Associez votre première chaîne",
     intro: "Choisissez une plateforme et autorisez l’accès. Vous pourrez ensuite envoyer votre première vidéo.",
     addVideo: "Ajouter une vidéo", connect: "Associer", reconnect: "Reconnecter", opening: "Ouverture",
     connected: "Connectée", lost: "Reconnexion nécessaire", limited: "Accès limité", review: "Pas encore disponible dans cet espace",
@@ -113,20 +117,31 @@ export function ChannelsPanel({ lang, data, connect, opening, create, onRulesSav
       </ul>
     </section>}
     <section aria-labelledby="studio-add-channels" className="min-w-0 overflow-hidden rounded-2xl bg-white">
-      <div className="bg-[#1c3354] px-5 py-5 text-white sm:px-6">
-        <Link2 size={21} aria-hidden className="mb-3 text-[#c2d7fe]" />
-        <h2 id="studio-add-channels" tabIndex={-1} className="rounded !text-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white font-semibold tracking-tight">{first ? c.first : c.add}</h2>
-        {first && <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#d3def1]">{c.intro}</p>}
+      <div className="border-b border-[#e5eaf1] px-5 py-5 sm:px-6">
+        <div className="flex items-center gap-2"><Link2 size={21} aria-hidden className="shrink-0 text-[#2854ec]" />
+          <h2 id="studio-add-channels" tabIndex={-1} className={'rounded !text-xl font-semibold tracking-tight ' + focus}>{first ? c.first : c.add}</h2>
+        </div>
+        {first && <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#526078]">{c.intro}</p>}
       </div>
-      <ul className="divide-y divide-[#e5eaf1] px-5 sm:px-6">
-        {(Object.keys(platformLabel) as StudioNetwork[]).map(platform => <li key={platform} className="flex flex-wrap items-center justify-between gap-2 py-4">
-          <div className="min-w-0"><h3 className="!text-base font-semibold">{platformLabel[platform]}</h3>
-            <p className="mt-0.5 text-sm text-[#526078]">{networks[platform] ? c[platform] : c.review}</p>
-          </div>
-          {networks[platform] && <button type="button" aria-label={(opening === platform ? c.opening : c.connect) + ' ' + platformLabel[platform]} disabled={!!opening} onClick={() => connect(platform)}
-            className={'inline-flex min-h-10 items-center gap-1 rounded-lg px-2 font-semibold text-[#214bbb] transition-colors hover:bg-[#edf2ff] disabled:opacity-50 motion-reduce:transition-none ' + focus}>
-            {opening === platform ? c.opening : c.connect}<ArrowUpRight size={15} aria-hidden /></button>}
-        </li>)}
+      <ul className="divide-y divide-[#e5eaf1]">
+        {(Object.keys(platformLabel) as StudioNetwork[]).map(platform => {
+          const enabled = networks[platform];
+          const count = data.channels.filter(channel => channel.platform === platform && channel.connection === 'ok' && channel.available).length;
+          const name = platformLabel[platform];
+          const action = opening === platform ? c.opening : count ? c.another : c.connect;
+          const status = !enabled ? c.review : count ? c.count + ' · ' + count : c[platform];
+          return <li key={platform} className={'group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:px-5 ' + (enabled ? 'hover:bg-[#f6f8fe] focus-within:bg-[#f6f8fe]' : '')}>
+            <span aria-hidden="true" className={'grid size-10 place-items-center rounded-xl ' + (enabled && count ? connectedIcon[platform] : 'bg-[#eff1f5] text-[#647084]') + (enabled ? ' motion-safe:transition-transform motion-safe:group-hover:scale-105' : '')}>
+              <SocialPlatformIcon platform={name} size={22} />
+            </span>
+            <div className="min-w-0"><h3 className="!text-base font-semibold">{name}</h3>
+              <p className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
+            </div>
+            {enabled ? <button type="button" aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}
+              className={'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 disabled:opacity-50 ' + focus}>
+              {action}<Plus size={16} aria-hidden /></button> : <LockKeyhole size={16} aria-hidden className="mx-2 text-[#758095]" />}
+          </li>;
+        })}
       </ul>
     </section>
     {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={settings => {
