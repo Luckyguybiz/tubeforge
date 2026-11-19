@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { AGE_COOKIE, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
+import { AGE_COOKIE, accountIsEligible, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
 import { OnlineAccess } from '../access/OnlineAccess';
 import { isStudioLanguage, productName } from '../market-locales';
 import type { Metadata } from 'next';
@@ -24,6 +24,6 @@ export default async function AutopostStudioPage({ searchParams }: { searchParam
     redirect('/autopost/login?callbackUrl=' + encodeURIComponent(returnTo));
   }
   const receipt = (await cookies()).get(AGE_COOKIE)?.value;
-  if (!isEligibleReceipt(receipt)) return <OnlineAccess locale={language ?? 'en'} />;
+  if (!isEligibleReceipt(receipt) && !(await accountIsEligible(session.user.id))) return <OnlineAccess locale={language ?? 'en'} />;
   return <Studio initialLanguage={language} />;
 }

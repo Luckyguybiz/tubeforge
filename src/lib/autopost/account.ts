@@ -13,6 +13,7 @@ import { sendEmail } from '@/lib/email';
 import { createLogger } from '@/lib/logger';
 import { removeMediaByUrl, removeUserMedia } from './media';
 import { AutopostError, ownedChannel } from './service';
+import { forgetAccountEligibility } from './eligibility-server';
 import { appleClient, revokeAppleGrant } from './apple-identity';
 import { revokeGoogleToken } from './youtube-connect';
 import { revokeSocialToken } from './social/revoke';
@@ -134,6 +135,7 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
     select: { provider: true, providerAccountId: true, access_token: true } });
   for (const account of socialAccounts) await revokeSocialToken(account.provider === 'autopost_tiktok' ? 'tiktok' : 'instagram', user.id, account.providerAccountId, account.access_token);
 
+  await forgetAccountEligibility(user.id);
   await removeUserMedia(user.id);
   // Cascades: accounts, sessions, channels, jobs, keys, settings, notifications.
   await db.user.delete({ where: { id: user.id } });

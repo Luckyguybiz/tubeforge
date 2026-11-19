@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
 import { POST } from '@/app/api/v1/autopost-access/route';
-import { canUseLegacyCode, legacyAgeLink } from '@/lib/autopost/eligibility-server';
+import { accountIsEligible, canUseLegacyCode, forgetAccountEligibility, legacyAgeLink, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
 
 describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('legacy signup bridge on PostgreSQL', () => {
   beforeAll(async()=>{
@@ -12,6 +12,15 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('legacy signup bridge o
     vi.stubEnv('AUTH_SECRET', 'local-age-receipt-fixture');
   });
   afterAll(async()=>{vi.unstubAllEnvs();await db.$disconnect()});
+  it('remembers a publishing declaration for the correct account and clears it on removal',async()=>{
+    const owner=randomUUID(), other=randomUUID();
+    expect(await accountIsEligible(owner)).toBe(false);
+    await rememberAccountEligibility(owner);
+    expect(await accountIsEligible(owner)).toBe(true);
+    expect(await accountIsEligible(other)).toBe(false);
+    await forgetAccountEligibility(owner);
+    expect(await accountIsEligible(owner)).toBe(false);
+  });
   it('stores an expiring email-bound confirmation only after an eligible declaration',async()=>{
     const email=randomUUID()+'@example.invalid';
     const ticket=new URL(legacyAgeLink(email,'en')).searchParams.get('ticket');

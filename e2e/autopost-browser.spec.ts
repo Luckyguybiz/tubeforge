@@ -158,7 +158,7 @@ test('localized policies, contact and studio sign-in keep the selected product l
 test('a young visitor gets a local error before the email form and can open the demo', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', request => { if(request.method()==='POST') requests.push(new URL(request.url()).pathname); });
-  await page.goto('/autopost/login?callbackUrl='+encodeURIComponent('/autopost/studio?lang=fr'));
+  await page.goto('/autopost/login?register=1&callbackUrl='+encodeURIComponent('/autopost/studio?lang=fr'));
   await page.getByLabel('Votre âge en années').fill('12');
   await page.getByRole('button',{name:'Continuer',exact:true}).click();
   await expect(page.locator('main').getByRole('alert')).toHaveText(/indisponible pour l’âge indiqué/);
@@ -169,10 +169,19 @@ test('a young visitor gets a local error before the email form and can open the 
 });
 
 test('an eligible German visitor reaches the sign-in form without sending an email', async ({ page }) => {
-  await page.goto('/autopost/login?callbackUrl='+encodeURIComponent('/autopost/studio?lang=de'));
+  await page.goto('/autopost/login?register=1&callbackUrl='+encodeURIComponent('/autopost/studio?lang=de'));
   await page.getByLabel('Dein Alter in Jahren').fill('22');
   const accepted=page.waitForResponse(r=>r.url().endsWith('/api/v1/autopost-access') && r.request().method()==='POST');
   await page.getByRole('button',{name:'Weiter',exact:true}).click();
   expect((await accepted).status()).toBe(200);
   await expect(page.getByLabel('E-Mail-Adresse',{exact:true})).toBeVisible();
+});
+
+
+test('returning web visitors see sign-in before any age question',async ({page})=>{
+  await page.goto('/autopost/login?callbackUrl='+encodeURIComponent('/autopost/studio?lang=ru'));
+  await expect(page.locator('input[type="email"]')).toBeVisible();
+  await expect(page.locator('input[inputmode="numeric"]')).toHaveCount(0);
+  await page.getByRole('button',{name:'Создать аккаунт',exact:true}).click();
+  await expect(page.locator('input[inputmode="numeric"]')).toBeVisible();
 });

@@ -17,7 +17,7 @@ import { checkReviewCode, isReviewEmail } from '@/lib/autopost/review';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-import { canUseLegacyCode, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
+import { canUseLegacyCode, isEligibleReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
 
 const log = createLogger('mobile-auth-verify');
 
@@ -61,6 +61,7 @@ export async function POST(req: Request) {
     select: { id: true, email: true, name: true },
   });
 
+  if (body.data.access) await rememberAccountEligibility(user.id);
   const device = body.data.device?.replace(/\s+/g, ' ') || 'Phone';
   const { fullKey, entry } = await generateApiKey(user.id, `TubeForge · ${device}`);
 

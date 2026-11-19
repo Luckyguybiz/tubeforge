@@ -12,6 +12,7 @@ authLog.info('Auth URL:', { AUTH_URL: process.env.AUTH_URL ?? 'not set' });
 import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Apple from 'next-auth/providers/apple';
+import { APPLE_ENROLLMENT_COOKIE, browserReceipt, isEligibleReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
 import { webAppleCredentials } from '@/lib/autopost/apple-identity';
 import Credentials from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
@@ -166,6 +167,24 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
     },
   },
   callbacks: {
+    async signIn({ account }) {
+      if (account?.provider !== 'apple') return true;
+      const existing = await db.account.findUnique({
+        where: { provider_providerAccountId: { provider:'apple', providerAccountId:account.providerAccountId } },
+        select: { id:true },
+      });
+      if (existing || isEligibleReceipt(req?.cookies.get(APPLE_ENROLLMENT_COOKIE)?.value)) return true;
+      const destination = req?.cookies.get('__Secure-authjs.callback-url')?.value;
+      const fallback = '/autopost/login?register=1&provider=apple';
+      if (!destination) return fallback;
+      try {
+        const page = new URL(destination, 'https://tubeforge.co');
+        if (page.origin === 'https://tubeforge.co' && ['/autopost/studio','/autopost/android-test'].includes(page.pathname)) {
+          return fallback+'&callbackUrl='+encodeURIComponent(page.pathname+page.search);
+        }
+      } catch { /* A missing destination falls back to the studio. */ }
+      return fallback;
+    },
     async jwt({ token, user, account }) {
       const PLAN_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -243,7 +262,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
     },
   },
   events: {
-    async signIn({ user }) {
+    async signIn({ user, account }) {
+      if (user.id && req) {
+        const declared = account?.provider === 'apple'
+          ? isEligibleReceipt(req.cookies.get(APPLE_ENROLLMENT_COOKIE)?.value)
+          : browserReceipt(req);
+        if (declared) await rememberAccountEligibility(user.id);
+      }
       if (user.id) {
         // Auto-generate referral code on first login if not yet set
         let isFirstSignIn = false;

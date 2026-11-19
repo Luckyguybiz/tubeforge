@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 
 const mockAuth = vi.hoisted(() => vi.fn());
+vi.mock('@/server/db', () => ({db:{verificationToken:{findUnique:vi.fn().mockResolvedValue(null)}}}));
 vi.mock('@/server/auth', () => ({ auth: mockAuth }));
 vi.mock('@/lib/api-auth', () => ({ authenticateApiRequest: vi.fn() }));
 

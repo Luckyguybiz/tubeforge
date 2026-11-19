@@ -39,7 +39,7 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Apple login on tempora
     vi.mocked(appleIdentity).mockResolvedValue({sub,email:undefined});
     const verifier='12'.repeat(32);
     const challenge=createHash('sha256').update(verifier).digest('hex');
-    const {url}=await (await android(post({step:'start',access:onlineReceipt(),challenge}))).json();
+    const {url}=await (await android(post({step:'start',challenge}))).json();
     const authUrl=new URL(url);
     expect(authUrl.hostname).toBe('appleid.apple.com');
     const cb=await appleBrowserCallback(new URLSearchParams({state:authUrl.searchParams.get('state')!,code:'local-web',id_token:'fixture-web-id'}));
@@ -52,6 +52,18 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Apple login on tempora
     expect((await second.json()).user.id).toBe(account.user.id);
     expect((await android(post(redeem))).status).toBe(401);
     expect(await db.user.count({where:{email}})).toBe(1);
+  });
+  it('allows ordinary sign-in but asks for registration before creating a new Apple account',async()=>{
+    const sub=randomUUID(),email=sub+'@example.invalid';
+    vi.mocked(appleIdentity).mockResolvedValue({sub,email});
+    vi.mocked(exchangeAppleCode).mockResolvedValue({idToken:'fixture-id',refreshToken:'fixture-refresh'});
+    const challenge=await native(post({step:'start'}));
+    expect(challenge.status).toBe(200);
+    const {nonce}=await challenge.json();
+    const finish=await native(post({step:'finish',nonce,identity:'example',code:'local'}));
+    expect(finish.status).toBe(403);
+    expect((await finish.json()).error.code).toBe('apple_registration_required');
+    expect(await db.user.count({where:{email}})).toBe(0);
   });
   it('preserves the existing email account when no Apple link exists',async()=>{
     const sub=randomUUID(),email=sub+'@example.invalid';

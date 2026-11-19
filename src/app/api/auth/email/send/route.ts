@@ -1,3 +1,4 @@
+import { db } from '@/server/db';
 import { browserReceipt } from '@/lib/autopost/eligibility-server';
 /**
  * POST /api/auth/email/send
@@ -46,9 +47,6 @@ export async function POST(req: NextRequest) {
   }
 
   const email = normalizeEmail(parsed.email);
-  if (parsed.journey === 'autopost' && !browserReceipt(req)) {
-    return NextResponse.json({ok:false,error:'age_confirmation_required'},{status:403});
-  }
   const locale = parsed.locale ?? 'en';
   const ip = clientIp(req);
 
@@ -89,6 +87,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    if (parsed.journey === 'autopost' && !browserReceipt(req)) {
+      const existing = await db.user.findUnique({ where:{ email },select:{ id:true } });
+      if (!existing) return NextResponse.json({ ok:true, ttlMinutes:Math.floor(CODE_TTL_MS/60000) });
+    }
     const code = await issueCode(email);
     // sendEmail is non-throwing; if RESEND_API_KEY is not set the call is
     // logged and skipped — production must have it set, see deploy checklist.

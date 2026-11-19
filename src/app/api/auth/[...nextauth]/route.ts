@@ -1,5 +1,4 @@
 import { appleBrowserCallback, appleStatePrefix } from '@/lib/autopost/apple-browser';
-import { browserReceipt } from '@/lib/autopost/eligibility-server';
 import { handlers, getLastAuthError } from '@/server/auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { createLogger } from '@/lib/logger';
@@ -38,9 +37,6 @@ async function wrappedHandler(req: NextRequest, method: 'GET' | 'POST') {
   const action = pathAfterAuth.split('/')[0];
   if (action && !KNOWN_AUTH_ACTIONS.has(action)) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  }
-  if (url.pathname === '/api/auth/signin/apple' && !browserReceipt(req)) {
-    return NextResponse.redirect(new URL('/autopost/login', url.origin), 303);
   }
   const isCallback = url.pathname.includes('/callback/');
 

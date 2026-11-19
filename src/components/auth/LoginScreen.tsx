@@ -38,7 +38,7 @@ function isValidEmail(s: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }
 
-function LoginContent({ autopost = false }: { autopost?: boolean }) {
+function LoginContent({ autopost = false, initialAgePassed = false }: { autopost?: boolean; initialAgePassed?: boolean }) {
   const siteT = useLocaleStore((s) => s.t);
   const locale = useLocaleStore((s) => s.locale);
   const { status } = useSession();
@@ -56,10 +56,11 @@ function LoginContent({ autopost = false }: { autopost?: boolean }) {
     if (invitationLocale === 'ru' || invitationLocale === 'en' || invitationLocale === 'kk' || invitationLocale === 'es') setLocale(invitationLocale);
   }, [invitationLocale, setLocale]);
 
-  const [agePassed, setAgePassed] = useState(false);
+  const [agePassed, setAgePassed] = useState(initialAgePassed);
+  const [registering, setRegistering] = useState(searchParams.get('register') === '1');
   const [appleAvailable, setAppleAvailable] = useState(false);
   useEffect(() => {
-    if (!isAutopost || !agePassed) return;
+    if (!isAutopost) return;
     let mounted = true;
     void getProviders().then(providers => { if (mounted) setAppleAvailable(Boolean(providers?.apple)); }).catch(() => {});
     return () => { mounted = false; };
@@ -319,9 +320,12 @@ function LoginContent({ autopost = false }: { autopost?: boolean }) {
     );
   }
 
-  if (isAutopost && !agePassed) {
+  if (isAutopost && registering && !agePassed) {
     const selected = invitationLocale && isMarketLocale(invitationLocale) ? invitationLocale : locale;
-    return <OnlineAccess locale={selected} signInTitle={t('autopost.loginTitle')} accepted={() => setAgePassed(true)} />;
+    return <OnlineAccess locale={selected} signInTitle={t('autopost.loginTitle')} accepted={() => {
+      setAgePassed(true);
+      if (searchParams.get('provider') === 'apple') void signIn('apple', { redirectTo: callbackUrl });
+    }} />;
   }
 
   return (
@@ -366,6 +370,11 @@ function LoginContent({ autopost = false }: { autopost?: boolean }) {
                   de: 'Mit Apple fortfahren', fr: 'Continuer avec Apple', 'pt-br': 'Continuar com a Apple',
                   kk: 'Apple арқылы жалғастыру',
                 } as Record<string,string>)[invitationLocale || locale] || 'Continue with Apple'} />
+            </button>}
+            {isAutopost && !registering && !agePassed && <button type="button" onClick={() => setRegistering(true)}
+              className="mb-3 min-h-11 w-full rounded-lg text-sm font-semibold text-brand-500 underline underline-offset-4">
+              {({ en:'Create an account', ru:'Создать аккаунт', es:'Crear una cuenta', de:'Konto erstellen',
+                  fr:'Créer un compte', 'pt-br':'Criar uma conta', kk:'Тіркелгі жасау' } as Record<string,string>)[invitationLocale || locale] || 'Create an account'}
             </button>}
             {/* The subtitle follows the selected tab. The static
                 "no password needed" line used to stay on screen while the
@@ -628,7 +637,7 @@ function ErrorIcon() {
   );
 }
 
-export default function LoginScreen({ autopost = false }: { autopost?: boolean }) {
+export default function LoginScreen({ autopost = false, initialAgePassed = false }: { autopost?: boolean; initialAgePassed?: boolean }) {
   return (
     <Suspense
       fallback={
@@ -647,7 +656,7 @@ export default function LoginScreen({ autopost = false }: { autopost?: boolean }
         </main>
       }
     >
-      <LoginContent autopost={autopost} />
+      <LoginContent autopost={autopost} initialAgePassed={initialAgePassed} />
     </Suspense>
   );
 }

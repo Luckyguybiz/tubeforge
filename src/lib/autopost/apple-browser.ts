@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { db } from '@/server/db';
 import { appleCallback, appleClient } from './apple-identity';
-import { resolveAppleUser } from './apple-account';
+import { AppleRegistrationRequired, resolveAppleUser } from './apple-account';
 import { generateApiKey } from '@/lib/api-keys';
 
 export const appleStatePrefix = 'apsapple.';
@@ -10,12 +10,12 @@ const startSlot = 'autopost:apple:start:';
 const finishSlot = 'autopost:apple:finish:';
 const digest = (text: string) => createHash('sha256').update(text).digest('hex');
 
-export async function startAppleBrowserLogin(challenge: string) {
+export async function startAppleBrowserLogin(challenge: string, allowSignup: boolean) {
   const client = appleClient('web');
   if (!client) throw new Error('Apple web login unavailable');
   const state = appleStatePrefix + randomBytes(32).toString('hex');
   await db.verificationToken.deleteMany({ where: { identifier: { startsWith: 'autopost:apple:' }, expires: { lt: new Date() } } });
-  await db.verificationToken.create({ data: { identifier: startSlot + challenge, token: digest(state), expires: new Date(Date.now() + 10*60000) } });
+  await db.verificationToken.create({ data: { identifier: startSlot + (allowSignup ? '' : 'returning:') + challenge, token: digest(state), expires: new Date(Date.now() + 10*60000) } });
   const url = new URL('https://appleid.apple.com/auth/authorize');
   url.search = new URLSearchParams({ client_id: client, redirect_uri: appleCallback, scope: 'email', response_mode: 'form_post',
     response_type: 'code id_token', nonce: digest('nonce:' + state), state }).toString();
@@ -43,14 +43,16 @@ export async function appleBrowserCallback(form: URLSearchParams) {
   const code = form.get('code'), identity = form.get('id_token'), client = appleClient('web');
   if (!code || !identity || !client) return backToApp({ error:'restart' });
   try {
-    const user = await resolveAppleUser(client,digest('nonce:'+state),identity,code,false);
+    const suffix = row.identifier.slice(startSlot.length);
+    const returning = suffix.startsWith('returning:');
+    const user = await resolveAppleUser(client,digest('nonce:'+state),identity,code,false,!returning);
     if (!user) return backToApp({ error:'use_email_login' });
     const grant = randomBytes(32).toString('hex');
-    const challenge = row.identifier.slice(startSlot.length);
+    const challenge = returning ? suffix.slice('returning:'.length) : suffix;
     await db.verificationToken.create({ data: { identifier:finishSlot+challenge+':'+user.id,token:digest(grant),expires:new Date(Date.now()+120000) } });
     return backToApp({ grant });
-  } catch {
-    return backToApp({ error:'restart' });
+  } catch (err) {
+    return backToApp({ error:err instanceof AppleRegistrationRequired ? 'apple_registration_required' : 'restart' });
   }
 }
 

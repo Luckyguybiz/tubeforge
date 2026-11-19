@@ -37,7 +37,7 @@ vi.mock('@/lib/api-auth', () => ({ authenticateApiRequest: async () => authResul
 
 const db = {
   user: { upsert: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
-  verificationToken: {findUnique: vi.fn()},
+  verificationToken: {findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn()},
   apiKey: { update: vi.fn(), updateMany: vi.fn() },
   auditLog: { create: vi.fn(async () => ({})) },
   externalUser: { upsert: vi.fn() },

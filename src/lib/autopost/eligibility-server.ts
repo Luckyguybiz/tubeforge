@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db } from '@/server/db';
 
+export const APPLE_ENROLLMENT_COOKIE = 'tf-autopost-apple-enrollment';
 export const AGE_COOKIE = 'tf-publishing-access';
 export const AGE_TTL = 12 * 60 * 60;
 const SLOT = 'autopost-online-age-v1';
@@ -52,4 +53,20 @@ export async function canUseLegacyCode(email: string) {
   if (existing) return true;
   const row = await db.verificationToken.findUnique({ where: { identifier_token: markerKey(emailId(email)) }, select: { expires: true } });
   return !!row && row.expires.getTime() > Date.now();
+}
+
+// Keep only the declaration for this account, never the age entered in the UI.
+const ACCOUNT_SLOT = 'autopost-publishing-eligibility-v1';
+const accountMarker = (userId: string) => ACCOUNT_SLOT + ':' + signature('user:' + userId);
+export async function accountIsEligible(userId: string) {
+  const row = await db.verificationToken.findUnique({ where:{ token:accountMarker(userId) }, select:{ expires:true } });
+  return Boolean(row && row.expires > new Date());
+}
+export async function rememberAccountEligibility(userId: string) {
+  const token = accountMarker(userId);
+  const expires = new Date(Date.now() + 365 * 24 * 3600 * 1000);
+  await db.verificationToken.upsert({where:{token},create:{identifier:ACCOUNT_SLOT,token,expires},update:{expires}});
+}
+export async function forgetAccountEligibility(userId: string) {
+  await db.verificationToken.deleteMany({ where: { identifier:ACCOUNT_SLOT, token:accountMarker(userId) } });
 }

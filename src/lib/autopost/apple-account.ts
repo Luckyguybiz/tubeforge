@@ -1,17 +1,21 @@
 import { db } from '@/server/db';
+import { rememberAccountEligibility } from './eligibility-server';
 import { appleIdentity, exchangeAppleCode } from './apple-identity';
 
-export async function resolveAppleUser(client: string, nonce: string, identityToken: string, code: string, isNative: boolean) {
+export class AppleRegistrationRequired extends Error {}
+
+export async function resolveAppleUser(client: string, nonce: string, identityToken: string, code: string, isNative: boolean, allowSignup: boolean) {
   const identity = await appleIdentity(identityToken, client, nonce);
   const tokens = await exchangeAppleCode(client, code, !isNative);
   const exchanged = await appleIdentity(tokens.idToken, client);
   if (exchanged.sub !== identity.sub) throw new Error('Apple subject mismatch');
   const identityKey = { provider: 'apple', providerAccountId: identity.sub };
   const where = { provider_providerAccountId: identityKey };
-  return db.$transaction(async tx => {
+  const result = await db.$transaction(async tx => {
     const linked = await tx.account.findUnique({ where, select: { userId: true } });
     let userId = linked?.userId;
     if (!userId) {
+      if (!allowSignup) throw new AppleRegistrationRequired();
       if (!identity.email || await tx.user.findUnique({ where: { email: identity.email }, select: { id: true } })) return null;
       const user = await tx.user.create({ data: { email: identity.email, emailVerified: new Date() } });
       userId = user.id;
@@ -23,4 +27,6 @@ export async function resolveAppleUser(client: string, nonce: string, identityTo
       create: { userId, type: 'oidc', ...grant, ...fields }, update: fields });
     return tx.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, email: true, name: true } });
   }, { isolationLevel: 'Serializable' });
+  if (result && allowSignup) await rememberAccountEligibility(result.id);
+  return result;
 }

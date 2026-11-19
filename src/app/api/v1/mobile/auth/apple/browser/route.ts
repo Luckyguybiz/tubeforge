@@ -7,7 +7,7 @@ import { rateLimit } from '@/lib/rate-limit';
 export const runtime='nodejs';
 const hex=z.string().regex(/^[0-9a-f]{64}$/);
 const schema=z.discriminatedUnion('step',[
-  z.object({step:z.literal('start'),access:z.string().max(180),challenge:hex}),
+  z.object({step:z.literal('start'),access:z.string().max(180).optional(),challenge:hex}),
   z.object({step:z.literal('finish'),grant:hex,verifier:hex,device:z.string().max(60).default('Android')}),
 ]);
 export async function POST(req:Request) {
@@ -17,8 +17,8 @@ export async function POST(req:Request) {
   const limit=await rateLimit({identifier:'apple-browser:'+body.step+':'+clientIp(req),limit:20,window:600});
   if(!limit.success)return fail(429,'rate_limited','Try again later');
   if(body.step==='start'){
-    if(!isEligibleReceipt(body.access))return fail(403,'age_confirmation_required','Confirm online access');
-    return ok({url:await startAppleBrowserLogin(body.challenge)});
+    if(body.access !== undefined && !isEligibleReceipt(body.access))return fail(403,'age_confirmation_required','Confirm online access');
+    return ok({url:await startAppleBrowserLogin(body.challenge,Boolean(body.access))});
   }
   const result=await redeemAppleBrowserLogin(body.grant,body.verifier,body.device);
   if(!result)return fail(401,'apple_restart','Start Apple sign-in again');

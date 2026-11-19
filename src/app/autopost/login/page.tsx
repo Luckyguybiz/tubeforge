@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { AGE_COOKIE, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
 import LoginScreen from '@/components/auth/LoginScreen';
 import { isMarketLocale, productName } from '../market-locales';
 
@@ -15,6 +17,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   };
 }
 
-export default function AutopostLoginPage() {
-  return <LoginScreen autopost />;
+export default async function AutopostLoginPage() {
+  const confirmed = isEligibleReceipt((await cookies()).get(AGE_COOKIE)?.value);
+  return <LoginScreen autopost initialAgePassed={confirmed} />;
 }
