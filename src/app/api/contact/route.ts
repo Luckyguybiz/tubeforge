@@ -4,10 +4,9 @@ import { rateLimit } from '@/lib/rate-limit';
 import { db } from '@/server/db';
 import { sendEmailWithReceipt } from '@/lib/email';
 import { stripTags } from '@/lib/sanitize';
+import { AUTOPOST_PRIVACY_EMAIL, AUTOPOST_SUPPORT_EMAIL } from '@/app/(legal)/autopost-copy';
 
-const SUPPORT_EMAIL = 'support@tubeforge.co';
-
-const contactSchema = z.object({
+const contactFields = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   product: z.literal('autopost').optional(),
   locale: z.enum(['en', 'ru', 'kk', 'es', 'pt-br', 'de', 'fr']).default('en'),
@@ -16,7 +15,15 @@ const contactSchema = z.object({
   message: z.string().trim().min(10, 'Message must be at least 10 characters').max(5000),
   /** Honeypot field — must be empty. Bots tend to fill hidden fields. */
   website: z.string().max(0, 'Bot detected').optional().default(''),
-}).refine((data) => data.product === 'autopost' || Boolean(data.name), { path: ['name'], message: 'Name is required' });
+});
+const contactSchema = contactFields.refine((data) => data.product === 'autopost' || Boolean(data.name), { path: ['name'], message: 'Name is required' });
+const deletionRequestSchema = contactFields.pick({ email: true, locale: true, website: true }).extend({
+  product: z.literal('autopost'),
+  topic: z.literal('delete-account'),
+}).transform(data => ({
+  ...data, name: undefined, subject: 'Account deletion request',
+  message: 'Unverified website request. Verify that the requester controls the account email before processing deletion.',
+}));
 
 export async function POST(req: NextRequest) {
   // --- IP extraction ---
@@ -46,7 +53,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
-  const parsed = contactSchema.safeParse(rawBody);
+  const deletionRequest = typeof rawBody === 'object' && rawBody !== null && 'topic' in rawBody && rawBody.topic === 'delete-account';
+  const parsed = (deletionRequest ? deletionRequestSchema : contactSchema).safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(
       { error: 'Validation failed', details: parsed.error.flatten().fieldErrors },
@@ -64,26 +72,30 @@ export async function POST(req: NextRequest) {
   }
 
   let saved = false;
-  try {
-    await db.contactSubmission.create({
-      data: {
-        name: cleanName,
-        email: sender,
-        subject: product === 'autopost' ? `TubeForge · ${cleanSubject}` : cleanSubject,
-        message: cleanMessage,
-        ipAddress: ip,
-        userAgent: req.headers.get('user-agent') || undefined,
-      },
-    });
-    saved = true;
-  } catch {
-    console.error('[contact] Could not save submission');
+  // Privacy requests belong in the monitored privacy mailbox. Do not leave a
+  // second copy of the account email in the general contact table.
+  if (!deletionRequest) {
+    try {
+      await db.contactSubmission.create({
+        data: {
+          name: cleanName,
+          email: sender,
+          subject: product === 'autopost' ? `Auto Post Scheduler · ${cleanSubject}` : cleanSubject,
+          message: cleanMessage,
+          ipAddress: ip,
+          userAgent: req.headers.get('user-agent') || undefined,
+        },
+      });
+      saved = true;
+    } catch {
+      console.error('[contact] Could not save submission');
+    }
   }
 
   let sent = false;
   try {
     sent = await sendEmailWithReceipt({
-      to: SUPPORT_EMAIL,
+      to: deletionRequest ? AUTOPOST_PRIVACY_EMAIL : AUTOPOST_SUPPORT_EMAIL,
       replyTo: sender,
       template: product === 'autopost' ? 'autopost-support' : 'contact-form',
       data: {

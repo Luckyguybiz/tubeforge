@@ -5,18 +5,17 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight, Check, LoaderCircle, Send } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
-import { AUTOPOST_SUPPORT_EMAIL } from '../autopost-copy';
+import { AUTOPOST_PRIVACY_EMAIL, AUTOPOST_SUPPORT_EMAIL } from '../autopost-copy';
 
-import { isMarketLocale, marketLabels, marketLang, marketLocales, marketPath, productDocumentPath, type MarketLocale } from '@/app/autopost/market-locales';
+import { isMarketLocale, marketLabels, marketLang, marketLocales, marketPath, productDocumentPath, productName, type MarketLocale } from '@/app/autopost/market-locales';
 import { extraMarketCopy } from '@/app/autopost/market-copy/extra';
 
-const topics = ['publishing', 'channels', 'access', 'other'] as const;
+const topics = ['publishing', 'channels', 'access', 'delete-account', 'other'] as const;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const input = 'min-h-12 w-full rounded-xl border border-[#bfcadc] bg-white px-3.5 py-2.5 text-base text-[#15203a] outline-none transition-colors hover:border-[#8596b4] focus:border-[#2854ec] focus:ring-2 focus:ring-[#dbe5ff] motion-reduce:transition-none';
 const button = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2854ec] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2048c6] disabled:opacity-65 motion-reduce:transition-none ' + focus;
-const mailto = 'mailto:' + AUTOPOST_SUPPORT_EMAIL;
 
-export function SupportDesk({ initialLocale, initialLabels }: { initialLocale?: MarketLocale; initialLabels?: Record<string, string> } = {}) {
+export function SupportDesk({ initialLocale, initialLabels, initialTopic }: { initialLocale?: MarketLocale; initialLabels?: Record<string, string>; initialTopic?: 'delete-account' } = {}) {
   const store = useLocaleStore();
   const [choice, setChoice] = useState<MarketLocale>();
   const locale = choice ?? initialLocale ?? store.locale;
@@ -34,7 +33,9 @@ export function SupportDesk({ initialLocale, initialLabels }: { initialLocale?: 
   const [sending, setSending] = useState(false);
   const [receipt, setReceipt] = useState('');
   const [error, setError] = useState('');
-  const [topic, setTopic] = useState<typeof topics[number]>('publishing');
+  const [topic, setTopic] = useState<typeof topics[number]>(initialTopic ?? 'publishing');
+  const deletion = topic === 'delete-account';
+  const contactEmail = deletion ? AUTOPOST_PRIVACY_EMAIL : AUTOPOST_SUPPORT_EMAIL;
   const [message, setMessage] = useState('');
   const pending = useRef(false);
   const successTitle = useRef<HTMLHeadingElement>(null);
@@ -54,7 +55,7 @@ export function SupportDesk({ initialLocale, initialLabels }: { initialLocale?: 
     if (pending.current) return;
     const data = new FormData(event.currentTarget);
     const email = String(data.get('email') ?? '').trim();
-    if (message.trim().length < 10) {
+    if (!deletion && message.trim().length < 10) {
       setError('short');
       event.currentTarget.querySelector('textarea')?.focus();
       return;
@@ -66,7 +67,8 @@ export function SupportDesk({ initialLocale, initialLabels }: { initialLocale?: 
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: 'autopost', locale, email, subject: tr(topic), message: message.trim(), website: data.get('website') || '' }),
+        body: JSON.stringify({ product: 'autopost', locale, email, website: data.get('website') || '',
+          ...(deletion ? { topic: 'delete-account' } : { subject: tr(topic), message: message.trim() }) }),
       });
       if (response.status === 429) { setError('limit'); return; }
       if (!response.ok || (await response.json()).success !== true) { setError('failed'); return; }
@@ -85,7 +87,7 @@ export function SupportDesk({ initialLocale, initialLabels }: { initialLocale?: 
       <header className="border-b border-[#dce2ec] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-10">
           <Link href={marketPath(locale)} className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}>
-            <Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />TubeForge
+            <Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />{productName(locale)}
           </Link>
           <select aria-label={t('autopost.language')} value={locale} onChange={(event) => setLocale(event.target.value)} className={'min-h-11 rounded-xl border border-[#cbd4e2] bg-white px-3 text-sm ' + focus}>
             {marketLocales.map(code => <option key={code} value={code}>{marketLabels[code]}</option>)}
@@ -103,31 +105,32 @@ export function SupportDesk({ initialLocale, initialLabels }: { initialLocale?: 
             <Check size={36} className="mb-5 text-[#197148]" aria-hidden />
             <h2 id="compose-heading" ref={successTitle} tabIndex={-1} className="!text-2xl font-semibold tracking-tight outline-none">{tr('received')}</h2>
             <p className="mt-3 break-words text-[#46546c]">{tr('reply')} <strong className="text-[#15203a]">{receipt}</strong></p>
-            <button type="button" className={'mt-6 ' + button} onClick={() => { composeAgain.current = true; setTopic('publishing'); setReceipt(''); }}>{tr('again')}</button>
+            {deletion && <p className="mt-3 text-sm text-[#46546c]">{tr('verifyDeletion')}</p>}
+            <button type="button" className={'mt-6 ' + button} onClick={() => { composeAgain.current = true; setTopic(initialTopic ?? 'publishing'); setReceipt(''); }}>{tr('again')}</button>
           </div> : <>
             <h2 id="compose-heading" className="!text-2xl font-semibold tracking-tight">{tr('compose')}</h2>
             <form onSubmit={submit} aria-busy={sending} className="mt-6">
               <fieldset disabled={sending} className="grid min-w-0 gap-5 border-0 p-0">
-                <label className="grid gap-2 text-sm font-semibold">{tr('email')}
+                <label className="grid gap-2 text-sm font-semibold">{tr(deletion ? 'accountEmail' : 'email')}
                   <input ref={emailInput} className={input} type="email" name="email" autoComplete="email" required maxLength={320} />
                 </label>
                 <label className="grid gap-2 text-sm font-semibold">{tr('topic')}
-                  <select value={topic} onChange={event => setTopic(event.target.value as typeof topic)} className={input}>
-                    {topics.map(value => <option key={value} value={value}>{tr(value)}</option>)}
+                  <select value={topic} onChange={event => { setTopic(event.target.value as typeof topic); setError(''); }} className={input}>
+                    {topics.map(value => <option key={value} value={value}>{value === 'delete-account' ? t('autopost.delete') : tr(value)}</option>)}
                   </select>
                 </label>
-                <label className="grid gap-2 text-sm font-semibold">{tr('message')}
+                {!deletion && <label className="grid gap-2 text-sm font-semibold">{tr('message')}
                   <textarea required name="message" rows={5} minLength={10} maxLength={5000} value={message} aria-describedby="support-note" onChange={event => { setMessage(event.target.value); if (error === 'short') setError(''); }} className={input + ' resize-y font-normal'} />
-                </label>
-                <p id="support-note" className="-mt-3 text-sm leading-relaxed text-[#526079]">{tr('note')}</p>
+                </label>}
+                <p id="support-note" className="text-sm leading-relaxed text-[#526079]">{tr(deletion ? 'verifyDeletion' : 'note')}</p>
                 <div hidden aria-hidden="true"><input type="text" name="website" tabIndex={-1} autoComplete="off" aria-label="Website" /></div>
                 {error && <p role="alert" className="rounded-xl bg-[#fff0ee] px-4 py-3 text-sm text-[#8b2733]">{tr(error)}</p>}
-                <button type="submit" className={button + ' sm:justify-self-start'}>{sending ? <LoaderCircle aria-hidden size={17} className="motion-safe:animate-spin" /> : <Send aria-hidden size={17} />}{tr(sending ? 'sending' : 'send')}</button>
+                <button type="submit" className={button + ' sm:justify-self-start'}>{sending ? <LoaderCircle aria-hidden size={17} className="motion-safe:animate-spin" /> : <Send aria-hidden size={17} />}{sending ? tr('sending') : deletion ? t('autopost.requestDeletion') : tr('send')}</button>
               </fieldset>
             </form>
           </>}
           <div className="mt-7 border-t border-[#e1e6ef] pt-5 text-sm leading-relaxed text-[#526079]">
-            {tr('direct')} <a href={mailto} className={'inline-flex items-center gap-1 rounded font-medium text-[#214bbb] underline underline-offset-2 ' + focus}>{AUTOPOST_SUPPORT_EMAIL}<ArrowUpRight size={14} aria-hidden /></a>
+            {tr('direct')} <a href={'mailto:' + contactEmail} className={'inline-flex items-center gap-1 rounded font-medium text-[#214bbb] underline underline-offset-2 ' + focus}>{contactEmail}<ArrowUpRight size={14} aria-hidden /></a>
           </div>
         </section>
         <nav aria-label={t('autopost.documents')} className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-[#46546c] lg:col-span-2">

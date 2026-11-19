@@ -22,4 +22,4 @@ export DATABASE_URL="postgresql://$PGUSER@localhost:$PGPORT/autopost_dispatch_te
 cp "$repo/prisma/schema.prisma" "$scratch/schema.prisma"
 (cd "$scratch" && "$repo/node_modules/.bin/prisma" db push --schema schema.prisma --skip-generate >/dev/null)
 cd "$repo"
-node_modules/.bin/vitest run --maxWorkers=1 src/__tests__/autopost/dispatch-postgres.test.ts src/__tests__/autopost/eligibility-postgres.test.ts src/__tests__/autopost/youtube-multichannel-postgres.test.ts src/__tests__/autopost/apple-login-postgres.test.ts src/__tests__/autopost/media-storage.test.ts src/__tests__/autopost/social-oauth.test.ts
+node_modules/.bin/vitest run --maxWorkers=1 src/__tests__/autopost/dispatch-postgres.test.ts src/__tests__/autopost/eligibility-postgres.test.ts src/__tests__/autopost/youtube-multichannel-postgres.test.ts src/__tests__/autopost/apple-login-postgres.test.ts src/__tests__/autopost/media-storage.test.ts src/__tests__/autopost/social-oauth.test.ts src/__tests__/autopost/privacy-request-postgres.test.ts

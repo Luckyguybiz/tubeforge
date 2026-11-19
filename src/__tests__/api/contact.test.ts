@@ -168,6 +168,32 @@ describe('POST /api/contact', () => {
     expect((await handleContactPost(validPayload)).body.success).toBe(true);
   });
 
+  it('accepts an unsigned deletion request with just the account email and routes it to privacy', async () => {
+    const request = { product: 'autopost', topic: 'delete-account', locale: 'fr', email: 'Creator@example.com' };
+    const response = await handleContactPost(request);
+    expect(response.status).toBe(200);
+    expect(mockDbCreate).not.toHaveBeenCalled();
+    expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({
+      to: 'privacy@tubeforge.co', replyTo: 'creator@example.com', template: 'autopost-support',
+      data: expect.objectContaining({ subject: 'Account deletion request', message: expect.stringContaining('Verify') }),
+    }));
+  });
+
+  it('allows a privacy request to be retried if its mailbox did not accept it', async () => {
+    mockSendEmail.mockResolvedValue(false);
+    const result = await handleContactPost({ product: 'autopost', topic: 'delete-account', email: validPayload.email });
+    expect(result.status).toBe(503);
+    expect(result.body.success).toBeUndefined();
+    expect(mockDbCreate).not.toHaveBeenCalled();
+  });
+
+  it('requires the Auto Post product and a valid email for a deletion request', async () => {
+    expect((await handleContactPost({ topic: 'delete-account', email: 'creator@example.com' })).status).toBe(400);
+    expect((await handleContactPost({ product: 'autopost', topic: 'delete-account', email: '' })).status).toBe(400);
+    expect(mockDbCreate).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
   it('returns a retryable error when neither destination accepts the message', async () => {
     mockDbCreate.mockRejectedValue(new Error('unavailable'));
     mockSendEmail.mockResolvedValue(false);

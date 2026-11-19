@@ -922,7 +922,8 @@ function autopostSupportTemplate(data: TemplateData): TemplateResult {
   const topic = String(data.subject);
   const email = String(data.email);
   const message = String(data.message);
-  const subject = `TubeForge · ${topic}`;
+  const brand = locale === 'ru' ? 'Автопостинг видео' : 'Auto Post Scheduler';
+  const subject = `${brand} · ${topic}`;
   return {
     subject,
     text: `${subject}\n\n${message}\n\n${copy.reply}: ${email}`,
@@ -930,7 +931,7 @@ function autopostSupportTemplate(data: TemplateData): TemplateResult {
 <body style="margin:0;background:#f3f5fa;color:#15203a;font-family:Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px"><tr><td style="padding:28px">
-<p style="margin:0 0 24px;color:#254bc1;font-size:16px;font-weight:bold">TubeForge · ${copy.team}</p>
+<p style="margin:0 0 24px;color:#254bc1;font-size:16px;font-weight:bold">${brand} · ${copy.team}</p>
 <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${escapeHtml(topic)}</h1>
 <p style="margin:0 0 24px;line-height:1.6;overflow-wrap:anywhere">${escapeHtml(message).replace(/\r?\n/g, '<br>')}</p>
 <p style="margin:0;padding-top:16px;border-top:1px solid #dbe2ef;font-size:14px;color:#44506a">${copy.reply}: <a style="color:#254bc1" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>

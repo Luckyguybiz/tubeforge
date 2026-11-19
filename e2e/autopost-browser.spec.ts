@@ -60,6 +60,32 @@ test('Auto Post has its own launch target and install icons', async ({ page, req
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.json');
 });
 
+test('a guest requests deletion from the public page without a mail client and can retry a failed request', async ({ page }) => {
+  await page.goto('/delete-account');
+  await page.getByRole('link', { name: 'Request account deletion', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Topic' })).toHaveValue('delete-account');
+  const email = page.getByRole('textbox', { name: 'Account email' });
+  await expect(page.getByRole('textbox', { name: 'Message', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'privacy@tubeforge.co' })).toBeVisible();
+  await email.fill('qa@example.com');
+  let attempts = 0;
+  await page.route('**/api/contact', async route => {
+    attempts++;
+    expect(route.request().postDataJSON()).toEqual({
+      product: 'autopost', topic: 'delete-account', email: 'qa@example.com', locale: 'en', website: '',
+    });
+    await route.fulfill({ status: attempts === 1 ? 503 : 200, json: attempts === 1 ? { error: 'unavailable' } : { success: true } });
+  });
+  const send = page.getByRole('button', { name: 'Request account deletion' });
+  await send.click();
+  await expect(page.getByRole('alert').filter({ hasText: 'try again' })).toBeVisible();
+  await expect(email).toHaveValue('qa@example.com');
+  await send.click();
+  await expect(page.getByRole('heading', { name: 'Message received' })).toBeFocused();
+  await expect(page.getByText('We will verify that you own the account before we delete it.')).toBeVisible();
+  expect(attempts).toBe(2);
+});
+
 test('the studio worker recovers after its origin stops answering', async ({ page, request }) => {
   const worker = await request.get('/autopost-worker.js');
   expect(worker.ok()).toBe(true);
@@ -206,6 +232,9 @@ test('localized policies, contact and studio sign-in keep the selected product l
   await expect(page.locator('main')).toHaveAttribute('lang', 'de');
   await page.goto('/autopost/fr/delete-account');
   await expect(page.getByRole('link',{name:'privacy@tubeforge.co'})).toBeVisible();
+  await page.getByRole('link', { name: 'Demander la suppression du compte' }).click();
+  await expect(page.getByRole('textbox', { name: 'Adresse e-mail du compte' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Demander la suppression du compte' })).toBeVisible();
   await page.goto('/support?lang=es');
   await expect(page.locator('main')).toHaveAttribute('lang','es');
   await page.goto('/support?lang=pt-br');

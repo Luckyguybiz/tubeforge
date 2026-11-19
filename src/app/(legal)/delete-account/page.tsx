@@ -14,12 +14,12 @@ export default function AutopostDeleteAccountPage() {
     <>
       <h1 className="mb-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Delete your Auto Post Scheduler account</h1>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        To request deletion, email TubeForge from the address you use to sign in.
-        We use the account email to verify your request. Keep passwords and sign-in codes private.
+        Enter your account email in the request form. We will verify that you own the account before deleting it.
+        You can also email us from the address you use to sign in.
       </p>
       <p className="mb-4 text-sm">
-        <a href={deletionUrl} className="font-semibold text-brand-500 underline">Request deletion</a>
-        {' · '}{AUTOPOST_PRIVACY_EMAIL}
+        <a href="/support?lang=en&topic=delete-account" className="font-semibold text-brand-500 underline">Request account deletion</a>
+        {' · '}<a href={deletionUrl} className="text-brand-500 underline">{AUTOPOST_PRIVACY_EMAIL}</a>
       </p>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
         If you still have the app, open Profile and choose Delete account.
@@ -27,17 +27,17 @@ export default function AutopostDeleteAccountPage() {
       </p>
       <p className="mb-8 text-sm leading-relaxed text-muted-foreground">
         Deletion removes your account, channel connections, saved videos, schedule, settings and publication history.
-        Videos already uploaded stay on YouTube. We keep a security audit record of the deletion.
+        Videos already published stay on the platforms where you posted them. We keep a security audit record of the deletion.
       </p>
       <section lang="ru">
         <h2 className="mb-3 text-xl font-bold tracking-tight">Удалить аккаунт «Автопостинга видео»</h2>
         <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          Напишите TubeForge с адреса, который вы используете для входа. По нему мы проверим запрос.
-          Пароли и коды входа оставьте при себе.
+          Укажите в форме почту, с которой входите в приложение. Перед удалением мы проверим, что аккаунт принадлежит вам.
+          Также можно написать нам напрямую с этой почты.
         </p>
         <p className="mb-4 text-sm">
-          <a href={deletionUrl} className="font-semibold text-brand-500 underline">Запросить удаление</a>
-          {' · '}{AUTOPOST_PRIVACY_EMAIL}
+          <a href="/support?lang=ru&topic=delete-account" className="font-semibold text-brand-500 underline">Запросить удаление аккаунта</a>
+          {' · '}<a href={deletionUrl} className="text-brand-500 underline">{AUTOPOST_PRIVACY_EMAIL}</a>
         </p>
         <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
           Если приложение у вас есть, откройте «Профиль» и выберите «Удалить аккаунт».
@@ -45,7 +45,7 @@ export default function AutopostDeleteAccountPage() {
         </p>
         <p className="mb-8 text-sm leading-relaxed text-muted-foreground">
           Вместе с аккаунтом удаляются подключения каналов, сохранённые ролики, расписание, настройки и история публикаций.
-          Уже загруженные ролики остаются на YouTube. Запись об удалении сохраняется в журнале безопасности.
+          Уже опубликованные ролики остаются в тех соцсетях, куда вы их отправили. Запись об удалении сохраняется в журнале безопасности.
         </p>
       </section>
       <nav aria-label="Auto Post Scheduler help" className="flex flex-wrap gap-4 text-sm">
