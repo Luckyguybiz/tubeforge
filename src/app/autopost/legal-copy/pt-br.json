@@ -4,7 +4,7 @@
     "shortTitle": "Privacidade",
     "revision": "Revisão de 19 de novembro de 2026",
     "lead": [
-      "O TubeForge publica seus vídeos nos canais conectados de acordo com a agenda. Esta página explica quais dados são necessários, onde são armazenados e como excluí-los.",
+      "O Auto Post Scheduler publica seus vídeos nos canais conectados de acordo com a agenda. Esta página explica quais dados são necessários, onde são armazenados e como excluí-los.",
       "O serviço é operado por TubeForge. Neste documento, “nós” se refere a TubeForge."
     ],
     "sections": [
@@ -245,7 +245,7 @@
     "shortTitle": "Termos",
     "revision": "Revisão de 19 de novembro de 2026",
     "lead": [
-      "Estes termos são um acordo entre você e TubeForge sobre o uso do app TubeForge. Ao usá-lo, você aceita os termos. Se não concordar, não use o app."
+      "Estes termos são um acordo entre você e TubeForge sobre o uso do app Auto Post Scheduler. Ao usá-lo, você aceita os termos. Se não concordar, não use o app."
     ],
     "sections": [
       {
@@ -253,7 +253,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "O TubeForge publica seus vídeos prontos nos canais conectados. Atribui horários, envia os vídeos à plataforma no momento definido, verifica o resultado e avisa sobre falhas."
+            "text": "O Auto Post Scheduler publica seus vídeos prontos nos canais conectados. Atribui horários, envia os vídeos à plataforma no momento definido, verifica o resultado e avisa sobre falhas."
           },
           {
             "kind": "text",

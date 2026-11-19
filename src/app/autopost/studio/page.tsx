@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { AGE_COOKIE, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
 import { OnlineAccess } from '../access/OnlineAccess';
-import { isStudioLanguage } from '../market-locales';
+import { isStudioLanguage, productName } from '../market-locales';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { auth } from '@/server/auth';
@@ -9,7 +9,7 @@ import { Studio } from './Studio';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'TubeForge Studio',
+  title: productName(),
   robots: { index: false, follow: false },
 };
 

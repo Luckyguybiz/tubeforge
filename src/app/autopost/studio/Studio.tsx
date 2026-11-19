@@ -1,5 +1,5 @@
 'use client';
-import { isStudioLanguage, marketLabels, marketLang, marketPath, productDescriptor, studioLanguages, type StudioLanguage } from '../market-locales';
+import { isStudioLanguage, marketLabels, marketLang, marketPath, productDescriptor, productName, studioLanguages, type StudioLanguage } from '../market-locales';
 import { extraMarketCopy } from '../market-copy/extra';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -402,7 +402,7 @@ export function Studio({ initialLanguage }: { initialLanguage?: StudioLanguage }
         <aside className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-[#dfe5ef] bg-[#f9fafc] px-4 pt-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:items-stretch md:border-b-0 md:border-r md:px-5 md:pt-7">
           <Link href={marketPath(lang)} className={cn('inline-flex items-center gap-3 rounded-lg font-semibold', focus)}>
             <Image src="/autopost/icon.png" width={34} height={34} alt="" className="rounded-lg" />
-            <span>TubeForge<span className="block text-xs font-medium text-[#526078]">{productDescriptor[lang]}</span></span>
+            <span>{productName(lang)}{lang !== "ru" && <span className="block text-xs font-medium text-[#526078]">{productDescriptor[lang]}</span>}</span>
           </Link>
           <nav aria-label={extra[0]} className="col-span-2 row-start-2 mt-3 grid grid-cols-3 gap-1 pb-2 md:mt-10 md:flex md:flex-col md:gap-2">
             <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>

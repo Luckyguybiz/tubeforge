@@ -2,7 +2,7 @@
 import { readFile, mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { landingMessages } from '../src/app/autopost/landing-content';
-import { marketLocales, marketLang, productDescriptor } from '../src/app/autopost/market-locales';
+import { marketLocales, marketLang, productDescriptor, productName } from '../src/app/autopost/market-locales';
 
 const safe = (value: string) => value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const asset = async (name: string,type: string) => 'data:image/'+type+';base64,'+(await readFile('public/autopost/'+name)).toString('base64');
@@ -24,7 +24,7 @@ try {
       .site{font-size:22px;color:#3056c8;font-weight:650;margin:12px 0 16px}.card{margin:0;background:white;border:1px solid #d3dcec;border-radius:24px;overflow:hidden;box-shadow:0 8px 22px #29365412}
       .photo{height:298px;width:100%;object-fit:cover;display:block}.info{padding:23px 28px 25px}.when{display:flex;justify-content:space-between;gap:12px;color:#44516b;font-size:20px;text-transform:capitalize}
       .name{font-size:34px;line-height:1.08;letter-spacing:-1px;font-weight:700;margin:10px 0}.sample{font-size:19px;color:#586782}
-    </style><main><article><div class="brand"><img src="${icon}" alt=""><div>TubeForge<p class="descriptor">${safe(productDescriptor[locale])}</p></div></div>
+    </style><main><article><div class="brand"><img src="${icon}" alt=""><div>${safe(productName(locale))}${locale === 'ru' ? '' : '<p class="descriptor">'+safe(productDescriptor[locale])+'</p>'}</div></div>
     <h1>${safe(labels.hero)}</h1><p class="site">tubeforge.co</p></article><figure class="card"><img class="photo" src="${cover}" alt="">
     <figcaption class="info"><div class="when"><span>${safe(day)}</span><span>09:30</span></div><p class="name">${safe(labels['preview.kitchen-2'])}</p><span class="sample">${safe(labels['preview.demo'])}</span></figcaption></figure></main></html>`);
     await page.locator('.photo').evaluate(async (img: HTMLImageElement) => img.decode());

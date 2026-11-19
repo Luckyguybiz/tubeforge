@@ -1,10 +1,11 @@
+import { productName } from './market-locales';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
-  applicationName: 'TubeForge',
+  applicationName: productName(),
   manifest: '/autopost/app.webmanifest',
-  appleWebApp: { capable: true, title: 'TubeForge', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: productName(), statusBarStyle: 'default' },
   icons: {
     icon: '/autopost/app-192.png',
     shortcut: '/autopost/app-192.png',

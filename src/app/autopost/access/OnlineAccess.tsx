@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { ageAnswer, ageRegions, ageStatus } from '@/lib/autopost/online-age';
 import copies from '@/lib/autopost/online-age-copy.json';
 import regions from '@/lib/autopost/online-age-regions.json';
-import { marketLang, marketPath, type MarketLocale } from '../market-locales';
+import { marketLang, marketPath, productName, type MarketLocale } from '../market-locales';
 
 const field = 'min-h-12 w-full rounded-xl border border-[#aab7ca] bg-white px-3.5 text-base focus-visible:outline-2 focus-visible:outline-[#2854ec]';
 
@@ -39,7 +39,7 @@ export function OnlineAccess({ locale, accepted, ticket, signInTitle }: {
   return <main lang={marketLang(locale)} className="min-h-screen bg-[#f7f8fc] px-5 py-12 text-[#15203a] md:py-24">
     <section className="mx-auto max-w-md rounded-3xl border border-[#e1e6ef] bg-white p-6 sm:p-9">
       <a href={marketPath(locale)} className="inline-flex items-center gap-2.5 rounded-xl font-bold focus-visible:outline-2">
-        <img src="/autopost/icon.png" alt="" width="38" height="38" className="rounded-xl" />TubeForge</a>
+        <img src="/autopost/icon.png" alt="" width="38" height="38" className="rounded-xl" />{productName(locale)}</a>
       <h1 className="mt-6 !text-3xl font-semibold tracking-tight">{signInTitle || c.title}</h1>
       {done ? <p role="status" className="mt-5 leading-relaxed">{c.done}</p> : <>
         <p className="mt-4 leading-relaxed text-[#46546a]">{c.why}</p>

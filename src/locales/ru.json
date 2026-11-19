@@ -3277,7 +3277,7 @@
   "autopost.language": "Язык",
   "autopost.hero": "Ваши ролики. Неделя вперёд.",
   "autopost.intro": "Планируйте публикации на YouTube и следите за их статусом. Начните с браузера.",
-  "autopost.webCta": "Открыть TubeForge",
+  "autopost.webCta": "Открыть «Автопостинг видео»",
   "autopost.cta": "Скачать в App Store",
   "autopost.availability": "Бесплатно для iPhone. Готовим выпуск для Android.",
   "autopost.featureA": "Расписание YouTube",
@@ -3287,7 +3287,7 @@
   "autopost.demo": "На экранах показаны демо-данные",
   "autopost.workflow": "От готового ролика до публикации.",
   "autopost.connectTitle": "Подключите канал",
-  "autopost.connectBody": "Войдите в TubeForge по коду из письма и подключите свой канал YouTube через Google.",
+  "autopost.connectBody": "Войдите в «Автопостинг видео» по коду из письма и подключите свой канал YouTube через Google.",
   "autopost.planTitle": "Распланируйте ролики",
   "autopost.planBody": "Выберите файл, добавьте название и описание, задайте видимость и время публикации.",
   "autopost.trackTitle": "Следите за результатом",
@@ -3300,7 +3300,7 @@
   "autopost.releaseQuestion": "Где скачать приложение?",
   "autopost.releaseAnswer": "На iPhone скачайте приложение в App Store. На Android и компьютере откройте Автопостинг в браузере. Если браузер предлагает установку, добавьте веб-студию на главный экран. Для работы нужен интернет.",
   "autopost.accessQuestion": "Что даёт подключение канала?",
-  "autopost.accessAnswer": "TubeForge определяет выбранный канал и загружает видео, которые вы решили опубликовать. Google запрашивает согласие при подключении.",
+  "autopost.accessAnswer": "«Автопостинг видео» определяет выбранный канал и загружает видео, которые вы решили опубликовать. Google запрашивает согласие при подключении.",
   "autopost.documents": "Документы",
   "autopost.privacy": "Конфиденциальность",
   "autopost.terms": "Условия",
@@ -3356,7 +3356,7 @@
   "autopost.androidTest.consent": "Это адрес моего аккаунта Google Play. У меня есть Android 7 или новее. Разрешаю TubeForge передать адрес этого аккаунта в Google Play для закрытого теста и прислать мне приглашение и инструкции по этому тесту.",
   "autopost.androidTest.send": "Подать заявку",
   "autopost.androidTest.signIn": "Войти для подачи заявки",
-  "autopost.androidTest.signinHint": "Войдите в TubeForge с почтой, которую используете в Google Play. После входа подтвердите заявку.",
+  "autopost.androidTest.signinHint": "Войдите в «Автопостинг видео» с почтой, которую используете в Google Play. После входа подтвердите заявку.",
   "autopost.androidTest.withdraw": "Отозвать заявку",
   "autopost.androidTest.withdrawn": "Заявка отозвана.",
   "autopost.androidTest.saving": "Сохраняем",
@@ -3366,5 +3366,5 @@
   "autopost.androidTest.failure": "Не удалось подтвердить состояние заявки. Обновите страницу и попробуйте снова.",
   "autopost.androidTest.refresh": "Обновить страницу",
   "autopost.androidTest.noEmail": "У этого аккаунта нет почты для приглашения. Обратитесь в поддержку.",
-  "autopost.loginTitle": "Вход в TubeForge"
+  "autopost.loginTitle": "Вход в «Автопостинг видео»"
 }

@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Smartphone } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { StudioError, studioRequest } from '../studio/studio-api';
 
-import { marketLabels, marketLang, marketLocales, marketPath, productDocumentPath, type MarketLocale } from '../market-locales';
+import { marketLabels, marketLang, marketLocales, marketPath, productDocumentPath, productName, type MarketLocale } from '../market-locales';
 
 type Account = { email: string; tag: string; requested: boolean };
 type InitialCopy = { locale: MarketLocale; labels: Record<string, string> };
@@ -67,7 +67,7 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
 
   return <main lang={marketLang(locale)} className="min-h-dvh bg-[#f4f6fa] text-[#15203a] [color-scheme:light]">
     <header className="border-b border-[#dce2ec] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-10">
-      <Link href={marketPath(locale)} onClick={() => remember(locale)} className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}><Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />TubeForge</Link>
+      <Link href={marketPath(locale)} onClick={() => remember(locale)} className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}><Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />{productName(locale)}</Link>
       <select aria-label={t('autopost.language')} value={locale} onChange={e => chooseLanguage(e.target.value as MarketLocale)} className={'min-h-11 rounded-xl border border-[#cbd4e2] bg-white px-3 text-sm ' + focus}>
         {marketLocales.map(code => <option key={code} value={code}>{marketLabels[code]}</option>)}
       </select>

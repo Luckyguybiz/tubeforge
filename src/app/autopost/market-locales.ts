@@ -6,6 +6,7 @@ export type MarketLocale = keyof typeof marketLabels;
 export const marketLocales = Object.keys(marketLabels) as MarketLocale[];
 export const isMarketLocale = (value: string): value is MarketLocale => Object.hasOwn(marketLabels, value);
 export const marketLang = (locale: MarketLocale) => locale === 'pt-br' ? 'pt-BR' : locale;
+export const productName = (locale: MarketLocale = 'en') => locale === 'ru' ? 'Автопостинг видео' : 'Auto Post Scheduler';
 export const marketPath = (locale: MarketLocale) => locale === 'en' ? '/autopost' : '/autopost/' + locale;
 export const marketAlternates = Object.fromEntries([
   ...marketLocales.map(locale => [marketLang(locale), 'https://tubeforge.co' + marketPath(locale)]),

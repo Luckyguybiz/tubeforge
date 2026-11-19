@@ -4,7 +4,7 @@
     "shortTitle": "Confidentialité",
     "revision": "Mise à jour le 19 novembre 2026",
     "lead": [
-      "TubeForge publie vos vidéos selon le calendrier des chaînes connectées. Cette page explique quelles données sont nécessaires, où elles sont conservées et comment les supprimer.",
+      "Auto Post Scheduler publie vos vidéos selon le calendrier des chaînes connectées. Cette page explique quelles données sont nécessaires, où elles sont conservées et comment les supprimer.",
       "Le service est exploité par TubeForge. Dans ce document, « nous » désigne TubeForge."
     ],
     "sections": [
@@ -245,7 +245,7 @@
     "shortTitle": "Conditions",
     "revision": "Mise à jour le 19 novembre 2026",
     "lead": [
-      "Ces conditions forment un accord entre vous et TubeForge pour l’utilisation de TubeForge. En utilisant l’application, vous les acceptez. Si vous les refusez, n’utilisez pas l’application."
+      "Ces conditions forment un accord entre vous et TubeForge pour l’utilisation de Auto Post Scheduler. En utilisant l’application, vous les acceptez. Si vous les refusez, n’utilisez pas l’application."
     ],
     "sections": [
       {
@@ -253,7 +253,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "TubeForge publie vos vidéos prêtes sur les chaînes connectées, leur attribue des créneaux, les envoie à la plateforme à l’heure prévue, vérifie le résultat et vous avertit en cas d’échec."
+            "text": "Auto Post Scheduler publie vos vidéos prêtes sur les chaînes connectées, leur attribue des créneaux, les envoie à la plateforme à l’heure prévue, vérifie le résultat et vous avertit en cas d’échec."
           },
           {
             "kind": "text",

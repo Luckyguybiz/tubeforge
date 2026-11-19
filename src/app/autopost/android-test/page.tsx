@@ -3,7 +3,7 @@ import { AGE_COOKIE, isEligibleReceipt } from '@/lib/autopost/eligibility-server
 import { OnlineAccess } from '../access/OnlineAccess';
 import { cache } from 'react';
 import type { Metadata } from 'next';
-import { isMarketLocale, marketLang, marketLocales, type MarketLocale } from '../market-locales';
+import { isMarketLocale, marketLang, marketLocales, productName, type MarketLocale } from '../market-locales';
 import { extraMarketCopy } from '../market-copy/extra';
 import { auth } from '@/server/auth';
 import { readAndroidTestRequest } from '@/lib/autopost/android-test';
@@ -35,13 +35,13 @@ const invitationCopy = cache(async (locale: MarketLocale) => {
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const selected = language((await searchParams).lang);
   const labels = await invitationCopy(selected ?? 'en');
-  const title = labels['autopost.androidTest.title'] + ' · TubeForge';
+  const title = labels['autopost.androidTest.title'] + ' | ' + productName(selected ?? 'en');
   const description = labels['autopost.androidTest.intro'];
   const canonical = pagePath + (selected ? '?lang=' + selected : '');
   return {
     title, description,
     alternates: { canonical, languages: { ...Object.fromEntries(marketLocales.map(code => [marketLang(code), pagePath + '?lang=' + code])), 'x-default': pagePath } },
-    openGraph: { title, description, url: canonical, images: [{ url: '/autopost/share/' + (selected ?? 'en') + '.jpg', width: 1200, height: 630, alt: 'TubeForge' }] },
+    openGraph: { title, description, url: canonical, images: [{ url: '/autopost/share/' + (selected ?? 'en') + '.jpg', width: 1200, height: 630, alt: productName(selected ?? 'en') }] },
     twitter: { card: 'summary_large_image', title, description, images: ['/autopost/share/' + (selected ?? 'en') + '.jpg'] },
   };
 }

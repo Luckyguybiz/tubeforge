@@ -46,16 +46,16 @@ test('Auto Post has its own launch target and install icons', async ({ page, req
   await expect(link).toHaveCount(1);
   await expect(link).toHaveAttribute('href', '/autopost/app.webmanifest');
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/autopost/apple-touch.png');
-  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'TubeForge');
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Auto Post Scheduler');
   const response = await request.get('/autopost/app.webmanifest');
   expect(response.ok()).toBe(true);
   const manifest = await response.json();
-  expect(manifest).toMatchObject({ name: 'TubeForge', id: '/autopost/studio', start_url: '/autopost/open', display: 'standalone' });
+  expect(manifest).toMatchObject({ name: 'Auto Post Scheduler', id: '/autopost/studio', start_url: '/autopost/open', display: 'standalone' });
   for (const icon of manifest.icons) {
     expect((await request.get(icon.src)).headers()['content-type']).toContain('image/png');
   }
   await page.goto(manifest.start_url);
-  await expect(page.getByRole('link', { name: 'Open TubeForge' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Auto Post Scheduler' })).toBeVisible();
   await page.goto('/support');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.json');
 });
@@ -94,7 +94,7 @@ test('the studio worker recovers after its origin stops answering', async ({ pag
 
 test('the channel link keeps its workspace destination through signed-out entry', async ({ page }) => {
   await page.goto('/autopost/studio?view=channels', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: 'Sign in to TubeForge', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Auto Post Scheduler', exact: true })).toBeVisible();
   const url = new URL(page.url());
   expect(url.pathname).toBe('/login');
   expect(url.searchParams.get('callbackUrl')).toBe('/autopost/studio?view=channels');
@@ -108,16 +108,16 @@ test('a visitor can find the Android test and sign in before deciding to request
   await expect(signIn).toBeVisible();
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await signIn.click();
-  await expect(page.getByRole('heading', { name: 'Sign in to TubeForge', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Auto Post Scheduler', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe('/autopost/android-test');
 });
 
 test('a shared Russian invitation keeps its language and card through sign-in', async ({ page }) => {
   await page.goto('/autopost/android-test?lang=ru', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Закрытый тест Android' })).toBeVisible();
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Закрытый тест Android · TubeForge');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Закрытый тест Android | Автопостинг видео');
   await page.getByRole('link', { name: 'Войти для подачи заявки' }).click();
-  await expect(page.getByRole('heading', { name: 'Вход в TubeForge', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Вход в «Автопостинг видео»', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe('/autopost/android-test?lang=ru');
 });
 
@@ -136,7 +136,7 @@ test('the French entry, Portuguese calendar and German test link work at phone w
   await page.getByRole('link', { name: 'Zum Android-Test' }).click();
   await expect(page.getByRole('heading', { name: 'Geschlossener Android-Test' })).toBeVisible();
   await page.getByRole('link', { name: 'Anmelden und Einladung anfordern' }).click();
-  await expect(page.getByRole('heading', { name: 'Bei TubeForge anmelden' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bei Auto Post Scheduler anmelden' })).toBeVisible();
 });
 
 test('localized policies, contact and studio sign-in keep the selected product language', async ({ page }) => {
@@ -151,7 +151,7 @@ test('localized policies, contact and studio sign-in keep the selected product l
   await page.goto('/support?lang=pt-br');
   await expect(page.getByRole('heading', { name: 'Falar com o suporte' })).toBeVisible();
   await page.goto('/autopost/studio?view=channels&lang=fr');
-  await expect(page.getByRole('heading', { name: 'Se connecter à TubeForge' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Se connecter à Auto Post Scheduler' })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe('/autopost/studio?view=channels&lang=fr');
 });
 

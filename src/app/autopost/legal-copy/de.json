@@ -4,7 +4,7 @@
     "shortTitle": "Datenschutz",
     "revision": "Stand: 19. November 2026",
     "lead": [
-      "TubeForge veröffentlicht deine Videos nach Zeitplan auf verbundenen Kanälen. Hier erfährst du, welche Daten dafür nötig sind, wo sie gespeichert werden und wie du sie löschen kannst.",
+      "Auto Post Scheduler veröffentlicht deine Videos nach Zeitplan auf verbundenen Kanälen. Hier erfährst du, welche Daten dafür nötig sind, wo sie gespeichert werden und wie du sie löschen kannst.",
       "Der Dienst wird von TubeForge betrieben. „Wir“ bezeichnet im Folgenden TubeForge."
     ],
     "sections": [
@@ -245,7 +245,7 @@
     "shortTitle": "Bedingungen",
     "revision": "Stand: 19. November 2026",
     "lead": [
-      "Dies ist eine Vereinbarung zwischen dir und TubeForge über die Nutzung von TubeForge. Mit der Nutzung akzeptierst du diese Bedingungen. Wenn du nicht zustimmst, nutze die App nicht."
+      "Dies ist eine Vereinbarung zwischen dir und TubeForge über die Nutzung von Auto Post Scheduler. Mit der Nutzung akzeptierst du diese Bedingungen. Wenn du nicht zustimmst, nutze die App nicht."
     ],
     "sections": [
       {
@@ -253,7 +253,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "TubeForge veröffentlicht deine fertigen Videos auf verbundenen Kanälen, ordnet Termine zu, lädt sie zum festgelegten Zeitpunkt hoch, prüft das Ergebnis und meldet Fehler."
+            "text": "Auto Post Scheduler veröffentlicht deine fertigen Videos auf verbundenen Kanälen, ordnet Termine zu, lädt sie zum festgelegten Zeitpunkt hoch, prüft das Ergebnis und meldet Fehler."
           },
           {
             "kind": "text",

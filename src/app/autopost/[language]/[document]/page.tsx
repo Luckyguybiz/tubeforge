@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { isStudioLanguage, legalDocuments, marketLabels, marketLang, marketPath, productDocumentPath, studioLanguages,
+import { isStudioLanguage, legalDocuments, marketLabels, marketLang, marketPath, productDocumentPath, productName, studioLanguages,
   type ProductDocument, type StudioLanguage } from '../../market-locales';
 import { landingMessages } from '../../landing-content';
 
@@ -32,8 +32,8 @@ function alternates(lang: StudioLanguage, doc: ProductDocument) {
 }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { language, document, copy, heading, sections } = await content(params);
-  const description = document === 'delete-account' ? sections[0].heading + '. ' + heading + ' · TubeForge.' : copy.lead[0];
-  return { title: { absolute: heading + ' | TubeForge' }, description, alternates: alternates(language,document) };
+  const description = document === 'delete-account' ? sections[0].heading + '. ' + heading + '. ' + productName(language) + '.' : copy.lead[0];
+  return { title: { absolute: heading + ' | ' + productName(language) }, description, alternates: alternates(language,document) };
 }
 export default async function ProductLegalPage({ params }: Props) {
   const { language, document, copy, sections, labels, heading } = await content(params);
@@ -42,7 +42,7 @@ export default async function ProductLegalPage({ params }: Props) {
     <header className="mx-auto flex max-w-4xl items-center justify-between gap-4">
       <a href={marketPath(language)} className={'flex items-center gap-3 rounded-xl font-semibold '+focus}>
         <Image src="/autopost/icon.png" width={42} height={42} alt="" className="rounded-xl" />
-        <span>TubeForge</span>
+        <span>{productName(language)}</span>
       </a>
       <details className="relative text-sm"><summary className={'min-h-11 cursor-pointer content-center rounded-full border bg-white px-4 '+focus}>{marketLabels[language]}</summary>
         <nav aria-label={labels.language} className="absolute right-0 z-10 mt-2 w-44 rounded-xl border bg-white p-2 shadow-lg">
@@ -64,7 +64,7 @@ export default async function ProductLegalPage({ params }: Props) {
       </section>)}
     </article>
     <footer className="mx-auto flex max-w-4xl flex-wrap gap-x-5 gap-y-3 pb-6 text-sm text-[#334866]">
-      <a className={'underline '+focus} href={marketPath(language)}>TubeForge</a>
+      <a className={'underline '+focus} href={marketPath(language)}>{productName(language)}</a>
       <a className={'underline '+focus} href={'/support?lang='+language}>{labels.support}</a>
     </footer>
   </main>;
