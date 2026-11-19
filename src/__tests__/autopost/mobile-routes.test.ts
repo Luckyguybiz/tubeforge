@@ -260,6 +260,27 @@ describe('POST /api/v1/mobile/posts input', () => {
     expect(db.uploadJob.findFirst).not.toHaveBeenCalled();
   });
 
+  it('recovers a legacy post without its source and refuses a different target for the same upload', async () => {
+    const fileId = 'C'.repeat(32);
+    const saved = {
+      id: 'first-post', channelId: 'UC1', userId: 'user_1', consumerRef: 'autopost-app', targetPlatform: 'YOUTUBE',
+      title: 'Clip', description: null, privacyStatus: 'private', metadata: { autopost: { madeForKids: false } },
+      status: 'QUEUED', createdAt: new Date(), scheduledAt: null, completedAt: null,
+    };
+    const body = { channelId: 'UC1', fileId, title: 'Clip', publishAt: 'auto', visibility: 'private', madeForKids: false };
+    const { POST } = await import('@/app/api/v1/mobile/posts/route');
+    db.uploadJob.findFirst.mockResolvedValueOnce(saved);
+    const replay = await POST(post('/api/v1/mobile/posts', body));
+    expect(replay.status).toBe(200);
+    expect((await replay.json()).post.id).toBe(saved.id);
+    for (const change of [{ channelId: 'UC2' }, { visibility: 'public' }, { madeForKids: true }, { title: 'Changed' }]) {
+      db.uploadJob.findFirst.mockResolvedValueOnce(saved);
+      const conflict = await POST(post('/api/v1/mobile/posts', { ...body, ...change }));
+      expect(conflict.status).toBe(409);
+      expect((await conflict.json()).error.code).toBe('post_already_created');
+    }
+  });
+
   it('says when the uploaded file is gone', async () => {
     db.uploadJob.findFirst.mockResolvedValueOnce(null);
     const { POST } = await import('@/app/api/v1/mobile/posts/route');

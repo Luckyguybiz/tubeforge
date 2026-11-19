@@ -7,10 +7,12 @@
  *   UPLOADING / COMPLETED / FAILED / CANCELLED as for any job
  * Per-video extras live in UploadJob.metadata.autopost.
  */
+import { createHash } from 'node:crypto';
 import type { AutopostChannel, Prisma, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
 import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
+import { TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
 
 export const AUTOPOST_REF = 'autopost-app';
@@ -34,6 +36,7 @@ export class AutopostError extends Error {
 
 export interface AutopostMeta {
   madeForKids?: boolean;
+  requestHash?: string;
   fileId?: string;
   ext?: string;
   size?: number;
@@ -64,8 +67,8 @@ export function rulesOf(s: AutopostChannel): Rules {
   };
 }
 
-export async function ensureSettings(channelId: string, timezone?: string | null): Promise<AutopostChannel> {
-  return db.autopostChannel.upsert({
+export async function ensureSettings(channelId: string, timezone?: string | null, client: Pick<Prisma.TransactionClient, 'autopostChannel'> = db): Promise<AutopostChannel> {
+  return client.autopostChannel.upsert({
     where: { channelId },
     create: { channelId, timezone: safeTimeZone(timezone) },
     update: {},
@@ -87,9 +90,11 @@ export async function ownedJob(userId: string, jobId: string): Promise<UploadJob
 // ───────── occupancy and slot context ─────────
 
 /** Times this channel already uses (recent and planned). */
-async function occupied(channelId: string, now: Date, exceptIds: string[] = []): Promise<Date[]> {
+type JobReader = Pick<Prisma.TransactionClient, 'uploadJob'>;
+
+async function occupied(channelId: string, now: Date, exceptIds: string[], client: JobReader): Promise<Date[]> {
   const since = new Date(now.getTime() - 2 * DAY);
-  const jobs = await db.uploadJob.findMany({
+  const jobs = await client.uploadJob.findMany({
     where: {
       channelId,
       ...(exceptIds.length ? { id: { notIn: exceptIds } } : {}),
@@ -106,11 +111,11 @@ async function occupied(channelId: string, now: Date, exceptIds: string[] = []):
     .filter((d): d is Date => d instanceof Date);
 }
 
-export async function slotContext(s: AutopostChannel, now: Date, exceptIds: string[] = []): Promise<SlotContext> {
+export async function slotContext(s: AutopostChannel, now: Date, exceptIds: string[] = [], client: JobReader = db): Promise<SlotContext> {
   return {
     rules: rulesOf(s),
     dailyCap: DAILY_CAP,
-    occupied: await occupied(s.channelId, now, exceptIds),
+    occupied: await occupied(s.channelId, now, exceptIds, client),
     pausedUntil: s.pausedUntil && s.pausedUntil.getTime() > now.getTime() ? s.pausedUntil : null,
   };
 }
@@ -317,25 +322,64 @@ function timeError(problem: ManualTimeProblem): AutopostError {
   return new AutopostError(409, problem, messages[problem]);
 }
 
-export interface NewVideo {
-  madeForKids?: boolean;
-  tikTokOptions?: unknown;
+interface PublishIntent {
   channelId: string;
   title: string;
-  description: string;
+  description?: string;
   fileId: string;
+  publishAt: string;
+  visibility: 'public' | 'unlisted' | 'private';
+  madeForKids?: boolean;
+  tikTokOptions?: TikTokPostSettings;
+}
+
+export interface NewVideo extends PublishIntent {
+  description: string;
   ext: string;
   size: number;
   durationSec: number | null;
-  publishAt: string | 'auto';
-  visibility: 'public' | 'unlisted' | 'private';
   videoUrl: string;
   thumbnailUrl: string | null;
 }
 
-export async function createVideo(userId: string, apiKeyId: string | null, input: NewVideo, now = new Date()): Promise<UploadJob> {
+function intentHash(input: PublishIntent) {
+  const at = input.publishAt === 'auto' ? 'auto' : new Date(input.publishAt).toISOString();
+  const options = input.tikTokOptions ? TikTokSettings.parse(input.tikTokOptions) : null;
+  return createHash('sha256').update(JSON.stringify([
+    input.channelId, input.title.trim(), (input.description ?? '').trim(), at,
+    input.visibility, input.madeForKids ?? null, options,
+  ])).digest('hex');
+}
+
+// Older jobs have no original request hash. Match the settings we can establish
+// from the stored job; a changed post must be checked in the queue.
+function legacyIntentMatches(job: UploadJob, input: PublishIntent) {
+  const meta = metaOf(job);
+  if (job.channelId !== input.channelId || job.title !== input.title.trim()
+    || (job.description ?? '') !== (input.description ?? '').trim()
+    || meta.madeForKids !== input.madeForKids) return false;
+  if (input.publishAt === 'auto' ? meta.slotReason === 'manual'
+    : meta.slotReason !== 'manual' || job.scheduledAt?.getTime() !== Date.parse(input.publishAt)) return false;
+  if (job.targetPlatform !== 'TIKTOK') return job.privacyStatus === input.visibility && !input.tikTokOptions;
+  const stored = (job.metadata as { social?: { options?: unknown } } | null)?.social?.options;
+  const options = TikTokSettings.safeParse(stored);
+  return options.success && Boolean(input.tikTokOptions)
+    && JSON.stringify(options.data) === JSON.stringify(TikTokSettings.parse(input.tikTokOptions));
+}
+
+export async function findVideoReplay(userId: string, input: PublishIntent, client: JobReader = db) {
+  const job = await client.uploadJob.findFirst({
+    where: { userId, consumerRef: AUTOPOST_REF, idempotencyKey: input.fileId },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+  if (!job) return null;
+  const original = metaOf(job).requestHash;
+  if (original ? original === intentHash(input) : legacyIntentMatches(job, input)) return job;
+  throw new AutopostError(409, 'post_already_created', 'This upload already has a post with different settings. Check your publishing queue.');
+}
+
+export async function createVideo(userId: string, apiKeyId: string | null, input: NewVideo, now = new Date()) {
   const channel = await ownedChannel(userId, input.channelId);
-  const s = await ensureSettings(channel.id);
   const title = checkTitle(input.title);
   const description = checkDescription(input.description);
   let social;
@@ -345,58 +389,69 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   const privacyStatus = social?.platform === 'tiktok' ? tikTokVisibility[social.options!.privacyLevel] : input.visibility;
   if (!privacyStatus) throw new AutopostError(400, 'social_settings', 'This privacy option is not supported yet');
 
-  let scheduledAt: Date | null = null;
-  let slotReason: AutopostMeta['slotReason'] = null;
-  if (input.publishAt === 'auto') {
-    if (s.autopostEnabled) {
-      const [slot] = nextFreeSlots(await slotContext(s, now), now, 1);
-      if (slot) {
-        scheduledAt = slot.at;
-        slotReason = slot.reason;
+  const result = await db.$transaction(async tx => {
+    // All app and browser creates for this owner share a short critical section.
+    // Provider calls and media probing have already finished.
+    await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${'autopost:create:' + userId}, 0))`;
+    const existing = await findVideoReplay(userId, input, tx);
+    if (existing) return { post: existing, created: false };
+    const s = await ensureSettings(channel.id, null, tx);
+    const ctx = await slotContext(s, now, [], tx);
+    let scheduledAt: Date | null = null;
+    let slotReason: AutopostMeta['slotReason'] = null;
+    if (input.publishAt === 'auto') {
+      if (s.autopostEnabled) {
+        const [slot] = nextFreeSlots(ctx, now, 1);
+        if (slot) {
+          scheduledAt = slot.at;
+          slotReason = slot.reason;
+        }
       }
+    } else {
+      const at = new Date(input.publishAt);
+      const problem = checkManualTime(ctx, at, now);
+      if (problem) throw timeError(problem);
+      scheduledAt = at;
+      slotReason = 'manual';
     }
-  } else {
-    const at = new Date(input.publishAt);
-    const problem = checkManualTime(await slotContext(s, now), at, now);
-    if (problem) throw timeError(problem);
-    scheduledAt = at;
-    slotReason = 'manual';
-  }
 
-  const job = await db.uploadJob.create({
-    data: {
-      userId,
-      apiKeyId,
-      source: apiKeyId ? 'API' : 'WEB_UI',
-      consumerRef: AUTOPOST_REF,
-      // One video per uploaded file: a repeated create returns the same job.
-      idempotencyKey: input.fileId,
-      channelId: channel.id,
-      targetPlatform: channel.platform,
-      videoUrl: input.videoUrl,
-      thumbnailUrl: input.thumbnailUrl,
-      title,
-      description: description || null,
-      privacyStatus,
-      scheduledAt,
-      status: 'QUEUED',
-      metadata: {
-        ...(social ? { social: JSON.parse(JSON.stringify(social)) as Prisma.InputJsonValue } : {}),
-        autopost: {
-          ...(typeof input.madeForKids === 'boolean' ? { madeForKids: input.madeForKids } : {}),
-          fileId: input.fileId,
-          ext: input.ext,
-          size: input.size,
-          durationSec: input.durationSec,
-          slotReason,
+    const job = await tx.uploadJob.create({
+      data: {
+        userId,
+        apiKeyId,
+        source: apiKeyId ? 'API' : 'WEB_UI',
+        consumerRef: AUTOPOST_REF,
+        // One video per uploaded file: a repeated create returns the same job.
+        idempotencyKey: input.fileId,
+        channelId: channel.id,
+        targetPlatform: channel.platform,
+        videoUrl: input.videoUrl,
+        thumbnailUrl: input.thumbnailUrl,
+        title,
+        description: description || null,
+        privacyStatus,
+        scheduledAt,
+        status: 'QUEUED',
+        metadata: {
+          ...(social ? { social: JSON.parse(JSON.stringify(social)) as Prisma.InputJsonValue } : {}),
+          autopost: {
+            ...(typeof input.madeForKids === 'boolean' ? { madeForKids: input.madeForKids } : {}),
+            requestHash: intentHash(input),
+            fileId: input.fileId,
+            ext: input.ext,
+            size: input.size,
+            durationSec: input.durationSec,
+            slotReason,
+          },
         },
       },
-    },
-  });
-  if (apiKeyId) {
+    });
+    return { post: job, created: true };
+  }, { isolationLevel: 'ReadCommitted' });
+  if (result.created && apiKeyId) {
     await db.apiKey.update({ where: { id: apiKeyId }, data: { monthlyUsage: { increment: 1 } } }).catch(() => undefined);
   }
-  return job;
+  return result;
 }
 
 function isApp(job: UploadJob) {

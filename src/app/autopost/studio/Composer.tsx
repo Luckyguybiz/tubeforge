@@ -52,6 +52,7 @@ const copy = {
     invalidFile: 'Выберите видео MP4, MOV или WebM размером до 2 ГБ.',
     invalidTime: 'Выберите время в будущем.',
     tooClose: 'Выберите время не раньше чем через 15 минут.',
+    alreadyCreated: 'Для этого файла уже есть публикация с другими настройками. Проверьте её в очереди. Чтобы создать отдельную публикацию, выберите файл заново.',
     conflict: 'Время занято или недоступно по правилам канала. Выберите другое.',
     reconnection: 'Подключите канал заново и повторите попытку.',
     creatorError: 'Настройки TikTok не загрузились. Проверьте подключение канала.',
@@ -101,6 +102,7 @@ const copy = {
     invalidFile: 'Choose an MP4, MOV or WebM video up to 2 GB.',
     invalidTime: 'Pick a future date and time.',
     tooClose: 'Choose a time at least 15 minutes away.',
+    alreadyCreated: 'This upload already has a post with different settings. Check it in the queue. To create a separate post, select the file again.',
     conflict: 'This slot conflicts with the channel schedule. Pick a different time.',
     reconnection: 'Reconnect the channel and try again.',
     creatorError: 'Could not load TikTok settings. Check the channel connection.',
@@ -281,6 +283,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
       let message = c.unexpected;
       if (code === 'not_video' || code === 'too_large') message = c.invalidFile;
       else if (code === 'channel_lost') message = c.reconnection;
+      else if (code === 'post_already_created') message = c.alreadyCreated;
       else if (code === 'too_soon') message = c.tooClose;
       else if (['cap', 'gap', 'paused', 'past', 'horizon'].includes(code)) message = c.conflict;
       else if (lang === 'en' && failure instanceof StudioError) message = failure.message;
@@ -301,7 +304,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
         <fieldset disabled={busy} className="grid min-w-0 items-start gap-6 px-5 py-5 sm:px-7 md:grid-cols-[minmax(0,1fr)_minmax(240px,.7fr)]">
           <section aria-label={c.preview} className="min-w-0 space-y-3 md:col-start-2 md:row-start-1">
             <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className={cn('group flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#abbcd6] bg-[#f4f7fc] p-4 text-[#214bbb] hover:border-[#2854ec] hover:bg-[#edf2ff] focus-within:outline-2 focus-within:outline-[#2854ec]', file ? 'min-h-20' : 'min-h-28 md:min-h-44 md:flex-col md:justify-center md:text-center')}>
-              <input data-field="video" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" aria-label={file ? c.replace : c.pick} onChange={(event) => pickFile(event.target.files?.[0])} className="sr-only" />
+              <input data-field="video" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" aria-label={file ? c.replace : c.pick} onChange={(event) => { pickFile(event.target.files?.[0]); event.target.value = ''; }} className="sr-only" />
               <FileUp size={23} aria-hidden className="shrink-0" />
               <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? c.formats}</span>{!file && <span className="mt-2 hidden text-xs text-slate-600 [@media(pointer:fine)]:block">{c.drop}</span>}</span>
             </label>
