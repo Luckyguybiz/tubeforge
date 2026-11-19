@@ -171,14 +171,14 @@ const stockWhere = (channelId: string): Prisma.UploadJobWhereInput => ({
   scheduledAt: null,
 });
 
-/** Future planned jobs of the app, earliest first. */
-async function futurePlan(channelId: string, now: Date, before?: Date, tx?: Prisma.TransactionClient) {
+/** Unclaimed jobs in the caller's scheduling window, earliest first. */
+async function plannedJobs(channelId: string, scheduledAt: Prisma.DateTimeNullableFilter<'UploadJob'>, tx?: Prisma.TransactionClient) {
   return (tx ?? db).uploadJob.findMany({
     where: {
       channelId,
       consumerRef: AUTOPOST_REF,
       status: 'QUEUED',
-      scheduledAt: { gt: new Date(now.getTime() + MINUTE), ...(before ? { lt: before } : {}) },
+      scheduledAt,
     },
     orderBy: { scheduledAt: 'asc' },
     select: { id: true, metadata: true, scheduledAt: true },
@@ -199,7 +199,7 @@ export async function fillStock(s: AutopostChannel, now = new Date(), tx?: Prism
 
 /** New rules: the whole future plan is laid out again, order kept. */
 export async function replan(s: AutopostChannel, now = new Date(), tx?: Prisma.TransactionClient): Promise<void> {
-  const plan = await futurePlan(s.channelId, now, undefined, tx);
+  const plan = await plannedJobs(s.channelId, { gt: new Date(now.getTime() + MINUTE) }, tx);
   const stock = await (tx ?? db).uploadJob.findMany({
     where: stockWhere(s.channelId),
     orderBy: { createdAt: 'asc' },
@@ -209,13 +209,13 @@ export async function replan(s: AutopostChannel, now = new Date(), tx?: Prisma.T
   await placeInOrder(s, [...plan, ...stock], now, tx);
 }
 
-/** Autopost switched off: the future plan goes back to the stock. */
-export async function releasePlan(s: AutopostChannel, now = new Date(), tx?: Prisma.TransactionClient): Promise<void> {
-  const plan = await futurePlan(s.channelId, now, undefined, tx);
+/** Disabling the schedule also releases due jobs still waiting for a worker. */
+async function releasePlan(s: AutopostChannel, tx: Prisma.TransactionClient): Promise<void> {
+  const plan = await plannedJobs(s.channelId, { not: null }, tx);
   if (plan.length === 0) return;
   await writePlan(
     plan.map((job) =>
-      (tx ?? db).uploadJob.updateMany({
+      tx.uploadJob.updateMany({
         where: { id: job.id, status: 'QUEUED', scheduledAt: job.scheduledAt },
         data: { scheduledAt: null, metadata: withMeta(job, { slotReason: null }) },
       }),
@@ -226,7 +226,7 @@ export async function releasePlan(s: AutopostChannel, now = new Date(), tx?: Pri
 /** Pause: everything planned inside the pause moves to slots after it. */
 export async function shiftOutOfPause(s: AutopostChannel, now = new Date(), tx?: Prisma.TransactionClient): Promise<void> {
   if (!s.pausedUntil || s.pausedUntil.getTime() <= now.getTime()) return;
-  const inside = await futurePlan(s.channelId, now, s.pausedUntil, tx);
+  const inside = await plannedJobs(s.channelId, { lt: s.pausedUntil }, tx);
   await placeInOrder(s, inside, now, tx);
 }
 
@@ -315,7 +315,7 @@ export async function updateSettings(userId: string, channelId: string, patch: S
     if (!shouldReplan && patch.autopostEnabled === undefined && patch.pausedUntil === undefined) return current;
     const next = await tx.autopostChannel.update({ where: { channelId }, data });
     if (shouldReplan) await replan(next, now, tx);
-    if (patch.autopostEnabled === false && current.autopostEnabled) await releasePlan(next, now, tx);
+    if (patch.autopostEnabled === false && current.autopostEnabled) await releasePlan(next, tx);
     if (patch.autopostEnabled === true) await fillStock(next, now, tx);
     if (patch.pausedUntil) await shiftOutOfPause(next, now, tx);
     if (patch.pausedUntil === null) await fillStock(next, now, tx);

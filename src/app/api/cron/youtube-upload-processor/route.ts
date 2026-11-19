@@ -565,19 +565,17 @@ async function handleRequest(request: Request) {
   const socialWork = processSocialQueue().catch(() => ({ processed: 0, failed: true }));
   const verification = verifyAcceptedYouTubeJobs(workerId).catch(() => ({ checked: 0, failed: true }));
 
-  // Step 1: Atomic claim. Use updateMany with status guard.
-  // Two-phase claim: select IDs first, then update each individually.
-  // This avoids race conditions where two workers updateMany the same rows.
+  // Recheck the schedule atomically: the owner can move a listed job back to stock.
+  const eligible: Prisma.UploadJobWhereInput = {
+    targetPlatform: 'YOUTUBE',
+    status: 'QUEUED',
+    OR: [
+      { scheduledAt: null, OR: [{ consumerRef: null }, { consumerRef: { not: AUTOPOST_REF } }] },
+      { scheduledAt: { lte: new Date() } },
+    ],
+  };
   const candidates = await db.uploadJob.findMany({
-    where: {
-      targetPlatform: 'YOUTUBE',
-      status: 'QUEUED',
-      OR: [
-        // Jobs of the autopost app without a time wait in the channel stock.
-        { scheduledAt: null, OR: [{ consumerRef: null }, { consumerRef: { not: AUTOPOST_REF } }] },
-        { scheduledAt: { lte: new Date() } },
-      ],
-    },
+    where: eligible,
     select: { id: true },
     take: MAX_JOBS_PER_TICK,
     orderBy: { createdAt: 'asc' },
@@ -585,9 +583,8 @@ async function handleRequest(request: Request) {
 
   const claimed: UploadJob[] = [];
   for (const c of candidates) {
-    // Atomic conditional update — only flips QUEUED → UPLOADING
     const claim = await db.uploadJob.updateMany({
-      where: { id: c.id, status: 'QUEUED' },
+      where: { ...eligible, id: c.id },
       data: {
         status: 'UPLOADING',
         startedAt: new Date(),

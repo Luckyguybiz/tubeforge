@@ -1,0 +1,141 @@
+// @vitest-environment node
+import { randomUUID } from 'node:crypto';
+import type { ChannelPlatform, Prisma } from '@prisma/client';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '@/server/db';
+import { GET } from '@/app/api/cron/youtube-upload-processor/route';
+import { updateSettings } from '@/lib/autopost/service';
+import { processSocialQueue } from '@/lib/autopost/social/worker';
+import { SocialApi } from '@/lib/autopost/social/api';
+
+const hooks = vi.hoisted(() => ({
+  afterList: undefined as undefined | ((ids: string[]) => Promise<void>),
+}));
+vi.mock('@/server/db', async () => {
+  const { PrismaClient } = await import('@prisma/client');
+  const client = new PrismaClient().$extends({ query: { uploadJob: {
+    async findMany({ args, query }) {
+      const jobs = await query(args);
+      if (jobs.length && hooks.afterList) await hooks.afterList(jobs.map(job => job.id).filter((id): id is string => typeof id === 'string'));
+      return jobs;
+    },
+  } } });
+  return { db: client };
+});
+vi.mock('@/lib/env', () => ({ env: {} }));
+vi.mock('@/server/routers/webhook', () => ({ deliverWebhooks: vi.fn() }));
+vi.mock('@/lib/autopost/social/tokens', () => ({ socialToken: async () => 'fixture-token' }));
+
+// scripts/test-autopost-dispatch.sh provisions a private socket and disposable database.
+describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch boundaries', () => {
+  let owner: string;
+  let channel: string;
+  const now = new Date();
+  const future = new Date(now.getTime() + 3_600_000);
+  const due = new Date(now.getTime() - 5_000);
+  const make = (data: Partial<Prisma.UploadJobUncheckedCreateInput> = {}) => db.uploadJob.create({
+    data: { userId: owner, channelId: channel, title: 'Original', videoUrl: 'https://example.invalid/demo.mp4',
+      consumerRef: 'autopost-app', scheduledAt: due, ...data },
+  });
+  const read = (id: string) => db.uploadJob.findUniqueOrThrow({ where: { id } });
+  const moveAfterList = (id: string, update: Prisma.UploadJobUpdateInput) => {
+    hooks.afterList = async ids => {
+      if (!ids.includes(id)) return;
+      hooks.afterList = undefined;
+      await db.uploadJob.update({ where: { id }, data: update });
+    };
+  };
+  const tick = async () => {
+    const response = await GET(new Request('http://localhost/api/cron/youtube-upload-processor', {
+      headers: { authorization: 'Bearer fixture' },
+    }));
+    expect(response.status).toBe(200);
+    return response.json();
+  };
+  beforeAll(async () => {
+    const [identity] = await db.$queryRaw<{ name: string; dir: string }[]>
+      `SELECT current_database() AS name, current_setting('data_directory') AS dir`;
+    expect(identity.name).toBe('autopost_dispatch_test');
+    expect(identity.dir).toBe(process.env.AUTOPOST_DISPATCH_TEST_DIR);
+  });
+  beforeEach(async () => {
+    owner = randomUUID();
+    channel = 'ig_' + owner;
+    await db.user.create({ data: { id: owner, email: owner + '@example.invalid' } });
+    await db.channel.create({ data: { id: channel, userId: owner, title: 'Fixture' } });
+    vi.stubEnv('CRON_SECRET', 'fixture');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('No live transport in this fixture')));
+  });
+  afterEach(async () => {
+    hooks.afterList = undefined;
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    if (owner) await db.user.delete({ where: { id: owner } });
+  });
+  afterAll(() => db.$disconnect());
+
+  it.each(['pause', 'disable'] as const)('%s includes overdue and imminent queued jobs', async action => {
+    const times = [due, now, new Date(+now + 30_000), new Date(+now + 120_000)];
+    const queued = await Promise.all(times.map(scheduledAt => make({ scheduledAt })));
+    const boundary = await make({ scheduledAt: future });
+    const stock = await make({ scheduledAt: null });
+    const underway = await make({ status: 'UPLOADING' });
+    const external = await make({ consumerRef: 'other' });
+    const completed = await make({ status: 'COMPLETED' });
+    const patch = action === 'pause' ? { pausedUntil: future.toISOString() } : { autopostEnabled: false };
+    await updateSettings(owner, channel, patch, undefined, now);
+    for (const job of queued) {
+      const { scheduledAt } = await read(job.id);
+      if (action === 'pause') expect(scheduledAt?.getTime()).toBeGreaterThanOrEqual(+future);
+      else expect(scheduledAt).toBeNull();
+    }
+    expect((await read(boundary.id)).scheduledAt).toEqual(action === 'pause' ? future : null);
+    expect((await read(stock.id)).scheduledAt).toBeNull();
+    for (const job of [underway, external, completed]) expect((await read(job.id)).scheduledAt).toEqual(due);
+  });
+
+  it('keeps imminent posts in place when only ordinary scheduling rules change', async () => {
+    const imminent = await make({ scheduledAt: new Date(+now + 30_000) });
+    const waiting = await make({ scheduledAt: future });
+    await updateSettings(owner, channel, { rules: { slotTimes: ['18:45'] } }, undefined, now);
+    expect((await read(imminent.id)).scheduledAt).toEqual(imminent.scheduledAt);
+    expect((await read(waiting.id)).scheduledAt).not.toEqual(future);
+  });
+
+  it.each<ChannelPlatform>(['YOUTUBE', 'TIKTOK', 'INSTAGRAM'])('%s skips posts moved after the initial queue read', async targetPlatform => {
+    for (const scheduledAt of [null, future]) {
+      const job = await make({ targetPlatform, metadata: { social: { platform: targetPlatform.toLowerCase(), stage: 'new' } } });
+      moveAfterList(job.id, { scheduledAt });
+      const result = await tick();
+      expect(hooks.afterList).toBeUndefined();
+      expect(result.processed).toBe(0);
+      expect(result.social.processed).toBe(0);
+      expect(await read(job.id)).toMatchObject({ scheduledAt, status: 'QUEUED', startedAt: null, lockedAt: null });
+      expect(fetch).not.toHaveBeenCalled();
+    }
+  });
+
+  it('uses the latest caption and continues only the saved Instagram delivery', async () => {
+    const start = vi.spyOn(SocialApi.prototype, 'startInstagram').mockResolvedValue('media-id');
+    const poll = vi.spyOn(SocialApi.prototype, 'pollInstagram').mockResolvedValue({ ready: false, published: false });
+    const social = { platform: 'instagram', stage: 'new' };
+    const job = await make({ targetPlatform: 'INSTAGRAM', metadata: { social } });
+    moveAfterList(job.id, { title: 'Latest caption' });
+    expect((await processSocialQueue()).processed).toBe(1);
+    expect(start).toHaveBeenCalledWith('fixture-token', owner, 'Latest caption', job.videoUrl);
+    await db.uploadJob.update({ where: { id: job.id }, data: {
+      metadata: { social: { ...social, stage: 'processing', providerId: 'media-id' } }, scheduledAt: null,
+    } });
+    moveAfterList(job.id, { metadata: { social: { ...social, stage: 'processing', providerId: 'media-id', nextCheckAt: future.toISOString() } } });
+    expect((await processSocialQueue()).processed).toBe(0);
+    expect(poll).not.toHaveBeenCalled();
+    await db.uploadJob.update({ where: { id: job.id }, data: {
+      metadata: { social: { ...social, stage: 'processing', providerId: 'media-id' } },
+    } });
+    expect((await processSocialQueue()).processed).toBe(1);
+    expect(poll).toHaveBeenCalledOnce();
+    expect(start).toHaveBeenCalledOnce();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

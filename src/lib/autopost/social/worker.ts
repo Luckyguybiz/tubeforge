@@ -11,24 +11,36 @@ import { socialToken } from './tokens';
 export async function processSocialQueue() {
   const now = new Date();
   const stale = new Date(now.getTime() - 120_000);
+  const eligible: Prisma.UploadJobWhereInput = {
+    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK'] }, consumerRef: AUTOPOST_REF,
+    OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
+    AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
+  };
   const candidates = await db.uploadJob.findMany({
-    where: {
-      targetPlatform: { in: ['INSTAGRAM', 'TIKTOK'] }, consumerRef: AUTOPOST_REF,
-      OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
-      AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
-    }, take: 10, orderBy: { createdAt: 'asc' },
+    where: eligible, take: 10, orderBy: { createdAt: 'asc' },
+    select: { id: true, metadata: true, status: true, startedAt: true },
   });
   let processed = 0;
-  for (const job of candidates) {
+  for (const candidate of candidates) {
     if (Date.now() - now.getTime() > 180_000) break;
-    const metadata = (job.metadata && typeof job.metadata === 'object' && !Array.isArray(job.metadata) ? job.metadata : {}) as Record<string, unknown>;
-    let delivery = metadata.social as Delivery | undefined;
-    if (!delivery || !['instagram', 'tiktok'].includes(delivery.platform)) continue;
+    const checkpoint = (candidate.metadata as Prisma.JsonObject | null)?.social;
+    if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
+    let delivery = checkpoint as unknown as Delivery;
+    if (!['instagram', 'tiktok'].includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
+
     const lock = randomUUID();
-    const claim = await db.uploadJob.updateMany({ where: { id: job.id, status: { in: ['QUEUED', 'UPLOADING'] }, OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] },
-      data: { status: 'UPLOADING', startedAt: job.startedAt ?? now, lockedBy: lock, lockedAt: now } });
-    if (claim.count !== 1) continue;
+    const claimedAt = new Date();
+    // A second worker may have already advanced the delivery and released its lease.
+    const [job] = await db.uploadJob.updateManyAndReturn({
+      where: {
+        ...eligible, id: candidate.id, status: candidate.status, startedAt: candidate.startedAt,
+        metadata: { path: ['social'], equals: checkpoint },
+      },
+      data: { status: 'UPLOADING', startedAt: candidate.startedAt ?? claimedAt, lockedBy: lock, lockedAt: claimedAt },
+    });
+    if (!job) continue;
+    const metadata = job.metadata as Prisma.JsonObject;
     processed++;
     const save = async (state: Delivery) => {
       const changed = await db.uploadJob.updateMany({ where: { id: job.id, lockedBy: lock, status: 'UPLOADING' },
