@@ -32,7 +32,7 @@ export function AutopostLanding() {
           <p className="mt-8 max-w-md text-lg leading-relaxed text-[#505669]">{tr('intro')}</p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <a href="/autopost/studio" className={`inline-flex min-h-12 items-center rounded-full bg-[#2A5BFF] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#2047D1] ${focus}`}>{tr('webCta')}</a>
-            <a href="https://apps.apple.com/app/auto-post-scheduler/id6835879670?uo=4" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
+            <a href="https://apps.apple.com/app/apple-store/id6835879670?pt=127948612&ct=autopost_launch_website&mt=8" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
             <InstallStudio />
           </div>
           <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-[#62697B]">
