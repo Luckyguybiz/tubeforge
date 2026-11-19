@@ -215,7 +215,7 @@ describe('DELETE /api/v1/mobile/account', () => {
   it('audits, revokes keys, deletes and notifies', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 200 }));
     db.user.findUnique.mockResolvedValueOnce(base);
-    db.account.findMany.mockResolvedValueOnce([{ refresh_token: 'rt', access_token: 'at' }] as never);
+    db.account.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ refresh_token: 'rt', access_token: 'at' }] as never);
     const { DELETE } = await import('@/app/api/v1/mobile/account/route');
     const res = await DELETE(post('/api/v1/mobile/account', { confirm: 'DELETE', locale: 'ru' }, 'DELETE'));
     expect(res.status).toBe(200);

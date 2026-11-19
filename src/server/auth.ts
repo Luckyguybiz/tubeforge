@@ -11,6 +11,8 @@ authLog.info('Auth URL:', { AUTH_URL: process.env.AUTH_URL ?? 'not set' });
 
 import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
+import Apple from 'next-auth/providers/apple';
+import { webAppleCredentials } from '@/lib/autopost/apple-identity';
 import Credentials from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import type { Plan, Role } from '@prisma/client';
@@ -23,13 +25,20 @@ import { verifyPassword } from '@/lib/password';
 let _lastAuthError: unknown = null;
 export function getLastAuthError() { return _lastAuthError; }
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, signIn, signOut, auth } = NextAuth(req => {
+  const apple = webAppleCredentials();
+  const appleWebRequest = req && new URL(req.url).pathname.endsWith('/apple') && new URL(req.url).protocol === 'https:';
+  return {
+  ...(appleWebRequest ? { cookies: { callbackUrl: {
+    name: '__Secure-authjs.callback-url', options: { httpOnly: true, sameSite: 'none', path: '/', secure: true },
+  } } } : {}),
   debug: false,
   trustHost: true,
   secret: env.AUTH_SECRET,
   adapter: PrismaAdapter(db),
   session: { strategy: 'jwt' },
   providers: [
+    ...(apple ? [Apple(apple)] : []),
     Google({
       clientId: env.AUTH_GOOGLE_ID,
       clientSecret: env.AUTH_GOOGLE_SECRET,
@@ -161,7 +170,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       const PLAN_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
       // If account is present — OAuth sign-in just happened, update tokens in DB
-      if (account && account.provider === 'google' && account.access_token) {
+      if (account && (account.provider === 'google' || account.provider === 'apple') && account.access_token) {
         try {
           await db.account.update({
             where: {
@@ -277,4 +286,5 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   pages: {
     signIn: '/login',
   },
+  };
 });

@@ -13,6 +13,7 @@ import { sendEmail } from '@/lib/email';
 import { createLogger } from '@/lib/logger';
 import { removeMediaByUrl, removeUserMedia } from './media';
 import { AutopostError, ownedChannel } from './service';
+import { appleClient, revokeAppleGrant } from './apple-identity';
 import { revokeGoogleToken } from './youtube-connect';
 import { revokeSocialToken } from './social/revoke';
 
@@ -91,6 +92,17 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
   const uploading = await db.uploadJob.count({ where: { userId: user.id, status: 'UPLOADING' } });
   if (uploading > 0) {
     throw new AutopostError(409, 'upload_in_progress', 'A video is uploading right now. Try again in a few minutes.');
+  }
+
+  const appleGrants = await db.account.findMany({
+    where: { userId: user.id, provider: { in: ['apple', 'autopost_apple_ios'] }, refresh_token: { not: null } },
+    select: { provider: true, refresh_token: true },
+  });
+  for (const grant of appleGrants) {
+    const client = appleClient(grant.provider === 'apple' ? 'web' : 'ios');
+    if (!client || !grant.refresh_token || !(await revokeAppleGrant(client, grant.refresh_token).catch(() => false))) {
+      throw new AutopostError(503, 'apple_unavailable', 'Please try account deletion again later.');
+    }
   }
 
   // Soft state first: no key of this account works from here on.

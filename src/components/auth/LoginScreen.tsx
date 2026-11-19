@@ -15,7 +15,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { signIn, useSession } from 'next-auth/react';
+import { getProviders, signIn, useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { OnlineAccess } from '@/app/autopost/access/OnlineAccess';
@@ -57,6 +57,14 @@ function LoginContent({ autopost = false }: { autopost?: boolean }) {
   }, [invitationLocale, setLocale]);
 
   const [agePassed, setAgePassed] = useState(false);
+  const [appleAvailable, setAppleAvailable] = useState(false);
+  useEffect(() => {
+    if (!isAutopost || !agePassed) return;
+    let mounted = true;
+    void getProviders().then(providers => { if (mounted) setAppleAvailable(Boolean(providers?.apple)); }).catch(() => {});
+    return () => { mounted = false; };
+  }, [isAutopost, agePassed]);
+
   const [mode, setMode] = useState<LoginMode>('code');
   const [step, setStep] = useState<LoginStep>('email');
   const [email, setEmail] = useState('');
@@ -349,6 +357,16 @@ function LoginContent({ autopost = false }: { autopost?: boolean }) {
             >
               {isAutopost ? t('autopost.loginTitle') : t('auth.login.title')}
             </h1>
+            {appleAvailable && <button type="button" onClick={() => { void signIn('apple', { redirectTo: callbackUrl }); }}
+              className="my-3 flex h-[50px] w-full items-center justify-center overflow-hidden rounded-[10px] bg-black focus-visible:outline-2 focus-visible:outline-offset-2">
+              <Image src={'/autopost/apple-login/' + (['ru','en','fr','es','pt-br','de'].includes(invitationLocale || locale) ? invitationLocale || locale : 'en') + '.png'}
+                width={300} height={50} unoptimized className="h-full max-w-full object-contain"
+                alt={({
+                  ru: 'Продолжить с Apple', en: 'Continue with Apple', es: 'Continuar con Apple',
+                  de: 'Mit Apple fortfahren', fr: 'Continuer avec Apple', 'pt-br': 'Continuar com a Apple',
+                  kk: 'Apple арқылы жалғастыру',
+                } as Record<string,string>)[invitationLocale || locale] || 'Continue with Apple'} />
+            </button>}
             {/* The subtitle follows the selected tab. The static
                 "no password needed" line used to stay on screen while the
                 Password tab was open, which read as "this app has no
