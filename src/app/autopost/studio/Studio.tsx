@@ -313,7 +313,7 @@ export function Studio({ initialLanguage }: { initialLanguage?: StudioLanguage }
     } catch (reason) {
       if (!controller.signal.aborted && reason instanceof StudioError && reason.code === 'unauthorized') {
         setData(null);
-        router.replace('/login?callbackUrl=%2Fautopost%2Fstudio');
+        router.replace('/autopost/login?callbackUrl=' + encodeURIComponent('/autopost/studio' + window.location.search));
         return;
       }
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'unavailable');

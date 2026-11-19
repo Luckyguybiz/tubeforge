@@ -8,8 +8,8 @@ test('sample week switches with the keyboard on a narrow screen', async ({ page 
   const week = page.getByRole('region', { name: 'Schedule' });
   await expect(week.getByText('Breakfast pancakes')).toBeVisible();
   const day = week.getByRole('button', { name: 'Tuesday' });
-  await day.focus();
-  await page.keyboard.press('Enter');
+  await expect(day).toBeEnabled();
+  await day.press('Enter');
   await expect(day).toHaveAttribute('aria-pressed', 'true');
   await expect(week.getByText('Morning on the lake')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
@@ -96,7 +96,7 @@ test('the channel link keeps its workspace destination through signed-out entry'
   await page.goto('/autopost/studio?view=channels', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: 'Sign in to Auto Post Scheduler', exact: true })).toBeVisible();
   const url = new URL(page.url());
-  expect(url.pathname).toBe('/login');
+  expect(url.pathname).toBe('/autopost/login');
   expect(url.searchParams.get('callbackUrl')).toBe('/autopost/studio?view=channels');
 });
 
@@ -158,7 +158,7 @@ test('localized policies, contact and studio sign-in keep the selected product l
 test('a young visitor gets a local error before the email form and can open the demo', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', request => { if(request.method()==='POST') requests.push(new URL(request.url()).pathname); });
-  await page.goto('/login?callbackUrl='+encodeURIComponent('/autopost/studio?lang=fr'));
+  await page.goto('/autopost/login?callbackUrl='+encodeURIComponent('/autopost/studio?lang=fr'));
   await page.getByLabel('Votre âge en années').fill('12');
   await page.getByRole('button',{name:'Continuer',exact:true}).click();
   await expect(page.locator('main').getByRole('alert')).toHaveText(/indisponible pour l’âge indiqué/);
@@ -169,7 +169,7 @@ test('a young visitor gets a local error before the email form and can open the 
 });
 
 test('an eligible German visitor reaches the sign-in form without sending an email', async ({ page }) => {
-  await page.goto('/login?callbackUrl='+encodeURIComponent('/autopost/studio?lang=de'));
+  await page.goto('/autopost/login?callbackUrl='+encodeURIComponent('/autopost/studio?lang=de'));
   await page.getByLabel('Dein Alter in Jahren').fill('22');
   const accepted=page.waitForResponse(r=>r.url().endsWith('/api/v1/autopost-access') && r.request().method()==='POST');
   await page.getByRole('button',{name:'Weiter',exact:true}).click();

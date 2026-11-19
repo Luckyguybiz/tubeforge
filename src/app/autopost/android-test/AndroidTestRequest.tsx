@@ -20,7 +20,7 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
   const t = (key: string) => initial?.labels[key] || store.t(key);
   const tr = (key: string) => t('autopost.androidTest.' + key);
   const destination = '/autopost/android-test' + (initial || locale !== 'en' ? '?lang=' + locale : '');
-  const login = '/login?callbackUrl=' + encodeURIComponent(destination);
+  const login = '/autopost/login?callbackUrl=' + encodeURIComponent(destination);
   const remember = (value: MarketLocale) => {
     if (value === 'ru' || value === 'en' || value === 'kk' || value === 'es') store.setLocale(value);
   };

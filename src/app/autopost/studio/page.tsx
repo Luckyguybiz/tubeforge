@@ -21,7 +21,7 @@ export default async function AutopostStudioPage({ searchParams }: { searchParam
     if (params.view === 'channels') query.set('view', 'channels');
     if (language) query.set('lang', language);
     const returnTo = '/autopost/studio' + (query.size ? '?' + query.toString() : '');
-    redirect('/login?callbackUrl=' + encodeURIComponent(returnTo));
+    redirect('/autopost/login?callbackUrl=' + encodeURIComponent(returnTo));
   }
   const receipt = (await cookies()).get(AGE_COOKIE)?.value;
   if (!isEligibleReceipt(receipt)) return <OnlineAccess locale={language ?? 'en'} />;

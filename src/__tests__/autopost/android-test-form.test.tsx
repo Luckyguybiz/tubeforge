@@ -9,7 +9,7 @@ describe('Android invitation form', () => {
   it('sends guests to sign-in and keeps the invitation page as their destination', () => {
     render(<AndroidTestRequest account={null} />);
     expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Sign in to request an invitation' })).toHaveAttribute('href', '/login?callbackUrl=%2Fautopost%2Fandroid-test');
+    expect(screen.getByRole('link', { name: 'Sign in to request an invitation' })).toHaveAttribute('href', '/autopost/login?callbackUrl=%2Fautopost%2Fandroid-test');
   });
   it('preserves the decision after an error and supports withdrawing a saved request', async () => {
     const fetch = vi.fn().mockResolvedValueOnce(Response.json({ error: { code: 'temporary' } }, { status: 503 }))
