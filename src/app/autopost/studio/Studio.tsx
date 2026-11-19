@@ -1,4 +1,6 @@
 'use client';
+import { isStudioLanguage, marketLabels, marketLang, marketPath, productDescriptor, studioLanguages, type StudioLanguage } from '../market-locales';
+import { extraMarketCopy } from '../market-copy/extra';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -16,7 +18,7 @@ import { platformLabel, StudioError, studioRequest, type ComposerStart, type Stu
 import type { MobilePost } from '@/lib/autopost/present';
 
 type Tab = 'schedule' | 'stock' | 'history';
-type Language = 'ru' | 'en';
+type Language = StudioLanguage;
 const titles = {
   ru: {
     schedule: 'Расписание',
@@ -78,10 +80,134 @@ const titles = {
     openPost: 'Open publication',
     noTitle: 'Untitled',
   },
+  es: {
+    schedule: "Calendario",
+    stock: "En reserva",
+    history: "Historial",
+    create: "Nuevo vídeo",
+    language: "Idioma",
+    calendar: "Calendario",
+    channels: "Canales",
+    queue: "Publicaciones",
+    search: "Buscar un vídeo",
+    allDates: "Todas las fechas", clear: "Borrar filtros", weekEmpty: "No hay publicaciones en estas fechas.", count: "Publicaciones",
+    all: "Todas las plataformas",
+    next: "Próxima publicación",
+    empty: "Aún no hay vídeos",
+    retry: "Actualizar",
+    loadError: "No se pudo actualizar el espacio. Comprueba tu conexión e inténtalo de nuevo.",
+    connect: "Conectar un canal", backPlatform: "Volver a TubeForge", dates: "Fechas de publicación",
+    connectionCancelled: "Conexión cancelada. Puedes volver a elegir una plataforma.",
+    connectionExpired: "La conexión ha caducado. Iníciala otra vez desde este espacio.",
+    connectionFailed: "El canal no se ha conectado. Comprueba los permisos de la cuenta e inténtalo de nuevo.",
+    connectionTaken: "El canal ya está vinculado a otro perfil de TubeForge.",
+    connectionMissing: "No se encontró un canal compatible en la cuenta seleccionada.",
+    connectionBusy: "Demasiados intentos. Vuelve a intentarlo en unos minutos.",
+    added: "Canal conectado",
+    pastWeek: "Semana anterior",
+    nextWeek: "Semana siguiente",
+    filterEmpty: "Sin resultados con estos filtros",
+    openPost: "Abrir publicación",
+    noTitle: "Sin título",
+  },
+  "pt-br": {
+    schedule: "Agenda",
+    stock: "Na reserva",
+    history: "Histórico",
+    create: "Novo vídeo",
+    language: "Idioma",
+    calendar: "Calendário",
+    channels: "Canais",
+    queue: "Publicações",
+    search: "Buscar vídeo",
+    allDates: "Todas as datas", clear: "Limpar filtros", weekEmpty: "Nenhuma publicação agendada para estas datas.", count: "Publicações",
+    all: "Todas as plataformas",
+    next: "Próxima publicação",
+    empty: "Nenhum vídeo por aqui",
+    retry: "Atualizar",
+    loadError: "Não foi possível atualizar o espaço. Confira a conexão e tente novamente.",
+    connect: "Conectar um canal", backPlatform: "Voltar ao TubeForge", dates: "Datas de publicação",
+    connectionCancelled: "Conexão cancelada. Você pode escolher a plataforma novamente.",
+    connectionExpired: "A conexão expirou. Inicie novamente por este espaço.",
+    connectionFailed: "O canal não foi conectado. Confira as permissões da conta e tente novamente.",
+    connectionTaken: "O canal já está vinculado a outro perfil do TubeForge.",
+    connectionMissing: "Nenhum canal compatível foi encontrado na conta selecionada.",
+    connectionBusy: "Muitas tentativas. Tente novamente em alguns minutos.",
+    added: "Canal conectado",
+    pastWeek: "Semana anterior",
+    nextWeek: "Próxima semana",
+    filterEmpty: "Nenhum resultado com estes filtros",
+    openPost: "Abrir publicação",
+    noTitle: "Sem título",
+  },
+  de: {
+    schedule: "Zeitplan",
+    stock: "Im Vorrat",
+    history: "Verlauf",
+    create: "Neues Video",
+    language: "Sprache",
+    calendar: "Kalender",
+    channels: "Kanäle",
+    queue: "Veröffentlichungen",
+    search: "Video suchen",
+    allDates: "Alle Termine", clear: "Filter zurücksetzen", weekEmpty: "Für diesen Zeitraum sind keine Veröffentlichungen geplant.", count: "Beiträge",
+    all: "Alle Plattformen",
+    next: "Nächste Veröffentlichung",
+    empty: "Noch keine Videos",
+    retry: "Aktualisieren",
+    loadError: "Der Arbeitsbereich konnte nicht aktualisiert werden. Prüfe die Verbindung und versuche es erneut.",
+    connect: "Kanal verbinden", backPlatform: "Zurück zu TubeForge", dates: "Veröffentlichungstermine",
+    connectionCancelled: "Verbindung abgebrochen. Du kannst die Plattform erneut auswählen.",
+    connectionExpired: "Diese Verbindung ist abgelaufen. Starte sie in diesem Arbeitsbereich erneut.",
+    connectionFailed: "Kanal nicht verbunden. Prüfe die Kontoberechtigungen und versuche es erneut.",
+    connectionTaken: "Der Kanal ist bereits mit einem anderen TubeForge-Profil verbunden.",
+    connectionMissing: "Im ausgewählten Konto wurde kein unterstützter Kanal gefunden.",
+    connectionBusy: "Zu viele Versuche. Versuche es in ein paar Minuten erneut.",
+    added: "Kanal verbunden",
+    pastWeek: "Vorherige Woche",
+    nextWeek: "Nächste Woche",
+    filterEmpty: "Keine Treffer für diese Filter",
+    openPost: "Beitrag öffnen",
+    noTitle: "Ohne Titel",
+  },
+  fr: {
+    schedule: "Calendrier",
+    stock: "En réserve",
+    history: "Historique",
+    create: "Nouvelle vidéo",
+    language: "Langue",
+    calendar: "Calendrier",
+    channels: "Chaînes",
+    queue: "Publication",
+    search: "Rechercher une vidéo",
+    allDates: "Toutes les dates", clear: "Effacer les filtres", weekEmpty: "Aucune publication prévue pour ces dates.", count: "Publications",
+    all: "Toutes les plateformes",
+    next: "Prochaine publication",
+    empty: "Aucune vidéo pour le moment",
+    retry: "Actualiser",
+    loadError: "Impossible d’actualiser l’espace. Vérifiez votre connexion et réessayez.",
+    connect: "Associer une chaîne", backPlatform: "Retour à TubeForge", dates: "Dates de publication",
+    connectionCancelled: "Connexion annulée. Vous pouvez choisir à nouveau une plateforme.",
+    connectionExpired: "La connexion a expiré. Relancez-la depuis cet espace.",
+    connectionFailed: "Chaîne non connectée. Vérifiez les autorisations du compte et réessayez.",
+    connectionTaken: "La chaîne est déjà associée à un autre profil TubeForge.",
+    connectionMissing: "Aucune chaîne compatible trouvée dans le compte sélectionné.",
+    connectionBusy: "Trop de tentatives. Réessayez dans quelques minutes.",
+    added: "Chaîne connectée",
+    pastWeek: "Semaine précédente",
+    nextWeek: "Semaine suivante",
+    filterEmpty: "Aucun résultat pour ces filtres",
+    openPost: "Ouvrir la publication",
+    noTitle: "Sans titre",
+  },
 };
 const statusText: Record<Language, Record<MobilePost['status'], string>> = {
   ru: { ready: 'В запасе', scheduled: 'Запланирован', uploading: 'Загрузка', processing: 'Обработка', published: 'Вышел', failed: 'Ошибка', cancelled: 'Отменён' },
   en: { ready: 'In stock', scheduled: 'Scheduled', uploading: 'Uploading', processing: 'Processing', published: 'Published', failed: 'Needs attention', cancelled: 'Cancelled' },
+  es: { ready: "En reserva", scheduled: "Programado", uploading: "Subiendo", processing: "Procesando", published: "Publicados", failed: "Necesitan atención", cancelled: "Cancelado" },
+  "pt-br": { ready: "Na reserva", scheduled: "Agendado", uploading: "Enviando", processing: "Processando", published: "Publicados", failed: "Precisam de atenção", cancelled: "Cancelado" },
+  de: { ready: "Im Vorrat", scheduled: "Geplant", uploading: "Wird hochgeladen", processing: "In Verarbeitung", published: "Veröffentlicht", failed: "Handlungsbedarf", cancelled: "Abgebrochen" },
+  fr: { ready: "En réserve", scheduled: "Planifiée", uploading: "En cours d’envoi", processing: "Traitement en cours", published: "Publiées", failed: "À vérifier", cancelled: "Annulée" },
 };
 const tone: Record<MobilePost['status'], string> = {
   ready: 'text-slate-600', scheduled: 'text-blue-700', uploading: 'text-blue-700', processing: 'text-blue-700',
@@ -113,11 +239,41 @@ function safePlatformUrl(value: string | null) {
   return null;
 }
 
-export function Studio() {
+export function Studio({ initialLanguage }: { initialLanguage?: StudioLanguage } = {}) {
   const locale = useLocaleStore((s) => s.locale);
   const t = useLocaleStore((s) => s.t);
   const setLocale = useLocaleStore((s) => s.setLocale);
-  const lang = locale === 'ru' ? 'ru' : 'en';
+  const [choice, setChoice] = useState<StudioLanguage | undefined>(initialLanguage);
+  const lang = choice ?? (isStudioLanguage(locale) ? locale : 'en');
+  const market = extraMarketCopy(lang);
+  useEffect(() => {
+    try {
+      if (initialLanguage) localStorage.setItem('autopost-language', initialLanguage);
+      else {
+        const saved = localStorage.getItem('autopost-language');
+        if (isStudioLanguage(saved)) setChoice(saved);
+      }
+    } catch { /* Storage is optional in private browsing. */ }
+  }, [initialLanguage]);
+  useEffect(() => {
+    const previous = document.documentElement.lang;
+    document.documentElement.lang = marketLang(lang);
+    return () => { document.documentElement.lang = previous; };
+  }, [lang]);
+  const switchLanguage = (code: string) => {
+    if (!isStudioLanguage(code)) return;
+    setChoice(code);
+    if (code === 'en' || code === 'ru' || code === 'es') setLocale(code);
+    try { localStorage.setItem('autopost-language', code); } catch { /* The URL still preserves it. */ }
+    const next = new URL(window.location.href);
+    next.searchParams.set('lang', code);
+    window.history.replaceState(window.history.state, '', next.pathname + next.search);
+  };
+  const extra = {
+    en: ['Workspace sections', 'Schedule saved', ' to '], ru: ['Разделы кабинета', 'Расписание сохранено', ' до '],
+    es: ['Secciones del estudio', 'Calendario guardado', ' al '], 'pt-br': ['Seções do estúdio', 'Agenda salva', ' a '],
+    de: ['Bereiche des Studios', 'Zeitplan gespeichert', ' bis '], fr: ['Rubriques du studio', 'Calendrier enregistré', ' au '],
+  }[lang];
   const c = titles[lang];
   const [data, setData] = useState<StudioData | null>(null);
   const [error, setError] = useState('');
@@ -125,7 +281,12 @@ export function Studio() {
   const params = useSearchParams();
   const router = useRouter();
   const surface = params.get('view') === 'channels' ? 'channels' : 'queue';
-  const setSurface = (value: 'queue' | 'channels') => router.push(value === 'channels' ? '/autopost/studio?view=channels' : '/autopost/studio', { scroll: false });
+  const setSurface = (value: 'queue' | 'channels') => {
+    const query = new URLSearchParams();
+    if (value === 'channels') query.set('view', 'channels');
+    if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
+    router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
+  };
   const [opening, setOpening] = useState<StudioNetwork | null>(null);
   const openingRef = useRef(false);
   const [connectError, setConnectError] = useState('');
@@ -197,7 +358,7 @@ export function Studio() {
   const endOfWeek = visibleWeek[6];
   const startLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: week.getFullYear() !== endOfWeek.getFullYear() ? 'numeric' : undefined }).format(week);
   const endLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(endOfWeek);
-  const weekLabel = lang === 'ru' ? 'От ' + startLabel + ' до ' + endLabel : startLabel + ' to ' + endLabel;
+  const weekLabel = (lang === 'ru' ? 'От ' : '') + startLabel + extra[2] + endLabel;
   const chooseChannels = surface === 'channels' || (!!data && !data.channels.length && !data.posts.length);
   const returnedChannel = params.get('status') === 'ok' ? byChannel.get(params.get('channelId') ?? '') : null;
   const reason = params.get('status') === 'error' ? params.get('reason') : null;
@@ -239,28 +400,27 @@ export function Studio() {
     <div className="autopost-studio min-h-dvh bg-[#f2f4f8] text-[#15203a] selection:bg-[#dbe5ff]">
       <div className="mx-auto grid max-w-[1600px] md:grid-cols-[222px_minmax(0,1fr)]">
         <aside className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-[#dfe5ef] bg-[#f9fafc] px-4 pt-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:items-stretch md:border-b-0 md:border-r md:px-5 md:pt-7">
-          <Link href="/autopost" className={cn('inline-flex items-center gap-3 rounded-lg font-semibold', focus)}>
+          <Link href={marketPath(lang)} className={cn('inline-flex items-center gap-3 rounded-lg font-semibold', focus)}>
             <Image src="/autopost/icon.png" width={34} height={34} alt="" className="rounded-lg" />
-            Auto Post
+            <span>TubeForge<span className="block text-xs font-medium text-[#526078]">{productDescriptor[lang]}</span></span>
           </Link>
-          <nav aria-label={lang === 'ru' ? 'Разделы кабинета' : 'Workspace sections'} className="col-span-2 row-start-2 mt-3 grid grid-cols-3 gap-1 pb-2 md:mt-10 md:flex md:flex-col md:gap-2">
+          <nav aria-label={extra[0]} className="col-span-2 row-start-2 mt-3 grid grid-cols-3 gap-1 pb-2 md:mt-10 md:flex md:flex-col md:gap-2">
             <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
             <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
             <Link href="/publish/calendar" className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', focus)}><CalendarDays size={17} aria-hidden />{c.calendar}</Link>
           </nav>
           <div className="col-start-2 row-start-1 flex items-center gap-0.5 md:mt-auto md:flex-col md:items-stretch md:border-t md:border-[#dfe5ef] md:py-4">
             <Link href="/dashboard" aria-label={c.backPlatform} title={c.backPlatform} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm text-[#485a74] hover:bg-white md:justify-start', focus)}><ArrowLeft size={16} aria-hidden /><span className="hidden md:inline">{c.backPlatform}</span></Link>
-            <Link href="/support" aria-label={t('autopost.support')} title={t('autopost.support')} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-white md:justify-start', focus)}><MessageSquare size={16} aria-hidden /><span className="hidden md:inline">{t('autopost.support')}</span></Link>
-            <InstallStudio compactOnMobile />
+            <Link href={lang === 'en' ? '/support' : '/support?lang=' + lang} aria-label={(market?.support ?? t('autopost.support'))} title={(market?.support ?? t('autopost.support'))} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-white md:justify-start', focus)}><MessageSquare size={16} aria-hidden /><span className="hidden md:inline">{(market?.support ?? t('autopost.support'))}</span></Link>
+            <InstallStudio compactOnMobile labels={market ? { install: market.installWeb, manual: market.manualInstall } : undefined} />
           </div>
         </aside>
-        <main className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
+        <main lang={marketLang(lang)} className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dbe1eb] pb-5">
             <h1 className="text-3xl font-semibold tracking-tight text-[#15203a] sm:text-4xl">{c[surface]}</h1>
             <div className="flex flex-wrap items-center gap-2">
-              <select aria-label={c.language} value={lang} onChange={(event) => setLocale(event.target.value === 'ru' ? 'ru' : 'en')} className={cn('min-h-11 rounded-lg border border-[#dbe2ef] bg-white px-2 text-sm', focus)}>
-                <option value="ru">Русский</option>
-                <option value="en">English</option>
+              <select aria-label={c.language} value={lang} onChange={(event) => switchLanguage(event.target.value)} className={cn('min-h-11 rounded-lg border border-[#dbe2ef] bg-white px-2 text-sm', focus)}>
+                 {studioLanguages.map(code => <option key={code} value={code}>{marketLabels[code]}</option>)}
               </select>
               {data && surface === 'queue' && hasChannel && <button type="button" onClick={() => startVideo()} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white transition-colors hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>}
               {data && ((surface === 'channels' && data.channels.length > 0) || (!hasChannel && !chooseChannels)) && <button type="button" onClick={() => {
@@ -278,7 +438,7 @@ export function Studio() {
           {chooseChannels && returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
           {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} create={channelId => startVideo({ channelId })} onRulesSaved={channel => {
             setData(current => current && ({ ...current, channels: current.channels.map(item => item.id === channel.id ? { ...item, rules: channel.rules, pausedUntil: channel.pausedUntil } : item) }));
-            setNotice((lang === 'ru' ? 'Расписание сохранено · ' : 'Schedule saved · ') + channel.title);
+            setNotice((extra[1] + ' · ') + channel.title);
             void load();
           }} />}
           {data && !chooseChannels && <div className="studio-surface mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">

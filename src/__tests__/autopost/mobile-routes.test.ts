@@ -37,6 +37,7 @@ vi.mock('@/lib/api-auth', () => ({ authenticateApiRequest: async () => authResul
 
 const db = {
   user: { upsert: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
+  verificationToken: {findUnique: vi.fn()},
   apiKey: { update: vi.fn(), updateMany: vi.fn() },
   auditLog: { create: vi.fn(async () => ({})) },
   externalUser: { upsert: vi.fn() },
@@ -115,6 +116,8 @@ describe('POST /api/v1/mobile/auth/code', () => {
 });
 
 describe('POST /api/v1/mobile/auth/verify', () => {
+  beforeEach(() => { db.user.findUnique.mockResolvedValue({ id: 'returning-user' }); });
+
   it('issues a device key for a valid code', async () => {
     consumeCode.mockResolvedValueOnce({ ok: true, email: 'me@example.com' });
     db.user.upsert.mockResolvedValueOnce({ id: 'user_1', email: 'me@example.com', name: null });
@@ -122,8 +125,19 @@ describe('POST /api/v1/mobile/auth/verify', () => {
     const res = await POST(post('/api/v1/mobile/auth/verify', { email: 'me@example.com', code: '123456', device: 'iPhone 17' }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ apiKey: 'tf_devicekey', user: { id: 'user_1', email: 'me@example.com', name: null } });
-    expect(generateApiKey).toHaveBeenCalledWith('user_1', 'Автопостинг · iPhone 17');
+    expect(generateApiKey).toHaveBeenCalledWith('user_1', 'TubeForge · iPhone 17');
     expect(db.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: 'autopost.sign_in' }) }));
+  });
+
+  it('does not create a legacy account with a valid email code but without age confirmation', async () => {
+    const { POST } = await import('@/app/api/v1/mobile/auth/verify/route');
+    db.user.findUnique.mockResolvedValue(null);
+    db.verificationToken.findUnique.mockResolvedValue(null);
+    consumeCode.mockResolvedValueOnce({ok:true});
+    const result = await POST(post('/api/v1/mobile/auth/verify',{email:'new@example.invalid',code:'123456'}));
+    expect(result.status).toBe(403);
+    expect(db.user.upsert).not.toHaveBeenCalled();
+    expect(generateApiKey).not.toHaveBeenCalled();
   });
 
   it('tells a wrong code from an expired one and never issues a key', async () => {

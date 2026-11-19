@@ -18,6 +18,8 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
+import { OnlineAccess } from '@/app/autopost/access/OnlineAccess';
+import { isMarketLocale } from '@/app/autopost/market-locales';
 import { extraMarketCopy } from '@/app/autopost/market-copy/extra';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { Button } from '@/components/ui/button';
@@ -52,6 +54,7 @@ function LoginContent() {
     if (invitationLocale === 'ru' || invitationLocale === 'en' || invitationLocale === 'kk' || invitationLocale === 'es') setLocale(invitationLocale);
   }, [invitationLocale, setLocale]);
 
+  const [agePassed, setAgePassed] = useState(false);
   const [mode, setMode] = useState<LoginMode>('code');
   const [step, setStep] = useState<LoginStep>('email');
   const [email, setEmail] = useState('');
@@ -306,6 +309,11 @@ function LoginContent() {
     );
   }
 
+  if (isAutopost && !agePassed) {
+    const selected = invitationLocale && isMarketLocale(invitationLocale) ? invitationLocale : locale;
+    return <OnlineAccess locale={selected} signInTitle={t('autopost.loginTitle')} accepted={() => setAgePassed(true)} />;
+  }
+
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-10">
       {/* Logo */}
@@ -322,7 +330,7 @@ function LoginContent() {
           </svg>
         </div>}
         <span className="text-xl font-bold tracking-tight text-foreground">
-          {isAutopost ? 'Auto Post' : 'TubeForge'}
+          TubeForge
         </span>
       </div>
 

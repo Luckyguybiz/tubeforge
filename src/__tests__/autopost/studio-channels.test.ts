@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eligibleRequest } from './eligible-request';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/autopost-web/connect/route';
 import { consumeStudioState } from '@/lib/autopost/studio-connection';
@@ -27,7 +28,7 @@ vi.mock('@/server/db', () => {
 
 const origin = 'https://tubeforge.co';
 function start(platform = 'youtube', from = origin) {
-  return POST(new Request(origin + '/api/v1/autopost-web/connect', { method: 'POST', headers: { origin: from }, body: JSON.stringify({ platform, timezone: 'Asia/Almaty' }) }));
+  return POST(eligibleRequest(origin + '/api/v1/autopost-web/connect', { method: 'POST', headers: { origin: from }, body: JSON.stringify({ platform, timezone: 'Asia/Almaty' }) }));
 }
 async function oauthState(platform = 'youtube') {
   const res = await start(platform);
@@ -36,7 +37,7 @@ async function oauthState(platform = 'youtube') {
   return new URL(authorizationUrl).searchParams.get('state')!;
 }
 function callback(state: string, query = 'code=provider-code') {
-  return new Request(origin + '/api/auth/callback/google?state=' + encodeURIComponent(state) + '&' + query);
+  return eligibleRequest(origin + '/api/auth/callback/google?state=' + encodeURIComponent(state) + '&' + query);
 }
 function location(response: Response) {
   return new URL(response.headers.get('location')!);

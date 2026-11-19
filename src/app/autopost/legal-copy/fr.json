@@ -1,0 +1,393 @@
+{
+  "privacy": {
+    "title": "Politique de confidentialité",
+    "shortTitle": "Confidentialité",
+    "revision": "Mise à jour le 19 novembre 2026",
+    "lead": [
+      "TubeForge publie vos vidéos selon le calendrier des chaînes connectées. Cette page explique quelles données sont nécessaires, où elles sont conservées et comment les supprimer.",
+      "Le service est exploité par TubeForge. Dans ce document, « nous » désigne TubeForge."
+    ],
+    "sections": [
+      {
+        "heading": "Données collectées",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Nous collectons uniquement les données nécessaires au fonctionnement du service :"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Compte : votre nom, votre adresse e-mail, le nom de l’espace de travail et votre rôle.",
+              "Chaînes connectées : nom, identifiant et avatar de la chaîne, plateforme et état de la connexion.",
+              "Vidéos : fichiers que vous envoyez, titres, descriptions, miniatures et durée.",
+              "Calendrier : créneaux et jours, règles de la chaîne, horaire de chaque vidéo et historique des publications.",
+              "Statistiques fournies par la plateforme : vues, mentions J’aime, commentaires et nombre d’abonnés.",
+              "Les jetons d’accès aux chaînes sont conservés sur notre serveur et jamais sur votre téléphone.",
+              "Une adresse de l’appareil pour l’envoi de notifications, si vous les autorisez.",
+              "Journaux techniques : heure et résultat des requêtes au serveur, adresse IP, version de l’application et codes d’erreur."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "L’application ne demande ni vos contacts ni votre position. Nous recevons uniquement les vidéos que vous choisissez de publier depuis votre médiathèque."
+          }
+        ]
+      },
+      {
+        "heading": "Données conservées sur le téléphone",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Le téléphone conserve les préférences de langue, d’apparence et de notification. La clé de connexion est stockée dans l’espace sécurisé du système."
+          },
+          {
+            "kind": "text",
+            "text": "En mode démo, toutes les données sont fictives et restent sur le téléphone. Rien n’est envoyé au serveur."
+          }
+        ]
+      },
+      {
+        "heading": "Finalités du traitement",
+        "blocks": [
+          {
+            "kind": "list",
+            "items": [
+              "Publier vos vidéos sur vos chaînes à l’heure choisie.",
+              "Afficher le calendrier, la réserve de vidéos et l’état de chaque publication.",
+              "Vous avertir d’un échec ou d’une réserve de vidéos bientôt épuisée.",
+              "Afficher les statistiques des chaînes et des vidéos.",
+              "Détecter et corriger les erreurs et protéger le service contre les abus."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Nous n’utilisons pas ces données à des fins publicitaires et n’en tirons aucun profil publicitaire."
+          }
+        ]
+      },
+      {
+        "heading": "Services API de YouTube",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "L’application utilise les services API de YouTube. En associant une chaîne, vous acceptez les conditions d’utilisation de YouTube. Google traite les données qui transitent par YouTube selon ses règles de confidentialité."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Conditions d’utilisation de YouTube",
+                "url": "https://www.youtube.com/t/terms"
+              },
+              {
+                "label": "Règles de confidentialité de Google",
+                "url": "https://policies.google.com/privacy"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "L’application exécute uniquement vos instructions : envoyer les vidéos, définir leur titre, leur description et leur horaire, et consulter les statistiques. Avant publication, vous pouvez modifier, déplacer ou retirer une vidéo du calendrier."
+          }
+        ]
+      },
+      {
+        "heading": "Instagram et TikTok",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Lorsque vous associez ces réseaux, nous recevons l’identifiant, le nom et l’image du compte choisi, ses autorisations et ses jetons d’accès. Pour TikTok, nous lisons aussi les options de confidentialité, d’interaction et de durée disponibles. Nous envoyons le fichier, la légende et les réglages confirmés à la plateforme, puis vérifions le résultat. Les jetons Instagram et TikTok sont chiffrés sur notre serveur."
+          },
+          {
+            "kind": "text",
+            "text": "La publication est réservée aux comptes compatibles après les vérifications requises par la plateforme. Cette fonction ne demande pas l’accès aux messages privés ni aux comptes publicitaires."
+          }
+        ]
+      },
+      {
+        "heading": "Révoquer l’accès à une chaîne",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Ouvrez la chaîne et touchez « Dissocier la chaîne ». Nous supprimons la connexion et les jetons enregistrés. Pour YouTube et TikTok, nous envoyons aussi une demande de révocation. Une autorisation Meta peut couvrir plusieurs chaînes. Pour la révoquer entièrement chez Meta, supprimez-la dans les paramètres des applications Facebook."
+          },
+          {
+            "kind": "text",
+            "text": "Dans votre compte Google, retirez l’accès de l’application depuis la page de sécurité."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Accès tiers dans votre compte Google",
+                "url": "https://security.google.com/settings/security/permissions"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Durée de conservation",
+        "blocks": [
+          {
+            "kind": "list",
+            "items": [
+              "Lorsque vous dissociez une chaîne dans l’application, ses données sont supprimées sous 7 jours.",
+              "Si vous retirez l’accès chez Google, nous le constatons à la prochaine vérification et supprimons les données de la chaîne sous 30 jours.",
+              "Les données reçues de YouTube sont actualisées ou supprimées au plus tard sous 30 jours.",
+              "Lorsque vous supprimez votre compte, l’accès à toutes les chaînes est révoqué immédiatement. Les autres données sont supprimées sous 7 jours.",
+              "Les journaux techniques sont conservés le temps nécessaire à l’analyse des incidents et à la protection du service."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Les vidéos déjà publiées restent sur les plateformes. Vous les gérez depuis votre compte sur la plateforme concernée."
+          }
+        ]
+      },
+      {
+        "heading": "Supprimer votre compte",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Dans Profil, choisissez « Supprimer le compte ». Les connexions aux chaînes, les vidéos en réserve, le calendrier, les réglages et l’historique sont supprimés avec le compte. Cette action est irréversible."
+          },
+          {
+            "kind": "text",
+            "text": "Si vous ne pouvez pas utiliser l’application, écrivez-nous depuis l’adresse du compte et nous le supprimerons à votre demande."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "privacy@tubeforge.co",
+                "url": "mailto:privacy@tubeforge.co"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Destinataires des données",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Nous ne vendons pas vos données. Nous les transmettons uniquement aux destinataires nécessaires au service :"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Les plateformes sur lesquelles vous publiez reçoivent les vidéos, leurs titres et leurs descriptions.",
+              "Les prestataires qui traitent les données pour notre compte assurent le stockage en nuage des fichiers et bases de données ainsi que l’envoi de notifications. Ils ne peuvent pas utiliser les données à leurs propres fins.",
+              "Les autorités publiques, lorsque la loi l’exige."
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Âge",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "La démo est accessible sans inscription à tout âge. Pour l’accès en ligne, nous vérifions la tranche d’âge déclarée et, si nécessaire, le pays ou la région. Nous ne demandons pas de date de naissance et ne conservons ni l’âge ni la région dans la confirmation d’accès. Si un enfant ne peut pas gérer sa chaîne selon les règles de la plateforme, un adulte gère les publications depuis son propre compte autorisé. Contactez-nous pour toute question sur le compte d’un enfant."
+          }
+        ]
+      },
+      {
+        "heading": "Modifications de cette politique",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "En cas de modification, nous actualisons la date en haut de page. Nous vous informerons dans l’application avant l’entrée en vigueur de tout changement important."
+          }
+        ]
+      },
+      {
+        "heading": "Nous contacter",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Pour toute question sur vos données ou demande de copie, de rectification ou de suppression :"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "privacy@tubeforge.co",
+                "url": "mailto:privacy@tubeforge.co"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Pour toute question sur le fonctionnement du service :"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "support@tubeforge.co",
+                "url": "mailto:support@tubeforge.co"
+              },
+              {
+                "label": "tubeforge.co",
+                "url": "https://tubeforge.co"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Conditions d’utilisation",
+    "shortTitle": "Conditions",
+    "revision": "Mise à jour le 19 novembre 2026",
+    "lead": [
+      "Ces conditions forment un accord entre vous et TubeForge pour l’utilisation de TubeForge. En utilisant l’application, vous les acceptez. Si vous les refusez, n’utilisez pas l’application."
+    ],
+    "sections": [
+      {
+        "heading": "Fonctionnement du service",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "TubeForge publie vos vidéos prêtes sur les chaînes connectées, leur attribue des créneaux, les envoie à la plateforme à l’heure prévue, vérifie le résultat et vous avertit en cas d’échec."
+          },
+          {
+            "kind": "text",
+            "text": "L’application agit dans les limites accordées lors de la connexion et traite uniquement les vidéos que vous ajoutez."
+          }
+        ]
+      },
+      {
+        "heading": "Compte",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "La démo est accessible à tout âge. Pour publier en ligne, vous devez avoir atteint l’âge minimal d’accès autonome (au moins 13 ans, davantage dans certaines régions) et disposer d’un compte que vous pouvez gérer selon les règles locales et celles de la plateforme. Si un enfant ne remplit pas les conditions, un adulte gère les publications depuis son propre compte. Vous êtes responsable de la sécurité de votre compte et des actions qui y sont effectuées."
+          }
+        ]
+      },
+      {
+        "heading": "Vos contenus et vos droits",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Vos vidéos, titres et descriptions vous appartiennent. Vous nous autorisez à les stocker et à les transmettre aux plateformes dans la mesure nécessaire à la publication."
+          },
+          {
+            "kind": "text",
+            "text": "Vous confirmez détenir les droits sur tous les éléments publiés, notamment les vidéos, la musique et les images, et respecter la loi et les droits des tiers. Vous êtes responsable du contenu de vos vidéos."
+          }
+        ]
+      },
+      {
+        "heading": "Règles des plateformes",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "L’application utilise les services API de YouTube. En associant une chaîne, vous acceptez les conditions d’utilisation de YouTube."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Conditions d’utilisation de YouTube",
+                "url": "https://www.youtube.com/t/terms"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Vous acceptez de respecter les règles de chaque plateforme, notamment les règles communautaires et les exigences de droit d’auteur."
+          },
+          {
+            "kind": "text",
+            "text": "Une plateforme peut refuser ou retirer une vidéo, restreindre une chaîne ou modifier ses règles et limites. Ces décisions ne relèvent pas de nous."
+          }
+        ]
+      },
+      {
+        "heading": "Absence de garanties",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Nous ne garantissons ni vues, ni audience, ni abonnés, ni revenus."
+          },
+          {
+            "kind": "text",
+            "text": "La protection de la chaîne, avec démarrage progressif, plafond quotidien et espacement, favorise une publication prudente sans exclure des restrictions de la plateforme."
+          },
+          {
+            "kind": "text",
+            "text": "Une panne de la plateforme, un quota épuisé, un accès révoqué ou un problème de fichier peuvent retarder ou empêcher une publication. L’application indique le motif et propose une action."
+          }
+        ]
+      },
+      {
+        "heading": "Suspension et suppression du compte",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Vous pouvez à tout moment suspendre ou dissocier une chaîne, ou supprimer votre compte. Pour le supprimer, ouvrez Profil et choisissez « Supprimer le compte »."
+          },
+          {
+            "kind": "text",
+            "text": "Nous pouvons suspendre ou fermer un compte utilisé pour enfreindre la loi, les règles des plateformes ou ces conditions, ou s’il met en danger le service ou d’autres utilisateurs. Si possible, nous vous préviendrons à l’avance en précisant le motif."
+          }
+        ]
+      },
+      {
+        "heading": "Limitation de responsabilité",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Le service est fourni « en l’état ». Dans les limites autorisées par la loi, nous déclinons toute responsabilité pour les pertes de bénéfices, de vues ou de revenus, les décisions des plateformes et les interruptions indépendantes de notre volonté."
+          },
+          {
+            "kind": "text",
+            "text": "Ces conditions ne limitent pas vos droits légaux en tant que consommateur."
+          }
+        ]
+      },
+      {
+        "heading": "Données",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "La politique de confidentialité décrit le traitement de vos données. Vous pouvez l’ouvrir depuis le profil."
+          }
+        ]
+      },
+      {
+        "heading": "Modifications des conditions",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Nous pouvons mettre à jour ces conditions. La date de révision figure en haut de page. Nous vous informerons des changements importants dans l’application. En continuant à utiliser le service après modification, vous acceptez la nouvelle version."
+          }
+        ]
+      },
+      {
+        "heading": "Nous contacter",
+        "blocks": [
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "support@tubeforge.co",
+                "url": "mailto:support@tubeforge.co"
+              },
+              {
+                "label": "tubeforge.co",
+                "url": "https://tubeforge.co"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -15,7 +15,7 @@ import { AutopostError } from '@/lib/autopost/service';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const Body = z.object({ confirm: z.literal('DELETE'), locale: z.enum(['ru', 'en']).optional() });
+const Body = z.object({ confirm: z.literal('DELETE'), locale: z.enum(['ru', 'en', 'es', 'de', 'fr', 'pt-BR']).optional() });
 
 export async function DELETE(req: Request) {
   const auth = await requireUser(req);

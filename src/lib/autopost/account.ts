@@ -66,7 +66,7 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   return { revoked, jobsRemoved: jobs.length };
 }
 
-export async function deleteAccount(who: Who, locale: 'ru' | 'en'): Promise<{ channels: number; jobs: number }> {
+export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' | 'fr' | 'pt-BR'): Promise<{ channels: number; jobs: number }> {
   const user = await db.user.findUnique({
     where: { id: who.userId },
     select: {

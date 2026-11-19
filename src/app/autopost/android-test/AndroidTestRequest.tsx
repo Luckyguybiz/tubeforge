@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Smartphone } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { StudioError, studioRequest } from '../studio/studio-api';
 
-import { marketLabels, marketLang, marketLocales, marketPath, type MarketLocale } from '../market-locales';
+import { marketLabels, marketLang, marketLocales, marketPath, productDocumentPath, type MarketLocale } from '../market-locales';
 
 type Account = { email: string; tag: string; requested: boolean };
 type InitialCopy = { locale: MarketLocale; labels: Record<string, string> };
@@ -67,7 +67,7 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
 
   return <main lang={marketLang(locale)} className="min-h-dvh bg-[#f4f6fa] text-[#15203a] [color-scheme:light]">
     <header className="border-b border-[#dce2ec] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-10">
-      <Link href={marketPath(locale)} onClick={() => remember(locale)} className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}><Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />Auto Post</Link>
+      <Link href={marketPath(locale)} onClick={() => remember(locale)} className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}><Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />TubeForge</Link>
       <select aria-label={t('autopost.language')} value={locale} onChange={e => chooseLanguage(e.target.value as MarketLocale)} className={'min-h-11 rounded-xl border border-[#cbd4e2] bg-white px-3 text-sm ' + focus}>
         {marketLocales.map(code => <option key={code} value={code}>{marketLabels[code]}</option>)}
       </select>
@@ -83,7 +83,7 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
         <h2 ref={heading} tabIndex={-1} id="test-request-heading" className="!text-2xl font-semibold tracking-tight">{tr(requested ? 'saved' : 'request')}</h2>
         {loadError ? <div className="mt-4 space-y-3">
           <p role="alert" className="text-sm text-[#714238]">{tr(loadError)}</p>
-          {loadError === 'noEmail' ? <Link href="/support" className={primary}>{t('autopost.support')}</Link> : <button type="button" onClick={() => window.location.reload()} className={primary}>{tr('refresh')}</button>}
+          {loadError === 'noEmail' ? <Link href={locale === 'en' ? '/support' : '/support?lang=' + locale} className={primary}>{t('autopost.support')}</Link> : <button type="button" onClick={() => window.location.reload()} className={primary}>{tr('refresh')}</button>}
         </div> : account ? <>
           <p className="mt-4 text-sm text-[#526079]">{tr('account')}</p><p className="mt-1 break-all font-semibold">{account.email}</p>
           {requested ? <><p className="mt-4 text-sm leading-relaxed text-[#46546c]">{tr('next')}</p>
@@ -95,7 +95,7 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
         </> : <><p className="mt-3 text-sm leading-relaxed text-[#46546c]">{tr('signinHint')}</p><Link href={login} onClick={() => remember(locale)} className={'mt-5 ' + primary}>{tr('signIn')}</Link></>}
         {message && <p role="status" className={requested ? 'sr-only' : 'mt-3 text-sm text-[#176644]'}>{tr(message)}</p>}
         {error && <p role="alert" className="mt-4 rounded-xl bg-[#fff0ee] p-3 text-sm text-[#8b2733]">{tr(error)}</p>}
-        <p className="mt-6 border-t border-[#e0e6ef] pt-4 text-sm leading-relaxed text-[#526079]">{tr('terms')} <Link href="/privacy#autopost" className={'rounded text-[#214bbb] underline ' + focus}>{t('autopost.privacy')}</Link></p>
+        <p className="mt-6 border-t border-[#e0e6ef] pt-4 text-sm leading-relaxed text-[#526079]">{tr('terms')} <Link href={productDocumentPath(locale, 'privacy')} className={'rounded text-[#214bbb] underline ' + focus}>{t('autopost.privacy')}</Link></p>
       </section>
     </div>
   </main>;

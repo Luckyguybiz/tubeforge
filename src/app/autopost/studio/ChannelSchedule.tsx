@@ -1,4 +1,5 @@
 'use client';
+import type { StudioLanguage } from '../market-locales';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarDays, Pause, Plus, X } from 'lucide-react';
@@ -41,13 +42,81 @@ const copy = {
     dayNames: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     shortDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
   },
+  es: {
+    title: "Calendario del canal", days: "Días de publicación", times: "Horas de publicación", add: "Añadir hora", remove: "Quitar hora",
+    zone: "Zona horaria del canal", limit: "Vídeos por día", gap: "Intervalo mínimo en minutos",
+    scope: "Al guardar estas reglas, los próximos vídeos del canal recibirán nuevos horarios.",
+    pause: "Pausa de publicaciones", active: "Sin pausa", resume: "Reanudar publicaciones", until: "Hasta",
+    durations: ["Durante 24 horas", "Tres días", "Una semana"], pauseHint: "Los vídeos previstos durante la pausa pasarán a los siguientes horarios libres.",
+    offPauseHint: "La programación está desactivada. Los vídeos previstos durante la pausa volverán a la reserva.",
+    resumeHint: "Los vídeos ya trasladados conservarán su nuevo horario.",
+    save: "Guardar calendario", busy: "Guardando", cancel: "Cancelar", close: "Cerrar",
+    noDays: "Elige al menos un día de publicación.", badTimes: "Elige una hora distinta para cada horario.",
+    badZone: "Elige una zona horaria válida, por ejemplo Europe/Madrid.",
+    stale: "El calendario cambió en otro dispositivo. Carga las reglas actuales antes de editar.",
+    reload: "Cargar calendario actual", fail: "No se pudieron confirmar los cambios. Inténtalo de nuevo.",
+    unavailable: "Este canal no está disponible en el estudio web.", noSlots: "Añade al menos una hora de publicación.",
+    dayNames: ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
+    shortDays: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
+  },
+  "pt-br": {
+    title: "Agenda do canal", days: "Dias de publicação", times: "Horários de publicação", add: "Adicionar horário", remove: "Remover horário",
+    zone: "Fuso horário do canal", limit: "Vídeos por dia", gap: "Intervalo mínimo em minutos",
+    scope: "Salvar estas regras redistribui os próximos vídeos do canal na agenda.",
+    pause: "Pausa nas publicações", active: "Sem pausa", resume: "Retomar publicações", until: "Até",
+    durations: ["Por 24 horas", "Por 3 dias", "Por uma semana"], pauseHint: "Vídeos previstos para a pausa passarão para os próximos horários livres.",
+    offPauseHint: "O agendamento está desativado. Os vídeos previstos para a pausa voltam à reserva.",
+    resumeHint: "Os vídeos já reagendados mantêm os novos horários.",
+    save: "Salvar agenda", busy: "Salvando", cancel: "Cancelar", close: "Fechar",
+    noDays: "Escolha pelo menos um dia de publicação.", badTimes: "Escolha horários diferentes para cada publicação.",
+    badZone: "Escolha um fuso horário válido, por exemplo America/Sao_Paulo.",
+    stale: "A agenda mudou em outro dispositivo. Carregue as regras atuais antes de editar.",
+    reload: "Carregar agenda atual", fail: "Não foi possível confirmar as alterações. Tente novamente.",
+    unavailable: "Este canal não está disponível no estúdio web.", noSlots: "Adicione pelo menos um horário de publicação.",
+    dayNames: ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"],
+    shortDays: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"],
+  },
+  de: {
+    title: "Kanalzeitplan", days: "Veröffentlichungstage", times: "Uhrzeiten", add: "Uhrzeit hinzufügen", remove: "Uhrzeit entfernen",
+    zone: "Zeitzone des Kanals", limit: "Videos pro Tag", gap: "Mindestabstand in Minuten",
+    scope: "Beim Speichern werden die nächsten Videos dieses Kanals neu eingeplant.",
+    pause: "Veröffentlichungspause", active: "Keine Pause", resume: "Veröffentlichung fortsetzen", until: "Bis",
+    durations: ["Für 24 Stunden", "Für 3 Tage", "Für eine Woche"], pauseHint: "Videos, die in die Pause fallen, rücken auf die nächsten freien Termine.",
+    offPauseHint: "Der Zeitplan ist ausgeschaltet. Während der Pause fällige Videos gehen zurück in den Vorrat.",
+    resumeHint: "Bereits verschobene Videos behalten ihren neuen Termin.",
+    save: "Zeitplan speichern", busy: "Wird gespeichert", cancel: "Abbrechen", close: "Schließen",
+    noDays: "Wähle mindestens einen Veröffentlichungstag.", badTimes: "Wähle für jeden Termin eine andere Uhrzeit.",
+    badZone: "Wähle eine gültige Zeitzone, etwa Europe/Berlin.",
+    stale: "Der Zeitplan wurde auf einem anderen Gerät geändert. Lade vor dem Bearbeiten die aktuellen Regeln.",
+    reload: "Aktuellen Zeitplan laden", fail: "Die Änderungen konnten nicht bestätigt werden. Versuche es erneut.",
+    unavailable: "Dieser Kanal ist im Web-Studio derzeit nicht verfügbar.", noSlots: "Füge mindestens eine Uhrzeit hinzu.",
+    dayNames: ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+    shortDays: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+  },
+  fr: {
+    title: "Calendrier de la chaîne", days: "Jours de publication", times: "Heures de publication", add: "Ajouter un horaire", remove: "Retirer l’horaire",
+    zone: "Fuseau horaire de la chaîne", limit: "Vidéos par jour", gap: "Intervalle minimal en minutes",
+    scope: "L’enregistrement de ces règles reprogramme les prochaines vidéos de cette chaîne.",
+    pause: "Pause des publications", active: "Aucune pause", resume: "Reprendre les publications", until: "Jusqu’au",
+    durations: ["Pendant 24 heures", "Pendant 3 jours", "Pendant une semaine"], pauseHint: "Les vidéos prévues pendant la pause seront déplacées vers les prochains créneaux libres.",
+    offPauseHint: "La programmation est désactivée. Les vidéos prévues pendant la pause retournent en réserve.",
+    resumeHint: "Les vidéos déjà déplacées conservent leur nouvel horaire.",
+    save: "Enregistrer le calendrier", busy: "Enregistrement", cancel: "Annuler", close: "Fermer",
+    noDays: "Choisissez au moins un jour de publication.", badTimes: "Choisissez une heure différente pour chaque créneau.",
+    badZone: "Choisissez un fuseau horaire valide, par exemple Europe/Paris.",
+    stale: "Le calendrier a été modifié sur un autre appareil. Chargez les règles actuelles avant de le modifier.",
+    reload: "Charger le calendrier actuel", fail: "Impossible de confirmer les modifications. Réessayez.",
+    unavailable: "Cette chaîne est actuellement indisponible dans le studio web.", noSlots: "Ajoutez au moins un horaire de publication.",
+    dayNames: ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
+    shortDays: ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
+  },
 };
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2854ec]';
 const field = 'min-h-11 min-w-0 w-full rounded-lg border border-[#cbd6e6] bg-white px-3 text-base text-[#15203a] ' + focus;
 const zoneSuggestions = [...new Set(['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])])];
 
 export function ChannelSchedule({ channel, lang, close, saved }: {
-  channel: StudioChannel; lang: 'ru' | 'en'; close: () => void; saved: (settings: Pick<StudioChannel, 'rules' | 'pausedUntil'>) => void;
+  channel: StudioChannel; lang: StudioLanguage; close: () => void; saved: (settings: Pick<StudioChannel, 'rules' | 'pausedUntil'>) => void;
 }) {
   const c = copy[lang];
   const dialog = useRef<HTMLDialogElement>(null);

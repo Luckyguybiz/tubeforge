@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eligibleRequest } from './eligible-request';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET, PATCH } from '@/app/api/v1/autopost-web/channels/[id]/rules/route';
 
@@ -14,7 +15,7 @@ vi.mock('@/lib/autopost/service', async original => ({
 const rules = { slotTimes: ['09:30','16:00'], weekdays: [1,3], postsPerDay: 2, minGapMinutes: 30, timezone: 'Asia/Almaty' };
 const endpoint = 'https://tubeforge.co/api/v1/autopost-web/channels/ch/rules';
 const ctx = { params: Promise.resolve({ id: 'ch' }) };
-const change = (body: unknown, origin = 'https://tubeforge.co') => PATCH(new Request(endpoint, {
+const change = (body: unknown, origin = 'https://tubeforge.co') => PATCH(eligibleRequest(endpoint, {
   method: 'PATCH', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
 }), ctx);
 beforeEach(() => {
@@ -25,7 +26,7 @@ beforeEach(() => {
 describe('web channel schedule', () => {
   it('uses the owner and existing planner, normalizes times and returns its readback', async () => {
     m.settings.mockResolvedValue(rules);
-    expect(await (await GET(new Request(endpoint), ctx)).json()).toEqual({ rules, pausedUntil: null });
+    expect(await (await GET(eligibleRequest(endpoint), ctx)).json()).toEqual({ rules, pausedUntil: null });
     m.save.mockResolvedValue(rules);
     const res = await change({ rules: { ...rules, slotTimes: ['9:30','16:00'] }, expected: rules });
     expect(await res.json()).toEqual({ rules, pausedUntil: null });

@@ -17,10 +17,13 @@ import { checkReviewCode, isReviewEmail } from '@/lib/autopost/review';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+import { canUseLegacyCode, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
+
 const log = createLogger('mobile-auth-verify');
 
 const Body = z.object({
   email: z.string().trim().email().max(254),
+  access: z.string().max(180).optional(),
   code: z.string().trim().regex(/^\d{6}$/),
   device: z.string().trim().max(60).optional(),
 });
@@ -34,6 +37,9 @@ export async function POST(req: Request) {
   const limit = await rateLimit({ identifier: `auth:email:verify:email:${email}`, limit: 5, window: 15 * 60 });
   if (!limit.success) return fail(429, 'rate_limited', 'Too many attempts', { retryAt: limit.reset });
 
+  if (body.data.access !== undefined && !isEligibleReceipt(body.data.access)) {
+    return fail(403,'age_confirmation_required','Confirm online access in the app');
+  }
   if (isReviewEmail(email)) {
     if (!checkReviewCode(email, code)) return fail(400, 'invalid_code', 'The code is wrong');
   } else {
@@ -45,6 +51,9 @@ export async function POST(req: Request) {
     }
   }
 
+  if (body.data.access === undefined && !(await canUseLegacyCode(email))) {
+    return fail(403,'age_confirmation_required','Confirm online access using the link in your email, then request a new code');
+  }
   const user = await db.user.upsert({
     where: { email },
     update: { emailVerified: new Date() },
@@ -53,7 +62,7 @@ export async function POST(req: Request) {
   });
 
   const device = body.data.device?.replace(/\s+/g, ' ') || 'Phone';
-  const { fullKey, entry } = await generateApiKey(user.id, `Автопостинг · ${device}`);
+  const { fullKey, entry } = await generateApiKey(user.id, `TubeForge · ${device}`);
 
   await db.auditLog
     .create({

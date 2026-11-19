@@ -18,9 +18,9 @@ self.addEventListener('fetch', event => {
     const language = (self.navigator.language || 'en').toLowerCase().split('-')[0];
     const locale = Object.hasOwn(offlineCopy, language) ? language : 'en';
     const [title, body, action] = offlineCopy[locale];
-    return new Response(`<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · Auto Post</title><style>
+    return new Response(`<!doctype html><html lang="${locale}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · TubeForge</title><style>
       *{box-sizing:border-box}body{margin:0;background:#f7f8fc;color:#15203a;font:1rem/1.55 system-ui,sans-serif}main{max-width:32rem;margin:14vh auto;padding:1.5rem}header{font-weight:650}h1{font-size:2.3rem;line-height:1.1;letter-spacing:-.04em;margin:2rem 0 .8rem}p{color:#46546c}a{display:inline-block;margin-top:.6rem;background:#2854ec;color:white;padding:.75rem 1rem;border-radius:.75rem;text-decoration:none;font-weight:600}a:focus-visible{outline:3px solid #15203a;outline-offset:3px}
-      </style><main><header>Auto Post</header><h1>${title}</h1><p>${body}</p><a href="/autopost/open">${action}</a></main></html>`,
+      </style><main><header>TubeForge</header><h1>${title}</h1><p>${body}</p><a href="/autopost/open">${action}</a></main></html>`,
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   }));
 });

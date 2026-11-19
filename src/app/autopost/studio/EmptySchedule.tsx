@@ -1,4 +1,5 @@
 'use client';
+import type { StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
 import { FileVideo, Upload } from 'lucide-react';
@@ -7,9 +8,13 @@ import { isStudioVideo } from './studio-api';
 const copy = {
   ru: { title: 'Запланировать ролик', detail: 'Перетащите готовое видео сюда или выберите файл.', choose: 'Выбрать видео', formats: 'MP4, MOV или WebM, до 2 ГБ', invalid: 'Проверьте формат и размер файла. Выберите одно видео.' },
   en: { title: 'Schedule a video', detail: 'Drop a finished video here or choose a file.', choose: 'Choose video', formats: 'MP4, MOV or WebM, up to 2 GB', invalid: 'Check the file type and size, then choose one video.' },
+  es: { title: "Programar un vídeo", detail: "Arrastra un vídeo terminado aquí o elige un archivo.", choose: "Elegir vídeo", formats: "MP4, MOV o WebM, hasta 2 GB", invalid: "Revisa el tipo y el tamaño del archivo y elige un vídeo." },
+  "pt-br": { title: "Agendar um vídeo", detail: "Arraste um vídeo pronto para cá ou escolha um arquivo.", choose: "Escolher vídeo", formats: "MP4, MOV ou WebM, até 2 GB", invalid: "Confira o tipo e o tamanho do arquivo e escolha um vídeo." },
+  de: { title: "Video einplanen", detail: "Ziehe ein fertiges Video hierher oder wähle eine Datei.", choose: "Video auswählen", formats: "MP4, MOV oder WebM, bis zu 2 GB", invalid: "Prüfe Dateityp und Größe und wähle ein Video aus." },
+  fr: { title: "Programmer une vidéo", detail: "Déposez ici une vidéo prête à publier ou choisissez un fichier.", choose: "Choisir une vidéo", formats: "MP4, MOV ou WebM, jusqu’à 2 Go", invalid: "Vérifiez le type et la taille du fichier, puis choisissez une vidéo." },
 };
 
-export function EmptySchedule({ lang, create }: { lang: 'ru' | 'en'; create: (file: File) => void }) {
+export function EmptySchedule({ lang, create }: { lang: StudioLanguage; create: (file: File) => void }) {
   const c = copy[lang];
   const [over, setOver] = useState(false);
   const [invalid, setInvalid] = useState(false);

@@ -1,0 +1,393 @@
+{
+  "privacy": {
+    "title": "Privacy Policy",
+    "shortTitle": "Privacy",
+    "revision": "Revised 19 November 2026",
+    "lead": [
+      "TubeForge publishes your videos to connected channels on a schedule. This page explains what data that takes, where it is kept and how to delete it.",
+      "The service is run by TubeForge. Below, \"we\" means TubeForge."
+    ],
+    "sections": [
+      {
+        "heading": "What data we collect",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Only what the service cannot work without:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Account: your name, email address, workspace name and your role in it.",
+              "Connected channels: the channel name, ID and avatar, the platform and the state of the connection.",
+              "Videos: the files you upload, their titles, descriptions, thumbnails and length.",
+              "Schedule: publishing slots and days, channel rules, the publishing time of each video and the publishing history.",
+              "Statistics provided by the platform: views, likes, comments and subscriber count.",
+              "Channel access tokens. They are kept on our server and never on your phone.",
+              "A device address for notifications, if you allowed them.",
+              "Technical logs: the time and result of requests to the server, IP address, app version and error codes."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "The app does not ask for your contacts or location. From your media library we only receive the video files you picked for publishing yourself."
+          }
+        ]
+      },
+      {
+        "heading": "What is kept on your phone",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Your phone keeps the app settings (language, appearance, notification choices) and a sign-in key in the secure storage of the system."
+          },
+          {
+            "kind": "text",
+            "text": "In demo mode all data is fictional and stays on the phone: nothing is sent to the server."
+          }
+        ]
+      },
+      {
+        "heading": "Why we need this data",
+        "blocks": [
+          {
+            "kind": "list",
+            "items": [
+              "To publish videos to your channels at the chosen time.",
+              "To show the schedule, the stock of videos and the state of every post.",
+              "To tell you about failures and about a stock that is running low.",
+              "To show channel and video statistics.",
+              "To find and fix errors and to protect the service from abuse."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "We do not use this data for advertising and do not build advertising profiles from it."
+          }
+        ]
+      },
+      {
+        "heading": "YouTube API Services",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "To work with YouTube the app uses YouTube API Services. By connecting a YouTube channel you agree to the YouTube Terms of Service. Data that passes through YouTube is handled by Google under the Google Privacy Policy."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "YouTube Terms of Service",
+                "url": "https://www.youtube.com/t/terms"
+              },
+              {
+                "label": "Google Privacy Policy",
+                "url": "https://policies.google.com/privacy"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "On your behalf the app does only what you set up: it uploads videos, sets their title, description and publishing time, and reads statistics. Until a video is published you can edit it, move it or take it off the schedule."
+          }
+        ]
+      },
+      {
+        "heading": "Instagram and TikTok",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "When you connect these networks, we receive the selected account identifier, name, picture, permissions and access tokens. For TikTok we also read the available privacy, interaction and video duration settings. We send the file, caption and publishing settings you confirm to the platform and check the publication result. Instagram and TikTok tokens are encrypted on our server."
+          },
+          {
+            "kind": "text",
+            "text": "Publishing is available only for supported accounts and after the required platform reviews. This feature does not request access to private messages or advertising accounts."
+          }
+        ]
+      },
+      {
+        "heading": "How to revoke access to a channel",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "In the app, open the channel and tap \"Disconnect the channel\". We remove the saved connection and tokens. For YouTube and TikTok we also send a revocation request. A Meta grant may cover multiple channels, so remove it in Facebook application settings to revoke the entire grant at Meta."
+          },
+          {
+            "kind": "text",
+            "text": "In your Google Account: remove the app on the security page."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Third-party access in your Google Account",
+                "url": "https://security.google.com/settings/security/permissions"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "How long we keep data",
+        "blocks": [
+          {
+            "kind": "list",
+            "items": [
+              "When you disconnect a channel in the app, the data of that channel is deleted within 7 days.",
+              "If access is removed on the Google page, we learn about it at the next connection check and delete the channel data within 30 days.",
+              "Data received from YouTube is not kept for more than 30 days without a refresh: after that it is either refreshed or deleted.",
+              "When you delete your account, access to all channels is revoked right away and the rest of the data is deleted within 7 days.",
+              "Technical logs are kept for as long as it takes to investigate failures and protect the service."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Videos that are already published stay on the platforms. You manage them in your account on the platform."
+          }
+        ]
+      },
+      {
+        "heading": "How to delete your account",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "In the app, open Profile and choose \"Delete account\". Channel connections, videos in stock, the schedule, settings and history are deleted with the account. This cannot be undone."
+          },
+          {
+            "kind": "text",
+            "text": "If you cannot use the app, write to us from the account email and we will delete the account on request."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "privacy@tubeforge.co",
+                "url": "mailto:privacy@tubeforge.co"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Who we share data with",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "We do not sell your data. It only goes to those the service cannot work without:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "The platforms you publish to: they receive the videos, titles and descriptions.",
+              "Providers that process data on our behalf: cloud storage for files and databases, and a notification delivery service. They may not use the data for their own purposes.",
+              "Public authorities, when the law requires it."
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Age",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "The demo is available without registration at any age. For online access we check the age band you declare and, where needed, your country or region. We do not ask for your date of birth or retain your age or region in the access confirmation. If a child cannot independently manage a channel under the platform rules, an adult manages publishing using the adult’s own eligible account. Contact us with questions about a child’s account."
+          }
+        ]
+      },
+      {
+        "heading": "Changes to this policy",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "When the policy changes, we update the revision date at the top of the page. We will tell you about significant changes in the app before they take effect."
+          }
+        ]
+      },
+      {
+        "heading": "How to contact us",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Questions about your data, and requests for a copy, a correction or deletion:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "privacy@tubeforge.co",
+                "url": "mailto:privacy@tubeforge.co"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Questions about how the service works:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "support@tubeforge.co",
+                "url": "mailto:support@tubeforge.co"
+              },
+              {
+                "label": "tubeforge.co",
+                "url": "https://tubeforge.co"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms of Use",
+    "shortTitle": "Terms",
+    "revision": "Revised 19 November 2026",
+    "lead": [
+      "This is an agreement between you and TubeForge about using the TubeForge app. By using the app you accept these terms. If you do not agree with them, do not use the app."
+    ],
+    "sections": [
+      {
+        "heading": "What the service does",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "TubeForge publishes your finished videos to connected channels: it puts them into slots, uploads them to the platform by the set time, watches the result and tells you about failures."
+          },
+          {
+            "kind": "text",
+            "text": "The app acts on a channel within the limits you allowed when connecting it, and only works with the videos you added yourself."
+          }
+        ]
+      },
+      {
+        "heading": "Account",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "The demo is available at any age. To publish online, you must meet the minimum age for independent access (at least 13, higher in some regions) and use an account you are entitled to manage under local and platform rules. If a child is not eligible, an adult manages publishing from the adult’s own account. You are responsible for securing your account and for activity under it."
+          }
+        ]
+      },
+      {
+        "heading": "Your content and the rights to it",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Your videos, titles and descriptions remain yours. You allow us to store them and pass them to the platforms to the extent needed for publishing."
+          },
+          {
+            "kind": "text",
+            "text": "You confirm that you hold the rights to everything you publish, including video, music and images, and that this material does not break the law or the rights of other people. You are responsible for the content of your videos."
+          }
+        ]
+      },
+      {
+        "heading": "Platform rules",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "The app works with YouTube through YouTube API Services. By connecting a YouTube channel you agree to the YouTube Terms of Service."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "YouTube Terms of Service",
+                "url": "https://www.youtube.com/t/terms"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "You agree to follow the rules of every platform you publish to, including community guidelines and copyright requirements."
+          },
+          {
+            "kind": "text",
+            "text": "A platform may reject or remove a video, restrict a channel, or change its rules and limits. We have no say in these decisions."
+          }
+        ]
+      },
+      {
+        "heading": "What the service does not guarantee",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "We do not promise views, reach, subscribers or income."
+          },
+          {
+            "kind": "text",
+            "text": "Channel protection (warm up, a daily limit, spacing between videos) helps you publish carefully, but it does not rule out restrictions from the platform."
+          },
+          {
+            "kind": "text",
+            "text": "A post may be delayed or may not happen because of a platform failure, a used up limit, revoked access or a problem with the file. In these cases the app names the reason and suggests an action."
+          }
+        ]
+      },
+      {
+        "heading": "Suspending and deleting an account",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "At any time you can pause a channel, disconnect it or delete your account: open Profile and choose \"Delete account\"."
+          },
+          {
+            "kind": "text",
+            "text": "We may suspend or close an account if it is used to break the law, platform rules or these terms, or if it puts the service or other users at risk. Where possible, we will warn you in advance and explain the reason."
+          }
+        ]
+      },
+      {
+        "heading": "Limitation of liability",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "The service is provided \"as is\". To the extent the law allows, we are not liable for lost profit, lost views or income, platform decisions, or interruptions that are outside our control."
+          },
+          {
+            "kind": "text",
+            "text": "These terms do not limit the rights the law gives you as a consumer."
+          }
+        ]
+      },
+      {
+        "heading": "Data",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "How we handle data is described in the Privacy Policy. You can open it from the Profile section."
+          }
+        ]
+      },
+      {
+        "heading": "Changes to these terms",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "We may update the terms. The revision date is at the top of the page, and we will tell you about significant changes in the app. By continuing to use the service after a change you accept the new revision."
+          }
+        ]
+      },
+      {
+        "heading": "How to contact us",
+        "blocks": [
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "support@tubeforge.co",
+                "url": "mailto:support@tubeforge.co"
+              },
+              {
+                "label": "tubeforge.co",
+                "url": "https://tubeforge.co"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

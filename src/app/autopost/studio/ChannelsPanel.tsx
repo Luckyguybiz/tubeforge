@@ -1,4 +1,5 @@
 'use client';
+import type { StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
 import { ChannelSchedule } from './ChannelSchedule';
@@ -6,7 +7,7 @@ import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, Plus } from 'luc
 import { platformLabel, type StudioChannel, type StudioData } from './studio-api';
 
 export type StudioNetwork = StudioChannel['platform'];
-type Language = 'ru' | 'en';
+type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const copy = {
   ru: {
@@ -24,6 +25,38 @@ const copy = {
     connected: 'Connected', lost: 'Reconnect required', limited: 'Limited access', review: 'Not yet available in this workspace',
     queued: 'Scheduled', next: 'Next to publish', paused: 'Paused', off: 'Scheduling is off',
     youtube: 'Videos and Shorts', instagram: 'Reels for professional accounts', tiktok: 'Short videos',
+  },
+  es: {
+    schedule: "Editar calendario", yours: "Mis canales", add: "Conectar una plataforma", first: "Conecta tu primer canal",
+    intro: "Elige una plataforma y autoriza el acceso. Después podrás subir tu primer vídeo.",
+    addVideo: "Añadir vídeo", connect: "Conectar", reconnect: "Volver a conectar", opening: "Abriendo",
+    connected: "Conectado", lost: "Vuelve a conectar", limited: "Acceso limitado", review: "Todavía no disponible en este espacio",
+    queued: "Programado", next: "Próxima publicación", paused: "En pausa", off: "Programación desactivada",
+    youtube: "Vídeos y Shorts", instagram: "Reels para cuentas profesionales", tiktok: "Vídeos cortos",
+  },
+  "pt-br": {
+    schedule: "Editar agenda", yours: "Meus canais", add: "Conectar uma plataforma", first: "Conecte seu primeiro canal",
+    intro: "Escolha uma plataforma e autorize o acesso. Depois, envie seu primeiro vídeo.",
+    addVideo: "Adicionar vídeo", connect: "Conectar", reconnect: "Reconectar", opening: "Abrindo",
+    connected: "Conectado", lost: "Reconexão necessária", limited: "Acesso limitado", review: "Ainda indisponível neste espaço",
+    queued: "Agendado", next: "Próxima publicação", paused: "Em pausa", off: "Agendamento desativado",
+    youtube: "Vídeos e Shorts", instagram: "Reels para contas profissionais", tiktok: "Vídeos curtos",
+  },
+  de: {
+    schedule: "Zeitplan bearbeiten", yours: "Meine Kanäle", add: "Plattform verbinden", first: "Verbinde deinen ersten Kanal",
+    intro: "Wähle eine Plattform und erlaube den Zugriff. Danach kannst du dein erstes Video hochladen.",
+    addVideo: "Video hinzufügen", connect: "Verbinden", reconnect: "Erneut verbinden", opening: "Wird geöffnet",
+    connected: "Verbunden", lost: "Erneut verbinden", limited: "Eingeschränkter Zugriff", review: "In diesem Arbeitsbereich noch nicht verfügbar",
+    queued: "Geplant", next: "Nächste Veröffentlichung", paused: "Pausiert", off: "Zeitplan ausgeschaltet",
+    youtube: "Videos und Shorts", instagram: "Reels für professionelle Konten", tiktok: "Kurzvideos",
+  },
+  fr: {
+    schedule: "Modifier le calendrier", yours: "Mes chaînes", add: "Associer une plateforme", first: "Associez votre première chaîne",
+    intro: "Choisissez une plateforme et autorisez l’accès. Vous pourrez ensuite envoyer votre première vidéo.",
+    addVideo: "Ajouter une vidéo", connect: "Associer", reconnect: "Reconnecter", opening: "Ouverture",
+    connected: "Connectée", lost: "Reconnexion nécessaire", limited: "Accès limité", review: "Pas encore disponible dans cet espace",
+    queued: "Planifiée", next: "Prochaine publication", paused: "En pause", off: "Programmation désactivée",
+    youtube: "Vidéos et Shorts", instagram: "Reels pour comptes professionnels", tiktok: "Vidéos courtes",
   },
 };
 

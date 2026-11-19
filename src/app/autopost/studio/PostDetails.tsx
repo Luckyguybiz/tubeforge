@@ -1,4 +1,5 @@
 'use client';
+import type { StudioLanguage } from '../market-locales';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
@@ -28,6 +29,50 @@ const labels = {
     failure: 'Could not confirm the change. Refresh the queue to check the result.',
     pending: 'Saving', zone: 'Time zone',
   },
+  es: {
+    fallbackTitle: "Vídeo", close: "Cerrar", change: "Reprogramar", date: "Nueva fecha", time: "Hora",
+    save: "Guardar horario", cancel: "Cancelar publicación", confirm: "Cancelar vídeo", back: "Volver",
+    prompt: "El vídeo seguirá en el historial y se detendrá su envío para publicación.",
+    changed: "La publicación cambió. Vuelve a abrir sus detalles para ver el estado actual.",
+    conflict: "El horario entra en conflicto con el calendario del canal. Elige otro.",
+    future: "Elige una hora al menos 15 minutos posterior a la actual.",
+    unavailable: "Esta cuenta no puede publicar en esa red.",
+    failure: "No se pudo confirmar el cambio. Actualiza la cola para comprobar el resultado.",
+    pending: "Guardando", zone: "Zona horaria",
+  },
+  "pt-br": {
+    fallbackTitle: "Vídeo", close: "Fechar", change: "Reagendar", date: "Nova data", time: "Horário",
+    save: "Salvar horário", cancel: "Cancelar publicação", confirm: "Cancelar vídeo", back: "Voltar",
+    prompt: "O vídeo ficará no histórico e deixará de ser enviado para publicação.",
+    changed: "A publicação mudou. Reabra os detalhes para ver o status atual.",
+    conflict: "O horário entra em conflito com a agenda do canal. Escolha outro.",
+    future: "Escolha um horário pelo menos 15 minutos à frente.",
+    unavailable: "Esta conta não pode publicar nessa rede.",
+    failure: "Não foi possível confirmar a alteração. Atualize a fila para conferir o resultado.",
+    pending: "Salvando", zone: "Fuso horário",
+  },
+  de: {
+    fallbackTitle: "Video", close: "Schließen", change: "Verschieben", date: "Neues Datum", time: "Uhrzeit",
+    save: "Termin speichern", cancel: "Veröffentlichung abbrechen", confirm: "Video absetzen", back: "Zurück",
+    prompt: "Das Video bleibt im Verlauf und wird nicht mehr zur Veröffentlichung gesendet.",
+    changed: "Der Beitrag hat sich geändert. Öffne die Details erneut, um den aktuellen Status zu sehen.",
+    conflict: "Der Termin kollidiert mit dem Kanalzeitplan. Wähle einen anderen Termin.",
+    future: "Wähle eine Uhrzeit mindestens 15 Minuten in der Zukunft.",
+    unavailable: "Dieses Konto kann nicht in diesem Netzwerk veröffentlichen.",
+    failure: "Die Änderung wurde nicht bestätigt. Aktualisiere die Warteschlange, um das Ergebnis zu prüfen.",
+    pending: "Wird gespeichert", zone: "Zeitzone",
+  },
+  fr: {
+    fallbackTitle: "Vidéo", close: "Fermer", change: "Reprogrammer", date: "Nouvelle date", time: "Heure",
+    save: "Enregistrer l’horaire", cancel: "Annuler la publication", confirm: "Annuler la vidéo", back: "Retour",
+    prompt: "La vidéo restera dans l’historique. La file cessera de l’envoyer pour publication.",
+    changed: "La publication a changé. Rouvrez sa fiche pour consulter son état actuel.",
+    conflict: "Cet horaire est incompatible avec le calendrier de la chaîne. Choisissez un autre créneau.",
+    future: "Choisissez une heure dans au moins 15 minutes.",
+    unavailable: "Ce compte ne peut pas publier sur ce réseau.",
+    failure: "La modification n’a pas été confirmée. Actualisez la file pour vérifier le résultat.",
+    pending: "Enregistrement", zone: "Fuseau horaire",
+  },
 };
 
 const action = 'min-h-10 rounded-lg border border-[#dbe2ef] bg-white px-4 text-sm font-semibold hover:bg-[#f0f4ff] focus-visible:outline-2 focus-visible:outline-[#2854ec] disabled:opacity-50';
@@ -35,7 +80,7 @@ const primary = 'min-h-10 rounded-lg bg-[#2854ec] px-4 text-sm font-semibold tex
 const field = 'min-h-11 min-w-0 w-full rounded-lg border border-[#c4cedf] bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-[#2854ec]';
 
 export function PostDetails({ lang, post, channel, status, canPublish, onClose, onChanged, onRefresh }: {
-  lang: 'ru' | 'en';
+  lang: StudioLanguage;
   post: MobilePost;
   channel: string;
   status: string;

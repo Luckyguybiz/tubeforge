@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eligibleRequest } from './eligible-request';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/autopost-web/android-test/route';
 import { readAndroidTestRequest } from '@/lib/autopost/android-test';
@@ -21,7 +22,7 @@ const tag = consentTarget(userId, email);
 const ask = { action: 'request', consent: true, tag, locale: 'en' };
 const withdraw = { action: 'withdraw', tag, locale: 'en' };
 function send(body: unknown, from = origin) {
-  return POST(new Request(origin + '/api/v1/autopost-web/android-test', {
+  return POST(eligibleRequest(origin + '/api/v1/autopost-web/android-test', {
     method: 'POST', headers: { origin: from, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }));
 }

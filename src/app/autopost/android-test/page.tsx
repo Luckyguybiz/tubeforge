@@ -1,3 +1,6 @@
+import { cookies } from 'next/headers';
+import { AGE_COOKIE, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
+import { OnlineAccess } from '../access/OnlineAccess';
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { isMarketLocale, marketLang, marketLocales, type MarketLocale } from '../market-locales';
@@ -32,14 +35,14 @@ const invitationCopy = cache(async (locale: MarketLocale) => {
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const selected = language((await searchParams).lang);
   const labels = await invitationCopy(selected ?? 'en');
-  const title = labels['autopost.androidTest.title'] + ' · Auto Post Scheduler';
+  const title = labels['autopost.androidTest.title'] + ' · TubeForge';
   const description = labels['autopost.androidTest.intro'];
   const canonical = pagePath + (selected ? '?lang=' + selected : '');
   return {
     title, description,
     alternates: { canonical, languages: { ...Object.fromEntries(marketLocales.map(code => [marketLang(code), pagePath + '?lang=' + code])), 'x-default': pagePath } },
-    openGraph: { title, description, url: canonical, images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'Auto Post Scheduler' }] },
-    twitter: { card: 'summary_large_image', title, description, images: ['/autopost/og.png'] },
+    openGraph: { title, description, url: canonical, images: [{ url: '/autopost/share/' + (selected ?? 'en') + '.jpg', width: 1200, height: 630, alt: 'TubeForge' }] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/autopost/share/' + (selected ?? 'en') + '.jpg'] },
   };
 }
 
@@ -48,6 +51,7 @@ export default async function AndroidTestPage({ searchParams }: Props) {
   const selected = language(params.lang);
   const initial = selected ? { locale: selected, labels: await invitationCopy(selected) } : undefined;
   if (!session?.user?.id) return <AndroidTestRequest account={null} initial={initial} />;
+  if (!isEligibleReceipt((await cookies()).get(AGE_COOKIE)?.value)) return <OnlineAccess locale={selected ?? 'en'} />;
   const account = await readAndroidTestRequest(session.user.id).catch(() => undefined);
   const loadError = account === undefined ? 'failure' : account === null ? 'noEmail' : undefined;
   return <AndroidTestRequest key={account?.tag} account={account ?? null} loadError={loadError} initial={initial} />;

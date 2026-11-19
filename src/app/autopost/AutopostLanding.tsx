@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect } from 'react';
 import { ChevronDown, Languages } from 'lucide-react';
-import { marketLabels, marketLang, marketLocales, marketPath, type MarketLocale } from './market-locales';
+import { marketLabels, marketLang, marketLocales, marketPath, productDescriptor, productDocumentPath, type MarketLocale } from './market-locales';
 import { InstallStudio } from './InstallStudio';
 import { WeekPreview } from './WeekPreview';
 import { useLocaleStore } from '@/stores/useLocaleStore';
@@ -27,12 +27,12 @@ export function AutopostLanding({ page }: { page?: { locale: MarketLocale; messa
       <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-6 md:px-12">
         <a href={marketPath(locale)} className={`flex items-center gap-3 font-semibold ${focus}`}>
           <Image src="/autopost/icon.png" alt="" width={42} height={42} className="rounded-xl" />
-          <span>Auto Post <span className="block text-xs font-medium text-[#56627a]">TubeForge</span></span>
+          <span>TubeForge <span className="block text-xs font-medium text-[#56627a]">{productDescriptor[locale]}</span></span>
         </a>
         <nav aria-label={tr('navigation')} className="flex items-center gap-7 text-sm font-medium">
           <a href="#how" className={`hidden md:block ${focus}`}>{tr('how')}</a>
           <a href="#faq" className={`hidden md:block ${focus}`}>{tr('faq')}</a>
-          <a href="/support" className={`hidden md:block ${focus}`}>{tr('support')}</a>
+          <a href={locale === 'en' ? '/support' : '/support?lang=' + locale} className={`hidden md:block ${focus}`}>{tr('support')}</a>
           <details className="group relative">
             <summary aria-label={tr('language') + ': ' + marketLabels[locale]} className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[#DADDE7] bg-white px-3 sm:px-4 [&::-webkit-details-marker]:hidden ${focus}`}>
               <Languages size={17} aria-hidden />{marketLabels[locale]}<ChevronDown size={15} aria-hidden />
@@ -79,8 +79,8 @@ export function AutopostLanding({ page }: { page?: { locale: MarketLocale; messa
         </div>
       </section>
       <footer className="mx-auto max-w-7xl px-6 py-12 md:px-12">
-        <div className="flex flex-wrap justify-between gap-6"><p className="font-semibold">Auto Post Scheduler · TubeForge</p><nav className="flex flex-wrap gap-6 text-sm" aria-label={tr('documents')}>
-          <a className={focus} href="/privacy#autopost">{tr('privacy')}</a><a className={focus} href="/terms#autopost">{tr('terms')}</a><a className={focus} href="/support">{tr('support')}</a><a className={focus} href="/delete-account">{tr('delete')}</a>
+        <div className="flex flex-wrap justify-between gap-6"><p className="font-semibold">TubeForge · {productDescriptor[locale]}</p><nav className="flex flex-wrap gap-6 text-sm" aria-label={tr('documents')}>
+          <a className={focus} href={productDocumentPath(locale, 'privacy')}>{tr('privacy')}</a><a className={focus} href={productDocumentPath(locale, 'terms')}>{tr('terms')}</a><a className={focus} href={locale === 'en' ? '/support' : '/support?lang=' + locale}>{tr('support')}</a><a className={focus} href={productDocumentPath(locale, 'delete-account')}>{tr('delete')}</a>
         </nav></div>
         <p className="mt-7 max-w-3xl text-xs leading-relaxed text-[#62697B]">{tr('youtube')} <a href="https://www.youtube.com/t/terms" className="underline">{page ? tr('youtubeTerms') : 'YouTube Terms of Service'}</a> · <a href="https://policies.google.com/privacy" className="underline">{page ? tr('googlePrivacy') : 'Google Privacy Policy'}</a></p>
       </footer>

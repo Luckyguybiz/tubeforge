@@ -15,13 +15,13 @@ const contacts = [
 
 export const autopostPrivacy = {
   en: {
-    title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 17 November 2026',
+    title: 'TubeForge privacy policy',
+    revision: 'Revised 19 November 2026',
     sections: [
       {
         heading: 'Data we use',
         paragraphs: [
-          'TubeForge runs Auto Post Scheduler. The app uses your email address to send a sign-in code and manage your account. Your phone keeps a sign-in key in secure storage and saves settings such as language and appearance. The app does not ask for your contacts or location. Demo data stays on the device.',
+          'TubeForge runs TubeForge. The app uses your email address to send a sign-in code and manage your account. Your phone keeps a sign-in key in secure storage and saves settings such as language and appearance. The app does not ask for your contacts or location. Demo data stays on the device.',
           'We use the videos you select, their titles, descriptions, thumbnails and duration, your channel rules and schedule, and upload status and history. Service logs may record request times and results, IP addresses and errors. We use this information to provide the app, troubleshoot it and protect the service.',
         ],
       },
@@ -58,7 +58,7 @@ export const autopostPrivacy = {
       {
         heading: 'Age, changes and contact',
         paragraphs: [
-          'The service is for people aged 18 and over. Write to us if you believe a child created an account. We update the revision date when this policy changes. You can contact us to ask about your data or request a copy, correction or deletion.',
+          'The demo is open at any age without an account. Online publishing requires an eligible account. Where a child cannot manage a channel under local or platform rules, an adult publishes using the adult’s own account. For online access we check the declared age band and, when needed, the region without retaining them in the confirmation. We update the revision date when this policy changes. You can contact us to ask about your data or request a copy, correction or deletion.',
         ],
         links: contacts,
       },
@@ -66,7 +66,7 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 17 ноября 2026',
+    revision: 'Редакция от 19 ноября 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
@@ -108,7 +108,7 @@ export const autopostPrivacy = {
       {
         heading: 'Возраст, изменения и связь с нами',
         paragraphs: [
-          'Сервис рассчитан на людей от 18 лет. Напишите нам, если считаете, что аккаунт создал ребёнок. При изменении политики мы обновляем дату редакции. Вы можете обратиться с вопросом о данных или запросить их копию, исправление или удаление.',
+          'Демо доступно без регистрации в любом возрасте. Для онлайн-публикаций требуется разрешённый аккаунт. Если ребёнок не может управлять каналом по местным правилам и правилам площадки, взрослый публикует из своего аккаунта. Мы проверяем заявленную возрастную группу и, при необходимости, регион, не сохраняя эти данные в подтверждении доступа. При изменении политики мы обновляем дату редакции. Вы можете обратиться с вопросом о данных или запросить их копию, исправление или удаление.',
         ],
         links: contacts,
       },
@@ -118,13 +118,13 @@ export const autopostPrivacy = {
 
 export const autopostTerms = {
   en: {
-    title: 'Auto Post Scheduler terms of use',
+    title: 'TubeForge terms of use',
     revision: 'Revised 16 November 2026',
     sections: [
       {
         heading: 'Using the app',
         paragraphs: [
-          'By using Auto Post Scheduler, you agree to these terms with TubeForge. The app is for people aged 18 and over. You are responsible for keeping access to your account secure.',
+          'By using TubeForge, you agree to these terms with TubeForge. The demo is open at any age. For independent online publishing you must be at least 13 and meet any higher age and account requirements in your region and on the chosen platform. An adult manages publishing for a child from the adult’s own eligible account. You are responsible for keeping access to your account secure.',
           'The app schedules and uploads the videos you add, tracks the result and shows failures. It uses the access you grant for the connected channel. You can pause or disconnect the channel in the app.',
         ],
       },
@@ -158,7 +158,7 @@ export const autopostTerms = {
       {
         heading: 'Использование приложения',
         paragraphs: [
-          'Пользуясь приложением «Автопостинг видео», вы принимаете эти условия соглашения с TubeForge. Сервис рассчитан на людей от 18 лет. Вы отвечаете за сохранность доступа к аккаунту.',
+          'Пользуясь приложением TubeForge, вы принимаете эти условия соглашения с TubeForge. Демо доступно в любом возрасте. Для самостоятельных онлайн-публикаций требуется возраст от 13 лет с учётом более высокого минимума в регионе и правил площадки. Если ребёнку такой доступ недоступен, взрослый публикует из своего разрешённого аккаунта. Вы отвечаете за сохранность доступа к аккаунту.',
           'Приложение ставит добавленные вами ролики в расписание, загружает их и показывает результат и сбои. Оно использует разрешение, которое вы выдали при подключении канала. Канал можно поставить на паузу или отключить.',
         ],
       },

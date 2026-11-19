@@ -1,0 +1,393 @@
+{
+  "privacy": {
+    "title": "Política de privacidade",
+    "shortTitle": "Privacidade",
+    "revision": "Revisão de 19 de novembro de 2026",
+    "lead": [
+      "O TubeForge publica seus vídeos nos canais conectados de acordo com a agenda. Esta página explica quais dados são necessários, onde são armazenados e como excluí-los.",
+      "O serviço é operado por TubeForge. Neste documento, “nós” se refere a TubeForge."
+    ],
+    "sections": [
+      {
+        "heading": "Dados que coletamos",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Apenas os dados necessários para o funcionamento do serviço:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Conta: nome, endereço de e-mail, nome do espaço de trabalho e sua função nele.",
+              "Canais conectados: nome, identificador e avatar do canal, plataforma e estado da conexão.",
+              "Vídeos: arquivos enviados, títulos, descrições, miniaturas e duração.",
+              "Agenda: dias e horários, regras do canal, data de cada vídeo e histórico de publicações.",
+              "Estatísticas fornecidas pela plataforma: visualizações, curtidas, comentários e número de inscritos.",
+              "Os tokens de acesso aos canais ficam no nosso servidor e nunca no telefone.",
+              "Um endereço do dispositivo para notificações, caso você as autorize.",
+              "Registros técnicos: horário e resultado das solicitações ao servidor, endereço IP, versão do app e códigos de erro."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "O app não pede acesso a contatos nem localização. Da galeria, recebemos apenas os vídeos que você escolhe publicar."
+          }
+        ]
+      },
+      {
+        "heading": "O que fica no telefone",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "O telefone guarda as preferências de idioma, aparência e notificações. A chave de acesso fica no armazenamento seguro do sistema."
+          },
+          {
+            "kind": "text",
+            "text": "Na demonstração, todos os dados são fictícios e permanecem no telefone. Nada é enviado ao servidor."
+          }
+        ]
+      },
+      {
+        "heading": "Por que usamos esses dados",
+        "blocks": [
+          {
+            "kind": "list",
+            "items": [
+              "Publicar vídeos nos seus canais no horário escolhido.",
+              "Mostrar a agenda, a reserva de vídeos e o status de cada publicação.",
+              "Avisar sobre falhas e quando a reserva de vídeos estiver baixa.",
+              "Exibir estatísticas de canais e vídeos.",
+              "Encontrar e corrigir erros e proteger o serviço contra abusos."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Não usamos esses dados para publicidade nem criamos perfis publicitários com eles."
+          }
+        ]
+      },
+      {
+        "heading": "Serviços da API do YouTube",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "O app usa os serviços da API do YouTube. Ao conectar um canal, você aceita os Termos de Serviço do YouTube. O Google trata os dados que passam pelo YouTube de acordo com sua Política de Privacidade."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Termos de Serviço do YouTube",
+                "url": "https://www.youtube.com/t/terms"
+              },
+              {
+                "label": "Política de Privacidade do Google",
+                "url": "https://policies.google.com/privacy"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Em seu nome, o app só executa o que você configura: envia vídeos, define título, descrição e horário e consulta estatísticas. Antes da publicação, você pode editar, reagendar ou retirar o vídeo da agenda."
+          }
+        ]
+      },
+      {
+        "heading": "Instagram e TikTok",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Ao conectar essas redes, recebemos o identificador, o nome e a foto da conta escolhida, as permissões e os tokens de acesso. No TikTok também lemos as opções disponíveis de privacidade, interação e duração. Enviamos o arquivo, a legenda e as configurações que você confirma e verificamos o resultado. Os tokens do Instagram e do TikTok são criptografados no nosso servidor."
+          },
+          {
+            "kind": "text",
+            "text": "A publicação só fica disponível para contas compatíveis após as análises exigidas pela plataforma. O recurso não pede acesso a mensagens privadas nem a contas de anúncios."
+          }
+        ]
+      },
+      {
+        "heading": "Como revogar o acesso a um canal",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Abra o canal no app e toque em “Desconectar canal”. Removemos a conexão e os tokens salvos. Para YouTube e TikTok também enviamos um pedido de revogação. Uma permissão da Meta pode abranger vários canais. Para revogá-la por completo na Meta, remova-a nas configurações de aplicativos do Facebook."
+          },
+          {
+            "kind": "text",
+            "text": "Na sua Conta do Google, remova o acesso do app na página de segurança."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Acesso de terceiros à sua Conta do Google",
+                "url": "https://security.google.com/settings/security/permissions"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Por quanto tempo mantemos os dados",
+        "blocks": [
+          {
+            "kind": "list",
+            "items": [
+              "Ao desconectar um canal no app, os dados dele são excluídos em até 7 dias.",
+              "Se você revogar o acesso no Google, saberemos na próxima verificação e excluiremos os dados do canal em até 30 dias.",
+              "Os dados recebidos do YouTube são atualizados ou excluídos em até 30 dias.",
+              "Ao excluir sua conta, o acesso a todos os canais é revogado imediatamente. Os demais dados são excluídos em até 7 dias.",
+              "Mantemos os registros técnicos pelo tempo necessário para investigar falhas e proteger o serviço."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Os vídeos já publicados permanecem nas plataformas. Você os gerencia na sua conta da respectiva plataforma."
+          }
+        ]
+      },
+      {
+        "heading": "Como excluir sua conta",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "No Perfil, selecione “Excluir conta”. As conexões com os canais, os vídeos na reserva, a agenda, as configurações e o histórico são excluídos. A ação é irreversível."
+          },
+          {
+            "kind": "text",
+            "text": "Se não puder usar o app, escreva usando o e-mail da conta e faremos a exclusão mediante solicitação."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "privacy@tubeforge.co",
+                "url": "mailto:privacy@tubeforge.co"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Com quem compartilhamos dados",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Não vendemos seus dados. Eles são enviados apenas a quem é necessário para prestar o serviço:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "As plataformas nas quais você publica recebem os vídeos, títulos e descrições.",
+              "Os prestadores que tratam dados em nosso nome fornecem armazenamento em nuvem para arquivos e bancos de dados e um serviço de entrega de notificações. Não podem usar os dados para fins próprios.",
+              "Autoridades públicas, quando exigido por lei."
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Idade",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "A demonstração pode ser usada sem cadastro em qualquer idade. Para o acesso online, verificamos a faixa etária declarada e, quando necessário, o país ou região. Não pedimos data de nascimento nem guardamos a idade ou a região na confirmação de acesso. Se uma criança não puder administrar um canal pelas regras da plataforma, um adulto administra as publicações na própria conta autorizada. Fale conosco se tiver dúvidas sobre a conta de uma criança."
+          }
+        ]
+      },
+      {
+        "heading": "Alterações nesta política",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Quando a política muda, atualizamos a data no início da página. Avisaremos pelo app antes de mudanças importantes entrarem em vigor."
+          }
+        ]
+      },
+      {
+        "heading": "Como entrar em contato",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Dúvidas sobre seus dados ou pedidos de cópia, correção ou exclusão:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "privacy@tubeforge.co",
+                "url": "mailto:privacy@tubeforge.co"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Dúvidas sobre o funcionamento do serviço:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "support@tubeforge.co",
+                "url": "mailto:support@tubeforge.co"
+              },
+              {
+                "label": "tubeforge.co",
+                "url": "https://tubeforge.co"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Termos de uso",
+    "shortTitle": "Termos",
+    "revision": "Revisão de 19 de novembro de 2026",
+    "lead": [
+      "Estes termos são um acordo entre você e TubeForge sobre o uso do app TubeForge. Ao usá-lo, você aceita os termos. Se não concordar, não use o app."
+    ],
+    "sections": [
+      {
+        "heading": "O que o serviço faz",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "O TubeForge publica seus vídeos prontos nos canais conectados. Atribui horários, envia os vídeos à plataforma no momento definido, verifica o resultado e avisa sobre falhas."
+          },
+          {
+            "kind": "text",
+            "text": "O app opera dentro das permissões concedidas ao conectar o canal e trabalha apenas com os vídeos que você adiciona."
+          }
+        ]
+      },
+      {
+        "heading": "Conta",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "A demonstração está disponível para todas as idades. Para publicar online, você deve atingir a idade mínima de acesso independente (pelo menos 13 anos e mais em algumas regiões) e usar uma conta que possa administrar pelas regras locais e da plataforma. Se a criança não atender aos requisitos, um adulto administra as publicações na própria conta. Você responde pela segurança e pelas atividades da sua conta."
+          }
+        ]
+      },
+      {
+        "heading": "Seu conteúdo e seus direitos",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Seus vídeos, títulos e descrições continuam sendo seus. Você nos autoriza a armazená-los e enviá-los às plataformas na medida necessária para a publicação."
+          },
+          {
+            "kind": "text",
+            "text": "Você confirma ter os direitos sobre tudo que publica, incluindo vídeos, músicas e imagens, e que o material respeita a lei e os direitos de terceiros. Você é responsável pelo conteúdo dos vídeos."
+          }
+        ]
+      },
+      {
+        "heading": "Regras das plataformas",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "O app usa os serviços da API do YouTube. Ao conectar um canal do YouTube, você aceita os Termos de Serviço da plataforma."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Termos de Serviço do YouTube",
+                "url": "https://www.youtube.com/t/terms"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Você concorda em seguir as regras de cada plataforma, incluindo as diretrizes da comunidade e os requisitos de direitos autorais."
+          },
+          {
+            "kind": "text",
+            "text": "As plataformas podem rejeitar ou remover vídeos, restringir canais ou alterar regras e limites. Não controlamos essas decisões."
+          }
+        ]
+      },
+      {
+        "heading": "O que o serviço não garante",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Não garantimos visualizações, alcance, inscritos ou renda."
+          },
+          {
+            "kind": "text",
+            "text": "A proteção do canal, como início gradual, limite diário e intervalo entre vídeos, ajuda a publicar com cuidado, mas não elimina a possibilidade de restrições pela plataforma."
+          },
+          {
+            "kind": "text",
+            "text": "Falhas da plataforma, limite esgotado, acesso revogado ou problema no arquivo podem atrasar ou impedir a publicação. O app informa o motivo e sugere uma ação."
+          }
+        ]
+      },
+      {
+        "heading": "Suspensão e exclusão da conta",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "A qualquer momento, você pode pausar ou desconectar um canal ou excluir sua conta. Para excluí-la, abra Perfil e selecione “Excluir conta”."
+          },
+          {
+            "kind": "text",
+            "text": "Podemos suspender ou encerrar uma conta usada para violar a lei, as regras das plataformas ou estes termos, ou que coloque em risco o serviço ou outros usuários. Sempre que possível, avisaremos previamente e explicaremos o motivo."
+          }
+        ]
+      },
+      {
+        "heading": "Limitação de responsabilidade",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "O serviço é fornecido “como está”. Na medida permitida por lei, não respondemos por lucros cessantes, perda de visualizações ou renda, decisões das plataformas nem interrupções fora do nosso controle."
+          },
+          {
+            "kind": "text",
+            "text": "Estes termos não limitam seus direitos legais como consumidor."
+          }
+        ]
+      },
+      {
+        "heading": "Dados",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "A Política de Privacidade explica como tratamos seus dados. Você pode abri-la no Perfil."
+          }
+        ]
+      },
+      {
+        "heading": "Alterações nos termos",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Podemos atualizar estes termos. A data de revisão aparece no início da página e avisaremos pelo app sobre mudanças importantes. Ao continuar usando o serviço após uma alteração, você aceita a nova versão."
+          }
+        ]
+      },
+      {
+        "heading": "Como entrar em contato",
+        "blocks": [
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "support@tubeforge.co",
+                "url": "mailto:support@tubeforge.co"
+              },
+              {
+                "label": "tubeforge.co",
+                "url": "https://tubeforge.co"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

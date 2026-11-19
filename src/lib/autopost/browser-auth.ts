@@ -1,3 +1,4 @@
+import { browserReceipt } from './eligibility-server';
 import { auth } from '@/server/auth';
 import { fail } from './http';
 
@@ -12,5 +13,6 @@ export async function requireBrowserUser(req: Request) {
   }
   const session = await auth();
   if (!session?.user?.id) return fail(401, 'unauthorized', 'Sign in again to continue');
+  if (!browserReceipt(req)) return fail(403, 'age_confirmation_required', 'Confirm online access on the TubeForge website');
   return { userId: session.user.id };
 }

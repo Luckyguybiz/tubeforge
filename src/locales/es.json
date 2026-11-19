@@ -3212,7 +3212,7 @@
   "autopost.language": "Idioma",
   "autopost.hero": "Tus vídeos. Una semana por delante.",
   "autopost.intro": "Planifica tus vídeos de YouTube y sigue el estado de cada publicación desde el navegador.",
-  "autopost.webCta": "Abrir Auto Post",
+  "autopost.webCta": "Abrir TubeForge",
   "autopost.cta": "Descargar en el App Store",
   "autopost.availability": "Gratis para iPhone. Estamos preparando la versión para Android.",
   "autopost.featureA": "Programación para YouTube",
@@ -3233,7 +3233,7 @@
   "autopost.platformQuestion": "¿En qué plataformas puedo publicar?",
   "autopost.platformAnswer": "La primera versión pública admite YouTube. Los canales de las capturas son ficticios y muestran el funcionamiento de la aplicación.",
   "autopost.releaseQuestion": "¿Dónde puedo descargar la aplicación?",
-  "autopost.releaseAnswer": "Descarga la aplicación para iPhone en el App Store. En Android o en un ordenador, abre Auto Post en tu navegador. Si ofrece la opción de instalar, añade el estudio web a la pantalla de inicio. El estudio requiere conexión a internet.",
+  "autopost.releaseAnswer": "Descarga la aplicación para iPhone en el App Store. En Android o en un ordenador, abre TubeForge en tu navegador. Si ofrece la opción de instalar, añade el estudio web a la pantalla de inicio. El estudio requiere conexión a internet.",
   "autopost.accessQuestion": "¿Qué permite conectar el canal?",
   "autopost.accessAnswer": "TubeForge identifica el canal autorizado y sube los vídeos que eliges publicar. Google solicita tu consentimiento al conectar el canal.",
   "autopost.documents": "Documentos",
@@ -3241,7 +3241,7 @@
   "autopost.terms": "Condiciones",
   "autopost.support": "Soporte",
   "autopost.delete": "Eliminar cuenta",
-  "autopost.youtube": "Auto Post Scheduler utiliza YouTube API Services. Al conectar un canal se aplican las condiciones de YouTube y la política de privacidad de Google.",
+  "autopost.youtube": "TubeForge utiliza YouTube API Services. Al conectar un canal se aplican las condiciones de YouTube y la política de privacidad de Google.",
   "autopost.help.studio": "Volver al estudio",
   "autopost.help.title": "Soporte",
   "autopost.help.intro": "Recibe ayuda para iniciar sesión, conectar un canal o publicar un vídeo.",
@@ -3281,7 +3281,7 @@
   "autopost.manualInstall": "Abre el menú del navegador y elige la opción de instalar la aplicación web.",
   "nav.autopostStudio": "Estudio de publicación",
   "autopost.androidTest.link": "Solicitar la prueba de Android",
-  "autopost.androidTest.back": "Volver a Auto Post",
+  "autopost.androidTest.back": "Volver a TubeForge",
   "autopost.androidTest.title": "Prueba cerrada de Android",
   "autopost.androidTest.intro": "Cuando se abra la prueba, podrás instalar la aplicación desde Google Play y probar la programación de vídeos. Necesitas Android 7 o posterior y participar al menos 14 días seguidos desde que te unas a la prueba en Google Play.",
   "autopost.androidTest.request": "Solicitar una invitación",
@@ -3301,5 +3301,5 @@
   "autopost.androidTest.failure": "No pudimos confirmar el estado de tu solicitud. Recarga la página y vuelve a intentarlo.",
   "autopost.androidTest.refresh": "Recargar la página",
   "autopost.androidTest.noEmail": "Esta cuenta no tiene un correo para la invitación. Contacta con soporte.",
-  "autopost.loginTitle": "Iniciar sesión en Auto Post"
+  "autopost.loginTitle": "Entrar en TubeForge"
 }

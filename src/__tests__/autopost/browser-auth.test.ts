@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eligibleRequest } from './eligible-request';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 
@@ -10,7 +11,7 @@ beforeEach(() => mockAuth.mockReset());
 
 describe('browser workspace authentication', () => {
   it('rejects a different origin before reading the session', async () => {
-    const response = await requireBrowserUser(new Request('https://tubeforge.co/api/v1/autopost-web', {
+    const response = await requireBrowserUser(eligibleRequest('https://tubeforge.co/api/v1/autopost-web', {
       method: 'POST', headers: { origin: 'https://elsewhere.example' },
     }));
     expect(response).toHaveProperty('status', 403);
@@ -18,7 +19,7 @@ describe('browser workspace authentication', () => {
   });
 
   it('requires a user even when the request is same-origin', async () => {
-    const response = await requireBrowserUser(new Request('https://tubeforge.co/api/v1/autopost-web/uploads', {
+    const response = await requireBrowserUser(eligibleRequest('https://tubeforge.co/api/v1/autopost-web/uploads', {
       method: 'POST', headers: { origin: 'https://tubeforge.co', 'x-forge-key': 'ignored-device-key' },
     }));
     expect(response).toHaveProperty('status', 401);
@@ -29,9 +30,15 @@ describe('browser workspace authentication', () => {
       user: { id: 'signed-in-user', plan: 'FREE', role: 'USER' },
       expires: '2026-12-01T00:00:00.000Z',
     });
-    const response = await requireBrowserUser(new Request('https://tubeforge.co/api/v1/autopost-web', {
+    const response = await requireBrowserUser(eligibleRequest('https://tubeforge.co/api/v1/autopost-web', {
       method: 'POST', headers: { origin: 'https://tubeforge.co' },
     }));
     expect(response).toEqual({ userId: 'signed-in-user' });
   });
+  it('asks a signed-in browser to declare eligibility before using the studio API', async () => {
+    mockAuth.mockResolvedValue({user:{id:'user'}});
+    const result = await requireBrowserUser(new Request('https://tubeforge.co/api/v1/autopost-web'));
+    expect(result).toHaveProperty('status',403);
+  });
+
 });

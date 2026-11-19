@@ -1,3 +1,7 @@
+import { cookies } from 'next/headers';
+import { AGE_COOKIE, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
+import { OnlineAccess } from '../access/OnlineAccess';
+import { isStudioLanguage } from '../market-locales';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { auth } from '@/server/auth';
@@ -5,16 +9,21 @@ import { Studio } from './Studio';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'Auto Post Studio',
+  title: 'TubeForge Studio',
   robots: { index: false, follow: false },
 };
 
-export default async function AutopostStudioPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
-  const session = await auth();
+export default async function AutopostStudioPage({ searchParams }: { searchParams: Promise<{ view?: string | string[]; lang?: string | string[] }> }) {
+  const [session, params] = await Promise.all([auth(), searchParams]);
+  const language = typeof params.lang === 'string' && isStudioLanguage(params.lang) ? params.lang : undefined;
   if (!session?.user?.id) {
-    const { view } = await searchParams;
-    const returnTo = view === 'channels' ? '/autopost/studio?view=channels' : '/autopost/studio';
+    const query = new URLSearchParams();
+    if (params.view === 'channels') query.set('view', 'channels');
+    if (language) query.set('lang', language);
+    const returnTo = '/autopost/studio' + (query.size ? '?' + query.toString() : '');
     redirect('/login?callbackUrl=' + encodeURIComponent(returnTo));
   }
-  return <Studio />;
+  const receipt = (await cookies()).get(AGE_COOKIE)?.value;
+  if (!isEligibleReceipt(receipt)) return <OnlineAccess locale={language ?? 'en'} />;
+  return <Studio initialLanguage={language} />;
 }

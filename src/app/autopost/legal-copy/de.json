@@ -1,0 +1,393 @@
+{
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "shortTitle": "Datenschutz",
+    "revision": "Stand: 19. November 2026",
+    "lead": [
+      "TubeForge veröffentlicht deine Videos nach Zeitplan auf verbundenen Kanälen. Hier erfährst du, welche Daten dafür nötig sind, wo sie gespeichert werden und wie du sie löschen kannst.",
+      "Der Dienst wird von TubeForge betrieben. „Wir“ bezeichnet im Folgenden TubeForge."
+    ],
+    "sections": [
+      {
+        "heading": "Welche Daten wir erheben",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Wir erheben nur die für den Betrieb erforderlichen Daten:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Konto: Name, E-Mail-Adresse, Name des Arbeitsbereichs und deine Rolle darin.",
+              "Verbundene Kanäle: Name, Kennung und Profilbild des Kanals, Plattform und Verbindungsstatus.",
+              "Videos: hochgeladene Dateien, Titel, Beschreibungen, Vorschaubilder und Dauer.",
+              "Zeitplan: Termine und Wochentage, Kanalregeln, Veröffentlichungszeit jedes Videos und Verlauf.",
+              "Von der Plattform bereitgestellte Statistiken: Aufrufe, Likes, Kommentare und Abonnentenzahl.",
+              "Zugriffstoken für Kanäle werden auf unserem Server und niemals auf deinem Telefon gespeichert.",
+              "Eine Geräteadresse für Mitteilungen, sofern du sie erlaubt hast.",
+              "Technische Protokolle: Zeitpunkt und Ergebnis von Serveranfragen, IP-Adresse, App-Version und Fehlercodes."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Die App fragt weder nach Kontakten noch nach deinem Standort. Aus der Mediathek erhalten wir nur die Videos, die du selbst zum Veröffentlichen auswählst."
+          }
+        ]
+      },
+      {
+        "heading": "Was auf deinem Telefon bleibt",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Das Telefon speichert Sprache, Erscheinungsbild und Mitteilungseinstellungen. Der Anmeldeschlüssel liegt im sicheren Systemspeicher."
+          },
+          {
+            "kind": "text",
+            "text": "In der Demo bleiben alle Beispieldaten auf dem Telefon. Es wird nichts an den Server übertragen."
+          }
+        ]
+      },
+      {
+        "heading": "Wofür wir diese Daten benötigen",
+        "blocks": [
+          {
+            "kind": "list",
+            "items": [
+              "Um Videos zur gewählten Zeit auf deinen Kanälen zu veröffentlichen.",
+              "Um Zeitplan, Videovorrat und Status jedes Beitrags anzuzeigen.",
+              "Um dich über Fehler und einen knappen Videovorrat zu informieren.",
+              "Um Kanal- und Videostatistiken anzuzeigen.",
+              "Um Fehler zu erkennen und zu beheben und den Dienst vor Missbrauch zu schützen."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Wir nutzen diese Daten nicht für Werbung und erstellen daraus keine Werbeprofile."
+          }
+        ]
+      },
+      {
+        "heading": "YouTube API Services",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Die App nutzt YouTube API Services. Wenn du einen YouTube-Kanal verbindest, stimmst du den YouTube-Nutzungsbedingungen zu. Google verarbeitet die über YouTube übertragenen Daten gemäß seiner Datenschutzerklärung."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "YouTube-Nutzungsbedingungen",
+                "url": "https://www.youtube.com/t/terms"
+              },
+              {
+                "label": "Datenschutzerklärung von Google",
+                "url": "https://policies.google.com/privacy"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Die App führt nur die von dir festgelegten Aktionen aus: Videos hochladen, Titel, Beschreibung und Zeitpunkt festlegen und Statistiken abrufen. Vor der Veröffentlichung kannst du ein Video bearbeiten, verschieben oder aus dem Zeitplan nehmen."
+          }
+        ]
+      },
+      {
+        "heading": "Instagram und TikTok",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Beim Verbinden dieser Netzwerke erhalten wir Kennung, Name, Bild, Berechtigungen und Zugriffstoken des gewählten Kontos. Bei TikTok lesen wir außerdem die verfügbaren Datenschutz-, Interaktions- und Laufzeitoptionen aus. Wir senden die bestätigte Datei, Bildunterschrift und Einstellungen an die Plattform und prüfen das Ergebnis. Instagram- und TikTok-Token werden auf unserem Server verschlüsselt."
+          },
+          {
+            "kind": "text",
+            "text": "Veröffentlichen ist nur bei unterstützten Konten nach den erforderlichen Plattformprüfungen möglich. Diese Funktion verlangt keinen Zugriff auf private Nachrichten oder Werbekonten."
+          }
+        ]
+      },
+      {
+        "heading": "Kanalzugriff widerrufen",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Öffne den Kanal und tippe auf „Kanal trennen“. Wir entfernen die gespeicherte Verbindung und Token. Bei YouTube und TikTok senden wir zusätzlich einen Widerruf. Eine Meta-Freigabe kann mehrere Kanäle umfassen. Entferne sie in den Facebook-App-Einstellungen, um die gesamte Freigabe bei Meta zu widerrufen."
+          },
+          {
+            "kind": "text",
+            "text": "Entferne den App-Zugriff in deinem Google-Konto auf der Sicherheitsseite."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Drittanbieterzugriff im Google-Konto",
+                "url": "https://security.google.com/settings/security/permissions"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Speicherdauer",
+        "blocks": [
+          {
+            "kind": "list",
+            "items": [
+              "Beim Trennen eines Kanals in der App werden seine Daten innerhalb von 7 Tagen gelöscht.",
+              "Ein auf der Google-Seite entzogener Zugriff wird bei der nächsten Verbindungsprüfung erkannt. Die Kanaldaten werden innerhalb von 30 Tagen gelöscht.",
+              "Von YouTube erhaltene Daten werden spätestens nach 30 Tagen aktualisiert oder gelöscht.",
+              "Bei der Kontolöschung wird der Zugriff auf alle Kanäle sofort widerrufen. Die übrigen Daten werden innerhalb von 7 Tagen gelöscht.",
+              "Technische Protokolle bleiben so lange gespeichert, wie es für die Untersuchung von Fehlern und den Schutz des Dienstes erforderlich ist."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Bereits veröffentlichte Videos verbleiben auf den Plattformen. Du verwaltest sie dort in deinem Konto."
+          }
+        ]
+      },
+      {
+        "heading": "So löschst du dein Konto",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Öffne das Profil und wähle „Konto löschen“. Kanalverbindungen, Videovorrat, Zeitplan, Einstellungen und Verlauf werden mit dem Konto gelöscht. Dies ist endgültig."
+          },
+          {
+            "kind": "text",
+            "text": "Wenn du die App nicht nutzen kannst, schreibe uns von der E-Mail-Adresse deines Kontos. Wir löschen es auf Anfrage."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "privacy@tubeforge.co",
+                "url": "mailto:privacy@tubeforge.co"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "An wen wir Daten weitergeben",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Wir verkaufen deine Daten nicht. Sie gehen nur an die für den Dienst erforderlichen Empfänger:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Die Plattformen, auf denen du veröffentlichst, erhalten Videos, Titel und Beschreibungen.",
+              "Auftragsdienstleister stellen Cloud-Speicher für Dateien und Datenbanken sowie einen Zustelldienst für Mitteilungen bereit. Sie dürfen die Daten nicht für eigene Zwecke verwenden.",
+              "Öffentliche Stellen, sofern gesetzlich vorgeschrieben."
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Alter",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Die Demo ist ohne Registrierung in jedem Alter zugänglich. Für den Onlinezugang prüfen wir die angegebene Altersgruppe und bei Bedarf das Land oder die Region. Wir fragen nicht nach dem Geburtsdatum und speichern weder Alter noch Region im Zugangsnachweis. Darf ein Kind einen Kanal nach den Plattformregeln nicht selbst verwalten, übernimmt ein Erwachsener die Veröffentlichung mit seinem eigenen berechtigten Konto. Bei Fragen zu einem Kinderkonto kannst du uns schreiben."
+          }
+        ]
+      },
+      {
+        "heading": "Änderungen dieser Erklärung",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Bei Änderungen aktualisieren wir das Datum am Seitenanfang. Über wesentliche Änderungen informieren wir dich in der App vor ihrem Inkrafttreten."
+          }
+        ]
+      },
+      {
+        "heading": "Kontakt",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Für Fragen zu deinen Daten sowie Anfragen zu Kopie, Berichtigung oder Löschung:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "privacy@tubeforge.co",
+                "url": "mailto:privacy@tubeforge.co"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Für Fragen zur Funktionsweise des Dienstes:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "support@tubeforge.co",
+                "url": "mailto:support@tubeforge.co"
+              },
+              {
+                "label": "tubeforge.co",
+                "url": "https://tubeforge.co"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Nutzungsbedingungen",
+    "shortTitle": "Bedingungen",
+    "revision": "Stand: 19. November 2026",
+    "lead": [
+      "Dies ist eine Vereinbarung zwischen dir und TubeForge über die Nutzung von TubeForge. Mit der Nutzung akzeptierst du diese Bedingungen. Wenn du nicht zustimmst, nutze die App nicht."
+    ],
+    "sections": [
+      {
+        "heading": "Leistungen des Dienstes",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "TubeForge veröffentlicht deine fertigen Videos auf verbundenen Kanälen, ordnet Termine zu, lädt sie zum festgelegten Zeitpunkt hoch, prüft das Ergebnis und meldet Fehler."
+          },
+          {
+            "kind": "text",
+            "text": "Die App handelt nur innerhalb der beim Verbinden erteilten Berechtigungen und arbeitet nur mit deinen hinzugefügten Videos."
+          }
+        ]
+      },
+      {
+        "heading": "Konto",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Die Demo ist in jedem Alter verfügbar. Für Online-Veröffentlichungen musst du das Mindestalter für den selbstständigen Zugang erreicht haben (mindestens 13 Jahre, in einigen Regionen höher) und das Konto nach den örtlichen und plattformeigenen Regeln verwalten dürfen. Ist ein Kind nicht berechtigt, übernimmt ein Erwachsener die Veröffentlichung mit seinem eigenen Konto. Du bist für die Sicherheit und die Aktivitäten deines Kontos verantwortlich."
+          }
+        ]
+      },
+      {
+        "heading": "Deine Inhalte und Rechte",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Videos, Titel und Beschreibungen bleiben deine Inhalte. Du erlaubst uns, sie im für die Veröffentlichung erforderlichen Umfang zu speichern und an die Plattformen weiterzugeben."
+          },
+          {
+            "kind": "text",
+            "text": "Du bestätigst, dass du die Rechte an allen veröffentlichten Videos, Musiktiteln und Bildern hast und das Material weder gegen Gesetze noch gegen Rechte anderer verstößt. Du bist für den Inhalt deiner Videos verantwortlich."
+          }
+        ]
+      },
+      {
+        "heading": "Plattformregeln",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Die App nutzt YouTube API Services. Mit dem Verbinden eines YouTube-Kanals akzeptierst du die YouTube-Nutzungsbedingungen."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "YouTube-Nutzungsbedingungen",
+                "url": "https://www.youtube.com/t/terms"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Du hältst die Regeln jeder genutzten Plattform ein, insbesondere Community-Richtlinien und Urheberrechtsvorgaben."
+          },
+          {
+            "kind": "text",
+            "text": "Plattformen können Videos ablehnen oder entfernen, Kanäle einschränken oder Regeln und Limits ändern. Wir haben darauf keinen Einfluss."
+          }
+        ]
+      },
+      {
+        "heading": "Was der Dienst nicht garantiert",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Wir garantieren keine Aufrufe, Reichweite, Abonnenten oder Einnahmen."
+          },
+          {
+            "kind": "text",
+            "text": "Kanalschutz mit schrittweisem Start, Tageslimit und Abständen unterstützt einen vorsichtigen Veröffentlichungsrhythmus. Einschränkungen durch Plattformen bleiben möglich."
+          },
+          {
+            "kind": "text",
+            "text": "Eine Störung der Plattform, ein erreichtes Limit, ein entzogener Zugriff oder ein Dateiproblem können eine Veröffentlichung verzögern oder verhindern. Die App nennt den Grund und einen nächsten Schritt."
+          }
+        ]
+      },
+      {
+        "heading": "Sperrung und Löschung des Kontos",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Du kannst einen Kanal jederzeit pausieren oder trennen und dein Konto löschen. Öffne dazu das Profil und wähle „Konto löschen“."
+          },
+          {
+            "kind": "text",
+            "text": "Wir können Konten sperren oder schließen, wenn sie für Verstöße gegen Gesetze, Plattformregeln oder diese Bedingungen genutzt werden oder den Dienst oder andere Nutzer gefährden. Soweit möglich, informieren wir dich vorab und erläutern den Grund."
+          }
+        ]
+      },
+      {
+        "heading": "Haftungsbeschränkung",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Der Dienst wird im bestehenden Zustand bereitgestellt. Soweit gesetzlich zulässig, haften wir nicht für entgangenen Gewinn, entgangene Aufrufe oder Einnahmen, Plattformentscheidungen oder Unterbrechungen außerhalb unserer Kontrolle."
+          },
+          {
+            "kind": "text",
+            "text": "Deine gesetzlichen Verbraucherrechte werden durch diese Bedingungen nicht eingeschränkt."
+          }
+        ]
+      },
+      {
+        "heading": "Daten",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Die Datenschutzerklärung beschreibt unseren Umgang mit Daten. Du findest sie im Profil."
+          }
+        ]
+      },
+      {
+        "heading": "Änderungen dieser Bedingungen",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Wir können die Bedingungen aktualisieren. Das Änderungsdatum steht oben auf der Seite. Über wesentliche Änderungen informieren wir dich in der App. Mit der weiteren Nutzung nach einer Änderung akzeptierst du die neue Fassung."
+          }
+        ]
+      },
+      {
+        "heading": "Kontakt",
+        "blocks": [
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "support@tubeforge.co",
+                "url": "mailto:support@tubeforge.co"
+              },
+              {
+                "label": "tubeforge.co",
+                "url": "https://tubeforge.co"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

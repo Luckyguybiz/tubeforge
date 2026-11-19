@@ -10,7 +10,7 @@ const SUPPORT_EMAIL = 'support@tubeforge.co';
 const contactSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   product: z.literal('autopost').optional(),
-  locale: z.enum(['en', 'ru', 'kk', 'es']).default('en'),
+  locale: z.enum(['en', 'ru', 'kk', 'es', 'pt-br', 'de', 'fr']).default('en'),
   email: z.string().trim().email('Invalid email address').max(320),
   subject: z.string().trim().min(1).max(200),
   message: z.string().trim().min(10, 'Message must be at least 10 characters').max(5000),
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       data: {
         name: cleanName,
         email: sender,
-        subject: product === 'autopost' ? `Auto Post · ${cleanSubject}` : cleanSubject,
+        subject: product === 'autopost' ? `TubeForge · ${cleanSubject}` : cleanSubject,
         message: cleanMessage,
         ipAddress: ip,
         userAgent: req.headers.get('user-agent') || undefined,

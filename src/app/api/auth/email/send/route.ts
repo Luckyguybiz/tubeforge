@@ -1,3 +1,4 @@
+import { browserReceipt } from '@/lib/autopost/eligibility-server';
 /**
  * POST /api/auth/email/send
  * Issues a fresh 6-digit code for the supplied email and delivers it.
@@ -45,6 +46,9 @@ export async function POST(req: NextRequest) {
   }
 
   const email = normalizeEmail(parsed.email);
+  if (parsed.journey === 'autopost' && !browserReceipt(req)) {
+    return NextResponse.json({ok:false,error:'age_confirmation_required'},{status:403});
+  }
   const locale = parsed.locale ?? 'en';
   const ip = clientIp(req);
 

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eligibleRequest } from './eligible-request';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PATCH } from '@/app/api/v1/autopost-web/posts/[id]/route';
 
@@ -19,7 +20,7 @@ const job = {
   targetPlatform: 'YOUTUBE', privacyStatus: 'private', metadata: null,
 };
 function send(body: Record<string, unknown>, origin = 'https://tubeforge.co') {
-  return PATCH(new Request('https://tubeforge.co/api/v1/autopost-web/posts/job', {
+  return PATCH(eligibleRequest('https://tubeforge.co/api/v1/autopost-web/posts/job', {
     method: 'PATCH', headers: { Origin: origin }, body: JSON.stringify(body),
   }), { params: Promise.resolve({ id: 'job' }) });
 }

@@ -3277,7 +3277,7 @@
   "autopost.language": "Язык",
   "autopost.hero": "Ваши ролики. Неделя вперёд.",
   "autopost.intro": "Планируйте публикации на YouTube и следите за их статусом. Начните с браузера.",
-  "autopost.webCta": "Открыть Автопостинг",
+  "autopost.webCta": "Открыть TubeForge",
   "autopost.cta": "Скачать в App Store",
   "autopost.availability": "Бесплатно для iPhone. Готовим выпуск для Android.",
   "autopost.featureA": "Расписание YouTube",
@@ -3306,7 +3306,7 @@
   "autopost.terms": "Условия",
   "autopost.support": "Поддержка",
   "autopost.delete": "Удалить аккаунт",
-  "autopost.youtube": "Auto Post Scheduler использует YouTube API Services. При подключении канала действуют Условия использования YouTube и Политика конфиденциальности Google.",
+  "autopost.youtube": "TubeForge использует YouTube API Services. При подключении канала действуют Условия использования YouTube и Политика конфиденциальности Google.",
   "autopost.help.studio": "В студию",
   "autopost.help.title": "Поддержка",
   "autopost.help.intro": "Поможем со входом, каналом или публикацией ролика.",
@@ -3366,5 +3366,5 @@
   "autopost.androidTest.failure": "Не удалось подтвердить состояние заявки. Обновите страницу и попробуйте снова.",
   "autopost.androidTest.refresh": "Обновить страницу",
   "autopost.androidTest.noEmail": "У этого аккаунта нет почты для приглашения. Обратитесь в поддержку.",
-  "autopost.loginTitle": "Вход в Автопостинг"
+  "autopost.loginTitle": "Вход в TubeForge"
 }

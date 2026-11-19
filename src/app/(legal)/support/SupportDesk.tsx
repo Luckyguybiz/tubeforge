@@ -4,8 +4,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight, Check, LoaderCircle, Send } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLocaleStore, type Locale } from '@/stores/useLocaleStore';
+import { useLocaleStore } from '@/stores/useLocaleStore';
 import { AUTOPOST_SUPPORT_EMAIL } from '../autopost-copy';
+
+import { isMarketLocale, marketLabels, marketLang, marketLocales, marketPath, productDocumentPath, type MarketLocale } from '@/app/autopost/market-locales';
+import { extraMarketCopy } from '@/app/autopost/market-copy/extra';
 
 const topics = ['publishing', 'channels', 'access', 'other'] as const;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
@@ -13,9 +16,21 @@ const input = 'min-h-12 w-full rounded-xl border border-[#bfcadc] bg-white px-3.
 const button = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#2854ec] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2048c6] disabled:opacity-65 motion-reduce:transition-none ' + focus;
 const mailto = 'mailto:' + AUTOPOST_SUPPORT_EMAIL;
 
-export function SupportDesk() {
-  const { locale, setLocale, t } = useLocaleStore();
+export function SupportDesk({ initialLocale, initialLabels }: { initialLocale?: MarketLocale; initialLabels?: Record<string, string> } = {}) {
+  const store = useLocaleStore();
+  const [choice, setChoice] = useState<MarketLocale>();
+  const locale = choice ?? initialLocale ?? store.locale;
+  const market = (!choice && initialLabels) || extraMarketCopy(locale);
+  const t = (key: string) => market?.[key.slice('autopost.'.length)] ?? store.t(key);
   const tr = (key: string) => t('autopost.help.' + key);
+  const setLocale = (value: string) => {
+    if (!isMarketLocale(value)) return;
+    setChoice(value);
+    if (value === 'ru' || value === 'es' || value === 'en' || value === 'kk') store.setLocale(value);
+    const url = new URL(window.location.href);
+    url.searchParams.set('lang', value);
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+  };
   const [sending, setSending] = useState(false);
   const [receipt, setReceipt] = useState('');
   const [error, setError] = useState('');
@@ -66,20 +81,20 @@ export function SupportDesk() {
   }
 
   return (
-    <main lang={locale} className="autopost-help min-h-dvh bg-[#f4f6fa] text-[#15203a] selection:bg-[#dbe5ff]">
+    <main lang={marketLang(locale)} className="autopost-help min-h-dvh bg-[#f4f6fa] text-[#15203a] selection:bg-[#dbe5ff]">
       <header className="border-b border-[#dce2ec] bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-10">
-          <Link href="/autopost" className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}>
-            <Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />Auto Post
+          <Link href={marketPath(locale)} className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}>
+            <Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />TubeForge
           </Link>
-          <select aria-label={t('autopost.language')} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} className={'min-h-11 rounded-xl border border-[#cbd4e2] bg-white px-3 text-sm ' + focus}>
-            <option value="en">English</option><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="es">Español</option>
+          <select aria-label={t('autopost.language')} value={locale} onChange={(event) => setLocale(event.target.value)} className={'min-h-11 rounded-xl border border-[#cbd4e2] bg-white px-3 text-sm ' + focus}>
+            {marketLocales.map(code => <option key={code} value={code}>{marketLabels[code]}</option>)}
           </select>
         </div>
       </header>
       <div className="mx-auto grid max-w-6xl items-start gap-7 px-5 py-8 sm:px-10 sm:py-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.3fr)] lg:gap-16 lg:py-16">
         <div>
-          <Link href="/autopost/studio" className={'inline-flex min-h-10 items-center gap-2 rounded text-sm font-semibold text-[#3e526f] hover:text-[#2048c6] ' + focus}><ArrowLeft size={16} aria-hidden />{tr('studio')}</Link>
+          <Link href={locale === 'en' ? '/autopost/studio' : '/autopost/studio?lang=' + locale} className={'inline-flex min-h-10 items-center gap-2 rounded text-sm font-semibold text-[#3e526f] hover:text-[#2048c6] ' + focus}><ArrowLeft size={16} aria-hidden />{tr('studio')}</Link>
           <h1 className="mt-3 !text-[clamp(2.65rem,5.1vw,4.7rem)] !leading-[1.04] font-semibold tracking-[-0.055em]">{tr('title')}</h1>
           <p className="mt-4 max-w-sm leading-relaxed text-[#46546c]">{tr('intro')}</p>
         </div>
@@ -116,7 +131,7 @@ export function SupportDesk() {
           </div>
         </section>
         <nav aria-label={t('autopost.documents')} className="flex flex-wrap gap-x-5 gap-y-3 text-sm text-[#46546c] lg:col-span-2">
-          {([['privacy', '/privacy#autopost'], ['terms', '/terms#autopost'], ['delete', '/delete-account']] as const).map(([key, url]) => <a key={key} href={url} className={'rounded underline underline-offset-4 ' + focus}>{t('autopost.' + key)}</a>)}
+          {([['privacy', productDocumentPath(locale, 'privacy')], ['terms', productDocumentPath(locale, 'terms')], ['delete', productDocumentPath(locale, 'delete-account')]] as const).map(([key, url]) => <a key={key} href={url} className={'rounded underline underline-offset-4 ' + focus}>{t('autopost.' + key)}</a>)}
         </nav>
       </div>
     </main>

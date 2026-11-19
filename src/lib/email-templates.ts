@@ -908,6 +908,8 @@ function emailVerificationTemplate(data: TemplateData): TemplateResult {
 // ---------------------------------------------------------------------------
 
 const supportMailCopy = {
+  de: { team: 'Support', reply: 'Antwortadresse' }, fr: { team: 'Assistance', reply: 'Adresse de réponse' },
+  'pt-br': { team: 'Suporte', reply: 'E-mail para resposta' },
   en: { team: 'Support', reply: 'Reply to' },
   ru: { team: 'Поддержка', reply: 'Почта для ответа' },
   kk: { team: 'Қолдау', reply: 'Жауап беруге арналған пошта' },
@@ -915,12 +917,12 @@ const supportMailCopy = {
 } as const;
 
 function autopostSupportTemplate(data: TemplateData): TemplateResult {
-  const locale = data.locale === 'ru' || data.locale === 'kk' || data.locale === 'es' ? data.locale : 'en';
+  const locale = data.locale === 'de' || data.locale === 'fr' || data.locale === 'pt-br' || data.locale === 'ru' || data.locale === 'kk' || data.locale === 'es' ? data.locale : 'en';
   const copy = supportMailCopy[locale];
   const topic = String(data.subject);
   const email = String(data.email);
   const message = String(data.message);
-  const subject = `Auto Post · ${topic}`;
+  const subject = `TubeForge · ${topic}`;
   return {
     subject,
     text: `${subject}\n\n${message}\n\n${copy.reply}: ${email}`,
@@ -928,7 +930,7 @@ function autopostSupportTemplate(data: TemplateData): TemplateResult {
 <body style="margin:0;background:#f3f5fa;color:#15203a;font-family:Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px"><tr><td style="padding:28px">
-<p style="margin:0 0 24px;color:#254bc1;font-size:16px;font-weight:bold">Auto Post · ${copy.team}</p>
+<p style="margin:0 0 24px;color:#254bc1;font-size:16px;font-weight:bold">TubeForge · ${copy.team}</p>
 <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25">${escapeHtml(topic)}</h1>
 <p style="margin:0 0 24px;line-height:1.6;overflow-wrap:anywhere">${escapeHtml(message).replace(/\r?\n/g, '<br>')}</p>
 <p style="margin:0;padding-top:16px;border-top:1px solid #dbe2ef;font-size:14px;color:#44506a">${copy.reply}: <a style="color:#254bc1" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>
@@ -937,26 +939,26 @@ function autopostSupportTemplate(data: TemplateData): TemplateResult {
 }
 
 const autopostCodeCopy = {
-  de: { brand: 'Auto Post Scheduler', subject: 'Dein Anmeldecode für Auto Post', heading: 'Dein Anmeldecode',
-    intro: 'Gib diesen Code auf dem Anmeldebildschirm von Auto Post ein.', expiry: (n: number) => `Dieser Code gilt ${n} Minuten und kann nur einmal verwendet werden.`,
+  de: { brand: 'TubeForge', subject: 'Dein Anmeldecode für TubeForge', heading: 'Dein Anmeldecode',
+    intro: 'Gib diesen Code auf dem Anmeldebildschirm von TubeForge ein.', expiry: (n: number) => `Dieser Code gilt ${n} Minuten und kann nur einmal verwendet werden.`,
     ignoreNote: 'Teile diesen Code mit niemandem. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.' },
-  fr: { brand: 'Auto Post Scheduler', subject: 'Votre code de connexion à Auto Post', heading: 'Votre code de connexion',
-    intro: 'Saisissez ce code sur l’écran de connexion à Auto Post.', expiry: (n: number) => `Ce code est valable ${n} minutes et ne peut servir qu’une fois.`,
+  fr: { brand: 'TubeForge', subject: 'Votre code de connexion à TubeForge', heading: 'Votre code de connexion',
+    intro: 'Saisissez ce code sur l’écran de connexion à TubeForge.', expiry: (n: number) => `Ce code est valable ${n} minutes et ne peut servir qu’une fois.`,
     ignoreNote: 'Ne communiquez ce code à personne. Si vous ne l’avez pas demandé, vous pouvez ignorer cet e-mail.' },
-  'pt-br': { brand: 'Auto Post Scheduler', subject: 'Seu código de acesso ao Auto Post', heading: 'Seu código de acesso',
-    intro: 'Digite este código na tela de acesso do Auto Post.', expiry: (n: number) => `O código vale por ${n} minutos e só pode ser usado uma vez.`,
+  'pt-br': { brand: 'TubeForge', subject: 'Seu código de acesso ao TubeForge', heading: 'Seu código de acesso',
+    intro: 'Digite este código na tela de acesso do TubeForge.', expiry: (n: number) => `O código vale por ${n} minutos e só pode ser usado uma vez.`,
     ignoreNote: 'Não compartilhe este código. Se você não o solicitou, pode ignorar este e-mail.' },
-  en: { brand: 'Auto Post Scheduler', subject: 'Your Auto Post Scheduler sign-in code', heading: 'Your sign-in code',
-    intro: 'Enter this code on the Auto Post Scheduler sign-in screen.', expiry: (n: number) => `This code is valid for ${n} minutes and works only once.`,
+  en: { brand: 'TubeForge', subject: 'Your TubeForge sign-in code', heading: 'Your sign-in code',
+    intro: 'Enter this code on the TubeForge sign-in screen.', expiry: (n: number) => `This code is valid for ${n} minutes and works only once.`,
     ignoreNote: 'Never share this code. If you did not request it, ignore this email.' },
-  ru: { brand: 'Автопостинг', subject: 'Код для входа в Автопостинг', heading: 'Код для входа',
-    intro: 'Введите этот код на экране входа в Автопостинг.', expiry: (n: number) => `Код действует ${n} минут и срабатывает один раз.`,
+  ru: { brand: 'TubeForge', subject: 'Код для входа в TubeForge', heading: 'Код для входа',
+    intro: 'Введите этот код на экране входа в TubeForge.', expiry: (n: number) => `Код действует ${n} минут и срабатывает один раз.`,
     ignoreNote: 'Никому не сообщайте код. Если вы его не запрашивали, проигнорируйте письмо.' },
-  kk: { brand: 'Auto Post Scheduler', subject: 'Auto Post жүйесіне кіру коды', heading: 'Кіру коды',
-    intro: 'Осы кодты Auto Post жүйесіне кіру экранында енгізіңіз.', expiry: (n: number) => `Код ${n} минут бойы жарамды және бір рет қолданылады.`,
+  kk: { brand: 'TubeForge', subject: 'TubeForge жүйесіне кіру коды', heading: 'Кіру коды',
+    intro: 'Осы кодты TubeForge жүйесіне кіру экранында енгізіңіз.', expiry: (n: number) => `Код ${n} минут бойы жарамды және бір рет қолданылады.`,
     ignoreNote: 'Кодты ешкімге бермеңіз. Егер кодты сұратпаған болсаңыз, бұл хатты елемеңіз.' },
-  es: { brand: 'Auto Post Scheduler', subject: 'Tu código de acceso a Auto Post', heading: 'Tu código de acceso',
-    intro: 'Introduce este código en la pantalla de acceso a Auto Post.', expiry: (n: number) => `Este código es válido durante ${n} minutos y solo se puede usar una vez.`,
+  es: { brand: 'TubeForge', subject: 'Tu código de acceso a TubeForge', heading: 'Tu código de acceso',
+    intro: 'Introduce este código en la pantalla de acceso a TubeForge.', expiry: (n: number) => `Este código es válido durante ${n} minutos y solo se puede usar una vez.`,
     ignoreNote: 'No compartas este código. Si no lo has solicitado, ignora este mensaje.' },
 } as const;
 
@@ -965,9 +967,11 @@ function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
   const { brand, subject, heading, intro, ignoreNote } = autopostCodeCopy[locale];
   const code = String(data.code || '');
   const expiry = autopostCodeCopy[locale].expiry(Number(data.ttlMinutes || 15));
+  const confirmation = typeof data.confirmationUrl === 'string' && data.confirmationUrl.startsWith('https://tubeforge.co/autopost/access?')
+    ? { url: data.confirmationUrl, label: String(data.confirmationLabel || 'Confirm access') } : null;
   return {
     subject,
-    text: [brand, intro, code, expiry, ignoreNote].join('\n\n'),
+    text: [brand, confirmation && (confirmation.label + ': ' + confirmation.url), intro, code, expiry, ignoreNote].filter(Boolean).join('\n\n'),
     html: `<!doctype html>
 <html lang="${locale}">
 <head>
@@ -983,6 +987,7 @@ function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
           <p style="margin:0 0 22px;font-size:17px;font-weight:700;color:#593ac4;">${brand}</p>
           <h1 style="margin:0 0 12px;font-size:27px;line-height:1.2;color:#1e1833;">${heading}</h1>
           <p style="margin:0 0 20px;font-size:16px;line-height:1.55;color:#3f3756;">${intro}</p>
+          ${confirmation ? `<p><a href="${escapeHtml(confirmation.url)}">${escapeHtml(confirmation.label)}</a></p>` : ''}
           <p style="margin:0 0 16px;padding:16px 10px;background:#eee9ff;border-radius:12px;color:#402795;font-family:Menlo,Consolas,monospace;font-size:36px;font-weight:700;line-height:1.2;letter-spacing:5px;text-align:center;">${code}</p>
           <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#51476b;">${expiry}</p>
           <p style="margin:0;padding-top:16px;border-top:1px solid #e4dff3;font-size:14px;line-height:1.55;color:#51476b;">${ignoreNote}</p>
@@ -996,23 +1001,22 @@ function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
 }
 
 function autopostAccountDeletedTemplate(data: TemplateData): TemplateResult {
-  const isRu = String(data.locale || 'en') === 'ru';
+  const locale = String(data.locale ?? 'en').toLowerCase();
   const channels = Number(data.channels || 0);
-  const subject = isRu ? 'Аккаунт в Автопостинге удалён' : 'Your Auto Post Scheduler account was deleted';
-  const heading = isRu ? 'Аккаунт удалён' : 'Account deleted';
-  const body = isRu
-    ? `Мы удалили ваш аккаунт, расписание и загруженные ролики. Доступ приложения к каналам YouTube (${channels}) отозван в Google. Ролики, которые уже вышли, остались на YouTube.`
-    : `We deleted your account, schedule and uploaded videos. The app access to your YouTube channels (${channels}) was revoked at Google. Videos that were already published stay on YouTube.`;
-  const note = isRu
-    ? 'Если это сделали не вы, ответьте на это письмо.'
-    : 'If this was not you, reply to this email.';
-  return {
-    subject,
-    html: layout(`
-      <h1 class="text-primary" style="margin:0 0 16px;font-size:24px;color:#333;text-align:center;">${heading}</h1>
-      <p class="text-primary" style="color:#555;font-size:16px;line-height:1.6;margin:0 0 16px;text-align:center;">${body}</p>
-      <p class="text-secondary" style="color:#888;font-size:13px;line-height:1.5;margin:24px 0 0;text-align:center;">${note}</p>
-    `, isRu ? 'ru' : 'en'),
+  const messages: Record<string, readonly [string,string,string]> = {
+    en: ['Your TubeForge account was deleted', 'Your account, schedule and uploaded files were deleted. Videos already published stay on their platforms.', 'If this was not you, reply to this email.'],
+    ru: ['Аккаунт TubeForge удалён', 'Ваш аккаунт, расписание и загруженные файлы удалены. Уже опубликованные видео остаются на площадках.', 'Если это сделали не вы, ответьте на это письмо.'],
+    es: ['Se eliminó tu cuenta de TubeForge', 'Tu cuenta, el calendario y los archivos subidos se eliminaron. Los vídeos ya publicados permanecen en las plataformas.', 'Si no fuiste tú, responde a este correo.'],
+    'pt-br': ['Sua conta do TubeForge foi excluída', 'Sua conta, a agenda e os arquivos enviados foram excluídos. Os vídeos já publicados permanecem nas plataformas.', 'Se não foi você, responda a este e-mail.'],
+    de: ['Dein TubeForge-Konto wurde gelöscht', 'Dein Konto, der Zeitplan und die hochgeladenen Dateien wurden gelöscht. Bereits veröffentlichte Videos bleiben auf den Plattformen.', 'Wenn du das nicht veranlasst hast, antworte auf diese E-Mail.'],
+    fr: ['Votre compte TubeForge a été supprimé', 'Votre compte, le calendrier et les fichiers envoyés ont été supprimés. Les vidéos déjà publiées restent sur les plateformes.', 'Si vous n’êtes pas à l’origine de cette action, répondez à cet e-mail.'],
+  };
+  const countLabel: Record<string,string> = { en:'YouTube channels disconnected',ru:'Отключено каналов YouTube',es:'Canales de YouTube desconectados','pt-br':'Canais do YouTube desconectados',de:'Getrennte YouTube-Kanäle',fr:'Chaînes YouTube dissociées' };
+  const selected = Object.hasOwn(messages,locale) ? locale : 'en';
+  const [subject,body,note] = messages[selected];
+  const summary = countLabel[selected] + ': ' + channels;
+  return { subject, text:[subject,body,summary,note].join('\n\n'),
+    html:`<!doctype html><html lang="${selected}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font:16px/1.6 Arial,sans-serif;color:#15203a;padding:24px"><main style="max-width:520px;margin:auto"><p style="color:#2854ec;font-weight:bold">TubeForge</p><h1 style="font-size:24px">${subject}</h1><p>${body}</p><p>${summary}</p><p>${note}</p></main></body></html>`,
   };
 }
 

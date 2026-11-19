@@ -11,3 +11,26 @@ export const marketAlternates = Object.fromEntries([
   ...marketLocales.map(locale => [marketLang(locale), 'https://tubeforge.co' + marketPath(locale)]),
   ['x-default', 'https://tubeforge.co/autopost'],
 ]);
+
+export type StudioLanguage = Exclude<MarketLocale, 'kk'>;
+export const studioLanguages = marketLocales.filter((code): code is StudioLanguage => code !== 'kk');
+export function isStudioLanguage(value: string | null): value is StudioLanguage {
+  return value !== null && value !== 'kk' && isMarketLocale(value);
+}
+
+export const legalDocuments = ['privacy', 'terms', 'delete-account'] as const;
+export type ProductDocument = typeof legalDocuments[number];
+export function productDocumentPath(lang: MarketLocale, doc: ProductDocument) {
+  if (lang === 'kk') return doc === 'delete-account' ? '/delete-account' : '/' + doc + '#autopost';
+  return '/autopost/' + lang + '/' + doc;
+}
+
+export const productDescriptor: Record<MarketLocale, string> = {
+  "en": "Video scheduler",
+  "ru": "Автопостинг видео",
+  "es": "Programador de vídeos",
+  "pt-br": "Agendador de vídeos",
+  "de": "Videoplaner",
+  "fr": "Planificateur vidéo",
+  "kk": "Бейне жариялау кестесі"
+};

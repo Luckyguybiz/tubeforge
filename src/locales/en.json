@@ -3259,7 +3259,7 @@
   "autopost.language": "Language",
   "autopost.hero": "Your videos. A week ahead.",
   "autopost.intro": "Plan your YouTube uploads and track their status. Get started in your browser.",
-  "autopost.webCta": "Open Auto Post",
+  "autopost.webCta": "Open TubeForge",
   "autopost.cta": "Download on the App Store",
   "autopost.availability": "Free for iPhone. The Android release is in preparation.",
   "autopost.featureA": "YouTube scheduling",
@@ -3280,7 +3280,7 @@
   "autopost.platformQuestion": "Which platforms can I publish to?",
   "autopost.platformAnswer": "The first public version supports YouTube. The screenshots use fictional channels to demonstrate the app.",
   "autopost.releaseQuestion": "Where can I download the app?",
-  "autopost.releaseAnswer": "Get the iPhone app on the App Store. On Android or a computer, open Auto Post in your browser. If your browser offers installation, add the web studio to your home screen. The studio needs an internet connection.",
+  "autopost.releaseAnswer": "Get the iPhone app on the App Store. On Android or a computer, open TubeForge in your browser. If your browser offers installation, add the web studio to your home screen. The studio needs an internet connection.",
   "autopost.accessQuestion": "What does connecting a channel allow?",
   "autopost.accessAnswer": "TubeForge identifies the channel you authorize and uploads the videos you choose to publish. Google asks for consent during connection.",
   "autopost.documents": "Documents",
@@ -3288,7 +3288,7 @@
   "autopost.terms": "Terms",
   "autopost.support": "Support",
   "autopost.delete": "Delete account",
-  "autopost.youtube": "Auto Post Scheduler uses YouTube API Services. Connecting a channel is subject to the YouTube Terms of Service and Google Privacy Policy.",
+  "autopost.youtube": "TubeForge uses YouTube API Services. Connecting a channel is subject to the YouTube Terms of Service and Google Privacy Policy.",
   "autopost.help.studio": "Back to studio",
   "autopost.help.title": "Support",
   "autopost.help.intro": "Get help signing in, connecting a channel or publishing a video.",
@@ -3328,7 +3328,7 @@
   "autopost.manualInstall": "Open your browser menu and choose the option to install the web app.",
   "nav.autopostStudio": "Auto Post Studio",
   "autopost.androidTest.link": "Join the Android test",
-  "autopost.androidTest.back": "Back to Auto Post",
+  "autopost.androidTest.back": "Back to TubeForge",
   "autopost.androidTest.title": "Android closed test",
   "autopost.androidTest.intro": "When testing opens, you can install the app from Google Play and try scheduling your videos. You need Android 7 or later and at least 14 consecutive days in the test after opting in on Google Play.",
   "autopost.androidTest.request": "Request an invitation",
@@ -3348,5 +3348,5 @@
   "autopost.androidTest.failure": "We couldn’t confirm the request status. Reload the page and try again.",
   "autopost.androidTest.refresh": "Reload page",
   "autopost.androidTest.noEmail": "This account has no invitation email. Contact support.",
-  "autopost.loginTitle": "Sign in to Auto Post"
+  "autopost.loginTitle": "Sign in to TubeForge"
 }

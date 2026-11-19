@@ -1,7 +1,7 @@
 {
   "id": "/autopost/studio",
-  "name": "Auto Post Scheduler",
-  "short_name": "Auto Post",
+  "name": "TubeForge",
+  "short_name": "TubeForge",
   "description": "Schedule your videos and track their publication.",
   "start_url": "/autopost/open",
   "scope": "/autopost",
