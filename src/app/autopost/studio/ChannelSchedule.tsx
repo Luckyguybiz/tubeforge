@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { CalendarDays, Plus, X } from 'lucide-react';
+import { CalendarDays, Pause, Plus, X } from 'lucide-react';
 import { rulesKey, type Rules } from '@/lib/autopost/slots';
-import { isValidTimeZone } from '@/lib/autopost/time';
+import { DAY, isValidTimeZone } from '@/lib/autopost/time';
 import { platformLabel, StudioError, studioRequest, type StudioChannel } from './studio-api';
 
 const copy = {
@@ -11,6 +11,10 @@ const copy = {
     title: 'Расписание канала', days: 'Дни публикации', times: 'Время выхода', add: 'Добавить время', remove: 'Убрать время',
     zone: 'Часовой пояс канала', limit: 'Роликов в день', gap: 'Мин. интервал, мин',
     scope: 'При сохранении будущие ролики этого канала будут распределены по новым правилам.',
+    pause: 'Пауза публикаций', active: 'Без паузы', resume: 'Возобновить публикации', until: 'До',
+    durations: ['На 24 часа', 'На 3 дня', 'На неделю'], pauseHint: 'Ролики, попавшие в паузу, перейдут на следующие свободные слоты.',
+    offPauseHint: 'Расписание выключено. Ролики, запланированные на этот период, вернутся в запас.',
+    resumeHint: 'Уже перенесённые ролики сохранят своё время.',
     save: 'Сохранить расписание', busy: 'Сохраняем', cancel: 'Отмена', close: 'Закрыть',
     noDays: 'Выберите хотя бы один день публикации.', badTimes: 'Укажите разное время для каждого выхода.',
     badZone: 'Выберите действующий часовой пояс, например Asia/Almaty.',
@@ -24,6 +28,10 @@ const copy = {
     title: 'Channel schedule', days: 'Publishing days', times: 'Publishing times', add: 'Add time', remove: 'Remove time',
     zone: 'Channel time zone', limit: 'Videos per day', gap: 'Minimum gap, minutes',
     scope: 'Saving these rules reschedules this channel’s upcoming videos.',
+    pause: 'Publishing pause', active: 'No pause', resume: 'Resume publishing', until: 'Until',
+    durations: ['For 24 hours', 'For 3 days', 'For a week'], pauseHint: 'Videos due during the pause move to the next available slots.',
+    offPauseHint: 'Scheduling is off. Videos due during the pause return to stock.',
+    resumeHint: 'Videos already moved keep their new times.',
     save: 'Save schedule', busy: 'Saving', cancel: 'Cancel', close: 'Close',
     noDays: 'Select at least one publishing day.', badTimes: 'Choose a different time for each slot.',
     badZone: 'Choose a valid time zone, for example America/New_York.',
@@ -39,18 +47,26 @@ const field = 'min-h-11 min-w-0 w-full rounded-lg border border-[#cbd6e6] bg-whi
 const zoneSuggestions = [...new Set(['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])])];
 
 export function ChannelSchedule({ channel, lang, close, saved }: {
-  channel: StudioChannel; lang: 'ru' | 'en'; close: () => void; saved: (rules: Rules) => void;
+  channel: StudioChannel; lang: 'ru' | 'en'; close: () => void; saved: (settings: Pick<StudioChannel, 'rules' | 'pausedUntil'>) => void;
 }) {
   const c = copy[lang];
   const dialog = useRef<HTMLDialogElement>(null);
   const inFlight = useRef(false);
   const [expected, setExpected] = useState(channel.rules);
   const [draft, setDraft] = useState(channel.rules);
+  const [expectedPause, setExpectedPause] = useState(channel.pausedUntil ?? null);
+  const [pauseChoice, setPauseChoice] = useState('current');
+  const [pauseUntil, setPauseUntil] = useState(expectedPause);
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);
   const [error, setError] = useState('');
   const apiPath = '/channels/' + encodeURIComponent(channel.id) + '/rules';
-  const dirty = rulesKey(expected) !== rulesKey(draft);
+  const rulesChanged = rulesKey(expected) !== rulesKey(draft);
+  const pauseChanged = pauseUntil !== expectedPause;
+  const dirty = rulesChanged || pauseChanged;
+  const pauseTime = (date: string) => new Intl.DateTimeFormat(lang, {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone: expected.timezone,
+  }).format(new Date(date));
   const duplicate = new Set(draft.slotTimes).size !== draft.slotTimes.length;
 
   useEffect(() => {
@@ -63,7 +79,7 @@ export function ChannelSchedule({ channel, lang, close, saved }: {
     event.preventDefault();
     if (inFlight.current || (!stale && !dirty)) return;
     const rules = { ...draft, timezone: draft.timezone.trim() };
-    if (!stale) {
+    if (!stale && rulesChanged) {
       if (!rules.weekdays.length) { setError(c.noDays); return; }
       if (!rules.slotTimes.length) { setError(c.noSlots); return; }
       if (duplicate) { setError(c.badTimes); return; }
@@ -73,19 +89,25 @@ export function ChannelSchedule({ channel, lang, close, saved }: {
     setBusy(true);
     setError('');
     try {
-      const result = await studioRequest<{ rules: Rules }>(apiPath, stale ? {} : {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rules, expected }),
+      const result = await studioRequest<Pick<StudioChannel, 'rules' | 'pausedUntil'>>(apiPath, stale ? {} : {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          ...(rulesChanged ? { rules, expected } : {}),
+          ...(pauseChanged ? { pause: { until: pauseUntil, expected: expectedPause } } : {}),
+        }),
       });
       if (stale) {
         setExpected(result.rules);
         setDraft(result.rules);
+        setExpectedPause(result.pausedUntil);
+        setPauseUntil(result.pausedUntil);
+        setPauseChoice('current');
         setStale(false);
       } else {
-        saved(result.rules);
+        saved(result);
       }
     } catch (failure) {
       const code = failure instanceof StudioError ? failure.code : '';
-      if (code === 'rules_changed') { setStale(true); setError(c.stale); }
+      if (code === 'rules_changed' || code === 'pause_changed') { setStale(true); setError(c.stale); }
       else setError(code === 'platform_unavailable' || code === 'channel_not_found' ? c.unavailable : c.fail);
     } finally {
       inFlight.current = false;
@@ -106,6 +128,23 @@ export function ChannelSchedule({ channel, lang, close, saved }: {
     </div>
     <form onSubmit={e => void change(e)} className="px-5 pb-5 pt-4 sm:px-6">
       <fieldset disabled={busy || stale} className="min-w-0 space-y-4" onChange={() => setError('')}>
+        <div className="rounded-xl bg-[#f3f6fb] p-3">
+          <label className="grid gap-2 text-sm font-semibold">
+            <span className="inline-flex items-center gap-2"><Pause size={15} aria-hidden />{c.pause}</span>
+            <select className={field} value={pauseChoice} onChange={event => {
+              const choice = event.target.value;
+              setPauseChoice(choice);
+              setPauseUntil(choice === 'current' ? expectedPause : choice === 'resume' ? null : new Date(Date.now() + Number(choice) * DAY).toISOString());
+            }}>
+              <option value="current">{expectedPause ? c.until + ' ' + pauseTime(expectedPause) : c.active}</option>
+              {[1, 3, 7].map((days, i) => <option key={days} value={days}>{c.durations[i]}</option>)}
+              {expectedPause && <option value="resume">{c.resume}</option>}
+            </select>
+          </label>
+          {pauseChanged && <p role="status" className="mt-2 text-sm leading-relaxed text-[#526078]">
+            {pauseUntil ? c.until + ' ' + pauseTime(pauseUntil) + '. ' + (channel.autopostEnabled === false ? c.offPauseHint : c.pauseHint) : c.resumeHint}
+          </p>}
+        </div>
         <fieldset className="min-w-0"><legend className="mb-2 text-sm font-semibold">{c.days}</legend>
           <div className="grid grid-cols-7 gap-1">
             {c.shortDays.map((name, i) => {
@@ -144,7 +183,7 @@ export function ChannelSchedule({ channel, lang, close, saved }: {
           </label>
         </div>
       </fieldset>
-      <p className="mt-4 text-sm leading-relaxed text-[#526078]">{c.scope}</p>
+      {rulesChanged && <p className="mt-4 text-sm leading-relaxed text-[#526078]">{c.scope}</p>}
       {(error || duplicate) && <p role="alert" className="mt-2 text-sm text-rose-800">{error || c.badTimes}</p>}
       <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-[#e3e9f2] pt-4">
         <button type="button" disabled={busy} onClick={close} className={'min-h-11 rounded-lg px-3 text-sm font-semibold hover:bg-[#edf2ff] ' + focus}>{c.cancel}</button>

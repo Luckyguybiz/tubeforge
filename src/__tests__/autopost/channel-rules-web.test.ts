@@ -25,10 +25,10 @@ beforeEach(() => {
 describe('web channel schedule', () => {
   it('uses the owner and existing planner, normalizes times and returns its readback', async () => {
     m.settings.mockResolvedValue(rules);
-    expect(await (await GET(new Request(endpoint), ctx)).json()).toEqual({ rules });
+    expect(await (await GET(new Request(endpoint), ctx)).json()).toEqual({ rules, pausedUntil: null });
     m.save.mockResolvedValue(rules);
     const res = await change({ rules: { ...rules, slotTimes: ['9:30','16:00'] }, expected: rules });
-    expect(await res.json()).toEqual({ rules });
+    expect(await res.json()).toEqual({ rules, pausedUntil: null });
     expect(m.findFirst).toHaveBeenCalledWith({ where: { id: 'ch', userId: 'owner' } });
     expect(m.save).toHaveBeenCalledWith('owner', 'ch', { rules }, rules);
   });
@@ -49,4 +49,14 @@ describe('web channel schedule', () => {
     expect((await change({rules})).status).toBe(400);
     expect(m.save).not.toHaveBeenCalled();
   });
+  it('requires the previous pause for a pause-only change and reads back the saved state', async () => {
+    const until = new Date(Date.now() + 3600000);
+    m.save.mockResolvedValue({ ...rules, pausedUntil: until });
+    expect((await change({ pause: { until: until.toISOString() } })).status).toBe(400);
+    expect((await change({ pause: { until: '04:00', expected: null } })).status).toBe(400);
+    const response = await change({ pause: { until: until.toISOString(), expected: null } });
+    expect(await response.json()).toEqual({ rules, pausedUntil: until.toISOString() });
+    expect(m.save).toHaveBeenCalledWith('owner', 'ch', { pausedUntil: until.toISOString(), expectedPausedUntil: null }, undefined);
+  });
+
 });

@@ -5,7 +5,7 @@
 import type { AutopostChannel, Channel, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
 import { DAY } from './time';
-import { AUTOPOST_REF, DAILY_CAP, classifyError, ensureSettings, metaOf, rulesOf, type ErrorCode } from './service';
+import { AUTOPOST_REF, DAILY_CAP, activePauseUntil, classifyError, ensureSettings, metaOf, rulesOf, type ErrorCode } from './service';
 
 export type MobilePostStatus = 'ready' | 'scheduled' | 'uploading' | 'processing' | 'published' | 'failed' | 'cancelled';
 
@@ -204,7 +204,7 @@ export function presentChannel(
     platform: c.platform.toLowerCase() as MobileChannel['platform'],
     connection: x.connection,
     autopostEnabled: s.autopostEnabled,
-    pausedUntil: s.pausedUntil && s.pausedUntil.getTime() > now.getTime() ? s.pausedUntil.toISOString() : null,
+    pausedUntil: activePauseUntil(s.pausedUntil, now),
     rules: rulesOf(s),
     dailyCap: DAILY_CAP,
     stockCount: x.stockCount,

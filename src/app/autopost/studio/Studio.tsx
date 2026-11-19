@@ -277,7 +277,7 @@ export function Studio() {
           {chooseChannels && (connectError || reason) && <p role="alert" className="mt-4 rounded-xl bg-[#fff2e7] p-4 text-sm text-[#743e17]">{connectError || reasonLabel}</p>}
           {chooseChannels && returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
           {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} create={channelId => startVideo({ channelId })} onRulesSaved={channel => {
-            setData(current => current && ({ ...current, channels: current.channels.map(item => item.id === channel.id ? { ...item, rules: channel.rules } : item) }));
+            setData(current => current && ({ ...current, channels: current.channels.map(item => item.id === channel.id ? { ...item, rules: channel.rules, pausedUntil: channel.pausedUntil } : item) }));
             setNotice((lang === 'ru' ? 'Расписание сохранено · ' : 'Schedule saved · ') + channel.title);
             void load();
           }} />}

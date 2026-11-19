@@ -263,7 +263,11 @@ export interface RulesPatch {
   timezone?: string;
 }
 
-type SettingsPatch = { rules?: RulesPatch; autopostEnabled?: boolean; pausedUntil?: string | null };
+type SettingsPatch = { rules?: RulesPatch; autopostEnabled?: boolean; pausedUntil?: string | null; expectedPausedUntil?: string | null };
+
+export function activePauseUntil(until: Date | null, now = new Date()) {
+  return until && until > now ? until.toISOString() : null;
+}
 
 function settingsChanges(patch: SettingsPatch, now: Date) {
   const data: Prisma.AutopostChannelUpdateInput = {};
@@ -312,13 +316,19 @@ export async function updateSettings(userId: string, channelId: string, patch: S
       throw new AutopostError(409, 'rules_changed', 'The channel schedule changed on another device.');
     }
     const shouldReplan = !!patch.rules && (changed || !expected);
-    if (!shouldReplan && patch.autopostEnabled === undefined && patch.pausedUntil === undefined) return current;
+    const currentPause = activePauseUntil(current.pausedUntil, now);
+    const changePause = patch.pausedUntil !== undefined &&
+      (patch.expectedPausedUntil === undefined || patch.pausedUntil !== currentPause);
+    if (changePause && patch.expectedPausedUntil !== undefined && patch.expectedPausedUntil !== currentPause) {
+      throw new AutopostError(409, 'pause_changed', 'The channel pause changed on another device.');
+    }
+    if (!shouldReplan && patch.autopostEnabled === undefined && !changePause) return current;
     const next = await tx.autopostChannel.update({ where: { channelId }, data });
     if (shouldReplan) await replan(next, now, tx);
     if (patch.autopostEnabled === false && current.autopostEnabled) await releasePlan(next, tx);
     if (patch.autopostEnabled === true) await fillStock(next, now, tx);
-    if (patch.pausedUntil) await shiftOutOfPause(next, now, tx);
-    if (patch.pausedUntil === null) await fillStock(next, now, tx);
+    if (changePause && patch.pausedUntil) await shiftOutOfPause(next, now, tx);
+    if (changePause && patch.pausedUntil === null) await fillStock(next, now, tx);
     return next;
   }, { timeout: 30000, isolationLevel: 'ReadCommitted' });
 }

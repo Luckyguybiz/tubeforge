@@ -96,8 +96,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, onRulesSav
         </li>)}
       </ul>
     </section>
-    {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={rules => {
-      onRulesSaved({ ...editing, rules });
+    {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={settings => {
+      onRulesSaved({ ...editing, ...settings });
       setEditing(null);
     }} />}
   </div>;

@@ -103,6 +103,25 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     expect((await read(waiting.id)).scheduledAt).not.toEqual(future);
   });
 
+  it('keeps a newer phone pause intact and rolls back rules from a conflicting browser save', async () => {
+    const planned = await make();
+    const later = new Date(+future + 86400000).toISOString();
+    const pause = { pausedUntil: future.toISOString(), expectedPausedUntil: null };
+    await updateSettings(owner, channel, pause, undefined, now);
+    const scheduled = (await read(planned.id)).scheduledAt;
+    await updateSettings(owner, channel, pause, undefined, now);
+    expect((await read(planned.id)).scheduledAt).toEqual(scheduled);
+    const phone = await updateSettings(owner, channel, { pausedUntil: later }, undefined, now);
+    await expect(updateSettings(owner, channel, { pausedUntil: null, expectedPausedUntil: pause.pausedUntil,
+      rules: { minGapMinutes: phone.minGapMinutes + 1 } }, undefined, now)).rejects.toMatchObject({ status: 409, code: 'pause_changed' });
+    expect(await db.autopostChannel.findUniqueOrThrow({ where: { channelId: channel } })).toMatchObject({
+      pausedUntil: new Date(later), minGapMinutes: phone.minGapMinutes,
+    });
+    await updateSettings(owner, channel, { pausedUntil: null, expectedPausedUntil: later }, undefined, now);
+    const current = await db.autopostChannel.findUniqueOrThrow({ where: { channelId: channel } });
+    expect(current.pausedUntil).toBeNull();
+  });
+
   it.each<ChannelPlatform>(['YOUTUBE', 'TIKTOK', 'INSTAGRAM'])('%s skips posts moved after the initial queue read', async targetPlatform => {
     for (const scheduledAt of [null, future]) {
       const job = await make({ targetPlatform, metadata: { social: { platform: targetPlatform.toLowerCase(), stage: 'new' } } });
