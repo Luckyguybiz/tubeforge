@@ -13,7 +13,7 @@ describe('Auto Post international landing pages', () => {
     expect(metadata.openGraph).toMatchObject({ url, description: metadata.description });
     expect(metadata.description).not.toMatch(/TubeForge/i);
     expect(landingSchema(locale)).toMatchObject({ '@id': url, name: copy.hero, inLanguage: marketLang(locale) });
-    for (const key of ['hero','intro','workflow','webCta','availability','privacy','manualInstall','androidTest.link',
+    for (const key of ['hero','intro','workflow','webCta','availability','privacy','manualInstall','installSafari','installFirefox','installClose','androidTest.link',
       'connectBody','trackBody','releaseAnswer','accessQuestion','preview.title','preview.kitchen-2','preview.travel-1','googlePrivacy']) {
       expect(copy[key], locale + '/' + key).toBeTruthy();
     }

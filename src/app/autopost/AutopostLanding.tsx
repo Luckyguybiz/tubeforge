@@ -51,7 +51,7 @@ export function AutopostLanding({ page }: { page?: { locale: MarketLocale; messa
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <a href={locale === 'en' ? '/autopost/studio' : '/autopost/studio?lang=' + locale} className={`inline-flex min-h-12 items-center rounded-full bg-[#2A5BFF] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#2047D1] ${focus}`}>{tr('webCta')}</a>
             <a href="https://apps.apple.com/app/apple-store/id6835879670?pt=127948612&ct=autopost_launch_website&mt=8" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
-            <InstallStudio labels={page ? { install: tr('installWeb'), manual: tr('manualInstall') } : undefined} />
+            <InstallStudio messages={page?.messages} />
           </div>
           <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-[#62697B]">
             <span>{tr('availability')}</span><a href={locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale} className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{tr('androidTest.link')}</a>

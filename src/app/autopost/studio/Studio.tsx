@@ -412,7 +412,7 @@ export function Studio({ initialLanguage }: { initialLanguage?: StudioLanguage }
           <div className="col-start-2 row-start-1 flex items-center gap-0.5 md:mt-auto md:flex-col md:items-stretch md:border-t md:border-[#dfe5ef] md:py-4">
             <Link href="/dashboard" aria-label={c.backPlatform} title={c.backPlatform} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm text-[#485a74] hover:bg-white md:justify-start', focus)}><ArrowLeft size={16} aria-hidden /><span className="hidden md:inline">{c.backPlatform}</span></Link>
             <Link href={lang === 'en' ? '/support' : '/support?lang=' + lang} aria-label={(market?.support ?? t('autopost.support'))} title={(market?.support ?? t('autopost.support'))} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-white md:justify-start', focus)}><MessageSquare size={16} aria-hidden /><span className="hidden md:inline">{(market?.support ?? t('autopost.support'))}</span></Link>
-            <InstallStudio compactOnMobile labels={market ? { install: market.installWeb, manual: market.manualInstall } : undefined} />
+            <InstallStudio compactOnMobile messages={market} />
           </div>
         </aside>
         <main lang={marketLang(lang)} className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">

@@ -84,12 +84,60 @@ test('the studio worker recovers after its origin stops answering', async ({ pag
     await page.goto(base + '/autopost/open?connection=offline');
     await expect(page.getByRole('heading', { name: 'You’re offline' })).toBeVisible();
     connected = true;
-    await page.getByRole('link', { name: 'Open studio' }).click();
+    await page.getByRole('link', { name: 'Try again' }).click();
     await expect(page.getByRole('heading', { name: 'Online' })).toBeVisible();
+    await expect(page).toHaveURL(base + '/autopost/open?connection=offline');
   } finally {
     origin.closeAllConnections();
     await new Promise<void>(resolve => origin.close(() => resolve()));
   }
+});
+
+for (const device of [
+  { name: 'iPhone Safari', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1', instruction: /Partager/ },
+  { name: 'Android Firefox', userAgent: 'Mozilla/5.0 (Android 14; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0', instruction: /Firefox/ },
+]) {
+  test.describe('home screen install in ' + device.name, () => {
+    test.use({ userAgent: device.userAgent, viewport: { width: 360, height: 780 }, hasTouch: true });
+    test('shows localized menu instructions and returns focus to the install button', async ({ page }) => {
+      await page.goto('/autopost/fr');
+      const install = page.getByRole('button', { name: 'Installer le studio web' });
+      await install.click({ timeout: 5000 });
+      const guide = page.getByRole('dialog', { name: 'Installer le studio web' });
+      await expect(guide).toBeVisible();
+      await expect(guide).toContainText(device.instruction);
+      await guide.getByRole('button', { name: 'Fermer' }).click();
+      await expect(guide).not.toBeVisible();
+      await expect(install).toBeFocused();
+    });
+    test('hides the installation action when launched from the home screen', async ({ page }) => {
+      await page.addInitScript(() => {
+        const match = window.matchMedia.bind(window);
+        window.matchMedia = query => {
+          const result = match(query);
+          if (query === '(display-mode: standalone)') Object.defineProperty(result, 'matches', { value: true });
+          return result;
+        };
+      });
+      await page.goto('/autopost/fr');
+      await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toContain('/autopost-worker.js');
+      await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })));
+      await expect(page.getByRole('button', { name: 'Installer le studio web' })).toHaveCount(0);
+    });
+  });
+}
+
+test('a native install offer takes precedence and is consumed once', async ({ page }) => {
+  await page.goto('/autopost');
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toContain('/autopost-worker.js');
+  await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+    prompt: async () => { document.documentElement.dataset.installCalls = '1'; },
+  })));
+  const button = page.getByRole('button', { name: 'Install web studio' });
+  await button.click();
+  await expect(page.locator('html')).toHaveAttribute('data-install-calls', '1');
+  await expect(button).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('the channel link keeps its workspace destination through signed-out entry', async ({ page }) => {
