@@ -11,6 +11,7 @@ describe('Auto Post international landing pages', () => {
     const copy = await landingMessages(locale);
     expect(metadata.alternates).toEqual({ canonical: url, languages: marketAlternates });
     expect(metadata.openGraph).toMatchObject({ url, description: metadata.description });
+    expect(metadata.description).not.toMatch(/TubeForge/i);
     expect(landingSchema(locale)).toMatchObject({ '@id': url, name: copy.hero, inLanguage: marketLang(locale) });
     for (const key of ['hero','intro','workflow','webCta','availability','privacy','manualInstall','androidTest.link',
       'connectBody','trackBody','releaseAnswer','accessQuestion','preview.title','preview.kitchen-2','preview.travel-1','googlePrivacy']) {
