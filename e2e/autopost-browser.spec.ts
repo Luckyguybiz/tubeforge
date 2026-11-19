@@ -55,7 +55,7 @@ test('Auto Post has its own launch target and install icons', async ({ page, req
     expect((await request.get(icon.src)).headers()['content-type']).toContain('image/png');
   }
   await page.goto(manifest.start_url);
-  await expect(page.getByRole('link', { name: 'Open Auto Post' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open TubeForge' })).toBeVisible();
   await page.goto('/support');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.json');
 });
@@ -161,7 +161,7 @@ test('a young visitor gets a local error before the email form and can open the 
   await page.goto('/login?callbackUrl='+encodeURIComponent('/autopost/studio?lang=fr'));
   await page.getByLabel('Votre âge en années').fill('12');
   await page.getByRole('button',{name:'Continuer',exact:true}).click();
-  await expect(page.getByRole('alert')).toHaveText(/indisponible pour l’âge indiqué/);
+  await expect(page.locator('main').getByRole('alert')).toHaveText(/indisponible pour l’âge indiqué/);
   await expect(page.getByLabel('Adresse e-mail')).toHaveCount(0);
   expect(requests.filter(url=>url.includes('autopost-access')||url.includes('email/send'))).toEqual([]);
   await page.getByRole('link',{name:'Ouvrir la démo'}).click();
