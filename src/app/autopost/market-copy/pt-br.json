@@ -47,7 +47,7 @@
   "preview.kitchen-1": "Um bowl em um minuto",
   "installWeb": "Instalar o estúdio web",
   "installSafari": "No Safari, toque em Compartilhar e em Adicionar à Tela de Início. Se aparecer a opção Abrir como App da Web, ative-a e toque em Adicionar.",
-  "installFirefox": "Abra o menu do Firefox, toque em Instalar e adicione o ícone à tela inicial.",
+  "installFirefox": "Abra o menu do Firefox e toque em Mais, se essa opção aparecer. Escolha Adicionar app à tela inicial ou Instalar e confirme.",
   "installClose": "Fechar",
   "manualInstall": "Abra o menu do navegador e escolha a opção de instalar o aplicativo da web.",
   "androidTest.back": "Voltar ao Auto Post Scheduler",

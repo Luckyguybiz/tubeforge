@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { marketAlternates, marketLang, marketPath, productName, type MarketLocale } from './market-locales';
+import { marketAlternates, marketLang, marketManifest, marketPath, productName, type MarketLocale } from './market-locales';
 
 const searchCopy = {
   en: ['YouTube Video & Shorts Scheduler', 'Schedule YouTube videos and Shorts', 'Schedule YouTube videos and Shorts from your browser or iPhone. Set a time for each channel, move a video in your queue, and check its publishing status.', 'YouTube Terms of Service', 'Google Privacy Policy', 'en_US'],
@@ -57,6 +57,8 @@ export function landingMetadata(locale: MarketLocale): Metadata {
   const images = [{ url: '/autopost/share/' + locale + '.jpg', width: 1200, height: 630, alt: name }];
   return {
     title: { absolute: title }, description,
+    manifest: marketManifest(locale),
+    appleWebApp: { capable: true, title: name, statusBarStyle: 'default' },
     alternates: { canonical: url, languages: marketAlternates },
     openGraph: { type: 'website', url, title, description, siteName: name, locale: ogLocale,
       alternateLocale: Object.values(searchCopy).map(item => item[5]).filter(value => value !== ogLocale), images },

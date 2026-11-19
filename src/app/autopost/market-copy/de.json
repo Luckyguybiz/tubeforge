@@ -47,7 +47,7 @@
   "preview.kitchen-1": "Eine Bowl in einer Minute",
   "installWeb": "Web-Studio installieren",
   "installSafari": "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“. Falls „Als Web-App öffnen“ erscheint, aktiviere die Option und tippe auf „Hinzufügen“.",
-  "installFirefox": "Öffne das Firefox-Menü, tippe auf „Installieren“ und füge das Symbol zum Startbildschirm hinzu.",
+  "installFirefox": "Öffne das Firefox-Menü und tippe, falls angezeigt, auf „Mehr“. Wähle „App zum Startbildschirm hinzufügen“ oder „Installieren“ und bestätige.",
   "installClose": "Schließen",
   "manualInstall": "Öffne das Browsermenü und wähle die Option zum Installieren der Web-App.",
   "androidTest.back": "Zurück zu Auto Post Scheduler",

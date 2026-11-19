@@ -1,5 +1,5 @@
 'use client';
-import { isStudioLanguage, marketLabels, marketLang, marketPath, productDescriptor, productName, studioLanguages, type StudioLanguage } from '../market-locales';
+import { isStudioLanguage, marketLabels, marketLang, marketManifest, marketPath, productDescriptor, productName, studioLanguages, type StudioLanguage } from '../market-locales';
 import { extraMarketCopy } from '../market-copy/extra';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -239,11 +239,11 @@ function safePlatformUrl(value: string | null) {
   return null;
 }
 
-export function Studio({ initialLanguage }: { initialLanguage?: StudioLanguage } = {}) {
+export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: StudioLanguage; launchLanguage?: StudioLanguage } = {}) {
   const locale = useLocaleStore((s) => s.locale);
   const t = useLocaleStore((s) => s.t);
   const setLocale = useLocaleStore((s) => s.setLocale);
-  const [choice, setChoice] = useState<StudioLanguage | undefined>(initialLanguage);
+  const [choice, setChoice] = useState<StudioLanguage | undefined>(initialLanguage ?? launchLanguage);
   const lang = choice ?? (isStudioLanguage(locale) ? locale : 'en');
   const market = extraMarketCopy(lang);
   useEffect(() => {
@@ -257,8 +257,18 @@ export function Studio({ initialLanguage }: { initialLanguage?: StudioLanguage }
   }, [initialLanguage]);
   useEffect(() => {
     const previous = document.documentElement.lang;
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const previousManifest = manifest?.getAttribute('href');
+    const title = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
+    const previousTitle = title?.content;
     document.documentElement.lang = marketLang(lang);
-    return () => { document.documentElement.lang = previous; };
+    if (manifest) manifest.href = marketManifest(lang);
+    if (title) title.content = productName(lang);
+    return () => {
+      document.documentElement.lang = previous;
+      if (manifest && previousManifest) manifest.href = previousManifest;
+      if (title && previousTitle) title.content = previousTitle;
+    };
   }, [lang]);
   const switchLanguage = (code: string) => {
     if (!isStudioLanguage(code)) return;
@@ -266,6 +276,7 @@ export function Studio({ initialLanguage }: { initialLanguage?: StudioLanguage }
     if (code === 'en' || code === 'ru' || code === 'es') setLocale(code);
     try { localStorage.setItem('autopost-language', code); } catch { /* The URL still preserves it. */ }
     const next = new URL(window.location.href);
+    next.searchParams.delete('launchLang');
     next.searchParams.set('lang', code);
     window.history.replaceState(window.history.state, '', next.pathname + next.search);
   };

@@ -3326,7 +3326,7 @@
   "autopost.preview.kitchen-1": "A bowl in a minute",
   "autopost.installWeb": "Install web studio",
   "autopost.installSafari": "In Safari, tap Share, then Add to Home Screen. If Open as Web App appears, turn it on and tap Add.",
-  "autopost.installFirefox": "Open the Firefox menu, tap Install and add the icon to your home screen.",
+  "autopost.installFirefox": "Open the Firefox menu and tap More if shown. Choose Add app to Home screen or Install, then confirm.",
   "autopost.installClose": "Close",
   "autopost.manualInstall": "Open your browser menu and choose the option to install the web app.",
   "nav.autopostStudio": "Auto Post Studio",

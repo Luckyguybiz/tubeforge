@@ -47,7 +47,7 @@
   "preview.kitchen-1": "Un bol en une minute",
   "installWeb": "Installer le studio web",
   "installSafari": "Dans Safari, touchez Partager, puis Sur l’écran d’accueil. Si l’option Ouvrir comme app web apparaît, activez-la et touchez Ajouter.",
-  "installFirefox": "Ouvrez le menu de Firefox, touchez Installer, puis ajoutez l’icône à votre écran d’accueil.",
+  "installFirefox": "Ouvrez le menu de Firefox et touchez Plus si cette option apparaît. Choisissez Ajouter l’application à l’écran d’accueil ou Installer, puis confirmez.",
   "installClose": "Fermer",
   "manualInstall": "Ouvrez le menu du navigateur et choisissez l’option d’installation de l’application web.",
   "androidTest.back": "Retour à Auto Post Scheduler",

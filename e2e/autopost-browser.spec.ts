@@ -93,6 +93,18 @@ test('the studio worker recovers after its origin stops answering', async ({ pag
   }
 });
 
+test('an installation from a localized landing opens in that language under the same app ID', async ({ page, request }) => {
+  await page.goto('/autopost/fr');
+  const manifestUrl = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const response = await request.get(manifestUrl!);
+  expect(response.ok()).toBe(true);
+  const manifest = await response.json();
+  expect(manifest).toMatchObject({ lang: 'fr', id: '/autopost/studio', start_url: '/autopost/open?lang=fr' });
+  await page.goto(manifest.start_url);
+  await expect(page.getByRole('link', { name: 'Ouvrir le studio web' })).toBeVisible();
+  await expect(page.locator('main[lang="fr"]')).toBeVisible();
+});
+
 for (const device of [
   { name: 'iPhone Safari', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1', instruction: /Partager/ },
   { name: 'Android Firefox', userAgent: 'Mozilla/5.0 (Android 14; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0', instruction: /Firefox/ },

@@ -3279,7 +3279,7 @@
   "autopost.preview.kitchen-1": "Un bol en un minuto",
   "autopost.installWeb": "Instalar el estudio web",
   "autopost.installSafari": "En Safari, toca Compartir y luego Añadir a la pantalla de inicio. Si aparece Abrir como app web, activa la opción y toca Añadir.",
-  "autopost.installFirefox": "Abre el menú de Firefox, toca Instalar y añade el icono a la pantalla de inicio.",
+  "autopost.installFirefox": "Abre el menú de Firefox y toca Más si aparece. Elige Añadir aplicación a la pantalla de inicio o Instalar y confirma.",
   "autopost.installClose": "Cerrar",
   "autopost.manualInstall": "Abre el menú del navegador y elige la opción de instalar la aplicación web.",
   "nav.autopostStudio": "Estudio de publicación",

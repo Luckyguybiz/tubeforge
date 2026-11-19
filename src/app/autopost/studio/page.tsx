@@ -13,17 +13,19 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AutopostStudioPage({ searchParams }: { searchParams: Promise<{ view?: string | string[]; lang?: string | string[] }> }) {
+export default async function AutopostStudioPage({ searchParams }: { searchParams: Promise<{ view?: string | string[]; lang?: string | string[]; launchLang?: string | string[] }> }) {
   const [session, params] = await Promise.all([auth(), searchParams]);
   const language = typeof params.lang === 'string' && isStudioLanguage(params.lang) ? params.lang : undefined;
+  const launchLanguage = typeof params.launchLang === 'string' && isStudioLanguage(params.launchLang) ? params.launchLang : undefined;
   if (!session?.user?.id) {
     const query = new URLSearchParams();
     if (params.view === 'channels') query.set('view', 'channels');
-    if (language) query.set('lang', language);
+    const loginLanguage = language ?? launchLanguage;
+    if (loginLanguage) query.set('lang', loginLanguage);
     const returnTo = '/autopost/studio' + (query.size ? '?' + query.toString() : '');
     redirect('/autopost/login?callbackUrl=' + encodeURIComponent(returnTo));
   }
   const receipt = (await cookies()).get(AGE_COOKIE)?.value;
-  if (!isEligibleReceipt(receipt) && !(await accountIsEligible(session.user.id))) return <OnlineAccess locale={language ?? 'en'} />;
-  return <Studio initialLanguage={language} />;
+  if (!isEligibleReceipt(receipt) && !(await accountIsEligible(session.user.id))) return <OnlineAccess locale={language ?? launchLanguage ?? 'en'} />;
+  return <Studio initialLanguage={language} launchLanguage={launchLanguage} />;
 }
