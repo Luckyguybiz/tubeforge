@@ -21,14 +21,14 @@ const log = createLogger('mobile-auth-code');
 
 const Body = z.object({
   email: z.string().trim().email('Enter a valid email').max(254),
-  locale: z.enum(['ru', 'en']).optional(),
+  locale: z.enum(['ru', 'en', 'es', 'de', 'fr', 'pt-br', 'pt-BR']).optional(),
 });
 
 export async function POST(req: Request) {
   const body = await readBody(req, Body);
   if (!body.ok) return fail(400, 'invalid_email', 'Enter a valid email');
   const email = normalizeEmail(body.data.email);
-  const locale = body.data.locale ?? 'en';
+  const locale = body.data.locale?.toLowerCase() ?? 'en';
   const ttlMinutes = Math.floor(CODE_TTL_MS / 60_000);
 
   if (isReviewEmail(email)) return ok({ ok: true, ttlMinutes });

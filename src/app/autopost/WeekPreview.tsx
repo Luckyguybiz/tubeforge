@@ -15,10 +15,11 @@ const clips = [
   { image: 'kitchen-1', channel: 'kitchen', time: '13:30' },
 ] as const;
 
-export function WeekPreview() {
+export function WeekPreview({ language, messages }: { language: string; messages?: Record<string, string> }) {
   const [selected, select] = useState(0);
-  const { locale, t } = useLocaleStore();
-  const tr = (key: string) => t('autopost.preview.' + key);
+  const t = useLocaleStore(state => state.t);
+  const locale = language;
+  const tr = (key: string) => messages ? messages['preview.' + key] : t('autopost.preview.' + key);
   const clip = clips[selected];
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const fullDay = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });

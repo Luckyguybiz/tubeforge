@@ -4,26 +4,29 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Smartphone } from 'lucide-react';
-import { useLocaleStore, type Locale } from '@/stores/useLocaleStore';
+import { useLocaleStore } from '@/stores/useLocaleStore';
 import { StudioError, studioRequest } from '../studio/studio-api';
 
+import { marketLabels, marketLang, marketLocales, marketPath, type MarketLocale } from '../market-locales';
+
 type Account = { email: string; tag: string; requested: boolean };
-type InitialCopy = { locale: Locale; labels: Record<string, string> };
+type InitialCopy = { locale: MarketLocale; labels: Record<string, string> };
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const primary = 'inline-flex min-h-12 items-center justify-center rounded-xl bg-[#2854ec] px-5 text-sm font-semibold text-white hover:bg-[#2048c6] disabled:cursor-default disabled:bg-[#d8e1f6] disabled:text-[#475d85] ' + focus;
 
 export function AndroidTestRequest({ account, loadError, initial }: { account: Account | null; loadError?: 'failure' | 'noEmail'; initial?: InitialCopy }) {
   const store = useLocaleStore();
-  const [manualLanguage, setManualLanguage] = useState(false);
-  const locale = !manualLanguage && initial ? initial.locale : store.locale;
-  const t = (key: string) => (!manualLanguage && initial?.labels[key]) || store.t(key);
+  const locale = initial?.locale ?? store.locale;
+  const t = (key: string) => initial?.labels[key] || store.t(key);
   const tr = (key: string) => t('autopost.androidTest.' + key);
-  const destination = '/autopost/android-test' + (initial || manualLanguage || locale !== 'en' ? '?lang=' + locale : '');
+  const destination = '/autopost/android-test' + (initial || locale !== 'en' ? '?lang=' + locale : '');
   const login = '/login?callbackUrl=' + encodeURIComponent(destination);
-  const chooseLanguage = (value: Locale) => {
-    store.setLocale(value);
-    setManualLanguage(true);
-    window.history.replaceState(window.history.state, '', '/autopost/android-test?lang=' + value);
+  const remember = (value: MarketLocale) => {
+    if (value === 'ru' || value === 'en' || value === 'kk' || value === 'es') store.setLocale(value);
+  };
+  const chooseLanguage = (value: MarketLocale) => {
+    remember(value);
+    window.location.assign('/autopost/android-test?lang=' + value);
   };
   const [requested, setRequested] = useState(account?.requested ?? false);
   const [consent, setConsent] = useState(false);
@@ -62,16 +65,16 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
     }
   }
 
-  return <main lang={locale} className="min-h-dvh bg-[#f4f6fa] text-[#15203a] [color-scheme:light]">
+  return <main lang={marketLang(locale)} className="min-h-dvh bg-[#f4f6fa] text-[#15203a] [color-scheme:light]">
     <header className="border-b border-[#dce2ec] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-10">
-      <Link href="/autopost" onClick={() => store.setLocale(locale)} className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}><Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />Auto Post</Link>
-      <select aria-label={t('autopost.language')} value={locale} onChange={e => chooseLanguage(e.target.value as Locale)} className={'min-h-11 rounded-xl border border-[#cbd4e2] bg-white px-3 text-sm ' + focus}>
-        <option value="en">English</option><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="es">Español</option>
+      <Link href={marketPath(locale)} onClick={() => remember(locale)} className={'inline-flex items-center gap-3 rounded-lg font-bold ' + focus}><Image src="/autopost/icon.png" alt="" width={36} height={36} className="rounded-[10px]" />Auto Post</Link>
+      <select aria-label={t('autopost.language')} value={locale} onChange={e => chooseLanguage(e.target.value as MarketLocale)} className={'min-h-11 rounded-xl border border-[#cbd4e2] bg-white px-3 text-sm ' + focus}>
+        {marketLocales.map(code => <option key={code} value={code}>{marketLabels[code]}</option>)}
       </select>
     </div></header>
     <div className="mx-auto grid max-w-6xl items-start gap-8 px-5 py-8 sm:px-10 lg:grid-cols-[1fr_1fr] lg:gap-14 lg:py-16">
       <div>
-        <Link href="/autopost" onClick={() => store.setLocale(locale)} className={'inline-flex min-h-10 items-center gap-2 rounded text-sm font-semibold text-[#425675] ' + focus}><ArrowLeft size={16} aria-hidden />{tr('back')}</Link>
+        <Link href={marketPath(locale)} onClick={() => remember(locale)} className={'inline-flex min-h-10 items-center gap-2 rounded text-sm font-semibold text-[#425675] ' + focus}><ArrowLeft size={16} aria-hidden />{tr('back')}</Link>
         <h1 className="mt-4 !text-[clamp(2.5rem,4.7vw,4.3rem)] !leading-[1.07] font-semibold tracking-[-0.045em]">{tr('title')}</h1>
         <p className="mt-5 max-w-lg text-base leading-relaxed text-[#46546c]">{tr('intro')}</p>
       </div>
@@ -89,7 +92,7 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
               <label className="flex items-start gap-3 text-sm leading-relaxed"><input type="checkbox" disabled={busy} required checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[#2854ec]" />{tr('consent')}</label>
               <button type="submit" disabled={busy || !consent} className={'mt-5 ' + primary}>{tr(busy ? 'saving' : 'send')}</button>
             </form>}
-        </> : <><p className="mt-3 text-sm leading-relaxed text-[#46546c]">{tr('signinHint')}</p><Link href={login} onClick={() => store.setLocale(locale)} className={'mt-5 ' + primary}>{tr('signIn')}</Link></>}
+        </> : <><p className="mt-3 text-sm leading-relaxed text-[#46546c]">{tr('signinHint')}</p><Link href={login} onClick={() => remember(locale)} className={'mt-5 ' + primary}>{tr('signIn')}</Link></>}
         {message && <p role="status" className={requested ? 'sr-only' : 'mt-3 text-sm text-[#176644]'}>{tr(message)}</p>}
         {error && <p role="alert" className="mt-4 rounded-xl bg-[#fff0ee] p-3 text-sm text-[#8b2733]">{tr(error)}</p>}
         <p className="mt-6 border-t border-[#e0e6ef] pt-4 text-sm leading-relaxed text-[#526079]">{tr('terms')} <Link href="/privacy#autopost" className={'rounded text-[#214bbb] underline ' + focus}>{t('autopost.privacy')}</Link></p>

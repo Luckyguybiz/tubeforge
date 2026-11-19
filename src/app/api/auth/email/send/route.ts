@@ -20,7 +20,7 @@ const log = createLogger('auth-email-send');
 
 const BodySchema = z.object({
   email: z.string().email().max(254),
-  locale: z.enum(['en', 'ru', 'kk', 'es']).optional(),
+  locale: z.enum(['en', 'ru', 'kk', 'es', 'de', 'fr', 'pt-br']).optional(),
   journey: z.literal('autopost').optional(),
 });
 

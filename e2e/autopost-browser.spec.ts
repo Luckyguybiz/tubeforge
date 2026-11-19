@@ -120,3 +120,21 @@ test('a shared Russian invitation keeps its language and card through sign-in', 
   await expect(page.getByRole('heading', { name: 'Вход в Автопостинг', exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('callbackUrl')).toBe('/autopost/android-test?lang=ru');
 });
+
+test('the French entry, Portuguese calendar and German test link work at phone width', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/autopost/fr');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planifiez vos vidéos et Shorts YouTube');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://tubeforge.co/autopost/fr');
+  await page.locator('header summary').click();
+  await page.getByRole('link', { name: 'Português (Brasil)' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agende seus vídeos e Shorts no YouTube');
+  await page.getByRole('button', { name: 'terça-feira' }).click();
+  await expect(page.getByText('Manhã no lago')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.goto('/autopost/de');
+  await page.getByRole('link', { name: 'Zum Android-Test' }).click();
+  await expect(page.getByRole('heading', { name: 'Geschlossener Android-Test' })).toBeVisible();
+  await page.getByRole('link', { name: 'Anmelden und Einladung anfordern' }).click();
+  await expect(page.getByRole('heading', { name: 'Bei Auto Post anmelden' })).toBeVisible();
+});

@@ -1,3 +1,4 @@
+import { isMarketLocale, marketLang } from './app/autopost/market-locales';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
@@ -274,7 +275,13 @@ export default function middleware(req: NextRequest) {
   );
 
   if (isPublic) {
-    return nextWithSecurityHeaders();
+    const response = nextWithSecurityHeaders();
+    if (pathname === '/autopost') response.headers.set('Content-Language', 'en');
+    else if (pathname.startsWith('/autopost/')) {
+      const code = pathname.slice('/autopost/'.length).replace(/\/$/, '');
+      if (isMarketLocale(code)) response.headers.set('Content-Language', marketLang(code));
+    }
+    return response;
   }
 
   // Check for session cookie (Auth.js v5 uses different names in dev vs prod)

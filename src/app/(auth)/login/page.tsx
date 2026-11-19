@@ -18,6 +18,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
+import { extraMarketCopy } from '@/app/autopost/market-copy/extra';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,13 +37,16 @@ function isValidEmail(s: string): boolean {
 }
 
 function LoginContent() {
-  const t = useLocaleStore((s) => s.t);
+  const siteT = useLocaleStore((s) => s.t);
   const locale = useLocaleStore((s) => s.locale);
   const { status } = useSession();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') ?? '/dashboard';
   const isAutopost = ['/autopost/studio', '/autopost/android-test'].includes(callbackUrl.split('?')[0]);
   const invitationLocale = isAutopost ? new URLSearchParams(callbackUrl.split('?')[1] ?? '').get('lang') : null;
+  const marketCopy = extraMarketCopy(invitationLocale);
+  const t = useCallback((key: string) => marketCopy?.[key] ?? siteT(key), [marketCopy, siteT]);
+  const mailLocale = marketCopy && invitationLocale ? invitationLocale : locale;
   const setLocale = useLocaleStore((state) => state.setLocale);
   useEffect(() => {
     if (invitationLocale === 'ru' || invitationLocale === 'en' || invitationLocale === 'kk' || invitationLocale === 'es') setLocale(invitationLocale);
@@ -132,7 +136,7 @@ function LoginContent() {
         const res = await fetch('/api/auth/email/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: trimmed, locale: isAutopost ? locale : locale === 'ru' ? 'ru' : 'en', journey: isAutopost ? 'autopost' : undefined }),
+          body: JSON.stringify({ email: trimmed, locale: isAutopost ? mailLocale : locale === 'ru' ? 'ru' : 'en', journey: isAutopost ? 'autopost' : undefined }),
         });
         if (res.status === 429) {
           const data = await res.json().catch(() => ({}));
@@ -157,7 +161,7 @@ function LoginContent() {
         setSending(false);
       }
     },
-    [email, isAutopost, locale, t],
+    [email, isAutopost, locale, mailLocale, t],
   );
 
   const submitCode = useCallback(async () => {

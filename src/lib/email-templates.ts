@@ -937,6 +937,15 @@ function autopostSupportTemplate(data: TemplateData): TemplateResult {
 }
 
 const autopostCodeCopy = {
+  de: { brand: 'Auto Post Scheduler', subject: 'Dein Anmeldecode für Auto Post', heading: 'Dein Anmeldecode',
+    intro: 'Gib diesen Code auf dem Anmeldebildschirm von Auto Post ein.', expiry: (n: number) => `Dieser Code gilt ${n} Minuten und kann nur einmal verwendet werden.`,
+    ignoreNote: 'Teile diesen Code mit niemandem. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.' },
+  fr: { brand: 'Auto Post Scheduler', subject: 'Votre code de connexion à Auto Post', heading: 'Votre code de connexion',
+    intro: 'Saisissez ce code sur l’écran de connexion à Auto Post.', expiry: (n: number) => `Ce code est valable ${n} minutes et ne peut servir qu’une fois.`,
+    ignoreNote: 'Ne communiquez ce code à personne. Si vous ne l’avez pas demandé, vous pouvez ignorer cet e-mail.' },
+  'pt-br': { brand: 'Auto Post Scheduler', subject: 'Seu código de acesso ao Auto Post', heading: 'Seu código de acesso',
+    intro: 'Digite este código na tela de acesso do Auto Post.', expiry: (n: number) => `O código vale por ${n} minutos e só pode ser usado uma vez.`,
+    ignoreNote: 'Não compartilhe este código. Se você não o solicitou, pode ignorar este e-mail.' },
   en: { brand: 'Auto Post Scheduler', subject: 'Your Auto Post Scheduler sign-in code', heading: 'Your sign-in code',
     intro: 'Enter this code on the Auto Post Scheduler sign-in screen.', expiry: (n: number) => `This code is valid for ${n} minutes and works only once.`,
     ignoreNote: 'Never share this code. If you did not request it, ignore this email.' },
@@ -952,7 +961,7 @@ const autopostCodeCopy = {
 } as const;
 
 function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
-  const locale = data.locale === 'ru' || data.locale === 'kk' || data.locale === 'es' ? data.locale : 'en';
+  const locale = data.locale === 'de' || data.locale === 'fr' || data.locale === 'pt-br' || data.locale === 'ru' || data.locale === 'kk' || data.locale === 'es' ? data.locale : 'en';
   const { brand, subject, heading, intro, ignoreNote } = autopostCodeCopy[locale];
   const code = String(data.code || '');
   const expiry = autopostCodeCopy[locale].expiry(Number(data.ttlMinutes || 15));
