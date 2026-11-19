@@ -936,23 +936,26 @@ function autopostSupportTemplate(data: TemplateData): TemplateResult {
   };
 }
 
+const autopostCodeCopy = {
+  en: { brand: 'Auto Post Scheduler', subject: 'Your Auto Post Scheduler sign-in code', heading: 'Your sign-in code',
+    intro: 'Enter this code on the Auto Post Scheduler sign-in screen.', expiry: (n: number) => `This code is valid for ${n} minutes and works only once.`,
+    ignoreNote: 'Never share this code. If you did not request it, ignore this email.' },
+  ru: { brand: 'Автопостинг', subject: 'Код для входа в Автопостинг', heading: 'Код для входа',
+    intro: 'Введите этот код на экране входа в Автопостинг.', expiry: (n: number) => `Код действует ${n} минут и срабатывает один раз.`,
+    ignoreNote: 'Никому не сообщайте код. Если вы его не запрашивали, проигнорируйте письмо.' },
+  kk: { brand: 'Auto Post Scheduler', subject: 'Auto Post жүйесіне кіру коды', heading: 'Кіру коды',
+    intro: 'Осы кодты Auto Post жүйесіне кіру экранында енгізіңіз.', expiry: (n: number) => `Код ${n} минут бойы жарамды және бір рет қолданылады.`,
+    ignoreNote: 'Кодты ешкімге бермеңіз. Егер кодты сұратпаған болсаңыз, бұл хатты елемеңіз.' },
+  es: { brand: 'Auto Post Scheduler', subject: 'Tu código de acceso a Auto Post', heading: 'Tu código de acceso',
+    intro: 'Introduce este código en la pantalla de acceso a Auto Post.', expiry: (n: number) => `Este código es válido durante ${n} minutos y solo se puede usar una vez.`,
+    ignoreNote: 'No compartas este código. Si no lo has solicitado, ignora este mensaje.' },
+} as const;
+
 function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
-  const isRu = data.locale === 'ru';
-  const locale = isRu ? 'ru' : 'en';
-  const brand = isRu ? 'Автопостинг' : 'Auto Post Scheduler';
+  const locale = data.locale === 'ru' || data.locale === 'kk' || data.locale === 'es' ? data.locale : 'en';
+  const { brand, subject, heading, intro, ignoreNote } = autopostCodeCopy[locale];
   const code = String(data.code || '');
-  const ttlMinutes = Number(data.ttlMinutes || 15);
-  const subject = isRu ? 'Код для входа в Автопостинг' : 'Your Auto Post Scheduler sign-in code';
-  const heading = isRu ? 'Код для входа' : 'Your sign-in code';
-  const intro = isRu
-    ? 'Введите этот код на экране входа в Автопостинг.'
-    : 'Enter this code on the Auto Post Scheduler sign-in screen.';
-  const expiry = isRu
-    ? `Код действует ${ttlMinutes} минут и срабатывает один раз.`
-    : `This code is valid for ${ttlMinutes} minutes and works only once.`;
-  const ignoreNote = isRu
-    ? 'Никому не сообщайте код. Если вы его не запрашивали, проигнорируйте письмо.'
-    : 'Never share this code. If you did not request it, ignore this email.';
+  const expiry = autopostCodeCopy[locale].expiry(Number(data.ttlMinutes || 15));
   return {
     subject,
     text: [brand, intro, code, expiry, ignoreNote].join('\n\n'),

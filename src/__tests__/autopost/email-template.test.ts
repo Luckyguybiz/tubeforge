@@ -5,6 +5,8 @@ describe('Auto Post sign-in email', () => {
   it.each([
     ['ru', 'Код для входа в Автопостинг', 'Код действует 15 минут'],
     ['en', 'Your Auto Post Scheduler sign-in code', 'This code is valid for 15 minutes'],
+    ['kk', 'Auto Post жүйесіне кіру коды', 'Код 15 минут бойы жарамды'],
+    ['es', 'Tu código de acceso a Auto Post', 'Este código es válido durante 15 minutos'],
   ])('renders a transactional message in %s', (locale, subject, expiry) => {
     const email = getTemplate('autopost-sign-in-code', { code: '012345', locale, ttlMinutes: 15 });
 

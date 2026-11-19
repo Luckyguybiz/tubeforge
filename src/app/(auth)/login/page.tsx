@@ -42,6 +42,11 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') ?? '/dashboard';
   const isAutopost = ['/autopost/studio', '/autopost/android-test'].includes(callbackUrl.split('?')[0]);
+  const invitationLocale = isAutopost ? new URLSearchParams(callbackUrl.split('?')[1] ?? '').get('lang') : null;
+  const setLocale = useLocaleStore((state) => state.setLocale);
+  useEffect(() => {
+    if (invitationLocale === 'ru' || invitationLocale === 'en' || invitationLocale === 'kk' || invitationLocale === 'es') setLocale(invitationLocale);
+  }, [invitationLocale, setLocale]);
 
   const [mode, setMode] = useState<LoginMode>('code');
   const [step, setStep] = useState<LoginStep>('email');
@@ -127,7 +132,7 @@ function LoginContent() {
         const res = await fetch('/api/auth/email/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: trimmed, locale: locale === 'ru' ? 'ru' : 'en', journey: isAutopost ? 'autopost' : undefined }),
+          body: JSON.stringify({ email: trimmed, locale: isAutopost ? locale : locale === 'ru' ? 'ru' : 'en', journey: isAutopost ? 'autopost' : undefined }),
         });
         if (res.status === 429) {
           const data = await res.json().catch(() => ({}));
