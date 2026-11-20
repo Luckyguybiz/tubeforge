@@ -1,0 +1,55 @@
+// @vitest-environment node
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { db } from '@/server/db';
+import { GET } from '@/app/api/v1/auth/mastodon/callback/route';
+import { createStudioState } from '@/lib/autopost/studio-connection';
+import { openToken } from '@/lib/autopost/social/security';
+
+const session = new AsyncLocalStorage<string>();
+vi.mock('@/server/auth', () => ({ auth: async () => ({ user: { id: session.getStore() } }) }));
+
+describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Mastodon authorization ownership', () => {
+  beforeAll(async () => {
+    const [cluster] = await db.$queryRaw<{name:string; dir:string}[]>
+      `SELECT current_database() AS name, current_setting('data_directory') AS dir`;
+    expect(cluster).toEqual({ name: 'autopost_dispatch_test', dir: process.env.AUTOPOST_DISPATCH_TEST_DIR });
+    vi.stubEnv('AUTOPOST_MASTODON_CLIENT_ID', 'fixture');
+    vi.stubEnv('AUTOPOST_MASTODON_CLIENT_SECRET', 'test-secret');
+    vi.stubEnv('AUTH_SECRET', 'z'.repeat(40));
+  });
+  afterAll(async () => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); await db.$disconnect(); });
+
+  it('accepts one owner of a contested profile and only rotates that owner’s grant', async () => {
+    const users = await Promise.all([0,1].map(() => db.user.create({data:{email: randomUUID()+'@example.invalid'}})));
+    vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS',users.map(user=>user.id).join(','));
+    vi.stubGlobal('fetch', vi.fn(async (url: string, options: RequestInit) => {
+      if (url.endsWith('/oauth/token')) return Response.json({
+        access_token:(options.body as URLSearchParams).get('code'), token_type:'bearer', scope:'profile write:media write:statuses',
+      });
+      if (url.endsWith('/api/v1/accounts/verify_credentials')) return Response.json({id:'873',acct:'fixture'});
+      throw new Error('Unexpected network request');
+    }));
+    const connect = async (userId: string, code: string) => {
+      const state = await createStudioState(userId,'mastodon','UTC');
+      const req = new Request('https://tubeforge.co/api/v1/auth/mastodon/callback?'+new URLSearchParams({code,state}));
+      const res = await session.run(userId,()=>GET(req));
+      return new URL(res.headers.get('location')!).searchParams;
+    };
+    const results = await Promise.all(users.map(user=>connect(user.id,user.id)));
+    expect(results.map(r=>r.get('status')).sort()).toEqual(['authorized','error']);
+    expect(results.find(r=>r.get('status')==='error')?.get('reason')).toBe('channel_taken');
+    const winner = users[results.findIndex(r=>r.get('status')==='authorized')].id;
+    const where = {provider:'autopost_mastodon',providerAccountId:'mastodon.social:873'};
+    const stored = async () => {
+      const rows = await db.account.findMany({where});
+      expect(rows).toHaveLength(1);
+      expect(rows[0].userId).toBe(winner);
+      return openToken(rows[0].access_token!,winner+':mastodon:mastodon.social:873:access');
+    };
+    expect(await stored()).toBe(winner);
+    expect((await connect(winner,'rotated')).get('status')).toBe('authorized');
+    expect(await stored()).toBe('rotated');
+  });
+});

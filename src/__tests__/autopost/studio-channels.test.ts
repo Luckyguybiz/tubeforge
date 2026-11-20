@@ -10,7 +10,7 @@ import { studioSocialEnabled } from '@/lib/autopost/social/config';
 
 const m = vi.hoisted(() => ({
   session: vi.fn(), limit: vi.fn(), tokens: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
-  key: vi.fn(), channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn() },
+  key: vi.fn(), channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn(), createMany: vi.fn() },
   external: vi.fn(), audit: vi.fn().mockResolvedValue({}), settings: vi.fn(), reconnect: vi.fn(),
   social: vi.fn(), socialAccount: vi.fn(),
 }));
@@ -85,6 +85,7 @@ describe('channel connection from Auto Post Studio', () => {
   it('binds a Mastodon grant to its workspace and exchanges it once', async () => {
     vi.stubEnv('AUTOPOST_MASTODON_CLIENT_ID', 'mastodon-id');
     vi.stubEnv('AUTOPOST_MASTODON_CLIENT_SECRET', 'mastodon-secret');
+    m.account.createMany.mockResolvedValue({ count: 1 });
     const state = await oauthState('mastodon');
     const req = new Request(origin + '/api/v1/auth/mastodon/callback?code=sample&state=' + state);
     const request = vi.fn()
@@ -95,7 +96,7 @@ describe('channel connection from Auto Post Studio', () => {
     expect(location(await mastodonCallback(req)).searchParams.get('reason')).toBe('signed_out');
     expect(request).not.toHaveBeenCalled();
     expect(location(await mastodonCallback(req)).searchParams.get('status')).toBe('authorized');
-    const saved = m.account.upsert.mock.calls[0][0].create;
+    const saved = m.account.createMany.mock.calls[0][0].data;
     expect(saved).toMatchObject({ provider: 'autopost_mastodon', userId: 'owner', providerAccountId: 'mastodon.social:42' });
     expect(saved.access_token).toMatch(/^soc1\./);
     expect(location(await mastodonCallback(req)).searchParams.get('reason')).toBe('expired');

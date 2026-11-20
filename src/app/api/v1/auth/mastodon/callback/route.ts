@@ -21,7 +21,6 @@ export async function GET(req: Request) {
       const profile = await exchangeMastodonCode(client, state, code);
       const provider = 'autopost_mastodon';
       const providerAccountId = 'mastodon.social:' + profile.remoteId;
-      const key = { provider_providerAccountId: { provider, providerAccountId } };
       const context = connection.userId + ':mastodon:' + providerAccountId;
       const tokens = {
         access_token: sealToken(profile.accessToken, context + ':access'),
@@ -29,11 +28,15 @@ export async function GET(req: Request) {
         expires_at: profile.expiresAt, scope: profile.scope, token_type: 'Bearer', session_state: client.clientId,
       };
       await db.$transaction(async tx => {
-        const existing = await tx.account.findUnique({ where: key, select: { userId: true } });
-        if (existing && existing.userId !== connection.userId) throw new Error('channel_taken');
-        await tx.account.upsert({ where: key, update: tokens,
-          create: { userId: connection.userId, type: 'oauth', provider, providerAccountId, ...tokens } });
-      }, { isolationLevel: 'Serializable' });
+        const owner = { userId: connection.userId, provider, providerAccountId };
+        const created = await tx.account.createMany({
+          data: { ...owner, type: 'oauth', ...tokens }, skipDuplicates: true,
+        });
+        if (created.count === 0) {
+          const changed = await tx.account.updateMany({ where: owner, data: tokens });
+          if (changed.count !== 1) throw new Error('channel_taken');
+        }
+      }, { isolationLevel: 'ReadCommitted' });
       result.searchParams.set('status', 'authorized');
     } catch (error) {
       result.searchParams.set('reason', error instanceof Error && error.message === 'channel_taken' ? 'channel_taken' : 'provider_error');
