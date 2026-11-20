@@ -31,7 +31,7 @@ TubeForge does NOT store YouTube API data for more than 30 days.
 
 **Mechanism:**
 - Database table `Channel` (the only persisted YouTube API artifact via OAuth) has `updatedAt: DateTime @updatedAt` — auto-updates whenever data is refreshed.
-- Cleanup job `scripts/youtube-data-cleanup.ts` runs daily at 03:00 UTC and deletes any `Channel` row where `updatedAt < NOW - 30 days`.
+- The daily cleanup at 03:00 UTC removes stale rows matching both `platform = YOUTUBE` and `updatedAt < NOW - 30 days`. Run `npx tsx scripts/youtube-data-cleanup.ts --dry-run` to count matching YouTube records before a run. Instagram and TikTok use the same table for independent connections and schedules.
 - In-memory cache (`src/lib/cache.ts`) uses TTL-based eviction; no entries persist beyond their TTL (max 24h for any cached data).
 - No filesystem cache or Redis cluster stores YouTube API data.
 
