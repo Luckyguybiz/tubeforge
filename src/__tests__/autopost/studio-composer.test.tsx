@@ -93,7 +93,7 @@ describe('browser publishing workspace', () => {
     expect(connect).toHaveBeenCalledWith('youtube');
     expect(screen.queryByRole('button', { name: 'Connect TikTok' })).toBeNull();
   });
-  it('limits LinkedIn profile connections to testers and marks expired access', () => {
+  it('limits new LinkedIn connections to testers and lets former testers disconnect', async () => {
     const connect = vi.fn();
     const props = { refresh:vi.fn(),connect,onRulesSaved:vi.fn(),lang:'en' as const,create:vi.fn(),opening:null };
     const {rerender} = render(<ChannelsPanel {...props} data={{...data,linkedin:{canConnect:false,profiles:[]}}} />);
@@ -105,7 +105,12 @@ describe('browser publishing workspace', () => {
     const panel = within(screen.getByRole('region',{name:'LinkedIn'}));
     expect(panel.getByText('LinkedIn · #abc')).toBeVisible();
     expect(panel.getByText('Reconnect required')).toBeVisible();
-    expect(panel.queryByRole('button')).toBeNull();
+    expect(panel.queryByRole('button',{name:'Connect'})).toBeNull();
+    const request = vi.spyOn(studioApi,'studioRequest').mockResolvedValueOnce({disconnected:true});
+    fireEvent.click(panel.getByRole('button',{name:'Disconnect from studio urn:li:person:abc'}));
+    await waitFor(()=>expect(props.refresh).toHaveBeenCalledTimes(1));
+    expect(request.mock.calls[0][0]).toBe('/linkedin/disconnect');
+    expect(request.mock.calls[0][1]?.body).toBe(JSON.stringify({accountId:'urn:li:person:abc'}));
   });
   it('shows test-only Mastodon access and lets a former tester disconnect', async () => {
     const refresh = vi.fn();

@@ -5,6 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
 import { GET as mastodon } from '@/app/api/v1/auth/mastodon/callback/route';
 import { GET as linkedin } from '@/app/api/v1/auth/linkedin/callback/route';
+import { POST as disconnectLinkedIn } from '@/app/api/v1/autopost-web/linkedin/disconnect/route';
+import { eligibleRequest } from './eligible-request';
 import { createStudioState } from '@/lib/autopost/studio-connection';
 import { openToken } from '@/lib/autopost/social/security';
 
@@ -57,5 +59,18 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Studio authorization o
     expect(await stored()).toBe(winner);
     expect((await connect(winner,'rotated')).get('status')).toBe('authorized');
     expect(await stored()).toBe('rotated');
+    if (platform === 'linkedin') {
+      vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS','');
+      vi.stubEnv('NEXT_PUBLIC_APP_URL','https://tubeforge.co');
+      const remove = (userId: string) => session.run(userId, () => disconnectLinkedIn(eligibleRequest(
+        'https://tubeforge.co/api/v1/autopost-web/linkedin/disconnect', { method:'POST', headers:{origin:'https://tubeforge.co'},
+          body:JSON.stringify({accountId:where.providerAccountId}) })));
+      const other = users.find(user=>user.id!==winner)!;
+      expect((await remove(other.id)).status).toBe(200);
+      expect(await stored()).toBe('rotated');
+      expect((await remove(winner)).status).toBe(200);
+      expect(await db.account.count({where})).toBe(0);
+      expect((await remove(winner)).status).toBe(200);
+    }
   });
 });

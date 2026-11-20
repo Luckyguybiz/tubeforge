@@ -19,6 +19,14 @@ const linkedinAccess = {
   de: 'Testverbindung für persönliche Profile. Das Veröffentlichen im Studio ist noch nicht verfügbar.',
   fr: 'Connexion de test pour les profils personnels. La publication depuis le studio est encore indisponible.',
 };
+const linkedinRemoval = {
+  ru: ['Отключить в студии', 'Управлять доступом в LinkedIn'],
+  en: ['Disconnect from studio', 'Manage access on LinkedIn'],
+  es: ['Desconectar del estudio', 'Gestionar el acceso en LinkedIn'],
+  'pt-br': ['Desconectar do estúdio', 'Gerenciar acesso no LinkedIn'],
+  de: ['Vom Studio trennen', 'Zugriff bei LinkedIn verwalten'],
+  fr: ['Déconnecter du studio', 'Gérer l’accès sur LinkedIn'],
+};
 const mastodonCopy = {
   ru: { access: 'Тестовый доступ для mastodon.social.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
   en: { access: 'Test access for mastodon.social.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.' },
@@ -96,15 +104,15 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const c = copy[lang];
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState(false);
-  async function disconnect(accountId: string) {
+  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | null>(null);
+  async function disconnect(platform: 'linkedin' | 'mastodon', accountId: string) {
     if (removing) return;
     setRemoving(accountId);
-    setRemoveError(false);
+    setRemoveError(null);
     try {
-      await studioRequest('/mastodon/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accountId }) });
+      await studioRequest('/'+platform+'/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accountId }) });
       refresh();
-    } catch { setRemoveError(true); }
+    } catch { setRemoveError(platform); }
     finally { setRemoving(null); }
   }
   const first = data.channels.length === 0;
@@ -184,11 +192,11 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       <p className="text-sm text-[#526078]">{mastodonCopy[lang].access}</p>
       <ul className="divide-y divide-[#e5eaf1]">{data.mastodon.accountIds.map(id => <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-2">
         <span className="break-all text-sm">{id.replace('mastodon.social:', 'mastodon.social · #')}</span>
-        <button type="button" disabled={!!removing} onClick={() => void disconnect(id)}
+        <button type="button" disabled={!!removing} onClick={() => void disconnect('mastodon', id)}
           aria-label={mastodonCopy[lang].disconnect + ' ' + id} className={'min-h-11 text-sm font-semibold text-[#214bbb] ' + focus}>{mastodonCopy[lang].disconnect}</button>
         {data.mastodon?.canConnect && <MastodonComposer accountId={id} lang={lang} />}
       </li>)}</ul>
-      {removeError && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
+      {removeError === 'mastodon' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
     </section>}
     {data.linkedin && (data.linkedin.canConnect || data.linkedin.profiles.length > 0) && <section aria-labelledby="studio-linkedin" className="rounded-2xl bg-white p-5">
       <div className="flex items-center justify-between gap-3">
@@ -202,7 +210,11 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       <ul className="divide-y divide-[#e5eaf1]">{data.linkedin.profiles.map(profile => <li key={profile.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
         <span className="break-all">LinkedIn · #{profile.id.replace(/^urn:li:person:/, '')}</span>
         <span>{profile.expired ? c.lost : c.connected}</span>
+        <button type="button" disabled={!!removing} onClick={() => void disconnect('linkedin', profile.id)}
+          aria-label={linkedinRemoval[lang][0]+' '+profile.id} className={'min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{linkedinRemoval[lang][0]}</button>
       </li>)}</ul>
+      {removeError === 'linkedin' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
+      {data.linkedin.profiles.length > 0 && <a href="https://www.linkedin.com/help/linkedin/answer/a521848/" className={'text-sm text-[#214bbb] underline '+focus}>{linkedinRemoval[lang][1]}</a>}
     </section>}
     {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={settings => {
       onRulesSaved({ ...editing, ...settings });
