@@ -7,6 +7,28 @@ import { SocialApi, SocialApiError } from './api';
 import { advanceDelivery, type Delivery } from './delivery';
 import { socialToken } from './tokens';
 
+const MAX_STEPS_PER_TICK = 10;
+const TICK_BUDGET_MS = 180_000;
+
+async function* listSocialCandidates(eligible: Prisma.UploadJobWhereInput, deadline: number) {
+  let after: { id: string; createdAt: Date } | undefined;
+  const pageSize = 40;
+  while (Date.now() < deadline) {
+    // Seek by stable values, even if an earlier job is rescheduled or removed between pages.
+    const where: Prisma.UploadJobWhereInput = after ? { AND: [eligible, { OR: [
+      { createdAt: { gt: after.createdAt } },
+      { createdAt: after.createdAt, id: { gt: after.id } },
+    ] }] } : eligible;
+    const rows = await db.uploadJob.findMany({
+      where, take: pageSize, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, metadata: true, status: true, startedAt: true, createdAt: true },
+    });
+    yield* rows;
+    if (rows.length < pageSize) return;
+    after = rows[rows.length - 1];
+  }
+}
+
 /** Runs one durable step per job. A lost mutation response is never blindly resent. */
 export async function processSocialQueue() {
   const now = new Date();
@@ -16,13 +38,10 @@ export async function processSocialQueue() {
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
     AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
   };
-  const candidates = await db.uploadJob.findMany({
-    where: eligible, take: 10, orderBy: { createdAt: 'asc' },
-    select: { id: true, metadata: true, status: true, startedAt: true },
-  });
+  const deadline = now.getTime() + TICK_BUDGET_MS;
   let processed = 0;
-  for (const candidate of candidates) {
-    if (Date.now() - now.getTime() > 180_000) break;
+  for await (const candidate of listSocialCandidates(eligible, deadline)) {
+    if (Date.now() >= deadline) break;
     const checkpoint = (candidate.metadata as Prisma.JsonObject | null)?.social;
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
@@ -73,6 +92,7 @@ export async function processSocialQueue() {
       } });
       if (known.code === 'auth') await db.autopostChannel.updateMany({ where: { channelId: job.channelId }, data: { connectionLostAt: new Date() } });
     }
+    if (processed >= MAX_STEPS_PER_TICK) break;
   }
   return { processed };
 }

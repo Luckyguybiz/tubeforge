@@ -135,6 +135,27 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     }
   });
 
+  it('dispatches ten ready social deliveries behind deferred checks and old incomplete rows', async () => {
+    const queued = { platform: 'instagram', stage: 'new' };
+    const delayed = { platform: 'instagram', stage: 'processing', providerId: 'wait', nextCheckAt: future.toISOString() };
+    const older = new Date(+due - 60_000);
+    await db.uploadJob.createMany({ data: Array.from({ length: 50 }, (_, index) => ({
+      userId: owner, channelId: channel, targetPlatform: 'INSTAGRAM' as const, title: 'Waiting', videoUrl: 'https://example.invalid/clip.mp4',
+      consumerRef: 'autopost-app', status: 'UPLOADING' as const, createdAt: older,
+      metadata: index % 2 === 0 ? { social: delayed } : {},
+    })) });
+    await Promise.all(Array.from({ length: 12 }, () => make({ targetPlatform: 'INSTAGRAM', metadata: { social: queued } })));
+    const start = vi.spyOn(SocialApi.prototype, 'startInstagram').mockResolvedValue('fixture-media');
+    const poll = vi.spyOn(SocialApi.prototype, 'pollInstagram');
+    expect((await processSocialQueue()).processed).toBe(10);
+    expect(start).toHaveBeenCalledTimes(10);
+    expect(await db.uploadJob.count({ where: { userId: owner, status: 'QUEUED' } })).toBe(2);
+    expect((await processSocialQueue()).processed).toBe(2);
+    expect(start).toHaveBeenCalledTimes(12);
+    expect(poll).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('uses the latest caption and continues only the saved Instagram delivery', async () => {
     const start = vi.spyOn(SocialApi.prototype, 'startInstagram').mockResolvedValue('media-id');
     const poll = vi.spyOn(SocialApi.prototype, 'pollInstagram').mockResolvedValue({ ready: false, published: false });
