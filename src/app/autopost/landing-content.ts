@@ -1,3 +1,5 @@
+import { androidDownloadCopy } from './android-download-copy';
+import release from './android-build.json';
 import type { Metadata } from 'next';
 import { marketAlternates, marketLang, marketManifest, marketPath, productName, studioLanguages, type MarketLocale } from './market-locales';
 
@@ -42,8 +44,12 @@ const currentStoreName: Record<MarketLocale,string> = {
   kk: 'App Store дүкеніндегі қазіргі атауы Auto Post Scheduler. Сатушысы: Nikita Britikov.',
 };
 
-export async function landingMessages(locale: MarketLocale): Promise<Record<string, string>> {
-  const all = await publicMarketMessages(locale);
+export async function landingMessages(locale: MarketLocale, androidDownload = false): Promise<Record<string, string>> {
+  const all = { ...await publicMarketMessages(locale) };
+  if (androidDownload) {
+    all.availability = androidDownloadCopy[locale].availability;
+    all.releaseAnswer = androidDownloadCopy[locale].releaseAnswer;
+  }
   all.releaseAnswer += ' ' + currentStoreName[locale];
   return Object.fromEntries(Object.entries(all).filter(([key]) =>
     (!key.startsWith('auth.') && !key.startsWith('help.') && !key.startsWith('androidTest.')) || key === 'androidTest.link'));
@@ -66,11 +72,14 @@ export function landingMetadata(locale: MarketLocale): Metadata {
   };
 }
 
-export function landingSchema(locale: MarketLocale) {
+export function landingSchema(locale: MarketLocale, androidDownload = false) {
   const url = 'https://tubeforge.co' + marketPath(locale);
   return {
     '@context': 'https://schema.org', '@type': 'WebPage', '@id': url, url, inLanguage: marketLang(locale),
     name: searchCopy[locale][1], description: searchCopy[locale][2],
+    ...(androidDownload && { mentions: { '@type': 'MobileApplication', name: productName(locale), operatingSystem: 'Android ' + release.minimumAndroid + '+', softwareVersion: release.version,
+      applicationCategory: 'BusinessApplication', inLanguage: studioLanguages.map(marketLang),
+      downloadUrl: 'https://tubeforge.co/downloads/autopost/' + release.fileName, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } } }),
     mainEntity: { '@type': 'MobileApplication', name: productName(locale), alternateName: productName(locale === 'ru' ? 'en' : 'ru'),
       operatingSystem: 'iOS', applicationCategory: 'BusinessApplication', inLanguage: studioLanguages.map(marketLang),
       downloadUrl: 'https://apps.apple.com/app/id6835879670', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },

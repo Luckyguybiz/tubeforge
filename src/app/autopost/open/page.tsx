@@ -1,3 +1,4 @@
+import { hasAndroidDownload } from '../android-download-server';
 import { isMarketLocale, isStudioLanguage, productName } from '../market-locales';
 import { landingMessages } from '../landing-content';
 import { redirect } from 'next/navigation';
@@ -13,6 +14,7 @@ export default async function OpenAutopost({ searchParams }: { searchParams: Pro
   if (session?.user?.id) {
     redirect('/autopost/studio' + (locale && isStudioLanguage(locale) ? '?launchLang=' + locale : ''));
   }
-  if (locale) return <AutopostLanding page={{ locale, messages: await landingMessages(locale) }} />;
-  return <AutopostLanding />;
+  const androidDownload = await hasAndroidDownload();
+  if (locale) return <AutopostLanding androidDownload={androidDownload} page={{ locale, messages: await landingMessages(locale, androidDownload) }} />;
+  return <AutopostLanding androidDownload={androidDownload} />;
 }

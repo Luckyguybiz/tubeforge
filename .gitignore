@@ -69,3 +69,6 @@ tsconfig.tsbuildinfo
 # macOS metadata forks
 ._*
 .DS_Store
+
+# Signed release binaries are staged separately from source.
+/release-files/autopost/*.apk

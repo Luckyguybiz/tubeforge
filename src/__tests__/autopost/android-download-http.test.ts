@@ -1,0 +1,54 @@
+// @vitest-environment node
+import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+
+const modified = 'Sun, 08 Nov 2026 12:00:00 GMT';
+let directory: string;
+let available = true;
+vi.mock('@/app/autopost/android-build.json', () => ({ default: { fileName: 'fixture.apk', bytes: 6, sha256: 'fixture-digest' } }));
+vi.mock('@/app/autopost/android-download-server', () => ({
+  openAndroidFile: async () => available ? { file: await open(join(directory, 'fixture.apk'), 'r'), modified } : null,
+}));
+import { GET, HEAD } from '@/app/downloads/autopost/[file]/route';
+
+beforeAll(async () => {
+  directory = await mkdtemp(join(tmpdir(), 'aps-release-route-'));
+  await writeFile(join(directory, 'fixture.apk'), 'abcdef');
+});
+afterAll(async () => { await rm(directory, { recursive: true, force: true }); });
+const ctx = (file = 'fixture.apk') => ({ params: Promise.resolve({ file }) });
+const request = (headers: Record<string, string> = {}) => new Request('https://example.invalid/downloads/autopost/fixture.apk', { headers });
+
+it('sends attachment headers for the current release and no attachment for a missing release', async () => {
+  const complete = await HEAD(request(),ctx());
+  expect(complete.status).toBe(200);
+  expect(complete.headers.get('Content-Length')).toBe('6');
+  expect(complete.headers.get('Content-Disposition')).toContain('fixture.apk');
+  expect(await complete.text()).toBe('');
+  expect((await GET(request(), ctx('old.apk'))).status).toBe(404);
+  available = false;
+  try { expect((await GET(request(), ctx())).status).toBe(404); }
+  finally { available = true; }
+});
+
+it('resumes on matching release, restarts on a changed ETag, and supports revalidation', async () => {
+  const part = await GET(request({Range:'bytes=2-', 'If-Range':'"fixture-digest"'}),ctx());
+  expect(part.status).toBe(206);
+  expect(part.headers.get('Content-Range')).toBe('bytes 2-5/6');
+  expect(await part.text()).toBe('cdef');
+  const suffix = await GET(request({Range:'bytes=-2','If-Range':modified}),ctx());
+  expect(await suffix.text()).toBe('ef');
+  const whole = await GET(request({Range:'bytes=2-','If-Range':'"old"'}),ctx());
+  expect(whole.status).toBe(200);
+  expect(await whole.text()).toBe('abcdef');
+  expect((await GET(request({'If-None-Match':'W/"fixture-digest"'}),ctx())).status).toBe(304);
+});
+
+it.each(['bytes=9-','bytes=3-1','bytes=-0'])('rejects unsatisfiable range %s without offering a download', async range => {
+  const result = await GET(request({Range:range}),ctx());
+  expect(result.status).toBe(416);
+  expect(result.headers.get('Content-Range')).toBe('bytes */6');
+  expect(result.headers.has('Content-Disposition')).toBe(false);
+});

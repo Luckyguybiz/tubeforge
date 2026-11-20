@@ -8,7 +8,10 @@ import { InstallStudio } from './InstallStudio';
 import { WeekPreview } from './WeekPreview';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 
-export function AutopostLanding({ page }: { page?: { locale: MarketLocale; messages: Record<string, string> } }) {
+import release from './android-build.json';
+import { androidDownloadCopy } from './android-download-copy';
+
+export function AutopostLanding({ page, androidDownload = false }: { page?: { locale: MarketLocale; messages: Record<string, string> }; androidDownload?: boolean }) {
   const { locale: preferred, setLocale, t } = useLocaleStore();
   const locale = page?.locale ?? preferred;
   const supportedInPlatform = locale === 'en' || locale === 'ru' || locale === 'es' || locale === 'kk';
@@ -20,7 +23,11 @@ export function AutopostLanding({ page }: { page?: { locale: MarketLocale; messa
     return () => { document.documentElement.lang = previous; };
   }, [page, locale, preferred, setLocale, supportedInPlatform]);
   const imageLocale = locale === 'ru' ? 'ru' : 'en';
-  const tr = (key: string) => page ? page.messages[key] : t(`autopost.${key}`);
+  const android = androidDownloadCopy[locale];
+  const tr = (key: string) => {
+    if (!page && androidDownload && (key === 'availability' || key === 'releaseAnswer')) return android[key];
+    return page ? page.messages[key] : t(`autopost.${key}`);
+  };
   const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2A5BFF]';
   return (
     <main lang={marketLang(locale)} className="min-h-screen bg-[#F7F8FC] text-[#101323] selection:bg-[#DADFFF]">
@@ -48,14 +55,26 @@ export function AutopostLanding({ page }: { page?: { locale: MarketLocale; messa
         <div className="relative z-10">
           <h1 className="max-w-xl !text-[clamp(2.75rem,5.4vw,4.65rem)] font-semibold leading-[0.98] tracking-[-0.045em]">{tr('hero')}</h1>
           <p className="mt-8 max-w-md text-lg leading-relaxed text-[#505669]">{tr('intro')}</p>
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <a href={locale === 'en' ? '/autopost/studio' : '/autopost/studio?lang=' + locale} className={`inline-flex min-h-12 items-center rounded-full bg-[#2A5BFF] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#2047D1] ${focus}`}>{tr('webCta')}</a>
+          <div id="download" className="mt-9 flex scroll-mt-20 flex-wrap items-center gap-3">
+            <a href={locale === 'en' ? '/autopost/studio' : '/autopost/studio?lang=' + locale} className={`inline-flex min-h-12 items-center rounded-full bg-[#2A5BFF] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#2047D1] ${focus}`}>{androidDownload ? android.browser : tr('webCta')}</a>
             <a href="https://apps.apple.com/app/apple-store/id6835879670?pt=127948612&ct=autopost_launch_website&mt=8" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
-            <InstallStudio messages={page?.messages} />
+            {androidDownload ? <a href={'/downloads/autopost/' + release.fileName} download={release.fileName}
+              className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{android.button}</a> : <InstallStudio messages={page?.messages} />}
           </div>
           <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-[#62697B]">
-            <span>{tr('availability')}</span><a href={locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale} className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{tr('androidTest.link')}</a>
+            <span>{tr('availability')}</span><a href={locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale} className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{androidDownload ? android.playTest : tr('androidTest.link')}</a>
           </p>
+          {androidDownload && <div className="mt-1 flex flex-wrap items-start gap-x-4 text-sm text-[#505669]">
+            <InstallStudio messages={page?.messages} />
+            <details className="min-w-0 max-w-full">
+              <summary className={`min-h-11 cursor-pointer content-center rounded font-medium ${focus}`}>{android.details}</summary>
+              <p>Android {release.minimumAndroid}+ · v{release.version} ({release.versionCode}) · {new Intl.NumberFormat(marketLang(locale), { maximumFractionDigits: 1 }).format(release.bytes / 1e6)} {android.sizeUnit}</p>
+              <dl className="mt-2 grid gap-1 text-xs">
+                <dt>SHA-256</dt><dd className="break-all font-mono">{release.sha256}</dd>
+                <dt>{android.signer} (SHA-256)</dt><dd className="break-all font-mono">{release.signerSha256}</dd>
+              </dl>
+            </details>
+          </div>}
         </div>
         <WeekPreview language={locale} messages={page?.messages} />
       </section>
