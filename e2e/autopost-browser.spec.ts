@@ -327,7 +327,7 @@ test('Kazakh calendars keep local weekday and month names in Chromium', async ({
   await page.goto('/autopost/kk/demo');
   const weekdays = /дүйсенбі|сейсенбі|сәрсенбі|бейсенбі|жұма|сенбі|жексенбі/i;
   const months = /қаңтар|ақпан|наурыз|сәуір|мамыр|маусым|шілде|тамыз|қыркүйек|қазан|қараша|желтоқсан/i;
-  const day = page.getByRole('group').first().getByRole('button').first();
+  const day = page.getByRole('group', { name: 'Күнді таңдаңыз', exact: true }).getByRole('button').first();
   await expect(day).toHaveAccessibleName(weekdays);
   await expect(day).toHaveAccessibleName(months);
   await expect(page.locator('main h3').first()).toHaveText(weekdays);
