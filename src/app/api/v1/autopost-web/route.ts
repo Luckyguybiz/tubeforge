@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   }
 
   await maintain(userId);
-  const [channels, upcoming, history] = await Promise.all([
+  const [channels, upcoming, history, mastodonGrants] = await Promise.all([
     listMobileChannels(userId),
     db.uploadJob.findMany({
       where: { userId, status: { in: ['QUEUED', 'UPLOADING', 'FAILED'] } },
@@ -46,8 +46,10 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
+    db.account.findMany({ where: { userId, provider: 'autopost_mastodon' }, select: { providerAccountId: true }, orderBy: { providerAccountId: 'asc' } }),
   ]);
   return ok({
+    mastodon: { canConnect: studioSocialEnabled('mastodon', userId), accountIds: mastodonGrants.map(grant => grant.providerAccountId) },
     networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId) },
     channels: channels.map((channel) => ({
       ...channel,

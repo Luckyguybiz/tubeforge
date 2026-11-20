@@ -5,12 +5,13 @@ import { fail, ok, readBody } from '@/lib/autopost/http';
 import { isValidTimeZone } from '@/lib/autopost/time';
 import { authorizationUrl, connectCallbackUrl } from '@/lib/autopost/youtube-connect';
 import { socialAuthorizationUrl } from '@/lib/autopost/social/oauth-api';
-import { studioSocialEnabled } from '@/lib/autopost/social/config';
+import { mastodonAuthorizationUrl } from '@/lib/autopost/social/mastodon-oauth';
+import { mastodonStudioConfig, studioSocialEnabled } from '@/lib/autopost/social/config';
 import { createStudioState } from '@/lib/autopost/studio-connection';
 import { rateLimit } from '@/lib/rate-limit';
 
 const Input = z.object({
-  platform: z.enum(['youtube', 'instagram', 'tiktok']),
+  platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon']),
   timezone: z.string().max(64).refine(isValidTimeZone).default('UTC'),
 }).strict();
 
@@ -26,6 +27,11 @@ export async function POST(req: Request) {
   const limit = await rateLimit({ identifier: 'studio-connect:' + user.userId, limit: 10, window: 600 });
   if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
   const state = await createStudioState(user.userId, platform, timezone);
+  if (platform === 'mastodon') {
+    const client = mastodonStudioConfig(user.userId);
+    if (!client) return fail(403, 'unavailable', 'Mastodon is not available for this account');
+    return ok({ authorizationUrl: mastodonAuthorizationUrl(client, state) });
+  }
   return ok({ authorizationUrl: platform === 'youtube'
     ? authorizationUrl(state, connectCallbackUrl(), undefined, 'channel-only')
     : socialAuthorizationUrl(platform, state) });

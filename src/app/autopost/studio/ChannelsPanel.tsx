@@ -3,13 +3,22 @@ import type { StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
+import { MastodonComposer } from './MastodonComposer';
 import { ChannelSchedule } from './ChannelSchedule';
 import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
-import { platformLabel, type StudioChannel, type StudioData } from './studio-api';
+import { studioRequest, platformLabel, type StudioChannel, type StudioData } from './studio-api';
 
 export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
+const mastodonCopy = {
+  ru: { access: 'Тестовый доступ для mastodon.social.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
+  en: { access: 'Test access for mastodon.social.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.' },
+  es: { access: 'Acceso de prueba a mastodon.social.', disconnect: 'Desconectar', error: 'No se pudo confirmar la desconexión. Actualiza la página e inténtalo de nuevo.' },
+  'pt-br': { access: 'Acesso de teste ao mastodon.social.', disconnect: 'Desconectar', error: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.' },
+  de: { access: 'Testzugang für mastodon.social.', disconnect: 'Trennen', error: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.' },
+  fr: { access: 'Accès de test à mastodon.social.', disconnect: 'Déconnecter', error: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.' },
+};
 const connectedIcon: Record<StudioNetwork, string> = {
   youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]',
 };
@@ -71,13 +80,25 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
   </span>;
 }
 
-export function ChannelsPanel({ lang, data, connect, opening, create, onRulesSaved }: {
-  lang: Language; data: StudioData; opening: StudioNetwork | null;
-  connect: (platform: StudioNetwork) => void; create: (channelId: string) => void;
+export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
+  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | null; refresh: () => void;
+  connect: (platform: StudioNetwork | 'mastodon') => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
   const [editing, setEditing] = useState<StudioChannel | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState(false);
+  async function disconnect(accountId: string) {
+    if (removing) return;
+    setRemoving(accountId);
+    setRemoveError(false);
+    try {
+      await studioRequest('/mastodon/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accountId }) });
+      refresh();
+    } catch { setRemoveError(true); }
+    finally { setRemoving(null); }
+  }
   const first = data.channels.length === 0;
   const networks = data.networks ?? { youtube: true, instagram: false, tiktok: false };
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -144,6 +165,23 @@ export function ChannelsPanel({ lang, data, connect, opening, create, onRulesSav
         })}
       </ul>
     </section>
+    {data.mastodon && (data.mastodon.canConnect || data.mastodon.accountIds.length > 0) && <section aria-labelledby="studio-mastodon" className="rounded-2xl bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="studio-mastodon" className="!text-xl font-semibold">Mastodon</h2>
+        {data.mastodon.canConnect && <button type="button" disabled={!!opening} onClick={() => connect('mastodon')}
+          className={'min-h-11 font-semibold text-[#214bbb] ' + focus}>
+          {opening === 'mastodon' ? c.opening : data.mastodon.accountIds.length ? c.another : c.connect}
+        </button>}
+      </div>
+      <p className="text-sm text-[#526078]">{mastodonCopy[lang].access}</p>
+      <ul className="divide-y divide-[#e5eaf1]">{data.mastodon.accountIds.map(id => <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+        <span className="break-all text-sm">{id.replace('mastodon.social:', 'mastodon.social · #')}</span>
+        <button type="button" disabled={!!removing} onClick={() => void disconnect(id)}
+          aria-label={mastodonCopy[lang].disconnect + ' ' + id} className={'min-h-11 text-sm font-semibold text-[#214bbb] ' + focus}>{mastodonCopy[lang].disconnect}</button>
+        {data.mastodon?.canConnect && <MastodonComposer accountId={id} lang={lang} />}
+      </li>)}</ul>
+      {removeError && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
+    </section>}
     {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={settings => {
       onRulesSaved({ ...editing, ...settings });
       setEditing(null);

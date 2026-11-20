@@ -317,7 +317,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
     router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
   };
-  const [opening, setOpening] = useState<StudioNetwork | null>(null);
+  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | null>(null);
   const openingRef = useRef(false);
   const [connectError, setConnectError] = useState('');
   const [network, setNetwork] = useState('');
@@ -411,7 +411,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  async function connect(platform: StudioNetwork) {
+  async function connect(platform: StudioNetwork | 'mastodon') {
     if (openingRef.current) return;
     openingRef.current = true;
     setOpening(platform);
@@ -469,7 +469,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
           {!data && !error && <div aria-busy="true" className="mt-6 space-y-3"><div className="h-20 rounded-xl bg-white" /><div className="h-44 rounded-xl bg-white" /></div>}
           {chooseChannels && (connectError || reason) && <p role="alert" className="mt-4 rounded-xl bg-[#fff2e7] p-4 text-sm text-[#743e17]">{connectError || reasonLabel}</p>}
           {chooseChannels && returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
-          {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} create={channelId => startVideo({ channelId })} onRulesSaved={channel => {
+          {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} refresh={() => void load()} create={channelId => startVideo({ channelId })} onRulesSaved={channel => {
             setData(current => current && ({ ...current, channels: current.channels.map(item => item.id === channel.id ? { ...item, rules: channel.rules, pausedUntil: channel.pausedUntil } : item) }));
             setNotice((extra[1] + ' · ') + channel.title);
             void load();

@@ -22,7 +22,14 @@ export function socialEnabled(platform: SocialPlatform, userId: string): boolean
   return isSocialTester(userId);
 }
 // TikTok approves its web product separately from the native clients.
-export function studioSocialEnabled(platform: SocialPlatform, userId: string): boolean {
+export function mastodonStudioConfig(userId: string) {
+  const clientId = process.env.AUTOPOST_MASTODON_CLIENT_ID;
+  const clientSecret = process.env.AUTOPOST_MASTODON_CLIENT_SECRET;
+  if (!userId || !isSocialTester(userId) || !clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
+  return { clientId, clientSecret };
+}
+export function studioSocialEnabled(platform: SocialPlatform | 'mastodon', userId: string): boolean {
+  if (platform === 'mastodon') return Boolean(mastodonStudioConfig(userId));
   return socialEnabled(platform, userId) && (platform !== 'tiktok' || isSocialTester(userId) || process.env.AUTOPOST_TIKTOK_WEB_PUBLIC === 'true');
 }
 export function channelId(platform: SocialPlatform, remoteId: string): string {

@@ -2,6 +2,7 @@
 import { eligibleRequest } from './eligible-request';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/autopost-web/connect/route';
+import { GET as mastodonCallback } from '@/app/api/v1/auth/mastodon/callback/route';
 import { consumeStudioState } from '@/lib/autopost/studio-connection';
 import { handleConnectCallback, signState, connectCallbackUrl } from '@/lib/autopost/youtube-connect';
 import { completeSocialConnection } from '@/lib/autopost/social/connect';
@@ -9,7 +10,7 @@ import { studioSocialEnabled } from '@/lib/autopost/social/config';
 
 const m = vi.hoisted(() => ({
   session: vi.fn(), limit: vi.fn(), tokens: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
-  key: vi.fn(), channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn() },
+  key: vi.fn(), channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn(), createMany: vi.fn() },
   external: vi.fn(), audit: vi.fn().mockResolvedValue({}), settings: vi.fn(), reconnect: vi.fn(),
   social: vi.fn(), socialAccount: vi.fn(),
 }));
@@ -80,6 +81,28 @@ describe('channel connection from Auto Post Studio', () => {
     m.limit.mockResolvedValueOnce({ success: false });
     expect((await start()).status).toBe(429);
     expect(m.tokens.create).not.toHaveBeenCalled();
+  });
+  it('binds a Mastodon grant to its workspace and exchanges it once', async () => {
+    vi.stubEnv('AUTOPOST_MASTODON_CLIENT_ID', 'mastodon-id');
+    vi.stubEnv('AUTOPOST_MASTODON_CLIENT_SECRET', 'mastodon-secret');
+    m.account.createMany.mockResolvedValue({ count: 1 });
+    const state = await oauthState('mastodon');
+    const req = new Request(origin + '/api/v1/auth/mastodon/callback?code=sample&state=' + state);
+    const request = vi.fn()
+      .mockResolvedValueOnce(Response.json({ access_token: 'raw-access', scope: 'profile write:media write:statuses', token_type: 'bearer' }))
+      .mockResolvedValueOnce(Response.json({ id: '42', acct: 'demo' }));
+    vi.stubGlobal('fetch', request);
+    m.session.mockResolvedValueOnce({ user: { id: 'other' } });
+    expect(location(await mastodonCallback(req)).searchParams.get('reason')).toBe('signed_out');
+    expect(request).not.toHaveBeenCalled();
+    expect(location(await mastodonCallback(req)).searchParams.get('status')).toBe('authorized');
+    const saved = m.account.createMany.mock.calls[0][0].data;
+    expect(saved).toMatchObject({ provider: 'autopost_mastodon', userId: 'owner', providerAccountId: 'mastodon.social:42' });
+    expect(saved.access_token).toMatch(/^soc1\./);
+    expect(location(await mastodonCallback(req)).searchParams.get('reason')).toBe('expired');
+    expect(request).toHaveBeenCalledTimes(2);
+    vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS', '');
+    expect((await start('mastodon')).status).toBe(403);
   });
   it('checks the returning workspace and consumes a connection only once', async () => {
     const state = await oauthState();
