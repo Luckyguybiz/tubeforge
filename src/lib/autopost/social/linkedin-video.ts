@@ -13,7 +13,7 @@ export class LinkedInMemberVideo {
   constructor(private readonly token: string, private readonly owner: string) { personUrn.parse(owner); }
 
   private async api(path: string, body?: object) {
-    const response = await fetch('https://api.linkedin.com/rest/videos' + path, {
+    const response = await fetch('https://api.linkedin.com/rest/' + path, {
       method: body ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(30_000),
       headers: { Authorization: 'Bearer ' + this.token, 'LinkedIn-Version': '202610', 'X-Restli-Protocol-Version': '2.0.0',
         ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -25,7 +25,7 @@ export class LinkedInMemberVideo {
 
   async upload(file: Blob) {
     if (file.size === 0) throw new Error('Empty video');
-    const init = await this.api('?action=initializeUpload', { initializeUploadRequest: {
+    const init = await this.api('videos?action=initializeUpload', { initializeUploadRequest: {
       owner: this.owner, fileSizeBytes: file.size, uploadCaptions: false, uploadThumbnail: false,
     } });
     const plan = uploadPlan.parse(await init.json()).value;
@@ -50,15 +50,31 @@ export class LinkedInMemberVideo {
       if (!etag) throw new Error('Missing LinkedIn part receipt');
       uploadedPartIds.push(etag);
     }
-    await this.api('?action=finalizeUpload', { finalizeUploadRequest: { video: plan.video, uploadToken: plan.uploadToken, uploadedPartIds } });
+    await this.api('videos?action=finalizeUpload', { finalizeUploadRequest: { video: plan.video, uploadToken: plan.uploadToken, uploadedPartIds } });
     return plan.video;
   }
 
   async ready(video: string) {
-    const response = await this.api('/' + encodeURIComponent(videoUrn.parse(video)));
+    const response = await this.api('videos/' + encodeURIComponent(videoUrn.parse(video)));
     const asset = z.object({ id: videoUrn, owner: personUrn, status: z.enum(['WAITING_UPLOAD','PROCESSING','PROCESSING_FAILED','AVAILABLE']) }).parse(await response.json());
     if (asset.id !== video || asset.owner !== this.owner) throw new Error('Unexpected LinkedIn video owner or ID');
     if (asset.status === 'PROCESSING_FAILED') throw new Error('LinkedIn could not process the video');
     return asset.status === 'AVAILABLE';
   }
+
+  async publish(video: string, commentary: string, visibility: 'PUBLIC' | 'CONNECTIONS') {
+    const audience = z.enum(['PUBLIC', 'CONNECTIONS']).parse(visibility);
+    if (!await this.ready(video)) throw new Error('LinkedIn video is still processing');
+    const response = await this.api('posts', {
+      author: this.owner, commentary, visibility: audience,
+      distribution: { feedDistribution: 'MAIN_FEED', targetEntities: [], thirdPartyDistributionChannels: [] },
+      content: { media: { id: video } }, lifecycleState: 'PUBLISHED', isReshareDisabledByAuthor: false,
+    });
+    const postId = response.headers.get('x-restli-id');
+    if (response.status !== 201 || !postId || !/^urn:li:(share|ugcPost):\d+$/.test(postId)) {
+      throw new Error('LinkedIn did not confirm the post ID. Check the profile before retrying.');
+    }
+    return postId;
+  }
+
 }

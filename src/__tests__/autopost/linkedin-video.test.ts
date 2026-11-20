@@ -32,3 +32,27 @@ it('only accepts an available video belonging to the connected member',async()=>
   req.mockResolvedValueOnce(Response.json({id:video,owner:'urn:li:person:other',status:'AVAILABLE'}));
   await expect(client.ready(video)).rejects.toThrow('owner');
 });
+
+it.each(['PUBLIC','CONNECTIONS'] as const)('publishes for the connected member with %s visibility', async visibility => {
+  const req=vi.fn().mockResolvedValueOnce(Response.json({id:video,owner,status:'AVAILABLE'}))
+    .mockResolvedValueOnce(new Response(null,{status:201,headers:{'x-restli-id':'urn:li:ugcPost:42'}}));
+  vi.stubGlobal('fetch',req);
+  expect(await client.publish(video,'Demo caption',visibility)).toBe('urn:li:ugcPost:42');
+  expect(req.mock.calls[0][0]).toBe('https://api.linkedin.com/rest/videos/'+encodeURIComponent(video));
+  const [url, options]=req.mock.calls[1];
+  expect(url).toBe('https://api.linkedin.com/rest/posts');
+  expect(JSON.parse(options.body)).toMatchObject({author:owner,visibility,lifecycleState:'PUBLISHED',content:{media:{id:video}},commentary:'Demo caption'});
+});
+it('does not create a post while the video is processing',async()=>{
+  const req=vi.fn().mockResolvedValueOnce(Response.json({id:video,owner,status:'PROCESSING'}));
+  vi.stubGlobal('fetch',req);
+  await expect(client.publish(video,'Demo','CONNECTIONS')).rejects.toThrow('still processing');
+  expect(req).toHaveBeenCalledTimes(1);
+});
+it.each([[201,'urn:li:video:42'],[200,'urn:li:share:42'],[201,'']] as const)('requires a real post creation receipt',async(status,id)=>{
+  const req=vi.fn().mockResolvedValueOnce(Response.json({id:video,owner,status:'AVAILABLE'}))
+    .mockResolvedValueOnce(new Response(null,{status,headers:{'x-restli-id':id}}));
+  vi.stubGlobal('fetch',req);
+  await expect(client.publish(video,'Demo','PUBLIC')).rejects.toThrow('confirm the post ID');
+  expect(req).toHaveBeenCalledTimes(2);
+});
