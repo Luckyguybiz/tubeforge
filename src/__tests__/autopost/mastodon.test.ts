@@ -51,6 +51,36 @@ describe('Mastodon delivery API', () => {
       await expect(client.upload(new Blob([bytes], {type}), 'Demo')).rejects.toThrow();
       expect(request.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
     });
+  it('submits the requested UTC instant and keeps the scheduling ID separate from a published post ID', async () => {
+    const when = new Date(Date.now() + 3_600_000);
+    const request = vi.fn().mockResolvedValue(Response.json({
+      id: '54', scheduled_at: when.toISOString(), params: { visibility: 'private' }, media_attachments: [{ id: '10' }],
+    }));
+    vi.stubGlobal('fetch', request);
+    expect(await client.schedule('10', 'Demo', 'private', 'job-1', when)).toEqual({scheduledId:'54',scheduledAt:when.toISOString()});
+    expect(JSON.parse(request.mock.calls[0][1].body).scheduled_at).toBe(when.toISOString());
+    expect(request.mock.calls[0][1].headers.get('Idempotency-Key')).toBe('job-1');
+  });
+
+  it('rejects past and imminent times before making a network request', async () => {
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    for (const time of [new Date(0), new Date(Date.now()+240_000), new Date(NaN)]) {
+      await expect(client.schedule('10', 'Demo', 'private', 'job-1', time)).rejects.toThrow('five minutes');
+    }
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('does not accept a different time or an immediate publication as a scheduling receipt', async () => {
+    const when = new Date(Date.now() + 3_600_000);
+    const request = vi.fn().mockResolvedValueOnce(Response.json({
+      id: '54', scheduled_at: new Date(when.getTime()+60_000).toISOString(), params: {visibility:'private'}, media_attachments:[{id:'10'}],
+    })).mockResolvedValueOnce(Response.json({id:'54',visibility:'private',media_attachments:[{id:'10'}]}));
+    vi.stubGlobal('fetch', request);
+    await expect(client.schedule('10','Demo','private','job-1',when)).rejects.toThrow('scheduling receipt');
+    await expect(client.schedule('10','Demo','private','job-1',when)).rejects.toThrow();
+  });
+
   it('surfaces a failed media conversion', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 422 })));
     await expect(client.ready('10')).rejects.toThrow('422');

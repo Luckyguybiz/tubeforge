@@ -52,17 +52,39 @@ export class MastodonClient {
     return media.url !== null;
   }
 
-  async publish(mediaId: string, caption: string, audience: z.infer<typeof visibility>, jobId: string) {
-    const body = { media_ids: [id.parse(mediaId)], status: caption, visibility: visibility.parse(audience) };
+  private async submit(mediaId: string, caption: string, audience: z.infer<typeof visibility>, jobId: string, scheduledAt?: string) {
+    const body = {
+      media_ids: [id.parse(mediaId)], status: caption, visibility: visibility.parse(audience),
+      ...(scheduledAt ? { scheduled_at: scheduledAt } : {}),
+    };
     const response = await this.request('/api/v1/statuses', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': z.string().min(1).max(128).parse(jobId) },
       body: JSON.stringify(body),
     });
-    const published = status.parse(await response.json());
+    return response.json();
+  }
+
+  async publish(mediaId: string, caption: string, audience: z.infer<typeof visibility>, jobId: string) {
+    const published = status.parse(await this.submit(mediaId, caption, audience, jobId));
     if (published.visibility !== audience || !published.media_attachments.some(media => media.id === mediaId)) {
       throw new Error('Unexpected Mastodon publication receipt');
     }
     return published.id;
+  }
+
+  async schedule(mediaId: string, caption: string, audience: z.infer<typeof visibility>, jobId: string, when: Date) {
+    if (!Number.isFinite(when.getTime()) || when.getTime() - Date.now() < 5 * 60_000) {
+      throw new Error('Mastodon scheduling requires at least five minutes of lead time');
+    }
+    const receipt = z.object({
+      id, scheduled_at: z.string().datetime({ offset: true }), params: z.object({ visibility }),
+      media_attachments: z.array(z.object({ id })),
+    }).parse(await this.submit(mediaId, caption, audience, jobId, when.toISOString()));
+    if (Date.parse(receipt.scheduled_at) !== when.getTime() || receipt.params.visibility !== audience ||
+        !receipt.media_attachments.some(media => media.id === mediaId)) {
+      throw new Error('Unexpected Mastodon scheduling receipt');
+    }
+    return { scheduledId: receipt.id, scheduledAt: receipt.scheduled_at };
   }
 }
