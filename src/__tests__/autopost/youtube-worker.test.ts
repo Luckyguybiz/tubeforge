@@ -4,6 +4,7 @@ import { GET } from '@/app/api/cron/youtube-upload-processor/route';
 
 const mock = vi.hoisted(() => ({
   findMany: vi.fn(),
+  findFirst: vi.fn(),
   findUnique: vi.fn(),
   updateMany: vi.fn(),
   accountLookup: vi.fn(),
@@ -13,7 +14,7 @@ const mock = vi.hoisted(() => ({
 }));
 
 vi.mock('@/server/db', () => ({ db: {
-  uploadJob: { findMany: mock.findMany, findUnique: mock.findUnique, updateMany: mock.updateMany },
+  uploadJob: { findFirst: mock.findFirst, findMany: mock.findMany, findUnique: mock.findUnique, updateMany: mock.updateMany },
   account: { findFirst: mock.accountLookup },
 } }));
 vi.mock('@/lib/env', () => ({ env: {} }));
@@ -62,6 +63,19 @@ describe('YouTube mobile upload confirmation queue', () => {
     expect(mock.removeMedia).toHaveBeenCalledTimes(terminal === 'COMPLETED' ? 1 : 0);
   });
 
+  it('keeps the confirmed video source for a second unfinished or restorable job', async () => {
+    mock.findMany.mockResolvedValueOnce([verificationJob]).mockResolvedValueOnce([]);
+    mock.findFirst.mockResolvedValue({ id: 'later-job' });
+    vi.stubGlobal('fetch', async () => Response.json({
+      items: [{ id: 'video1', snippet: { channelId: 'channel1' }, status: { uploadStatus: 'processed', privacyStatus: 'public' } }],
+    }));
+    expect((await tick()).status).toBe(200);
+    expect(mock.findFirst).toHaveBeenCalledWith({
+      where: { id: { not: 'job1' }, videoUrl: verificationJob.videoUrl, status: { not: 'COMPLETED' } }, select: { id: true },
+    });
+    expect(mock.removeMedia).not.toHaveBeenCalled();
+    expect(mock.webhook).toHaveBeenCalledTimes(1);
+  });
   it('persists the accepted ID before sending a completion webhook or removing its file', async () => {
     mock.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'job1' }]);
     mock.findUnique.mockResolvedValue({ ...verificationJob, youtubeVideoId: null, tags: [] });

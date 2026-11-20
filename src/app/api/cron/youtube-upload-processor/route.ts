@@ -7,7 +7,8 @@ import { API_ENDPOINTS } from '@/lib/constants';
 import { deliverWebhooks } from '@/server/routers/webhook';
 import type { Prisma, PrismaClient, UploadJob } from '@prisma/client';
 import crypto from 'crypto';
-import { openLocalMedia, removeMediaByUrl } from '@/lib/autopost/media';
+import { releaseCompletedMedia } from '@/lib/autopost/release-media';
+import { openLocalMedia } from '@/lib/autopost/media';
 import { AUTOPOST_REF, classifyError, deferForQuota, isDailyQuotaError, metaOf } from '@/lib/autopost/service';
 import { youtubeUploadStatus } from '@/lib/autopost/youtube-options';
 import { readYouTubePublication } from '@/lib/autopost/youtube-publication';
@@ -480,7 +481,7 @@ async function completeYouTubeJob(job: UploadJob, workerId: string, videoId: str
     },
   });
   if (!updated.count) return;
-  if (job.consumerRef === AUTOPOST_REF) void removeMediaByUrl(job.videoUrl);
+  if (job.consumerRef === AUTOPOST_REF) await releaseCompletedMedia(job).catch(() => undefined);
   void deliverWebhooks(job.userId, 'job.completed', {
     jobId: job.id, youtubeVideoId: videoId, channelId: job.channelId, title: job.title,
   });

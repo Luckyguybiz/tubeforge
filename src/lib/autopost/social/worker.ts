@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { db } from '@/server/db';
 import { AUTOPOST_REF, metaOf } from '../service';
-import { removeMediaByUrl } from '../media';
+import { releaseCompletedMedia } from '../release-media';
 import { SocialApi, SocialApiError } from './api';
 import { advanceDelivery, type Delivery } from './delivery';
 import { socialToken } from './tokens';
@@ -73,13 +73,12 @@ export async function processSocialQueue() {
         token, accountId: job.channelId.slice(3), caption: [job.title, job.description].filter(Boolean).join('\n\n'),
         videoUrl: job.videoUrl, durationSec: metaOf(job).durationSec ?? null,
       }, save, new SocialApi());
-      await db.uploadJob.updateMany({ where: { id: job.id, lockedBy: lock }, data: {
+      const updated = await db.uploadJob.updateMany({ where: { id: job.id, lockedBy: lock }, data: {
         ...(result.stage === 'published' ? { status: 'COMPLETED', completedAt: new Date(), uploadProgress: 100 } : {}),
         errorMessage: null, lockedBy: null, lockedAt: null,
       } });
-      if (result.stage === 'published') {
-        const references = await db.uploadJob.count({ where: { id: { not: job.id }, videoUrl: job.videoUrl, status: { in: ['QUEUED', 'UPLOADING', 'FAILED'] } } });
-        if (!references) await removeMediaByUrl(job.videoUrl).catch(() => undefined);
+      if (result.stage === 'published' && updated.count) {
+        await releaseCompletedMedia(job).catch(() => undefined);
       }
     } catch (error) {
       const uncertain = delivery?.stage === 'initializing' || delivery?.stage === 'publishing';
