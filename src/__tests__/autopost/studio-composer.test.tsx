@@ -93,6 +93,20 @@ describe('browser publishing workspace', () => {
     expect(connect).toHaveBeenCalledWith('youtube');
     expect(screen.queryByRole('button', { name: 'Connect TikTok' })).toBeNull();
   });
+  it('limits LinkedIn profile connections to testers and marks expired access', () => {
+    const connect = vi.fn();
+    const props = { refresh:vi.fn(),connect,onRulesSaved:vi.fn(),lang:'en' as const,create:vi.fn(),opening:null };
+    const {rerender} = render(<ChannelsPanel {...props} data={{...data,linkedin:{canConnect:false,profiles:[]}}} />);
+    expect(screen.queryByRole('region',{name:'LinkedIn'})).toBeNull();
+    rerender(<ChannelsPanel {...props} data={{...data,linkedin:{canConnect:true,profiles:[]}}} />);
+    fireEvent.click(within(screen.getByRole('region',{name:'LinkedIn'})).getByRole('button',{name:'Connect'}));
+    expect(connect).toHaveBeenCalledWith('linkedin');
+    rerender(<ChannelsPanel {...props} data={{...data,linkedin:{canConnect:false,profiles:[{id:'urn:li:person:abc',expired:true}]}}} />);
+    const panel = within(screen.getByRole('region',{name:'LinkedIn'}));
+    expect(panel.getByText('LinkedIn · #abc')).toBeVisible();
+    expect(panel.getByText('Reconnect required')).toBeVisible();
+    expect(panel.queryByRole('button')).toBeNull();
+  });
   it('shows test-only Mastodon access and lets a former tester disconnect', async () => {
     const refresh = vi.fn();
     const connect = vi.fn();

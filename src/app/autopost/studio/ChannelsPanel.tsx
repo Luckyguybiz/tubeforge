@@ -11,6 +11,14 @@ import { studioRequest, platformLabel, type StudioChannel, type StudioData } fro
 export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
+const linkedinAccess = {
+  ru: 'Тестовое подключение личного профиля. Публикация в студии пока недоступна.',
+  en: 'Personal profile test connection. Publishing from the studio is not available yet.',
+  es: 'Conexión de prueba para perfiles personales. Aún no se puede publicar desde el estudio.',
+  'pt-br': 'Conexão de teste para perfis pessoais. A publicação pelo estúdio ainda não está disponível.',
+  de: 'Testverbindung für persönliche Profile. Das Veröffentlichen im Studio ist noch nicht verfügbar.',
+  fr: 'Connexion de test pour les profils personnels. La publication depuis le studio est encore indisponible.',
+};
 const mastodonCopy = {
   ru: { access: 'Тестовый доступ для mastodon.social.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
   en: { access: 'Test access for mastodon.social.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.' },
@@ -81,8 +89,8 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
 }
 
 export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
-  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | null; refresh: () => void;
-  connect: (platform: StudioNetwork | 'mastodon') => void; create: (channelId: string) => void;
+  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | null; refresh: () => void;
+  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin') => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
@@ -181,6 +189,20 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         {data.mastodon?.canConnect && <MastodonComposer accountId={id} lang={lang} />}
       </li>)}</ul>
       {removeError && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
+    </section>}
+    {data.linkedin && (data.linkedin.canConnect || data.linkedin.profiles.length > 0) && <section aria-labelledby="studio-linkedin" className="rounded-2xl bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="studio-linkedin" className="!text-xl font-semibold">LinkedIn</h2>
+        {data.linkedin.canConnect && <button type="button" disabled={!!opening} onClick={() => connect('linkedin')}
+          className={'min-h-11 px-1 font-semibold text-[#214bbb] disabled:opacity-50 ' + focus}>
+          {opening === 'linkedin' ? c.opening : data.linkedin.profiles.some(profile => profile.expired) ? c.reconnect : data.linkedin.profiles.length ? c.another : c.connect}
+        </button>}
+      </div>
+      <p className="text-sm text-[#526078]">{linkedinAccess[lang]}</p>
+      <ul className="divide-y divide-[#e5eaf1]">{data.linkedin.profiles.map(profile => <li key={profile.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+        <span className="break-all">LinkedIn · #{profile.id.replace(/^urn:li:person:/, '')}</span>
+        <span>{profile.expired ? c.lost : c.connected}</span>
+      </li>)}</ul>
     </section>}
     {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={settings => {
       onRulesSaved({ ...editing, ...settings });

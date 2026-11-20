@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   }
 
   await maintain(userId);
-  const [channels, upcoming, history, mastodonGrants] = await Promise.all([
+  const [channels, upcoming, history, grants] = await Promise.all([
     listMobileChannels(userId),
     db.uploadJob.findMany({
       where: { userId, status: { in: ['QUEUED', 'UPLOADING', 'FAILED'] } },
@@ -46,10 +46,16 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
-    db.account.findMany({ where: { userId, provider: 'autopost_mastodon' }, select: { providerAccountId: true }, orderBy: { providerAccountId: 'asc' } }),
+    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin'] } }, select: { provider: true, providerAccountId: true, expires_at: true }, orderBy: { providerAccountId: 'asc' } }),
   ]);
   return ok({
-    mastodon: { canConnect: studioSocialEnabled('mastodon', userId), accountIds: mastodonGrants.map(grant => grant.providerAccountId) },
+    mastodon: { canConnect: studioSocialEnabled('mastodon', userId), accountIds: grants.filter(grant => grant.provider === 'autopost_mastodon').map(grant => grant.providerAccountId) },
+    linkedin: {
+      canConnect: studioSocialEnabled('linkedin', userId),
+      profiles: grants.filter(grant => grant.provider === 'autopost_linkedin').map(grant => ({
+        id: grant.providerAccountId, expired: grant.expires_at !== null && grant.expires_at <= Date.now() / 1000,
+      })),
+    },
     networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId) },
     channels: channels.map((channel) => ({
       ...channel,
