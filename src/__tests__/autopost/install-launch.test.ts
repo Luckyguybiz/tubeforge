@@ -24,6 +24,24 @@ describe('installed studio', () => {
       lang: marketLang(locale), name: productName(locale), start_url: '/autopost/open?lang=' + locale,
     });
   });
+  it.each(['default', ...marketLocales] as const)('describes phone and desktop install previews for %s', async locale => {
+    const result = locale === 'default' ? base : await (await manifest(locale)).json();
+    const language = locale === 'default' ? 'en' : locale;
+    expect(result.categories).toContain('productivity');
+    expect(result.screenshots).toHaveLength(2);
+    for (const [index, [name, factor, dimensions]] of [
+      ['phone', 'narrow', '780x1620'], ['desktop', 'wide', '1440x900'],
+    ].entries()) {
+      const entry = result.screenshots[index];
+      expect(entry).toMatchObject({
+        src: '/autopost/install/' + language + '-' + name + '.png', sizes: dimensions, form_factor: factor, type: 'image/png',
+      });
+      expect(entry.label).toBeTruthy();
+      const png = readFileSync('public' + entry.src);
+      expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+      expect(png.readUInt32BE(16) + 'x' + png.readUInt32BE(20)).toBe(dimensions);
+    }
+  });
   it('rejects unknown manifest locales', async () => {
     expect((await manifest('constructor')).status).toBe(404);
   });

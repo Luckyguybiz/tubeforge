@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { demoCopy } from '../../demo/copy';
 import { isMarketLocale, marketLang, marketLocales, productDescriptor, productName } from '../../market-locales';
 
 export const dynamic = 'force-static';
@@ -13,5 +14,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ lan
   return Response.json({
     ...base, name: productName(language), short_name: productName(language), lang: marketLang(language),
     description: productDescriptor[language], start_url: '/autopost/open?lang=' + language,
+    screenshots: base.screenshots.map((shot: { src: string }) => ({
+      ...shot, src: shot.src.replace('/en-', '/' + language + '-'), label: demoCopy[language].week,
+    })),
   }, { headers: { 'Content-Type': 'application/manifest+json' } });
 }

@@ -5,6 +5,12 @@
   "description": "Schedule your videos and track their publication.",
   "start_url": "/autopost/open",
   "scope": "/autopost",
+  "lang": "en",
+  "categories": ["productivity"],
+  "screenshots": [
+    { "src": "/autopost/install/en-phone.png", "sizes": "780x1620", "type": "image/png", "form_factor": "narrow", "label": "Publishing week" },
+    { "src": "/autopost/install/en-desktop.png", "sizes": "1440x900", "type": "image/png", "form_factor": "wide", "label": "Publishing week" }
+  ],
   "display": "standalone",
   "background_color": "#f7f8fc",
   "theme_color": "#f7f8fc",
