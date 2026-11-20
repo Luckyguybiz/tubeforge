@@ -8,6 +8,15 @@ export const isMarketLocale = (value: string): value is MarketLocale => Object.h
 export const marketLang = (locale: MarketLocale) => locale === 'pt-br' ? 'pt-BR' : locale;
 export const productName = (locale: MarketLocale = 'en') => locale === 'ru' ? 'Автопостинг видео' : 'Auto Post Scheduler';
 export const marketPath = (locale: MarketLocale) => locale === 'en' ? '/autopost' : '/autopost/' + locale;
+export const marketDemoPath = (locale: MarketLocale) => marketPath(locale) + '/demo';
+export const demoLinkText: Record<MarketLocale, string> = {
+  en: 'Try the demo', ru: 'Попробовать демо', es: 'Probar la demo', 'pt-br': 'Experimentar a demonstração',
+  de: 'Demo ausprobieren', fr: 'Essayer la démo', kk: 'Демоны ашу',
+};
+export const demoAlternates = Object.fromEntries([
+  ...marketLocales.map(locale => [marketLang(locale), 'https://tubeforge.co' + marketDemoPath(locale)]),
+  ['x-default', 'https://tubeforge.co/autopost/demo'],
+]);
 export const marketManifest = (locale: MarketLocale) => locale === 'en' ? '/autopost/app.webmanifest' : '/autopost/manifest/' + locale;
 export const marketAlternates = Object.fromEntries([
   ...marketLocales.map(locale => [marketLang(locale), 'https://tubeforge.co' + marketPath(locale)]),

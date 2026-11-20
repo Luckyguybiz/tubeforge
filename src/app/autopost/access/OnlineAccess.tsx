@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { ageAnswer, ageRegions, ageStatus } from '@/lib/autopost/online-age';
 import copies from '@/lib/autopost/online-age-copy.json';
 import regions from '@/lib/autopost/online-age-regions.json';
-import { marketLang, marketPath, productName, type MarketLocale } from '../market-locales';
+import { marketDemoPath, marketLang, marketPath, productName, type MarketLocale } from '../market-locales';
 
 const field = 'min-h-12 w-full rounded-xl border border-[#aab7ca] bg-white px-3.5 text-base focus-visible:outline-2 focus-visible:outline-[#2854ec]';
 
@@ -57,7 +57,7 @@ export function OnlineAccess({ locale, accepted, ticket, signInTitle }: {
           {!denied && <button disabled={busy} type="submit" className="min-h-12 w-full rounded-xl bg-[#2854ec] px-4 font-semibold text-white disabled:opacity-60">{c.continue}</button>}
         </form>
       </>}
-      <a href={marketPath(locale)} className="mt-4 inline-flex min-h-11 items-center rounded text-sm font-semibold text-[#244ab8] underline underline-offset-2">{c.demo}</a>
+      <a href={marketDemoPath(locale)} className="mt-4 inline-flex min-h-11 items-center rounded text-sm font-semibold text-[#244ab8] underline underline-offset-2">{c.demo}</a>
     </section>
   </main>;
 }

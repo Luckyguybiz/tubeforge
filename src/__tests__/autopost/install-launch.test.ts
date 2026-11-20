@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { GET } from '@/app/autopost/manifest/[language]/route';
 import { marketLang, marketLocales, productName } from '@/app/autopost/market-locales';
 import OpenAutopost from '@/app/autopost/open/page';
+import { generateMetadata as studioMetadata } from '@/app/autopost/studio/page';
 
 vi.mock('@/server/auth', () => ({ auth: async () => ({ user: { id: 'scheduled-creator' } }) }));
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error('redirect ' + url); } }));
@@ -11,6 +12,10 @@ const base = JSON.parse(readFileSync('public/autopost/app.webmanifest', 'utf8'))
 const manifest = (language: string) => GET(new Request('https://example.com'), { params: Promise.resolve({ language }) });
 
 describe('installed studio', () => {
+  it('uses the localized product name as the workspace tab title', async () => {
+    expect((await studioMetadata({ searchParams: Promise.resolve({ lang: 'ru', launchLang: 'de' }) })).title).toEqual({ absolute: 'Автопостинг видео' });
+    expect((await studioMetadata({ searchParams: Promise.resolve({}) })).title).toEqual({ absolute: 'Auto Post Scheduler' });
+  });
   it.each(marketLocales)('keeps the application identity, icons and launch language for %s', async locale => {
     const response = await manifest(locale);
     expect(response.headers.get('content-type')).toMatch(/application\/manifest\+json/);

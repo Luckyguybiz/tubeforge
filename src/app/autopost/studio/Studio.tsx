@@ -262,6 +262,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     const title = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
     const previousTitle = title?.content;
     document.documentElement.lang = marketLang(lang);
+    document.title = productName(lang);
     if (manifest) manifest.href = marketManifest(lang);
     if (title) title.content = productName(lang);
     return () => {

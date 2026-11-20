@@ -8,15 +8,19 @@ import { auth } from '@/server/auth';
 import { Studio } from './Studio';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  title: productName(),
-  robots: { index: false, follow: false },
-};
+type StudioProps = { searchParams: Promise<{ view?: string | string[]; lang?: string | string[]; launchLang?: string | string[] }> };
+const studioLocale = (value?: string | string[]) => typeof value === 'string' && isStudioLanguage(value) ? value : undefined;
 
-export default async function AutopostStudioPage({ searchParams }: { searchParams: Promise<{ view?: string | string[]; lang?: string | string[]; launchLang?: string | string[] }> }) {
+export async function generateMetadata({ searchParams }: StudioProps): Promise<Metadata> {
+  const params = await searchParams;
+  return { title: { absolute: productName(studioLocale(params.lang) ?? studioLocale(params.launchLang)) },
+    robots: { index: false, follow: false } };
+}
+
+export default async function AutopostStudioPage({ searchParams }: StudioProps) {
   const [session, params] = await Promise.all([auth(), searchParams]);
-  const language = typeof params.lang === 'string' && isStudioLanguage(params.lang) ? params.lang : undefined;
-  const launchLanguage = typeof params.launchLang === 'string' && isStudioLanguage(params.launchLang) ? params.launchLang : undefined;
+  const language = studioLocale(params.lang);
+  const launchLanguage = studioLocale(params.launchLang);
   if (!session?.user?.id) {
     const query = new URLSearchParams();
     if (params.view === 'channels') query.set('view', 'channels');

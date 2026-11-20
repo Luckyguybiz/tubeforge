@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { marketAlternates, marketLang, marketManifest, marketPath, productName, type MarketLocale } from './market-locales';
+import { marketAlternates, marketLang, marketManifest, marketPath, productName, studioLanguages, type MarketLocale } from './market-locales';
 
 const searchCopy = {
   en: ['YouTube Video & Shorts Scheduler', 'Schedule YouTube videos and Shorts', 'Schedule YouTube videos and Shorts from your browser or iPhone. Set a time for each channel, move a video in your queue, and check its publishing status.', 'YouTube Terms of Service', 'Google Privacy Policy', 'en_US'],
@@ -72,7 +72,7 @@ export function landingSchema(locale: MarketLocale) {
     '@context': 'https://schema.org', '@type': 'WebPage', '@id': url, url, inLanguage: marketLang(locale),
     name: searchCopy[locale][1], description: searchCopy[locale][2],
     mainEntity: { '@type': 'MobileApplication', name: productName(locale), alternateName: productName(locale === 'ru' ? 'en' : 'ru'),
-      operatingSystem: 'iOS', applicationCategory: 'BusinessApplication', inLanguage: ['en', 'ru'],
+      operatingSystem: 'iOS', applicationCategory: 'BusinessApplication', inLanguage: studioLanguages.map(marketLang),
       downloadUrl: 'https://apps.apple.com/app/id6835879670', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
   };
 }

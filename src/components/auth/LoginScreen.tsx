@@ -19,7 +19,7 @@ import { getProviders, signIn, useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { OnlineAccess } from '@/app/autopost/access/OnlineAccess';
-import { isMarketLocale, productName } from '@/app/autopost/market-locales';
+import { demoLinkText, isMarketLocale, marketDemoPath, productName } from '@/app/autopost/market-locales';
 import { extraMarketCopy } from '@/app/autopost/market-copy/extra';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { Button } from '@/components/ui/button';
@@ -320,9 +320,9 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
     );
   }
 
+  const productLocale = invitationLocale && isMarketLocale(invitationLocale) ? invitationLocale : locale;
   if (isAutopost && registering && !agePassed) {
-    const selected = invitationLocale && isMarketLocale(invitationLocale) ? invitationLocale : locale;
-    return <OnlineAccess locale={selected} signInTitle={t('autopost.loginTitle')} accepted={() => {
+    return <OnlineAccess locale={productLocale} signInTitle={t('autopost.loginTitle')} accepted={() => {
       setAgePassed(true);
       if (searchParams.get('provider') === 'apple') void signIn('apple', { redirectTo: callbackUrl });
     }} />;
@@ -344,7 +344,7 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
           </svg>
         </div>}
         <span className="text-xl font-bold tracking-tight text-foreground">
-          {isAutopost ? productName(invitationLocale && isMarketLocale(invitationLocale) ? invitationLocale : locale) : 'TubeForge'}
+          {isAutopost ? productName(productLocale) : 'TubeForge'}
         </span>
       </div>
 
@@ -564,6 +564,8 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
           </>
         )}
       </section>
+
+      {isAutopost && step === 'email' && <a href={marketDemoPath(productLocale)} className="mt-3 inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold text-brand-500 underline-offset-4 hover:underline focus-visible:outline-2">{demoLinkText[productLocale]}</a>}
 
       <p className="mt-4 max-w-[360px] text-center text-xs leading-relaxed text-muted-foreground/70">
         {t('auth.login.consent')}

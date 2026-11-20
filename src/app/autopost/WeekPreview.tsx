@@ -1,21 +1,14 @@
 'use client';
 
 import Image from 'next/image';
-import { CalendarDays, Clock3 } from 'lucide-react';
+import { ArrowRight, CalendarDays, Clock3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 
-const clips = [
-  { image: 'kitchen-2', channel: 'kitchen', time: '09:30' },
-  { image: 'travel-1', channel: 'travel', time: '12:00' },
-  { image: 'pets-0', channel: 'pets', time: '18:00' },
-  { image: 'kitchen-3', channel: 'kitchen', time: '12:30' },
-  { image: 'travel-4', channel: 'travel', time: '17:00' },
-  { image: 'pets-3', channel: 'pets', time: '10:00' },
-  { image: 'kitchen-1', channel: 'kitchen', time: '13:30' },
-] as const;
+import { sampleClips as clips } from './sample-clips';
+import { demoLinkText, marketDemoPath, type MarketLocale } from './market-locales';
 
-export function WeekPreview({ language, messages }: { language: string; messages?: Record<string, string> }) {
+export function WeekPreview({ language, messages }: { language: MarketLocale; messages?: Record<string, string> }) {
   const [selected, select] = useState(0);
   const [interactive, setInteractive] = useState(false);
   useEffect(() => { setInteractive(true); }, []);
@@ -53,6 +46,9 @@ export function WeekPreview({ language, messages }: { language: string; messages
             </div>
           </div>
         </div>
+        <a href={marketDemoPath(language)} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded px-1 text-sm font-semibold text-[#214bbb] hover:underline focus-visible:outline-2 focus-visible:outline-[#2854ec]">
+          {demoLinkText[language]}<ArrowRight size={16} aria-hidden/>
+        </a>
       </div>
     </section>
   );

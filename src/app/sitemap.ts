@@ -1,4 +1,4 @@
-import { marketAlternates, marketLocales, marketPath } from './autopost/market-locales';
+import { demoAlternates, marketAlternates, marketDemoPath, marketLocales, marketPath } from './autopost/market-locales';
 import type { MetadataRoute } from 'next';
 
 import { BLOG_POSTS } from '@/lib/blog-posts';
@@ -115,5 +115,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: baseUrl + marketPath(locale), changeFrequency: 'weekly' as const, priority: 0.9,
     alternates: { languages: marketAlternates },
   }));
-  return [...staticEntries, ...autopostEntries, ...blogEntries];
+  const demos = marketLocales.map(locale => ({ url: baseUrl + marketDemoPath(locale),
+    alternates: { languages: demoAlternates }, changeFrequency: 'monthly' as const, priority: 0.7 }));
+  return [...staticEntries, ...autopostEntries, ...demos, ...blogEntries];
 }

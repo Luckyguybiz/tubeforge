@@ -254,7 +254,53 @@ test('a young visitor gets a local error before the email form and can open the 
   await expect(page.getByLabel('Adresse e-mail')).toHaveCount(0);
   expect(requests.filter(url=>url.includes('autopost-access')||url.includes('email/send'))).toEqual([]);
   await page.getByRole('link',{name:'Ouvrir la démo'}).click();
-  await expect(page.getByRole('heading',{level:1})).toHaveText('Planifiez vos vidéos et Shorts YouTube');
+  await expect(page).toHaveURL(/\/autopost\/fr\/demo$/);
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Essayez le calendrier vidéo');
+});
+
+test('a visitor schedules, moves, restores and removes a sample without contacting a publishing API', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', req => { const url = new URL(req.url()); if (/^\/api\/v1\//.test(url.pathname)) requests.push(url.pathname); });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/autopost');
+  await page.getByRole('link', { name: 'Try the demo', exact: true }).click();
+  const form = page.getByRole('form');
+  await form.getByLabel('Sample video').selectOption('kitchen-2');
+  await form.getByLabel('Time', { exact: true }).fill('09:30');
+  await form.getByRole('button', { name: 'Add to schedule' }).click();
+  await expect(form.getByRole('alert')).toContainText('already has a video');
+  await form.getByLabel('Time', { exact: true }).fill('16:45');
+  await form.getByRole('button', { name: 'Add to schedule' }).click();
+  const row = page.locator('li').filter({ has: page.locator('time[datetime="16:45"]') }).getByRole('button', { name: /Breakfast pancakes/ });
+  await expect(row).toBeFocused();
+  await row.click();
+  await form.getByLabel('Publishing day').selectOption('2');
+  await form.getByLabel('Time', { exact: true }).fill('08:20');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  const moved = page.locator('li').filter({ has: page.locator('time[datetime="08:20"]') }).getByRole('button', { name: /Breakfast pancakes/ });
+  await expect(moved).toBeVisible();
+  await page.reload();
+  await page.getByRole('group', { name: 'Choose a day' }).getByRole('button').nth(2).click();
+  await moved.click();
+  await form.getByRole('button', { name: 'Remove from schedule' }).click();
+  await expect(page.getByText('No videos scheduled for this day.')).toBeVisible();
+  await page.locator('header summary').click();
+  await page.getByRole('link', { name: 'Français', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Essayez le calendrier vidéo');
+  await expect(page.getByRole('link', { name: 'Ouvrir mon studio' })).toHaveAttribute('href', '/autopost/studio?lang=fr');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(requests).toEqual([]);
+});
+
+test('the demo remains usable when storage is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('Disabled', 'SecurityError'); } });
+  });
+  await page.goto('/autopost/ru/demo');
+  const form = page.getByRole('form');
+  await form.getByLabel('Время', { exact: true }).fill('19:45');
+  await form.getByRole('button', { name: 'Добавить в расписание' }).click();
+  await expect(page.getByRole('button', { name: /19:45.*У самого моря/ })).toBeVisible();
 });
 
 test('an eligible German visitor reaches the sign-in form without sending an email', async ({ page }) => {
