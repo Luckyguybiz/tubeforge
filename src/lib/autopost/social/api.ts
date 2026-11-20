@@ -1,3 +1,4 @@
+import { allowsPaidPartnership } from './visibility';
 import { z } from 'zod';
 
 export const TikTokSettings = z.object({
@@ -35,7 +36,7 @@ export function validateTikTokPost(creator: TikTokCreator, input: unknown, durat
   if ((s.allowComments && creator.comment_disabled) || (s.allowDuet && creator.duet_disabled) || (s.allowStitch && creator.stitch_disabled)) {
     throw new SocialApiError('rejected', false, false, 'interactions_changed');
   }
-  if (s.brandedContent && s.privacyLevel === 'SELF_ONLY') throw new SocialApiError('rejected', false, false, 'branded_private');
+  if (s.brandedContent && !allowsPaidPartnership(s.privacyLevel)) throw new SocialApiError('rejected', false, false, 'branded_private');
   return s;
 }
 

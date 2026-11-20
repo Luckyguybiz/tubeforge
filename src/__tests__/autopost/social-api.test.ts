@@ -21,6 +21,14 @@ describe('TikTok publishing', () => {
     expect(() => validateTikTokPost(creator, { ...settings, brandedContent: true }, 20)).toThrow();
     expect(() => validateTikTokPost(creator, settings, 20)).not.toThrow();
   });
+  it.each([
+    ['SELF_ONLY', false], ['FOLLOWER_OF_CREATOR', false], ['MUTUAL_FOLLOW_FRIENDS', true], ['PUBLIC_TO_EVERYONE', true],
+  ] as const)('checks paid partnership visibility for %s', (privacyLevel, allowed) => {
+    const validate = () => validateTikTokPost({ ...creator, privacy_level_options: [privacyLevel] },
+      { ...settings, privacyLevel, brandedContent: true }, 6);
+    if (allowed) expect(validate).not.toThrow();
+    else expect(validate).toThrow();
+  });
   it('sends only selected controls and the hosted video to TikTok', async () => {
     const api = new SocialApi(async (url, init) => {
       expect(String(url)).toBe('https://open.tiktokapis.com/v2/post/publish/video/init/');

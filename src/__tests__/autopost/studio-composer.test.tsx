@@ -45,6 +45,44 @@ describe('browser publishing workspace', () => {
     await waitFor(() => expect(onScheduled).toHaveBeenCalledWith({ id: 'saved' }));
     expect(upload.mock.calls.map(call => call[0])).toEqual([file, file]);
   });
+  it('requires the creator to choose visibility and the commercial label before confirming a TikTok post', async () => {
+    const account = { ...channel, platform: 'tiktok' as const };
+    const creator = { creator_nickname: 'Demo creator', privacy_level_options: ['SELF_ONLY', 'FOLLOWER_OF_CREATOR', 'MUTUAL_FOLLOW_FRIENDS'],
+      comment_disabled: true, duet_disabled: false, stitch_disabled: false, max_video_post_duration_sec: 60 };
+    const request = vi.spyOn(studioApi, 'studioRequest').mockResolvedValueOnce({ creator }).mockResolvedValue({ post: { id: 'posted' } });
+    vi.spyOn(studioApi, 'uploadStudioVideo').mockResolvedValue({ fileId: 'test-video' });
+    render(<Composer lang="en" channels={[account]} initial={{ channelId: account.id, file: new File(['fixture'], 'clip.mp4') }} onClose={vi.fn()} onScheduled={vi.fn()} />);
+    const visibility = await screen.findByRole('combobox', { name: 'Visibility' });
+    const video = screen.getByLabelText('Video preview', { selector: 'video' });
+    Object.defineProperty(video, 'duration', { configurable: true, value: 6 });
+    fireEvent.loadedMetadata(video);
+    expect(visibility).toHaveValue('');
+    expect(screen.getByLabelText('Allow comments')).toBeDisabled();
+    expect(screen.queryByLabelText('Promote another brand')).toBeNull();
+    fireEvent.click(screen.getByLabelText('This video promotes a brand or product'));
+    const paid = screen.getByLabelText('Promote another brand');
+    for (const option of ['SELF_ONLY', 'FOLLOWER_OF_CREATOR']) {
+      fireEvent.change(visibility, { target: { value: option } });
+      expect(paid).toBeDisabled();
+    }
+    const confirm = () => screen.getByRole('checkbox', { name: /I confirm.*TikTok/i });
+    fireEvent.click(confirm());
+    const submit = screen.getByRole('button', { name: 'Schedule video' });
+    expect(submit).toBeDisabled();
+    fireEvent.change(visibility, { target: { value: 'MUTUAL_FOLLOW_FRIENDS' } });
+    fireEvent.click(screen.getByLabelText('Promote my own brand'));
+    fireEvent.click(paid);
+    expect(screen.getByRole('option', { name: 'Only me' })).toBeDisabled();
+    expect(screen.getByText('TikTok will label this as a paid partnership.')).toBeVisible();
+    expect(screen.queryByText('TikTok will label this as promotional content.')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Branded Content Policy' })).toHaveAttribute('href', 'https://www.tiktok.com/legal/page/global/bc-policy/en');
+    expect(confirm()).not.toBeChecked();
+    fireEvent.click(confirm());
+    fireEvent.click(submit);
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    const payload = JSON.parse(String(request.mock.calls[1][1]?.body));
+    expect(payload.tikTokOptions).toEqual({ privacyLevel: 'MUTUAL_FOLLOW_FRIENDS', allowComments: false, allowDuet: false, allowStitch: false, brandOrganic: true, brandedContent: true, consent: true });
+  });
   it('offers only approved networks and opens the channel-specific composer', () => {
     const create = vi.fn(); const connect = vi.fn();
     render(<ChannelsPanel onRulesSaved={vi.fn()} lang="en" data={data} create={create} connect={connect} opening={null} />);
