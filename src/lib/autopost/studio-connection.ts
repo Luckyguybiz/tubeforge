@@ -4,17 +4,20 @@ import { z } from 'zod';
 import { db } from '@/server/db';
 import { studioSocialEnabled, type SocialPlatform, type StudioGrantPlatform } from './social/config';
 
+import { studioLanguages, type StudioLanguage } from '@/app/autopost/market-locales';
+
 export type StudioPlatform = 'youtube' | StudioGrantPlatform | SocialPlatform;
 
-const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon', 'linkedin', 'pinterest']), timezone: z.string(), includeSecretBoards:z.literal(true).optional() });
+const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon', 'linkedin', 'pinterest']), timezone: z.string(), lang:z.enum(studioLanguages).optional(), includeSecretBoards:z.literal(true).optional() });
 const contextPrefix = 'autopost-studio-connect:';
 const statePrefix = (platform: StudioPlatform) => platform === 'youtube' ? 'tfy1.studio.' : 'studio.';
 const hash = (state: string) => createHash('sha256').update(state).digest('hex');
 
-export function studioReturnUrl(platform: StudioPlatform) {
+export function studioReturnUrl(platform: StudioPlatform, lang?:StudioLanguage) {
   const url = new URL('/autopost/studio', process.env.NEXT_PUBLIC_APP_URL || 'https://tubeforge.co');
   url.searchParams.set('view', 'channels');
   url.searchParams.set('platform', platform);
+  if (lang) url.searchParams.set('lang',lang);
   return url.toString();
 }
 
@@ -22,17 +25,17 @@ export function isStudioState(state: string | null, platform: StudioPlatform): s
   return state !== null && state.startsWith(statePrefix(platform));
 }
 
-export async function createStudioState(userId: string, platform: StudioPlatform, timezone: string, includeSecretBoards = false) {
+export async function createStudioState(userId: string, platform: StudioPlatform, timezone: string, options: { lang?:StudioLanguage; includeSecretBoards?:boolean } = {}) {
   const state = statePrefix(platform) + randomBytes(32).toString('hex');
   const expires = new Date(Date.now() + 10 * 60_000);
   await db.verificationToken.create({ data: {
-    token: hash(state), identifier: contextPrefix + JSON.stringify({ userId, platform, timezone, ...(platform === 'pinterest' && includeSecretBoards ? {includeSecretBoards:true} : {}) }), expires,
+    token: hash(state), identifier: contextPrefix + JSON.stringify({ userId, platform, timezone, lang:options.lang, ...(platform === 'pinterest' && options.includeSecretBoards ? {includeSecretBoards:true} : {}) }), expires,
   } });
   return state;
 }
 
 export async function consumeStudioState(state: string, platform: StudioPlatform) {
-  const returnTo = studioReturnUrl(platform);
+  let returnTo = studioReturnUrl(platform);
   const fail = (reason: string) => {
     const url = new URL(returnTo);
     url.searchParams.set('status', 'error');
@@ -50,6 +53,7 @@ export async function consumeStudioState(state: string, platform: StudioPlatform
   try { context = storedContext.parse(JSON.parse(row.identifier.slice(contextPrefix.length))); }
   catch { return fail('expired'); }
   if (context.platform !== platform) return fail('expired');
+  returnTo = studioReturnUrl(platform,context.lang);
   const { auth } = await import('@/server/auth');
   const user = (await auth())?.user;
   if (!user?.id || user.id !== context.userId) return fail('signed_out');

@@ -419,7 +419,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     try {
       const { authorizationUrl } = await studioRequest<{ authorizationUrl: string }>('/connect', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform, ...(platform === 'pinterest' ? {includeSecretBoards} : {}), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
+        body: JSON.stringify({ platform, lang, ...(platform === 'pinterest' ? {includeSecretBoards} : {}), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
       });
       window.location.assign(authorizationUrl);
     } catch (e) {

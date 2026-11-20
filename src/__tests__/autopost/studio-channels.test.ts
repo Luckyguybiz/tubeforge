@@ -131,6 +131,19 @@ describe('channel connection from Auto Post Studio', () => {
     vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS', '');
     expect((await start('mastodon')).status).toBe(403);
   });
+  it.each(['en','ru','es','pt-br','de','fr'])('restores %s from server state on cancellation and expired browser sign-in', async lang => {
+    const response = await POST(eligibleRequest(origin+'/api/v1/autopost-web/connect',{
+      method:'POST',headers:{origin},body:JSON.stringify({platform:'youtube',lang}),
+    }));
+    expect(response.status).toBe(200);
+    const state = new URL((await response.json()).authorizationUrl).searchParams.get('state')!;
+    m.session.mockResolvedValueOnce(null);
+    for (const expected of ['signed_out','cancelled']) {
+      const result = location(await handleConnectCallback(callback(state,'error=access_denied&lang=other')));
+      expect(result.searchParams.get('lang')).toBe(lang);
+      expect(result.searchParams.get('reason')).toBe(expected);
+    }
+  });
   it('checks the returning workspace and consumes a connection only once', async () => {
     const state = await oauthState();
     m.session.mockResolvedValueOnce({ user: { id: 'another-workspace' } });
