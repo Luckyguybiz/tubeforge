@@ -3,6 +3,7 @@ import type { StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
+import { MastodonComposer } from './MastodonComposer';
 import { ChannelSchedule } from './ChannelSchedule';
 import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
 import { studioRequest, platformLabel, type StudioChannel, type StudioData } from './studio-api';
@@ -11,12 +12,12 @@ export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const mastodonCopy = {
-  ru: { access: 'Подключение в тестовом режиме. Публикация по расписанию пока недоступна.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
-  en: { access: 'Test connection. Scheduled publishing is not available yet.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.' },
-  es: { access: 'Conexión de prueba. La publicación programada aún no está disponible.', disconnect: 'Desconectar', error: 'No se pudo confirmar la desconexión. Actualiza la página e inténtalo de nuevo.' },
-  'pt-br': { access: 'Conexão de teste. A publicação agendada ainda não está disponível.', disconnect: 'Desconectar', error: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.' },
-  de: { access: 'Testverbindung. Geplante Veröffentlichungen sind noch nicht verfügbar.', disconnect: 'Trennen', error: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.' },
-  fr: { access: 'Connexion de test. La publication programmée est encore indisponible.', disconnect: 'Déconnecter', error: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.' },
+  ru: { access: 'Тестовый доступ для mastodon.social.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
+  en: { access: 'Test access for mastodon.social.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.' },
+  es: { access: 'Acceso de prueba a mastodon.social.', disconnect: 'Desconectar', error: 'No se pudo confirmar la desconexión. Actualiza la página e inténtalo de nuevo.' },
+  'pt-br': { access: 'Acesso de teste ao mastodon.social.', disconnect: 'Desconectar', error: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.' },
+  de: { access: 'Testzugang für mastodon.social.', disconnect: 'Trennen', error: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.' },
+  fr: { access: 'Accès de test à mastodon.social.', disconnect: 'Déconnecter', error: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.' },
 };
 const connectedIcon: Record<StudioNetwork, string> = {
   youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]',
@@ -173,10 +174,11 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         </button>}
       </div>
       <p className="text-sm text-[#526078]">{mastodonCopy[lang].access}</p>
-      <ul className="divide-y divide-[#e5eaf1]">{data.mastodon.accountIds.map(id => <li key={id} className="flex items-center justify-between gap-3 py-2">
+      <ul className="divide-y divide-[#e5eaf1]">{data.mastodon.accountIds.map(id => <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-2">
         <span className="break-all text-sm">{id.replace('mastodon.social:', 'mastodon.social · #')}</span>
         <button type="button" disabled={!!removing} onClick={() => void disconnect(id)}
           aria-label={mastodonCopy[lang].disconnect + ' ' + id} className={'min-h-11 text-sm font-semibold text-[#214bbb] ' + focus}>{mastodonCopy[lang].disconnect}</button>
+        {data.mastodon?.canConnect && <MastodonComposer accountId={id} lang={lang} />}
       </li>)}</ul>
       {removeError && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
     </section>}
