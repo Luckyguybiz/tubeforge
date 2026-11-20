@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 const id = z.string().regex(/^\d+$/);
+const board = z.object({ id, name:z.string().min(1), privacy:z.enum(['PUBLIC','PROTECTED','SECRET']) });
+export type PinterestBoard = z.infer<typeof board>;
+const boardPage = z.object({items:z.array(board),bookmark:z.string().nullish()});
 const registration = z.object({ media_id:id, media_type:z.literal('video'), upload_url:z.string().url(),
   upload_parameters:z.record(z.string(),z.string()) });
 export class PinterestVideo {
@@ -14,6 +17,13 @@ export class PinterestVideo {
     });
     if(!response.ok) throw new Error('Pinterest API returned HTTP '+response.status);
     return response.json();
+  }
+
+  async boards(bookmark?: string) {
+    const params = new URLSearchParams({ page_size:'25',privacy:'ALL' });
+    if (bookmark) params.set('bookmark', bookmark);
+    const page = boardPage.parse(await this.api('boards?' + params));
+    return { boards:page.items, nextBookmark:page.bookmark || null };
   }
 
   async upload(file: Blob) {
@@ -38,9 +48,13 @@ export class PinterestVideo {
     return media.status==='succeeded';
   }
 
-  async createPin(mediaId:string,boardId:string,title:string,description:string) {
-    id.parse(boardId);
+  async createPin(mediaId:string,selected:Pick<PinterestBoard, 'id' | 'privacy'>,title:string,description:string) {
+    const boardId = id.parse(selected.id);
     if(!await this.ready(mediaId)) throw new Error('Pinterest video is still processing');
+    const current = board.parse(await this.api('boards/' + boardId));
+    if (current.id !== boardId || current.privacy !== selected.privacy) {
+      throw new Error('Confirm the Pinterest board and its current visibility');
+    }
     const pin=z.object({id,board_id:id}).parse(await this.api('pins',{
       board_id:boardId,title,description,media_source:{source_type:'video_id',media_id:mediaId,cover_image_key_frame_time:0},
     }));
