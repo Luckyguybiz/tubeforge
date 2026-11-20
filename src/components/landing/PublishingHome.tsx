@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useLocaleStore, type Locale } from '@/stores/useLocaleStore';
-import { marketPath, marketDemoPath } from '@/app/autopost/market-locales';
+import { marketDemoPath } from '@/app/autopost/market-locales';
 
 export function PublishingHome() {
   const { locale, setLocale, t } = useLocaleStore();
@@ -16,7 +16,7 @@ export function PublishingHome() {
     <section className="tf-cover" id="features">
       <div className="tf-cover-copy"><p className="tf-product-name">Auto Post Scheduler</p>
         <h1>{t('publishing.headline')}</h1><p className="tf-intro">{t('publishing.description')}</p>
-        <div className="tf-home-actions"><Link className="tf-primary" href={marketPath(locale)}>{t('publishing.scheduler')} ↗</Link>
+        <div className="tf-home-actions"><Link className="tf-primary" href="/autopost/studio">{t('publishing.scheduler')} ↗</Link>
         <Link href={marketDemoPath(locale)}>{t('publishing.demo')}</Link></div>
       </div>
       <figure className="tf-cover-art">
