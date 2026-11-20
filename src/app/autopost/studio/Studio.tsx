@@ -41,6 +41,7 @@ const titles = {
     connectionExpired: 'Время подключения истекло. Начните заново из этого кабинета.',
     connectionFailed: 'Канал не подключён. Проверьте разрешения аккаунта и повторите попытку.',
     connectionUploadPermission: "Подключите YouTube ещё раз и разрешите загрузку видео.",
+    connectionSocialPermission: "Подключите площадку заново, выберите нужный аккаунт и подтвердите запрошенные разрешения.",
     connectionReadPermission: "Подключите YouTube ещё раз и разрешите просмотр сведений о канале.",
     connectionTaken: 'Этот канал уже связан с другим профилем TubeForge.',
     connectionMissing: 'В выбранном аккаунте не найден подходящий канал.',
@@ -73,6 +74,7 @@ const titles = {
     connectionExpired: 'This connection expired. Start again from this workspace.',
     connectionFailed: 'Channel not connected. Check the account permissions and try again.',
     connectionUploadPermission: "Connect YouTube again and allow video uploads.",
+    connectionSocialPermission: "Reconnect the platform, select the account you want to use, and grant the requested permissions.",
     connectionReadPermission: "Connect YouTube again and allow access to view your channel.",
     connectionTaken: 'This channel is already linked to a different TubeForge profile.',
     connectionMissing: 'No eligible channel was found in the selected account.',
@@ -105,6 +107,7 @@ const titles = {
     connectionExpired: "La conexión ha caducado. Iníciala otra vez desde este espacio.",
     connectionFailed: "El canal no se ha conectado. Comprueba los permisos de la cuenta e inténtalo de nuevo.",
     connectionUploadPermission: "Vuelve a conectar YouTube y permite que se suban vídeos.",
+    connectionSocialPermission: "Vuelve a conectar la plataforma, selecciona la cuenta que quieres usar y concede los permisos solicitados.",
     connectionReadPermission: "Vuelve a conectar YouTube y permite el acceso a los datos de tu canal.",
     connectionTaken: "El canal ya está vinculado a otro perfil de TubeForge.",
     connectionMissing: "No se encontró un canal compatible en la cuenta seleccionada.",
@@ -137,6 +140,7 @@ const titles = {
     connectionExpired: "A conexão expirou. Inicie novamente por este espaço.",
     connectionFailed: "O canal não foi conectado. Confira as permissões da conta e tente novamente.",
     connectionUploadPermission: "Conecte o YouTube novamente e permita o envio de vídeos.",
+    connectionSocialPermission: "Conecte a plataforma novamente, selecione a conta desejada e conceda as permissões solicitadas.",
     connectionReadPermission: "Conecte o YouTube novamente e permita o acesso aos dados do seu canal.",
     connectionTaken: "O canal já está vinculado a outro perfil do TubeForge.",
     connectionMissing: "Nenhum canal compatível foi encontrado na conta selecionada.",
@@ -169,6 +173,7 @@ const titles = {
     connectionExpired: "Diese Verbindung ist abgelaufen. Starte sie in diesem Arbeitsbereich erneut.",
     connectionFailed: "Kanal nicht verbunden. Prüfe die Kontoberechtigungen und versuche es erneut.",
     connectionUploadPermission: "Verbinde YouTube erneut und erlaube das Hochladen von Videos.",
+    connectionSocialPermission: "Verbinde die Plattform erneut, wähle das gewünschte Konto und erteile die angeforderten Berechtigungen.",
     connectionReadPermission: "Verbinde YouTube erneut und erlaube den Zugriff auf deine Kanalinformationen.",
     connectionTaken: "Der Kanal ist bereits mit einem anderen TubeForge-Profil verbunden.",
     connectionMissing: "Im ausgewählten Konto wurde kein unterstützter Kanal gefunden.",
@@ -201,6 +206,7 @@ const titles = {
     connectionExpired: "La connexion a expiré. Relancez-la depuis cet espace.",
     connectionFailed: "Chaîne non connectée. Vérifiez les autorisations du compte et réessayez.",
     connectionUploadPermission: "Reconnectez YouTube et autorisez la mise en ligne de vidéos.",
+    connectionSocialPermission: "Reconnectez la plateforme, sélectionnez le compte souhaité et accordez les autorisations demandées.",
     connectionReadPermission: "Reconnectez YouTube et autorisez la consultation des informations de votre chaîne.",
     connectionTaken: "La chaîne est déjà associée à un autre profil TubeForge.",
     connectionMissing: "Aucune chaîne compatible trouvée dans le compte sélectionné.",
@@ -388,6 +394,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
   const reason = params.get('status') === 'error' ? params.get('reason') : null;
   const reasonLabel = reason === 'cancelled' ? c.connectionCancelled
     : reason === 'signed_out' || reason === 'expired' ? c.connectionExpired
+    : reason === 'social_scope_missing' ? c.connectionSocialPermission
     : reason === 'scope_missing' ? c.connectionUploadPermission
     : reason === 'read_scope_missing' ? c.connectionReadPermission
     : reason === 'channel_taken' ? c.connectionTaken

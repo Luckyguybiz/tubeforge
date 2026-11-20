@@ -77,6 +77,20 @@ describe('social authorization', () => {
   const listed = { id: '41', access_token: 'listed-token', instagram_business_account: { id: '101', username: 'listed' } };
   const omitted = { id: '42', access_token: 'omitted-token', instagram_business_account: { id: '123', username: 'omitted' } };
   const permissions = ['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'];
+  it.each(permissions)('stops before listing Pages when %s is declined', async denied => {
+    const scopes = new URL(socialAuthorizationUrl('instagram', 'fixture')).searchParams.get('scope')!;
+    expect(scopes.split(',').sort()).toEqual([...permissions].sort());
+    const provider = vi.fn()
+      .mockResolvedValueOnce(Response.json({ access_token: 'short' }))
+      .mockResolvedValueOnce(Response.json({ access_token: 'long' }))
+      .mockResolvedValueOnce(Response.json({ data: permissions.map(permission => ({
+        permission, status: permission === denied ? 'declined' : 'granted',
+      })) }));
+    vi.stubGlobal('fetch', provider);
+    await expect(exchangeSocialCode('instagram', 'fixture')).rejects.toMatchObject({ providerCode: 'scope_missing' });
+    expect(provider).toHaveBeenCalledTimes(3);
+    expect(String(provider.mock.calls[2][0])).toContain('/me/permissions');
+  });
   const listedAccount = ['101', 'listed-token'];
   const omittedAccount = ['123', 'omitted-token'];
 
