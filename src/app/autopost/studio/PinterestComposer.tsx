@@ -13,9 +13,14 @@ const copy = {
   fr:['Vidéo','Titre de l’épingle','Description','Préparer la vidéo','Publier l’épingle','Traitement en cours. Vérifiez à nouveau.','Ouvrir l’épingle publiée','Vérifiez le tableau avant de créer une autre épingle.','Impossible de préparer la vidéo. Réessayez.','Créer une autre épingle'],
 };
 
+const chooseFile = {
+  en:'Choose video',ru:'Выбрать видео',es:'Elegir vídeo','pt-br':'Escolher vídeo',de:'Video auswählen',fr:'Choisir une vidéo',
+};
+
 export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:{accountId:string;board:PinterestBoard;lang:StudioLanguage;visibilityLabel:string;onBusy:(busy:boolean)=>void}) {
   const [video,title,description,prepare,publish,processing,open,check,failed,another]=copy[lang];
   const [ticket,setTicket]=useState('');
+  const [filename,setFilename]=useState('');
   const [pin,setPin]=useState('');
   const [uncertain,setUncertain]=useState(false);
   const [note,setNote]=useState('');
@@ -53,7 +58,13 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
   return <form onSubmit={submit} className="grid gap-3 rounded-xl bg-slate-50 p-3">
     <strong>{board.name} · {visibilityLabel}</strong>
     <fieldset disabled={busy || !!ticket} className="grid gap-2">
-      <label>{video}<input className={field} type="file" accept=".mp4,.mov,.webm" name="video" required /></label>
+      <label className="block">{video}
+        <span className={field+' relative flex items-center overflow-hidden focus-within:outline-2 focus-within:outline-blue-600'}>
+          <span aria-hidden="true" className="truncate">{filename || chooseFile[lang]}</span>
+          <input className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={video}
+            type="file" accept=".mp4,.mov,.webm" name="video" required onChange={event=>setFilename(event.target.files?.[0]?.name ?? '')} />
+        </span>
+      </label>
       <label>{title}<input className={field} name="title" maxLength={100} required /></label>
       <label>{description}<textarea className={field} name="description" maxLength={800} /></label>
     </fieldset>
@@ -61,6 +72,6 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
     {pin && <a href={'https://www.pinterest.com/pin/'+pin+'/'} className="font-semibold text-blue-700 underline">{open}</a>}
     {(note || progress!==null) && <p role="status">{note || progress+'%'}</p>}
     {!uncertain && !pin && <button disabled={busy} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white">{ticket?publish:prepare}</button>}
-    {pin && <button type="reset" onClick={()=>{setPin('');setTicket('');setNote('');}} className="min-h-11">{another}</button>}
+    {pin && <button type="reset" onClick={()=>{setPin('');setTicket('');setNote('');setFilename('');}} className="min-h-11">{another}</button>}
   </form>;
 }
