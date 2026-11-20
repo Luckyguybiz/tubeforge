@@ -1,9 +1,11 @@
 'use client';
+import { useLocaleStore } from '@/stores/useLocaleStore';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 export function LandingNav() {
+  const t = useLocaleStore(s => s.t);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -53,26 +55,7 @@ export function LandingNav() {
         }}
       >
         {/* Logo */}
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
-          <div
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 7,
-              background: '#fff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#0a0a0a',
-              fontWeight: 700,
-              fontSize: 11,
-              letterSpacing: -0.3,
-            }}
-          >
-            TF
-          </div>
-          <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--fg-primary)', letterSpacing: '-0.01em' }}>TubeForge</span>
-        </Link>
+        <Link href="/" className="tf-product-wordmark"><img src="/autopost/app-192.png" width={26} height={26} alt=""/>{t('publishing.name')}</Link>
 
         {/* Desktop nav */}
         <nav style={{ display: 'flex', alignItems: 'center', gap: 28 }} className="desktop-nav">

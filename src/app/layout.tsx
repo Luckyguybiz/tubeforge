@@ -11,18 +11,18 @@ const instrumentSans = Instrument_Sans({ subsets: ['latin', 'latin-ext'], variab
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin', 'cyrillic'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'TubeForge | Video publishing workspace', template: '%s | TubeForge' },
+  title: { default: 'Auto Post Scheduler', template: '%s | TubeForge' },
   description: 'Plan video releases and prepare publishing materials in TubeForge.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://tubeforge.co'),
   applicationName: 'TubeForge',
-  keywords: ['YouTube', 'AI video editor', 'thumbnail generator', 'YouTube SEO', 'video creator', 'TubeForge', 'YouTube tools', 'AI video generation', 'Kling AI', 'Sora video', 'image to video', 'text to video', 'YouTube thumbnail maker'],
+  keywords: ['Auto Post Scheduler', 'video publishing', 'content calendar', 'TubeForge'],
   authors: [{ name: 'TubeForge', url: 'https://tubeforge.co' }],
   creator: 'TubeForge',
   publisher: 'TubeForge',
   robots: { index: true, follow: true },
   openGraph: {
     siteName: 'TubeForge',
-    title: 'TubeForge | Video publishing workspace',
+    title: 'Auto Post Scheduler',
     description: 'Plan video releases and prepare publishing materials in TubeForge.',
     type: 'website',
     locale: 'en_US',
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
         url: '/api/og',
         width: 1200,
         height: 630,
-        alt: 'TubeForge | Video publishing workspace',
+        alt: 'Auto Post Scheduler',
       },
     ],
   },
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TubeForge | Video publishing workspace',
+    title: 'Auto Post Scheduler',
     description: 'Plan video releases and prepare publishing materials in TubeForge.',
     images: ['/api/og'],
   },
@@ -104,7 +104,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   name: 'TubeForge',
                   url: 'https://tubeforge.co',
                   logo: 'https://tubeforge.co/favicon.svg',
-                  description: 'AI-powered platform for YouTube creators',
+                  description: 'Video publishing software',
                   foundingDate: '2024',
                 },
                 {

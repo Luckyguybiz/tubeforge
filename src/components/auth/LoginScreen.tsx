@@ -332,19 +332,9 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
     <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-5 py-10">
       {/* Logo */}
       <div className="mb-8 flex items-center gap-2.5">
-        {isAutopost ? <Image src="/autopost/icon.png" width={36} height={36} alt="" className="rounded-lg" /> : <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-500">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path d="M8 5v14l11-7L8 5z" fill="#fff" />
-          </svg>
-        </div>}
+        <Image src="/autopost/icon.png" width={36} height={36} alt="" className="rounded-lg" />
         <span className="text-xl font-bold tracking-tight text-foreground">
-          {isAutopost ? productName(productLocale) : 'TubeForge'}
+          {isAutopost ? productName(productLocale) : siteT('publishing.name')}
         </span>
       </div>
 

@@ -1133,26 +1133,7 @@ export const Sidebar = memo(function Sidebar({ defaultCollapsed }: { defaultColl
           }}
           onClick={() => navigate('dashboard')}
         >
-          {/* Logo mark */}
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
-              background: C.accent,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 13,
-              fontWeight: 800,
-              color: C.text,
-              flexShrink: 0,
-              letterSpacing: '-.02em',
-              transition: 'opacity .2s ease',
-            }}
-          >
-            TF
-          </div>
+          <img src="/autopost/app-192.png" width={32} height={32} alt="" className="shrink-0 rounded-lg" />
           {!collapsed && (
             <div className="tf-sidebar-text-enter" style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <span
@@ -1164,7 +1145,7 @@ export const Sidebar = memo(function Sidebar({ defaultCollapsed }: { defaultColl
                   lineHeight: 1.2,
                 }}
               >
-                TubeForge
+                {t('publishing.name')}
               </span>
               <span
                 style={{
@@ -1174,7 +1155,7 @@ export const Sidebar = memo(function Sidebar({ defaultCollapsed }: { defaultColl
                   letterSpacing: '.04em',
                 }}
               >
-                Creator Studio
+                {t('publishing.workspace')}
               </span>
             </div>
           )}

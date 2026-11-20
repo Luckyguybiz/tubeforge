@@ -231,7 +231,7 @@ export const TopBar = memo(function TopBar() {
               onKeyDown={(e) => { if (e.key === 'Enter') router.push('/dashboard'); }}
               style={{ display: 'flex', alignItems: 'center', gap: 6, color: segments.length > 1 ? C.dim : C.text, fontWeight: segments.length > 1 ? 400 : 500, cursor: segments.length > 1 ? 'pointer' : 'default', transition: 'color 0.15s' }}
             >
-              <span style={{ width: 22, height: 22, borderRadius: 6, background: C.accent, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 8, fontWeight: 800, color: '#fff', flexShrink: 0 }}>TF</span>
+              <img src="/autopost/app-192.png" width={22} height={22} alt={t('publishing.name')} className="rounded-md" />
               {segments.length > 1 ? t('nav.dashboard') : ''}
             </span>
             {segments.length > 1 && segments.slice(1).map((seg, i) => {

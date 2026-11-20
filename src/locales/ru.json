@@ -1,4 +1,6 @@
 {
+  "publishing.name": "Автопостинг видео",
+  "publishing.publisher": "Продукт компании TubeForge",
   "publishing.language": "Язык",
   "publishing.workspace": "Кабинет",
   "publishing.headline": "Планируйте выпуски видео",

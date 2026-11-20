@@ -1,4 +1,6 @@
 {
+  "publishing.name": "Auto Post Scheduler",
+  "publishing.publisher": "Published by TubeForge",
   "publishing.language": "Language",
   "publishing.workspace": "Workspace",
   "publishing.headline": "Plan your next video release",

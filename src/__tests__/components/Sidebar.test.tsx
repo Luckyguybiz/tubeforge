@@ -72,6 +72,8 @@ vi.mock('@/stores/useLocaleStore', () => ({
           'nav.tiktokAnalytics': 'TikTok Analytics',
           'nav.analytics': 'Analytics',
           'nav.aiThumbnails': 'AI Thumbnails',
+          'publishing.name': 'Auto Post Scheduler',
+          'publishing.workspace': 'Workspace',
           'nav.media': 'Media',
           'nav.brand': 'Brand',
           'nav.blog': 'Blog',
@@ -154,14 +156,14 @@ describe('Sidebar', () => {
     expect(nav).toBeDefined();
   });
 
-  it('renders the TubeForge brand text', () => {
+  it('renders the product name', () => {
     render(<Sidebar />);
-    expect(screen.getByText('TubeForge')).toBeDefined();
+    expect(screen.getByText('Auto Post Scheduler')).toBeDefined();
   });
 
-  it('renders Creator Studio subtitle', () => {
+  it('renders the workspace label', () => {
     render(<Sidebar />);
-    expect(screen.getByText('Creator Studio')).toBeDefined();
+    expect(screen.getByText('Workspace')).toBeDefined();
   });
 
   it('renders navigation items for create section', () => {
@@ -262,16 +264,16 @@ describe('Sidebar', () => {
     expect(mockPush).toHaveBeenCalledWith('/billing');
   });
 
-  it('renders the TF logo mark', () => {
+  it('renders the product logo', () => {
     render(<Sidebar />);
-    expect(screen.getByText('TF')).toBeDefined();
+    expect(document.querySelector('img[src="/autopost/app-192.png"]')).not.toBeNull();
   });
 
-  it('renders the TubeForge brand name and logo', () => {
+  it('renders the product name and logo', () => {
     render(<Sidebar />);
     // Both the brand name and the logo mark should be visible
-    expect(screen.getByText('TubeForge')).toBeDefined();
-    expect(screen.getByText('TF')).toBeDefined();
-    expect(screen.getByText('Creator Studio')).toBeDefined();
+    expect(screen.getByText('Auto Post Scheduler')).toBeDefined();
+    expect(document.querySelector('img[src="/autopost/app-192.png"]')).not.toBeNull();
+    expect(screen.getByText('Workspace')).toBeDefined();
   });
 });
