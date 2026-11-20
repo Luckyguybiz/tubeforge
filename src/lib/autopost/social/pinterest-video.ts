@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pinterestSecretBoards } from './pinterest-oauth';
 
 const id = z.string().regex(/^\d+$/);
 const board = z.object({ id, name:z.string().min(1), privacy:z.enum(['PUBLIC','PROTECTED','SECRET']) });
@@ -7,7 +8,7 @@ const boardPage = z.object({items:z.array(board),bookmark:z.string().nullish()})
 const registration = z.object({ media_id:id, media_type:z.literal('video'), upload_url:z.string().url(),
   upload_parameters:z.record(z.string(),z.string()) });
 export class PinterestVideo {
-  constructor(private readonly token: string) {}
+  constructor(private readonly token: string, private readonly scope: string) {}
 
   private async api(path: string, body?: object) {
     const response = await fetch('https://api.pinterest.com/v5/'+path, {
@@ -20,10 +21,10 @@ export class PinterestVideo {
   }
 
   async boards(bookmark?: string) {
-    const params = new URLSearchParams({ page_size:'25',privacy:'ALL' });
+    const params = new URLSearchParams({ page_size:'25',privacy:pinterestSecretBoards(this.scope) ? 'PUBLIC_AND_SECRET' : 'PUBLIC' });
     if (bookmark) params.set('bookmark', bookmark);
     const page = boardPage.parse(await this.api('boards?' + params));
-    return { boards:page.items, nextBookmark:page.bookmark || null };
+    return { boards:page.items.filter(b => b.privacy === 'PUBLIC' || (b.privacy === 'SECRET' && pinterestSecretBoards(this.scope))), nextBookmark:page.bookmark || null };
   }
 
   async upload(file: Blob) {
@@ -50,6 +51,7 @@ export class PinterestVideo {
 
   async createPin(mediaId:string,selected:Pick<PinterestBoard, 'id' | 'privacy'>,title:string,description:string) {
     const boardId = id.parse(selected.id);
+    if (selected.privacy !== 'PUBLIC' && !(selected.privacy === 'SECRET' && pinterestSecretBoards(this.scope))) throw new Error('Pinterest board access unavailable');
     if(!await this.ready(mediaId)) throw new Error('Pinterest video is still processing');
     const current = board.parse(await this.api('boards/' + boardId));
     if (current.id !== boardId || current.privacy !== selected.privacy) {

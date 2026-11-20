@@ -2,7 +2,7 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {PinterestVideo} from '@/lib/autopost/social/pinterest-video';
 
-const api=new PinterestVideo('fixture');
+const api=new PinterestVideo('fixture','boards:read_secret,pins:write_secret');
 const plan={media_id:'12',media_type:'video',upload_url:'https://pinterest-media-upload.s3-accelerate.amazonaws.com/',upload_parameters:{key:'fixture',policy:'signed'}};
 const selected={id:'21',name:'Demo',privacy:'SECRET'} as const;
 const file=new Blob(['video'],{type:'video/mp4'});
@@ -34,7 +34,7 @@ it('lists board visibility and round-trips opaque bookmarks through an empty fin
   expect(await api.boards(first.nextBookmark!)).toEqual({boards:[],nextBookmark:null});
   const query=new URL(req.mock.calls[1][0]).searchParams;
   expect(query.get('bookmark')).toBe('opaque+/=&');
-  expect(query.get('privacy')).toBe('ALL');
+  expect(query.get('privacy')).toBe('PUBLIC_AND_SECRET');
 });
 it.each([{...selected,privacy:'PUBLIC'},{...selected,id:'99'}])('stops before creation if the confirmed destination changed',async current=>{
   const req=vi.fn().mockResolvedValueOnce(Response.json({media_id:'12',media_type:'video',status:'succeeded'}))
@@ -42,4 +42,14 @@ it.each([{...selected,privacy:'PUBLIC'},{...selected,id:'99'}])('stops before cr
   vi.stubGlobal('fetch',req);
   await expect(api.createPin('12',selected,'Demo','')).rejects.toThrow('Confirm');
   expect(req.mock.calls.every(([,options])=>options.method==='GET')).toBe(true);
+});
+
+it('excludes secret boards and stops before dispatch when secret posting was not granted',async()=>{
+ const limited=new PinterestVideo('fixture','boards:read pins:write');
+ const req=vi.fn().mockResolvedValueOnce(Response.json({items:[selected,{...selected,id:'22',privacy:'PUBLIC'}]}));
+ vi.stubGlobal('fetch',req);
+ expect((await limited.boards()).boards.map(b=>b.id)).toEqual(['22']);
+ expect(new URL(req.mock.calls[0][0]).searchParams.get('privacy')).toBe('PUBLIC');
+ await expect(limited.createPin('12',selected,'Demo','')).rejects.toThrow('access');
+ expect(req).toHaveBeenCalledTimes(1);
 });
