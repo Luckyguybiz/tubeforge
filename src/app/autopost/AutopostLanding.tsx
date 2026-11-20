@@ -10,6 +10,7 @@ import { useLocaleStore } from '@/stores/useLocaleStore';
 
 import release from './android-build.json';
 import { androidDownloadCopy } from './android-download-copy';
+import { obtainiumImportUrl } from './android-updates';
 
 export function AutopostLanding({ page, androidDownload = false }: { page?: { locale: MarketLocale; messages: Record<string, string> }; androidDownload?: boolean }) {
   const { locale: preferred, setLocale, t } = useLocaleStore();
@@ -73,6 +74,10 @@ export function AutopostLanding({ page, androidDownload = false }: { page?: { lo
                 <dt>SHA-256</dt><dd className="break-all font-mono">{release.sha256}</dd>
                 <dt>{android.signer} (SHA-256)</dt><dd className="break-all font-mono">{release.signerSha256}</dd>
               </dl>
+              <div id="android-updates" className="mt-2 flex flex-wrap gap-x-4">
+                <a href={obtainiumImportUrl} className={`inline-flex min-h-11 items-center rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{android.updates}</a>
+                <a href="https://obtainium.imranr.dev/" className={`inline-flex min-h-11 items-center rounded underline underline-offset-4 ${focus}`}>{android.installObtainium}</a>
+              </div>
             </details>
           </div>}
         </div>
