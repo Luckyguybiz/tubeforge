@@ -4,6 +4,14 @@ const id = z.string().regex(/^\d+$/);
 const attachment = z.object({ id, url: z.string().url().nullable() });
 const visibility = z.enum(['public', 'unlisted', 'private', 'direct']);
 const status = z.object({ id, visibility, media_attachments: z.array(z.object({ id })) });
+const videoNames = new Map([
+  ['video/mp4', 'video.mp4'], ['video/quicktime', 'video.mov'], ['video/webm', 'video.webm'],
+]);
+const instanceConfig = z.object({
+  configuration: z.object({ media_attachments: z.object({
+    video_size_limit: z.number().int().positive(), supported_mime_types: z.array(z.string()),
+  }) }),
+});
 
 // Credentials are issued by this instance and must never follow a redirect.
 export class MastodonClient {
@@ -20,8 +28,17 @@ export class MastodonClient {
   }
 
   async upload(file: Blob, description: string) {
+    const filename = videoNames.get(file.type);
+    if (!filename || !file.size) throw new Error('Empty video or unsupported file type');
+    const instance = await fetch('https://mastodon.social/api/v2/instance', {
+      redirect: 'error', signal: AbortSignal.timeout(15_000),
+    });
+    if (!instance.ok) throw new Error('Mastodon limits unavailable: HTTP ' + instance.status);
+    const limits = instanceConfig.parse(await instance.json()).configuration.media_attachments;
+    if (!limits.supported_mime_types.includes(file.type)) throw new Error('Video type unavailable on mastodon.social');
+    if (file.size > limits.video_size_limit) throw new Error('Mastodon video size limit: ' + limits.video_size_limit + ' bytes');
     const form = new FormData();
-    form.set('file', file, 'video.mp4');
+    form.set('file', file, filename);
     form.set('description', description);
     const response = await this.request('/api/v2/media', { method: 'POST', body: form });
     return attachment.parse(await response.json()).id;
