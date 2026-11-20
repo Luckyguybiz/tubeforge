@@ -62,6 +62,7 @@ export async function POST(req: Request) {
   }
 
   const callbackUrl = connectCallbackUrl();
+  const grantMode = !externalUserId && new URL(redirectUri).protocol === 'autopost:' ? 'channel-only' : 'incremental';
   const state = signState({
     k: auth.apiKeyId,
     e: externalUserId ?? null,
@@ -72,7 +73,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json(
     {
-      authorizationUrl: authorizationUrl(state, callbackUrl, loginHint),
+      authorizationUrl: authorizationUrl(state, callbackUrl, loginHint, grantMode),
       callbackUrl,
       expiresAt: new Date(Date.now() + 3600 * 1000).toISOString(),
     },

@@ -27,6 +27,6 @@ export async function POST(req: Request) {
   if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
   const state = await createStudioState(user.userId, platform, timezone);
   return ok({ authorizationUrl: platform === 'youtube'
-    ? authorizationUrl(state, connectCallbackUrl())
+    ? authorizationUrl(state, connectCallbackUrl(), undefined, 'channel-only')
     : socialAuthorizationUrl(platform, state) });
 }

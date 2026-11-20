@@ -94,7 +94,7 @@ export function verifyState(state: string | null, now = Date.now()): ConnectStat
   return parsed;
 }
 
-export function authorizationUrl(state: string, callbackUrl: string, loginHint?: string | null): string {
+export function authorizationUrl(state: string, callbackUrl: string, loginHint?: string | null, mode: 'incremental' | 'channel-only' = 'incremental'): string {
   const oauth = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   oauth.searchParams.set('client_id', env.AUTH_GOOGLE_ID);
   oauth.searchParams.set('redirect_uri', callbackUrl);
@@ -104,7 +104,8 @@ export function authorizationUrl(state: string, callbackUrl: string, loginHint?:
   // select_account lets people with several Google accounts pick the one
   // that owns the channel; consent guarantees a refresh token.
   oauth.searchParams.set('prompt', 'consent select_account');
-  oauth.searchParams.set('include_granted_scopes', 'true');
+  // The scheduler requests its listed scopes only. Other API clients retain incremental consent.
+  if (mode === 'incremental') oauth.searchParams.set('include_granted_scopes', 'true');
   oauth.searchParams.set('state', state);
   if (loginHint) oauth.searchParams.set('login_hint', loginHint);
   return oauth.toString();
@@ -195,14 +196,24 @@ export async function handleConnectCallback(req: Request): Promise<NextResponse>
 
   const granted = new Set((token.scope ?? '').split(/\s+/));
   if (!granted.has(UPLOAD_SCOPE)) {
-    await revokeGoogleToken(token.refresh_token ?? token.access_token);
+    // Discard unused credentials. Revoking a combined Google grant can disconnect other channels.
     return fail('scope_missing');
   }
 
   const channelsRes = await fetch(`${API_ENDPOINTS.YOUTUBE_CHANNELS}?part=snippet,statistics&mine=true`, {
     headers: { Authorization: `Bearer ${token.access_token}` },
   }).catch(() => null);
-  if (!channelsRes || !channelsRes.ok) return fail('google_error');
+  if (!channelsRes?.ok) {
+    if (channelsRes?.status === 403 && !granted.has(READONLY_SCOPE)) {
+      const body = await channelsRes.json().catch(() => null);
+      const reasons = [body?.error?.errors, body?.error?.details];
+      if (reasons.some(group => Array.isArray(group) && group.some(item =>
+        item?.reason === 'insufficientPermissions' || item?.reason === 'ACCESS_TOKEN_SCOPE_INSUFFICIENT'))) {
+        return fail('read_scope_missing');
+      }
+    }
+    return fail('google_error');
+  }
   const data = (await channelsRes.json()) as {
     items?: Array<{
       id: string;
@@ -212,7 +223,6 @@ export async function handleConnectCallback(req: Request): Promise<NextResponse>
   };
   const yt = data.items?.[0];
   if (!yt) {
-    await revokeGoogleToken(token.refresh_token ?? token.access_token);
     return fail('no_channel');
   }
 

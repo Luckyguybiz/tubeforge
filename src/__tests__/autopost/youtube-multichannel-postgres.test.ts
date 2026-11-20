@@ -28,10 +28,12 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('multiple YouTube chann
     const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error('Unexpected external request'));
     vi.stubGlobal('fetch', fetchMock);
 
-    async function connect(id: string, title: string, access: string, refresh?: string) {
+    const upload = 'https://www.googleapis.com/auth/youtube.upload';
+    const read = 'https://www.googleapis.com/auth/youtube.readonly';
+    async function connect(id: string, title: string, access: string, refresh?: string, scope = read + ' ' + upload) {
       fetchMock.mockResolvedValueOnce(Response.json({
         access_token: access, refresh_token: refresh, expires_in: 3600,
-        scope: 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
+        scope,
       })).mockResolvedValueOnce(Response.json({ items: [{ id, snippet: { title }, statistics: {} }] }));
       const url = new URL(callback);
       url.searchParams.set('state', newState());
@@ -52,7 +54,29 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('multiple YouTube chann
     const secondSettings = await db.autopostChannel.update({
       where: { channelId: second }, data: { slotTimes: ['17:45'], timezone: 'Asia/Almaty' },
     });
-    await connect(first, 'First channel renamed', 'test-a2');
+    // Older grants can already read the channel. The lookup result remains authoritative.
+    await connect(first, 'First channel renamed', 'test-a2', undefined, upload + ' https://www.googleapis.com/auth/youtube');
+
+    // The first two working channels must survive an unsuccessful attempt to add a third.
+    for (const [scope, lookup, reason] of [
+      [read, null, 'scope_missing'],
+      [upload, Response.json({ error: { errors: [{ reason: 'insufficientPermissions' }] } }, { status: 403 }), 'read_scope_missing'],
+      [upload, Response.json({ error: { details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }] } }, { status: 403 }), 'read_scope_missing'],
+      [upload, Response.json({ error: { errors: [{ reason: 'quotaExceeded' }] } }, { status: 403 }), 'google_error'],
+      [read + ' ' + upload, Response.json({ items: [] }), 'no_channel'],
+    ] as const) {
+      fetchMock.mockResolvedValueOnce(Response.json({ access_token: 'unused-fixture', scope }));
+      if (lookup) fetchMock.mockResolvedValueOnce(lookup);
+      const url = new URL(callback);
+      url.searchParams.set('state', newState());
+      url.searchParams.set('code', 'local-code');
+      const response = await handleConnectCallback(new Request(url));
+      expect(new URL(response.headers.get('location')!).searchParams.get('reason')).toBe(reason);
+      const paths = fetchMock.mock.calls.map(([endpoint]) => new URL(String(endpoint)).pathname);
+      expect(paths).toEqual([new URL(API_ENDPOINTS.GOOGLE_OAUTH_TOKEN).pathname,
+        ...(lookup ? [new URL(API_ENDPOINTS.YOUTUBE_CHANNELS).pathname] : [])]);
+      fetchMock.mockClear();
+    }
 
     const cancelled = new URL(callback);
     cancelled.searchParams.set('state', newState());
