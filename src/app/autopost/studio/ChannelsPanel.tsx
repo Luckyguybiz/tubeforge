@@ -91,9 +91,18 @@ const copy = {
   },
 };
 
+const skipInitialWords = new Set(['and', 'of', 'the', 'for', 'a', 'an', 'и', 'в', 'на', 'за', 'для', 'по', 'с', 'из']);
+
+function channelInitials(name: string): string {
+  const words = name.replace(/[«»"']/g, '').trim().split(/\s+/).filter(Boolean);
+  const meaningful = words.filter((w) => /^\p{L}/u.test(w) && !skipInitialWords.has(w.toLowerCase()));
+  const use = meaningful.length ? meaningful : words;
+  return ((use[0]?.[0] ?? '') + (use[1]?.[0] ?? '')).toUpperCase();
+}
+
 function ChannelPortrait({ channel }: { channel: StudioChannel }) {
   return <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e8edf6] text-sm font-bold text-[#314566]">
-    {channel.title.trim().slice(0, 2).toLocaleUpperCase()}
+    {channelInitials(channel.title)}
     {channel.thumbnail && <img key={channel.thumbnail} src={channel.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
   </span>;
 }

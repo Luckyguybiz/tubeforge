@@ -95,7 +95,7 @@ describe('browser publishing workspace', () => {
     expect(image()).toHaveAttribute('src','https://example.invalid/new.png');
     rerender(panel(null));
     expect(image()).toBeNull();
-    expect(screen.getByText('ON')).toBeVisible();
+    expect(screen.getByText('OM')).toBeVisible();
   });
   it('offers only approved networks and opens the channel-specific composer', () => {
     const create = vi.fn(); const connect = vi.fn();
