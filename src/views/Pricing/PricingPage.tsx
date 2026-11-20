@@ -26,9 +26,7 @@ const PLANS: PlanDef[] = [
     priceAnnual: 0,
     featureKeys: [
       "pricing.feat.3projects",
-      "pricing.feat.5ai",
       "pricing.feat.basicEditor",
-      "pricing.feat.thumbnails",
       "pricing.feat.seo",
       "pricing.feat.storage1gb",
     ],
@@ -42,10 +40,8 @@ const PLANS: PlanDef[] = [
     priceAnnual: 108, // $12*12*0.75
     featureKeys: [
       "pricing.feat.25projects",
-      "pricing.feat.100ai",
       "pricing.feat.allAiTools",
       "pricing.feat.vpn",
-      "pricing.feat.abTesting",
       "pricing.feat.storage50gb",
       "pricing.feat.prioritySupport",
     ],
@@ -60,7 +56,6 @@ const PLANS: PlanDef[] = [
     featureKeys: [
       "pricing.feat.allPro",
       "pricing.feat.unlimitedProjects",
-      "pricing.feat.unlimitedAi",
       "pricing.feat.team10",
       "pricing.feat.api",
       "pricing.feat.storage500gb",
@@ -89,10 +84,8 @@ const COMPARE_ROWS: CompareRow[] = [
   { labelKey: "pricing.compare.projects", free: "3", pro: "25", studio: "\u221E" },
   { labelKey: "pricing.compare.aiGenerations", free: "3/mo", pro: "100/mo", studio: "∞" },
   { labelKey: "pricing.compare.storage", free: "500 MB", pro: "5 GB", studio: "50 GB" },
-  { labelKey: "pricing.compare.thumbnails", free: "3/mo", pro: "100/mo", studio: "∞" },
   { labelKey: "pricing.compare.videoEditor", free: true, pro: true, studio: true },
   { labelKey: "pricing.compare.seoTools", free: true, pro: true, studio: true },
-  { labelKey: "pricing.compare.abTesting", free: false, pro: true, studio: true },
   { labelKey: "pricing.compare.vpn", free: false, pro: true, studio: true },
   { labelKey: "pricing.compare.export", free: "720p", pro: "1080p", studio: "4K" },
   { labelKey: "pricing.compare.teamMembers", free: false, pro: false, studio: "10" },
@@ -134,7 +127,7 @@ export default function PricingPage() {
   const t = useLocaleStore((s) => s.t);
   const [isAnnual, setIsAnnual] = useState(false);
 
-  const faqItems = Array.from({ length: 7 }, (_, i) => ({
+  const faqItems = Array.from({ length: 5 }, (_, index) => index + 2).map(i => ({
     q: t(`pricing.faq.q${i + 1}`),
     a: t(`pricing.faq.a${i + 1}`),
   }));

@@ -331,7 +331,7 @@ function WelcomeInner() {
         <button
           type="button"
           style={{ ...primaryBtn, flex: 1 }}
-          onClick={() => router.push('/ai-thumbnails')}
+          onClick={() => router.push('/dashboard')}
         >
           {t('welcome.goToDashboard')}
         </button>

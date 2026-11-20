@@ -21,7 +21,7 @@ export function LandingNav() {
   const navLinks = [
     { label: 'Features', href: anchor('#features') },
     { label: 'Tools', href: anchor('#tools') },
-    { label: 'Pricing', href: anchor('#pricing') },
+    { label: 'Pricing', href: '/pricing' },
     { label: 'Blog', href: '/blog' },
   ];
 
@@ -34,10 +34,10 @@ export function LandingNav() {
         right: 0,
         zIndex: 100,
         height: 48,
-        background: scrolled ? 'rgba(10,10,10,0.85)' : 'rgba(10,10,10,0.6)',
+        background: 'var(--bg-primary)',
         backdropFilter: 'blur(12px) saturate(180%)',
         WebkitBackdropFilter: 'blur(12px) saturate(180%)',
-        borderBottom: scrolled ? '1px solid rgba(255,255,255,0.06)' : '1px solid transparent',
+        borderBottom: scrolled ? '1px solid var(--border-default)' : '1px solid transparent',
         transition: 'all 0.3s ease',
       }}
     >
@@ -162,7 +162,7 @@ export function LandingNav() {
         <div
           className="mobile-menu-dropdown"
           style={{
-            background: 'rgba(10,10,10,0.98)',
+            background: 'var(--bg-primary)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
             borderTop: '1px solid rgba(255,255,255,0.06)',

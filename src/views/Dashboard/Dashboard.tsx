@@ -54,67 +54,13 @@ interface FeatureCard {
   descKey: string;
   descFallback: string;
   icon: React.ReactNode;
-  gradient: string;
-  badge?: string;
   requiresYoutube?: boolean;
 }
 
 const FEATURES: FeatureCard[] = [
-  {
-    key: "aiThumbnails",
-    href: "/ai-thumbnails",
-    titleKey: "dashboard.tool.aiThumbnails",
-    descKey: "dashboard.tool.aiThumbnailsDesc",
-    descFallback: "Create viral YouTube thumbnails with AI",
-    icon: <Sparkles className="size-5" />,
-    gradient: "from-indigo-500 to-violet-500",
-    badge: "NEW",
-  },
-  {
-    key: "videoEditor",
-    href: "/editor",
-    titleKey: "dashboard.tool.videoEditor",
-    descKey: "dashboard.tool.videoEditorDesc",
-    descFallback: "AI-powered video creation",
-    icon: <Video className="size-5" />,
-    gradient: "from-blue-500 to-cyan-500",
-  },
-  {
-    key: "seoOptimizer",
-    href: "/preview?tab=seo",
-    titleKey: "dashboard.tool.seoOptimizer",
-    descKey: "dashboard.tool.seoOptimizerDesc",
-    descFallback: "Optimize titles, tags, and descriptions",
-    icon: <Search className="size-5" />,
-    gradient: "from-emerald-500 to-teal-500",
-  },
-  {
-    key: "contentPlanner",
-    href: "/preview?tab=planner",
-    titleKey: "dashboard.tool.contentPlanner",
-    descKey: "dashboard.tool.contentPlannerDesc",
-    descFallback: "Schedule and plan your content",
-    icon: <Calendar className="size-5" />,
-    gradient: "from-orange-500 to-pink-500",
-  },
-  {
-    key: "designStudio",
-    href: "/thumbnails",
-    titleKey: "dashboard.tool.designStudio",
-    descKey: "dashboard.tool.designStudioDesc",
-    descFallback: "Canvas editor for graphics",
-    icon: <ImageIcon className="size-5" />,
-    gradient: "from-amber-500 to-orange-500",
-  },
-  {
-    key: "keywords",
-    href: "/keywords",
-    titleKey: "nav.keywords",
-    descKey: "dashboard.tool.keywordsDesc",
-    descFallback: "Discover trending search terms",
-    icon: <Wand2 className="size-5" />,
-    gradient: "from-violet-500 to-fuchsia-500",
-  },
+  { key:"schedule", href:"/autopost/studio", titleKey:"nav.autopostStudio", descKey:"publishing.description", descFallback:"Plan upcoming video releases.", icon:<Calendar className="size-5" /> },
+  { key:"counter", href:"/free-tools/character-counter", titleKey:"publishing.counter", descKey:"publishing.counterDesc", descFallback:"Check title and description length.", icon:<Search className="size-5" /> },
+  { key:"frame", href:"/free-tools/shorts-dimensions", titleKey:"publishing.frame", descKey:"publishing.frameDesc", descFallback:"Preview a vertical frame.", icon:<ImageIcon className="size-5" /> },
 ];
 
 /* ───────── Helpers ───────── */
@@ -218,25 +164,8 @@ function QuickActionCard({
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
       )}
     >
-      <div className={cn("h-20 sm:h-24 bg-gradient-to-br relative", feature.gradient)}>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-        <div className="absolute top-3 right-3 flex gap-1.5">
-          {feature.badge && (
-            <span className="text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded bg-white text-black">
-              {feature.badge}
-            </span>
-          )}
-        </div>
-        <div className="absolute bottom-3 left-4 size-9 rounded-lg bg-white/20 backdrop-blur-md flex items-center justify-center text-white">
-          {feature.icon}
-        </div>
-        {locked && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-white px-3 py-1.5 rounded-md bg-black/50">
-              🔒 {connectLabel}
-            </div>
-          </div>
-        )}
+      <div className="flex items-center justify-between px-4 pt-4 text-muted-foreground">
+        <span>{feature.icon}</span><span>{locked ? connectLabel : "↗"}</span>
       </div>
       <div className="p-4">
         <div className="flex items-center justify-between gap-2">
@@ -337,14 +266,6 @@ function OnboardingSteps({
       icon: <Link2 className="size-5" />,
       done: isConnected,
       action: { label: tx(t, "dashboard.locked.connect", "Connect"), onClick: onConnect },
-    },
-    {
-      id: "thumbnail",
-      title: tx(t, "dashboard.onboarding.thumbnail", "Generate your first thumbnail"),
-      desc:
-        tx(t, "dashboard.onboarding.thumbnailDesc", "Try the AI-powered thumbnail generator. 3 free per month."),
-      icon: <Sparkles className="size-5" />,
-      action: { label: tx(t, "dashboard.onboarding.try", "Try it"), href: "/ai-thumbnails" },
     },
     {
       id: "explore",
@@ -645,7 +566,7 @@ export function Dashboard() {
           }
           icon={<Sparkles className="size-4" />}
           loading={profile.isLoading}
-          href="/ai-thumbnails"
+          href="/settings"
         />
       </section>
 

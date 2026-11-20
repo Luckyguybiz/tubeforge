@@ -11,8 +11,8 @@ const instrumentSans = Instrument_Sans({ subsets: ['latin', 'latin-ext'], variab
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin', 'cyrillic'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: { default: 'TubeForge — AI Studio for YouTube Creators', template: '%s | TubeForge' },
-  description: 'AI-powered platform for YouTube creators. Video editor, thumbnail generator, metadata optimizer, analytics, and free tools.',
+  title: { default: 'TubeForge | Video publishing workspace', template: '%s | TubeForge' },
+  description: 'Plan video releases and prepare publishing materials in TubeForge.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://tubeforge.co'),
   applicationName: 'TubeForge',
   keywords: ['YouTube', 'AI video editor', 'thumbnail generator', 'YouTube SEO', 'video creator', 'TubeForge', 'YouTube tools', 'AI video generation', 'Kling AI', 'Sora video', 'image to video', 'text to video', 'YouTube thumbnail maker'],
@@ -22,8 +22,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   openGraph: {
     siteName: 'TubeForge',
-    title: 'TubeForge — AI Studio for YouTube Creators',
-    description: 'Create professional YouTube content with AI. Thumbnail generation, metadata optimization, video editing, analytics, and free tools.',
+    title: 'TubeForge | Video publishing workspace',
+    description: 'Plan video releases and prepare publishing materials in TubeForge.',
     type: 'website',
     locale: 'en_US',
     images: [
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
         url: '/api/og',
         width: 1200,
         height: 630,
-        alt: 'TubeForge — AI Studio for YouTube Creators',
+        alt: 'TubeForge | Video publishing workspace',
       },
     ],
   },
@@ -47,8 +47,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TubeForge — AI Studio for YouTube Creators',
-    description: 'Create professional YouTube content with AI. Thumbnail generation, metadata optimization, video editing.',
+    title: 'TubeForge | Video publishing workspace',
+    description: 'Plan video releases and prepare publishing materials in TubeForge.',
     images: ['/api/og'],
   },
   manifest: '/manifest.json',
@@ -75,7 +75,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         {/* Preconnect to external origins for faster resource loading */}
@@ -118,7 +118,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     { '@type': 'Offer', name: 'Pro', price: '12', priceCurrency: 'USD', billingIncrement: 'P1M' },
                     { '@type': 'Offer', name: 'Studio', price: '30', priceCurrency: 'USD', billingIncrement: 'P1M' },
                   ],
-                  featureList: 'AI Video Generation, AI Thumbnails, SEO Metadata, YouTube Upload, 7 AI Video Models, Image-to-Video',
+                  featureList: 'Publication calendar, video preparation tools',
                 },
               ],
             }),
@@ -127,7 +127,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Prevent flash of wrong theme: read persisted mode before paint */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=JSON.parse(localStorage.getItem('tubeforge-theme')||'{}');var m=s.state&&s.state.mode||'dark';var d=m==='system'?window.matchMedia('(prefers-color-scheme:dark)').matches:m==='dark';document.documentElement.style.colorScheme=d?'dark':'light';document.documentElement.setAttribute('data-theme',d?'dark':'light');document.documentElement.style.background=d?'#0a0a0a':'#f5f5f7';if(document.body){document.body.style.backgroundColor=d?'#0a0a0a':'#f5f5f7';document.body.style.color=d?'#ffffff':'#1a1a1a';}}catch(e){}})()`
+            __html: `(function(){try{var s=JSON.parse(localStorage.getItem('tubeforge-theme')||'{}');var m=s.state&&s.state.mode||'light';var d=m==='system'?window.matchMedia('(prefers-color-scheme:dark)').matches:m==='dark';document.documentElement.style.colorScheme=d?'dark':'light';document.documentElement.setAttribute('data-theme',d?'dark':'light');document.documentElement.style.background=d?'#0a0a0a':'#ffffff';if(document.body){document.body.style.backgroundColor=d?'#0a0a0a':'#ffffff';document.body.style.color=d?'#ffffff':'#1a1a1a';}}catch(e){}})()`
           }}
         />
       </head>

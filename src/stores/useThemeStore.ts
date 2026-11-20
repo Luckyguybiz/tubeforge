@@ -45,7 +45,7 @@ function syncThemeToDOM(isDark: boolean): void {
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
   document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
   if (document.body) {
-    document.body.style.backgroundColor = isDark ? '#0a0a0a' : '#f5f5f7';
+    document.body.style.backgroundColor = isDark ? '#0a0a0a' : '#ffffff';
     document.body.style.color = isDark ? '#ffffff' : '#1a1a1a';
   }
 }
@@ -55,9 +55,9 @@ const CYCLE: ThemeMode[] = ['dark', 'light', 'system'];
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      mode: 'dark',
-      isDark: true,
-      theme: dark,
+      mode: 'light',
+      isDark: false,
+      theme: light,
       setMode: (mode) => {
         const resolved = resolveIsDark(mode);
         syncThemeToDOM(resolved);

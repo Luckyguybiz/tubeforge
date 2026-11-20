@@ -166,7 +166,7 @@ describe('Sidebar', () => {
 
   it('renders navigation items for create section', () => {
     render(<Sidebar />);
-    expect(screen.getByText('AI Thumbnails')).toBeDefined();
+    expect(screen.queryByText('AI Thumbnails')).toBeNull();
     expect(screen.getByText('My Works')).toBeDefined();
     expect(screen.getByText('Editor')).toBeDefined();
     expect(screen.getByText('Publish & Plan')).toBeDefined();

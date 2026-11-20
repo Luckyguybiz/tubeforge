@@ -86,7 +86,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     try {
       if (localStorage.getItem(LS_DONE_KEY) === "true") {
-        router.replace("/ai-thumbnails");
+        router.replace("/dashboard");
       }
     } catch {}
   }, [router]);
@@ -149,7 +149,7 @@ export default function OnboardingPage() {
 
   const handleSkip = useCallback(() => {
     try { localStorage.setItem(LS_DONE_KEY, "true"); } catch {}
-    router.replace("/ai-thumbnails");
+    router.replace("/dashboard");
   }, [router]);
 
   const handleClaimOffer = useCallback(() => {
@@ -159,7 +159,7 @@ export default function OnboardingPage() {
 
   const handleSkipOffer = useCallback(() => {
     try { localStorage.setItem(LS_DONE_KEY, "true"); } catch {}
-    router.replace("/ai-thumbnails");
+    router.replace("/dashboard");
   }, [router]);
 
   const progressPct = step <= 3 ? ((step + 1) / TOTAL_QUIZ_STEPS) * 100 : 100;
@@ -374,7 +374,6 @@ function Step2Goal({
   const goals = [
     { id: "grow", title: "Grow my channel", desc: "More views, subs, engagement", Icon: TrendingUp, gradient: "from-emerald-500 to-cyan-500" },
     { id: "save-time", title: "Save time on editing", desc: "AI tools speed up creation", Icon: ClockIcon, gradient: "from-amber-500 to-orange-500" },
-    { id: "thumbnails", title: "Better thumbnails", desc: "Click-worthy designs that convert", Icon: ImageIcon, gradient: "from-pink-500 to-rose-500" },
     { id: "seo", title: "Optimize SEO", desc: "Rank higher in YouTube search", Icon: Search, gradient: "from-blue-500 to-indigo-500" },
   ];
   return (
@@ -624,7 +623,6 @@ function OfferStep({
         {/* Features */}
         <ul className="mt-5 space-y-2 text-left">
           {[
-            "Unlimited AI thumbnails",
             "Priority video generation",
             "Advanced metadata + SEO",
             "Premium support",

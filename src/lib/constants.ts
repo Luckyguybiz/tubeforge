@@ -24,7 +24,7 @@ export const dark: Theme = {
 };
 
 export const light: Theme = {
-  bg: '#f5f5f7',
+  bg: '#ffffff',
   surface: '#ffffff',
   card: '#ffffff',
   cardHover: '#f0f0f5',

@@ -8,11 +8,11 @@ describe('useThemeStore', () => {
     useThemeStore.getState().setMode('dark');
   });
 
-  it('should start with dark theme', () => {
-    const state = useThemeStore.getState();
-    expect(state.mode).toBe('dark');
-    expect(state.isDark).toBe(true);
-    expect(state.theme.bg).toBe('#0a0a0a');
+  it('should start with light theme', () => {
+    const state = useThemeStore.getInitialState();
+    expect(state.mode).toBe('light');
+    expect(state.isDark).toBe(false);
+    expect(state.theme.bg).toBe('#ffffff');
   });
 
   it('should toggle from dark to light', () => {
@@ -20,7 +20,7 @@ describe('useThemeStore', () => {
     const state = useThemeStore.getState();
     expect(state.mode).toBe('light');
     expect(state.isDark).toBe(false);
-    expect(state.theme.bg).toBe('#f5f5f7');
+    expect(state.theme.bg).toBe('#ffffff');
   });
 
   it('should toggle from light to system', () => {
@@ -43,7 +43,7 @@ describe('useThemeStore', () => {
     const state = useThemeStore.getState();
     expect(state.mode).toBe('light');
     expect(state.isDark).toBe(false);
-    expect(state.theme.bg).toBe('#f5f5f7');
+    expect(state.theme.bg).toBe('#ffffff');
     expect(state.theme.text).toBe('#1d1d1f');
   });
 

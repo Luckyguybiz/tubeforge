@@ -12,7 +12,6 @@ const PLANS_MONTHLY = [
     features: [
       "3 downloads per day",
       "Basic AI editor",
-      "Thumbnail generation",
       "SEO optimization",
       "1 GB storage",
     ],
@@ -28,8 +27,6 @@ const PLANS_MONTHLY = [
       "Unlimited downloads",
       "All AI tools",
       "VPN for YouTube",
-      "Unlimited thumbnails",
-      "A/B thumbnail testing",
       "50 GB storage",
       "Priority support",
     ],
