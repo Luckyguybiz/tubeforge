@@ -8,7 +8,7 @@ import { auth } from '@/server/auth';
 import { Studio } from './Studio';
 
 export const dynamic = 'force-dynamic';
-type StudioProps = { searchParams: Promise<{ view?: string | string[]; lang?: string | string[]; launchLang?: string | string[] }> };
+type StudioProps = { searchParams: Promise<{ view?: string | string[]; lang?: string | string[]; launchLang?: string | string[]; status?: string | string[]; reason?: string | string[] }> };
 const studioLocale = (value?: string | string[]) => typeof value === 'string' && isStudioLanguage(value) ? value : undefined;
 
 export async function generateMetadata({ searchParams }: StudioProps): Promise<Metadata> {
@@ -26,6 +26,11 @@ export default async function AutopostStudioPage({ searchParams }: StudioProps) 
     if (params.view === 'channels') query.set('view', 'channels');
     const loginLanguage = language ?? launchLanguage;
     if (loginLanguage) query.set('lang', loginLanguage);
+    if (params.view === 'channels' && params.status === 'error') {
+      query.set('status', 'error');
+      const reasons = ['cancelled', 'signed_out', 'expired', 'scope_missing', 'read_scope_missing', 'social_scope_missing', 'channel_taken', 'no_channel', 'social_no_channel'];
+      query.set('reason', typeof params.reason === 'string' && reasons.includes(params.reason) ? params.reason : 'provider_error');
+    }
     const returnTo = '/autopost/studio' + (query.size ? '?' + query.toString() : '');
     redirect('/autopost/login?callbackUrl=' + encodeURIComponent(returnTo));
   }

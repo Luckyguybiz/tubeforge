@@ -4,14 +4,24 @@ import { readFileSync } from 'node:fs';
 import { GET } from '@/app/autopost/manifest/[language]/route';
 import { marketLang, marketLocales, productName } from '@/app/autopost/market-locales';
 import OpenAutopost from '@/app/autopost/open/page';
-import { generateMetadata as studioMetadata } from '@/app/autopost/studio/page';
+import StudioPage, { generateMetadata as studioMetadata } from '@/app/autopost/studio/page';
 
-vi.mock('@/server/auth', () => ({ auth: async () => ({ user: { id: 'scheduled-creator' } }) }));
+const session = vi.hoisted(() => vi.fn<() => Promise<{user:{id:string}} | null>>(async () => ({user:{id:'scheduled-creator'}})));
+vi.mock('@/server/auth', () => ({ auth: session }));
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error('redirect ' + url); } }));
 const base = JSON.parse(readFileSync('public/autopost/app.webmanifest', 'utf8'));
 const manifest = (language: string) => GET(new Request('https://example.com'), { params: Promise.resolve({ language }) });
 
 describe('installed studio', () => {
+  it.each([
+    ['social_scope_missing', 'social_scope_missing'],
+    ['arbitrary-provider-detail', 'provider_error'],
+  ])('preserves a safe connection failure after reauthentication: %s', async (reason, expected) => {
+    session.mockResolvedValueOnce(null);
+    const returned = new URLSearchParams({ view: 'channels', lang: 'ru', status: 'error', reason: expected });
+    await expect(StudioPage({ searchParams: Promise.resolve({ view: 'channels', lang: 'ru', status: 'error', reason }) }))
+      .rejects.toThrow('redirect /autopost/login?callbackUrl=' + encodeURIComponent('/autopost/studio?' + returned));
+  });
   it('uses the localized product name as the workspace tab title', async () => {
     expect((await studioMetadata({ searchParams: Promise.resolve({ lang: 'ru', launchLang: 'de' }) })).title).toEqual({ absolute: 'Автопостинг видео' });
     expect((await studioMetadata({ searchParams: Promise.resolve({}) })).title).toEqual({ absolute: 'Auto Post Scheduler' });
