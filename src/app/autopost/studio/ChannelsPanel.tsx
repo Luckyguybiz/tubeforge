@@ -3,6 +3,7 @@ import type { StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
+import { PinterestBoards } from './PinterestBoards';
 import { MastodonComposer } from './MastodonComposer';
 import { ChannelSchedule } from './ChannelSchedule';
 import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
@@ -11,6 +12,7 @@ import { studioRequest, platformLabel, type StudioChannel, type StudioData } fro
 export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
+const secretBoardsLabel = {ru:'Включить секретные доски',en:'Include secret boards',es:'Incluir tableros secretos','pt-br':'Incluir pastas secretas',de:'Geheime Pinnwände einbeziehen',fr:'Inclure les tableaux secrets'};
 const linkedinAccess = {
   ru: 'Тестовое подключение личного профиля. Публикация в студии пока недоступна.',
   en: 'Personal profile test connection. Publishing from the studio is not available yet.',
@@ -97,8 +99,8 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
 }
 
 export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
-  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | null; refresh: () => void;
-  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin') => void; create: (channelId: string) => void;
+  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | null; refresh: () => void;
+  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest', includeSecretBoards?:boolean) => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
@@ -115,6 +117,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
     } catch { setRemoveError(platform); }
     finally { setRemoving(null); }
   }
+  const [secretBoards,setSecretBoards]=useState(false);
   const first = data.channels.length === 0;
   const networks = data.networks ?? { youtube: true, instagram: false, tiktok: false };
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -215,6 +218,17 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       </li>)}</ul>
       {removeError === 'linkedin' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
       {data.linkedin.profiles.length > 0 && <a href="https://www.linkedin.com/help/linkedin/answer/a521848/" className={'text-sm text-[#214bbb] underline '+focus}>{linkedinRemoval[lang][1]}</a>}
+    </section>}
+    {data.pinterest?.canConnect && <section aria-labelledby="studio-pinterest" className="rounded-2xl bg-white p-5">
+      <h2 id="studio-pinterest" className="!text-xl font-semibold">Pinterest</h2>
+      <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={secretBoards} onChange={event=>setSecretBoards(event.target.checked)} />{secretBoardsLabel[lang]}</label>
+      <button type="button" disabled={!!opening} onClick={()=>connect('pinterest',secretBoards)} className={'min-h-11 font-semibold text-[#214bbb] '+focus}>
+        {opening==='pinterest'?c.opening:data.pinterest.accountIds.length?c.another:c.connect}
+      </button>
+      <ul className="divide-y divide-slate-200">{data.pinterest.accountIds.map(id=><li key={id} className="py-2">
+        <span className="text-sm">Pinterest · #{id.replace(/^pinterest:/,'')}</span>
+        <PinterestBoards key={id} accountId={id} lang={lang} />
+      </li>)}</ul>
     </section>}
     {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={settings => {
       onRulesSaved({ ...editing, ...settings });

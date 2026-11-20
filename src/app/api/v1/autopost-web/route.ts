@@ -46,10 +46,12 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
-    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin'] } }, select: { provider: true, providerAccountId: true, expires_at: true }, orderBy: { providerAccountId: 'asc' } }),
+    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin', 'autopost_pinterest'] } }, select: { provider: true, providerAccountId: true, expires_at: true }, orderBy: { providerAccountId: 'asc' } }),
   ]);
   return ok({
     mastodon: { canConnect: studioSocialEnabled('mastodon', userId), accountIds: grants.filter(grant => grant.provider === 'autopost_mastodon').map(grant => grant.providerAccountId) },
+    pinterest: { canConnect: studioSocialEnabled('pinterest',userId),
+      accountIds: grants.filter(grant=>grant.provider==='autopost_pinterest').map(grant=>grant.providerAccountId) },
     linkedin: {
       canConnect: studioSocialEnabled('linkedin', userId),
       profiles: grants.filter(grant => grant.provider === 'autopost_linkedin').map(grant => ({

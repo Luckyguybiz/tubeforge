@@ -317,7 +317,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
     router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
   };
-  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'linkedin' | null>(null);
+  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | null>(null);
   const openingRef = useRef(false);
   const [connectError, setConnectError] = useState('');
   const [network, setNetwork] = useState('');
@@ -411,7 +411,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin') {
+  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest', includeSecretBoards = false) {
     if (openingRef.current) return;
     openingRef.current = true;
     setOpening(platform);
@@ -419,7 +419,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     try {
       const { authorizationUrl } = await studioRequest<{ authorizationUrl: string }>('/connect', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
+        body: JSON.stringify({ platform, ...(platform === 'pinterest' ? {includeSecretBoards} : {}), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
       });
       window.location.assign(authorizationUrl);
     } catch (e) {
