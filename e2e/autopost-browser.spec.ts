@@ -320,3 +320,15 @@ test('returning web visitors see sign-in before any age question',async ({page})
   await page.getByRole('button',{name:'Создать аккаунт',exact:true}).click();
   await expect(page.locator('input[inputmode="numeric"]')).toBeVisible();
 });
+
+test('Kazakh calendars keep local weekday and month names in Chromium', async ({ page }) => {
+  await page.goto('/autopost/kk');
+  await expect(page.getByRole('button', { name: 'дүйсенбі', exact: true })).toBeVisible();
+  await page.goto('/autopost/kk/demo');
+  const weekdays = /дүйсенбі|сейсенбі|сәрсенбі|бейсенбі|жұма|сенбі|жексенбі/i;
+  const months = /қаңтар|ақпан|наурыз|сәуір|мамыр|маусым|шілде|тамыз|қыркүйек|қазан|қараша|желтоқсан/i;
+  const day = page.getByRole('group').first().getByRole('button').first();
+  await expect(day).toHaveAccessibleName(weekdays);
+  await expect(day).toHaveAccessibleName(months);
+  await expect(page.locator('main h3').first()).toHaveText(weekdays);
+});

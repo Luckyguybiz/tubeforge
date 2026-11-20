@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { calendarFormatter } from '@/app/autopost/calendar-format';
 import { freshPlan, readPlan, saveSlot } from '@/app/autopost/demo/plan';
 
 const today = '2026-11-20';
@@ -35,5 +36,27 @@ describe('visitor video planner', () => {
       expect(saveSlot(plan, null, candidate)).toEqual({ ok: false, error: 'invalid' });
     }
     expect(saveSlot(plan, 999, slot)).toEqual({ ok: false, error: 'invalid' });
+  });
+});
+
+describe('calendar date presentation', () => {
+  it('uses Kazakh month and weekday forms throughout the year', () => {
+    const date = new Date(2026, 10, 21, 12);
+    expect(calendarFormatter('kk', 'weekday')(date)).toBe('сб');
+    expect(calendarFormatter('kk', 'dayName')(date)).toBe('сенбі');
+    expect(calendarFormatter('kk', 'fullDate')(date)).toBe('21 қараша, сенбі');
+    expect(calendarFormatter('kk', 'shortDate')(date)).toBe('21 қар.');
+    for (let month = 0; month < 12; month++) {
+      const day = new Date(2026, month, 1, 12);
+      const reference = new Intl.DateTimeFormat('kk-KZ', { month: 'short', day: 'numeric' });
+      expect(calendarFormatter('kk', 'shortDate')(day)).toBe(reference.format(day));
+    }
+    expect(calendarFormatter('kk', 'dayName', 'UTC')(new Date('2026-11-16T00:00:00Z'))).toBe('дүйсенбі');
+  });
+  it('preserves the native calendar for the other languages', () => {
+    const day = new Date('2026-11-16T00:01:00Z');
+    for (const lang of ['ru', 'en', 'es', 'pt-br', 'de', 'fr'] as const) {
+      expect(calendarFormatter(lang, 'dayName', 'UTC')(day)).toBe(new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(day));
+    }
   });
 });

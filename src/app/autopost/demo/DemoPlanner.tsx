@@ -1,5 +1,6 @@
 'use client';
 
+import { calendarFormatter } from '../calendar-format';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, Languages, Pencil, Plus, Trash2 } from 'lucide-react';
 import { marketDemoPath, marketLabels, marketLang, marketLocales, marketPath, productName, type MarketLocale } from '../market-locales';
@@ -67,9 +68,9 @@ export function DemoPlanner({ locale, c, messages }: { locale: MarketLocale; c: 
     const [year, month, date] = plan.day.split('-').map(Number);
     return new Date(year, month - 1, date + index + 1, 12);
   }) : [];
-  const weekday = new Intl.DateTimeFormat(language, { weekday: 'short' });
-  const fullDate = new Intl.DateTimeFormat(language, { weekday: 'long', month: 'long', day: 'numeric' });
-  const shortDate = new Intl.DateTimeFormat(language, { month: 'short', day: 'numeric' });
+  const weekday = calendarFormatter(locale, 'weekday');
+  const fullDate = calendarFormatter(locale, 'fullDate');
+  const shortDate = calendarFormatter(locale, 'shortDate');
   const clock = new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
   const rows = plan?.entries.filter(entry => entry.day === day).sort((a,b) => a.time.localeCompare(b.time) || a.id - b.id) ?? [];
 
@@ -103,18 +104,18 @@ export function DemoPlanner({ locale, c, messages }: { locale: MarketLocale; c: 
           <section aria-labelledby="demo-week" className="min-w-0 overflow-hidden rounded-3xl border border-[#d8e1ed] bg-white">
             <div className="bg-[#192d4a] px-4 py-5 text-white sm:px-6">
               <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="demo-week" className="inline-flex items-center gap-2 !text-lg font-semibold"><CalendarDays aria-hidden size={20}/>{c.week}</h2>
-                <span className="text-sm text-[#d6e3f6]">{c.range.replace('{start}', shortDate.format(dates[0])).replace('{end}', shortDate.format(dates[6]))}</span></div>
+                <span className="text-sm text-[#d6e3f6]">{c.range.replace('{start}', shortDate(dates[0])).replace('{end}', shortDate(dates[6]))}</span></div>
               <div role="group" aria-label={c.chooseDay} className="mt-4 grid grid-cols-7 gap-1">
-                {dates.map((date,i) => <button key={i} type="button" onClick={() => startDay(i)} aria-pressed={day === i} aria-label={fullDate.format(date)}
+                {dates.map((date,i) => <button key={i} type="button" onClick={() => startDay(i)} aria-pressed={day === i} aria-label={fullDate(date)}
                   className={'grid min-h-16 min-w-0 content-center justify-items-center rounded-xl px-0 py-1 focus-visible:outline-2 focus-visible:outline-white motion-safe:transition-colors ' + (day === i ? 'bg-white text-[#172d4a]' : 'text-white hover:bg-[#2d486e]')}>
-                  <span className="text-xs capitalize">{weekday.format(date)}</span><span className="text-lg font-semibold tabular-nums">{date.getDate()}</span>
+                  <span className="text-xs capitalize">{weekday(date)}</span><span className="text-lg font-semibold tabular-nums">{date.getDate()}</span>
                   <span aria-hidden className={'h-1 w-1 rounded-full ' + (plan.entries.some(row=>row.day===i) ? day===i ? 'bg-[#2854ec]' : 'bg-[#a5c7ff]' : 'bg-transparent')}/>
                 </button>)}
               </div>
             </div>
             <div className="px-4 py-5 sm:px-6">
               <div className="flex items-center justify-between gap-3">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h3 ref={dayTitle} tabIndex={-1} className={'rounded !text-lg font-semibold first-letter:uppercase ' + focus}>{fullDate.format(dates[day])}</h3>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h3 ref={dayTitle} tabIndex={-1} className={'rounded !text-lg font-semibold first-letter:uppercase ' + focus}>{fullDate(dates[day])}</h3>
                   <span className="inline-flex items-center gap-1 text-xs text-[#53637c]"><Clock3 size={14} aria-hidden/>{c.local}</span></div>
                 <button type="button" aria-label={c.newVideo} title={c.newVideo} onClick={() => { startDay(day); formTitle.current?.focus(); }}
                   className={'grid size-11 shrink-0 place-items-center rounded-full bg-[#edf2ff] text-[#214bbb] hover:bg-[#dfe8ff] md:hidden ' + focus}><Plus size={20} aria-hidden/></button>
@@ -144,7 +145,7 @@ export function DemoPlanner({ locale, c, messages }: { locale: MarketLocale; c: 
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <label className="grid gap-1.5 text-sm font-semibold">{c.day}<select className={control} value={draft.day} onChange={e=>updateDraft({ day: Number(e.target.value) })}>
-                {dates.map((date,i)=><option key={i} value={i}>{fullDate.format(date)}</option>)}</select></label>
+                {dates.map((date,i)=><option key={i} value={i}>{fullDate(date)}</option>)}</select></label>
               <label className="grid gap-1.5 text-sm font-semibold">{c.time}<input className={control} type="time" required value={draft.time} onChange={e=>updateDraft({ time: e.target.value })}/></label>
             </div>
             {error && <p role="alert" className="mt-4 rounded-lg bg-[#fff1ed] p-3 text-sm text-[#8b2d21]">{error}</p>}
