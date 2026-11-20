@@ -94,7 +94,7 @@ const copy = {
 function ChannelPortrait({ channel }: { channel: StudioChannel }) {
   return <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e8edf6] text-sm font-bold text-[#314566]">
     {channel.title.trim().slice(0, 2).toLocaleUpperCase()}
-    {channel.thumbnail && <img src={channel.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
+    {channel.thumbnail && <img key={channel.thumbnail} src={channel.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
   </span>;
 }
 

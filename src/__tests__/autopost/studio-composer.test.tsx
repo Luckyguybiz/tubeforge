@@ -83,6 +83,20 @@ describe('browser publishing workspace', () => {
     const payload = JSON.parse(String(request.mock.calls[1][1]?.body));
     expect(payload.tikTokOptions).toEqual({ privacyLevel: 'MUTUAL_FOLLOW_FRIENDS', allowComments: false, allowDuet: false, allowStitch: false, brandOrganic: true, brandedContent: true, consent: true });
   });
+  it('shows a replacement channel photo after the previous URL failed', () => {
+    const props = { refresh:vi.fn(), onRulesSaved:vi.fn(), lang:'en' as const, create:vi.fn(), connect:vi.fn(), opening:null };
+    const panel = (thumbnail:string | null) => <ChannelsPanel {...props} data={{...data, channels:[{...channel, thumbnail}]}} />;
+    const {container, rerender} = render(panel('https://example.invalid/old.png'));
+    const image = () => container.querySelector<HTMLImageElement>('img[referrerpolicy="no-referrer"]');
+    fireEvent.error(image()!);
+    expect(image()).not.toBeVisible();
+    rerender(panel('https://example.invalid/new.png'));
+    expect(image()).toBeVisible();
+    expect(image()).toHaveAttribute('src','https://example.invalid/new.png');
+    rerender(panel(null));
+    expect(image()).toBeNull();
+    expect(screen.getByText('ON')).toBeVisible();
+  });
   it('offers only approved networks and opens the channel-specific composer', () => {
     const create = vi.fn(); const connect = vi.fn();
     render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="en" data={data} create={create} connect={connect} opening={null} />);
