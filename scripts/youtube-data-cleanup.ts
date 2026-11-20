@@ -1,36 +1,38 @@
 /**
- * YouTube API data retention cleanup
+ * Expire cached YouTube channel records older than 30 days.
+ * The shared Channel table also holds Instagram and TikTok publishing schedules.
  *
- * Compliance: YouTube API Services Terms of Service, Policy III.E.4a-g
- * — YouTube API data MUST NOT be stored for more than 30 days.
- *
- * What this deletes:
- * - Channel records where `updatedAt` is older than 30 days (stale OAuth-fetched data)
- *
- * Run schedule: daily via cron at 03:00 UTC
- *
- * Manual run: `npx tsx scripts/youtube-data-cleanup.ts`
+ * Scheduled command: npx tsx scripts/youtube-data-cleanup.ts
+ * Read-only preview: npx tsx scripts/youtube-data-cleanup.ts --dry-run
  */
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from '@prisma/client';
 
 const RETENTION_DAYS = 30;
 
 async function main() {
+  const args = process.argv.slice(2);
+  const dryRun = args.length === 1 && args[0] === '--dry-run';
+  if (args.length && !dryRun) throw new Error('Usage: youtube-data-cleanup.ts [--dry-run]');
+
   const prisma = new PrismaClient();
-  const cutoff = new Date(Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  try {
+    const cutoff = new Date(Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000);
+    const where = { platform: 'YOUTUBE' as const, updatedAt: { lt: cutoff } };
+    console.log(`[youtube-cleanup] cutoff = ${cutoff.toISOString()}`);
 
-  console.log(`[youtube-cleanup] cutoff = ${cutoff.toISOString()}`);
-
-  // Delete stale Channel records (YouTube API data via OAuth that was not refreshed in 30 days)
-  const deletedChannels = await prisma.channel.deleteMany({
-    where: { updatedAt: { lt: cutoff } },
-  });
-  console.log(`[youtube-cleanup] deleted ${deletedChannels.count} stale Channel rows`);
-
-  await prisma.$disconnect();
+    if (dryRun) {
+      const count = await prisma.channel.count({ where });
+      console.log(`[youtube-cleanup] would delete ${count} stale YouTube Channel rows`);
+      return;
+    }
+    const deleted = await prisma.channel.deleteMany({ where });
+    console.log(`[youtube-cleanup] deleted ${deleted.count} stale Channel rows`);
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 
-main().catch((e) => {
-  console.error("[youtube-cleanup] failed:", e);
-  process.exit(1);
+main().catch(error => {
+  console.error('[youtube-cleanup] failed:', error);
+  process.exitCode = 1;
 });
