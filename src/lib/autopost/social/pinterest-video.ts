@@ -7,6 +7,9 @@ export type PinterestBoard = z.infer<typeof board>;
 const boardPage = z.object({items:z.array(board),bookmark:z.string().nullish()});
 const registration = z.object({ media_id:id, media_type:z.literal('video'), upload_url:z.string().url(),
   upload_parameters:z.record(z.string(),z.string()) });
+export class PinterestApiError extends Error {
+  constructor(readonly status: number) { super('Pinterest API returned HTTP '+status); }
+}
 export class PinterestVideo {
   constructor(private readonly token: string, private readonly scope: string) {}
 
@@ -16,7 +19,7 @@ export class PinterestVideo {
       headers:{Authorization:'Bearer '+this.token,...(body?{'Content-Type':'application/json'}:{})},
       body:body?JSON.stringify(body):undefined,
     });
-    if(!response.ok) throw new Error('Pinterest API returned HTTP '+response.status);
+    if(!response.ok) throw new PinterestApiError(response.status);
     return response.json();
   }
 
