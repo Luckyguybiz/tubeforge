@@ -85,7 +85,7 @@ describe('browser publishing workspace', () => {
   });
   it('offers only approved networks and opens the channel-specific composer', () => {
     const create = vi.fn(); const connect = vi.fn();
-    render(<ChannelsPanel onRulesSaved={vi.fn()} lang="en" data={data} create={create} connect={connect} opening={null} />);
+    render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="en" data={data} create={create} connect={connect} opening={null} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add video' }));
     expect(create).toHaveBeenCalledWith(channel.id);
     expect(screen.getByText('Connected channels · 1')).toBeVisible();
@@ -93,11 +93,32 @@ describe('browser publishing workspace', () => {
     expect(connect).toHaveBeenCalledWith('youtube');
     expect(screen.queryByRole('button', { name: 'Connect TikTok' })).toBeNull();
   });
+  it('shows test-only Mastodon access and lets a former tester disconnect', async () => {
+    const refresh = vi.fn();
+    const connect = vi.fn();
+    const request = vi.spyOn(studioApi, 'studioRequest').mockRejectedValueOnce(new Error('provider unavailable')).mockResolvedValueOnce({});
+    const props = { refresh, connect, onRulesSaved: vi.fn(), lang: 'ru' as const, create: vi.fn(), opening: null };
+    const { rerender } = render(<ChannelsPanel {...props} data={data} />);
+    expect(screen.queryByRole('heading', {name:'Mastodon'})).toBeNull();
+    rerender(<ChannelsPanel {...props} data={{ ...data, mastodon: { canConnect:true, accountIds:[] } }} />);
+    const panel = within(screen.getByRole('region', {name:'Mastodon'}));
+    fireEvent.click(panel.getByRole('button',{name:'Подключить'}));
+    expect(connect).toHaveBeenCalledWith('mastodon');
+    rerender(<ChannelsPanel {...props} data={{ ...data, mastodon: { canConnect:false, accountIds:['mastodon.social:42'] } }} />);
+    expect(panel.queryByRole('button',{name:'Подключить'})).toBeNull();
+    const remove = panel.getByRole('button',{name:'Отключить mastodon.social:42'});
+    fireEvent.click(remove);
+    expect(await panel.findByRole('alert')).toBeVisible();
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(remove);
+    await waitFor(()=>expect(refresh).toHaveBeenCalledTimes(1));
+    expect(request.mock.calls[1][1]?.body).toBe(JSON.stringify({accountId:'mastodon.social:42'}));
+  });
   it('distinguishes first connections from adding a second channel and leaves unavailable networks inactive', () => {
     const connect = vi.fn();
     const second = { ...channel, id: 'test-yt-2', title: 'Scenic Routes' };
     const lost = { ...channel, id: 'test-yt-3', title: 'Old channel', connection: 'lost' as const };
-    render(<ChannelsPanel onRulesSaved={vi.fn()} lang="en" data={{ ...data, channels: [channel, second, lost],
+    render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="en" data={{ ...data, channels: [channel, second, lost],
       networks: { youtube: true, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
     expect(screen.getByText('Connected channels · 2')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
@@ -105,7 +126,7 @@ describe('browser publishing workspace', () => {
     expect(screen.queryByRole('button', { name: /TikTok/ })).toBeNull();
   });
   it('gives an empty account a first connection action', () => {
-    render(<ChannelsPanel onRulesSaved={vi.fn()} lang="ru" data={{ ...data, channels: [] }} create={vi.fn()} connect={vi.fn()} opening="youtube" />);
+    render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="ru" data={{ ...data, channels: [] }} create={vi.fn()} connect={vi.fn()} opening="youtube" />);
     expect(screen.getByRole('heading', { name: 'Подключите первый канал' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Открываем YouTube' })).toBeDisabled();
     expect(screen.queryByRole('heading', { name: 'Мои каналы' })).toBeNull();
