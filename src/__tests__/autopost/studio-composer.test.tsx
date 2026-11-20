@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChannelsPanel } from '@/app/autopost/studio/ChannelsPanel';
 import { EmptySchedule } from '@/app/autopost/studio/EmptySchedule';
 import { Composer } from '@/app/autopost/studio/Composer';
 import type { StudioChannel, StudioData } from '@/app/autopost/studio/studio-api';
+import * as studioApi from '@/app/autopost/studio/studio-api';
 
 const channel: StudioChannel = {
   id: 'test-yt', title: 'One Minute Kitchen', platform: 'youtube', thumbnail: null, subscribers: 0,
@@ -21,8 +22,29 @@ beforeEach(() => {
   URL.revokeObjectURL = vi.fn();
 });
 afterEach(cleanup);
+afterEach(() => vi.restoreAllMocks());
 
 describe('browser publishing workspace', () => {
+  it('keeps a video and its settings available to retry when storage is temporarily full', async () => {
+    const file = new File(['fixture'], 'coast.mp4', { type: 'video/mp4' });
+    const upload = vi.spyOn(studioApi, 'uploadStudioVideo')
+      .mockRejectedValueOnce(new studioApi.StudioError('storage_full', 'fixture'))
+      .mockResolvedValueOnce({ fileId: 'retried-file' });
+    const create = vi.spyOn(studioApi, 'studioRequest').mockResolvedValue({ post: { id: 'saved' } });
+    const onScheduled = vi.fn();
+    render(<Composer lang="en" channels={[channel]} initial={{ file, channelId: channel.id }} onScheduled={onScheduled} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Visibility' }), { target: { value: 'private' } });
+    fireEvent.change(screen.getByRole('combobox', { name: /made for kids/ }), { target: { value: 'no' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    const submit = screen.getByRole('button', { name: 'Schedule video' });
+    fireEvent.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not enough space on the server');
+    expect(screen.getByLabelText('Title')).toHaveValue('coast');
+    expect(create).not.toHaveBeenCalled();
+    fireEvent.click(submit);
+    await waitFor(() => expect(onScheduled).toHaveBeenCalledWith({ id: 'saved' }));
+    expect(upload.mock.calls.map(call => call[0])).toEqual([file, file]);
+  });
   it('offers only approved networks and opens the channel-specific composer', () => {
     const create = vi.fn(); const connect = vi.fn();
     render(<ChannelsPanel onRulesSaved={vi.fn()} lang="en" data={data} create={create} connect={connect} opening={null} />);

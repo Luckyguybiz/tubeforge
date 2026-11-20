@@ -22,6 +22,7 @@ import { pipeline } from 'node:stream/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { commitVideoSource, forgetVideoSource, prepareMediaIndex } from './media-content';
+import { isStorageFull, UploadSpace } from './media-space';
 
 const run = promisify(execFile);
 
@@ -90,12 +91,13 @@ export interface StoredVideo {
 }
 
 /** Streams a request body to disk with a hard size limit and a type check. */
-export async function storeVideo(userId: string, body: ReadableStream<Uint8Array>): Promise<StoredVideo> {
+export async function storeVideo(userId: string, body: ReadableStream<Uint8Array>, length?: number): Promise<StoredVideo> {
   const dir = userDir(userId);
   await prepareMediaIndex(dir);
   const nonce = randomBytes(24).toString('base64url');
   const tmp = join(dir, `${nonce}.part`);
   const handle = await open(tmp, 'wx', 0o640);
+  const capacity = new UploadSpace(MEDIA_DIR, userId, nonce, length);
   const hash = createHash('sha256');
   const head = Buffer.alloc(16);
   let headSize = 0;
@@ -116,15 +118,17 @@ export async function storeVideo(userId: string, body: ReadableStream<Uint8Array
         }
       }
       hash.update(chunk);
+      await capacity.ensure(size);
       yield chunk;
     }
   };
 
   try {
+    await capacity.ensure(0);
     try {
       await pipeline(Readable.fromWeb(body as import('node:stream/web').ReadableStream<Uint8Array>), limiter, handle.createWriteStream());
     } catch (error) {
-      if (error instanceof MediaError) throw error;
+      if (error instanceof MediaError || isStorageFull(error)) throw error;
       throw new MediaError('aborted', 'The upload was interrupted');
     }
     if (!size) throw new MediaError('empty', 'File is empty');
@@ -138,6 +142,7 @@ export async function storeVideo(userId: string, body: ReadableStream<Uint8Array
   } finally {
     await handle.close().catch(() => undefined);
     await unlink(tmp).catch(() => undefined);
+    await capacity.release();
   }
 
   const final = videoPath(userId, fileId, ext);
