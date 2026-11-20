@@ -9,7 +9,7 @@ import { db } from '@/server/db';
  */
 import { z } from 'zod';
 import { CODE_TTL_MS, issueCode, normalizeEmail } from '@/lib/email-code';
-import { sendEmail } from '@/lib/email';
+import { sendEmailWithReceipt } from '@/lib/email';
 import { rateLimit } from '@/lib/rate-limit';
 import { createLogger } from '@/lib/logger';
 import { clientIp, fail, ok, readBody } from '@/lib/autopost/http';
@@ -49,7 +49,8 @@ export async function POST(req: Request) {
     const copy = labels[locale === 'pt-br' ? 'pt-BR' : locale as keyof typeof labels] ?? labels.en;
     const needsLegacyLink = !body.data.access && !(await db.user.findUnique({ where:{email}, select:{id:true} }));
     const legacy: Record<string,string> = !needsLegacyLink ? {} : { confirmationUrl: legacyAgeLink(email,locale), confirmationLabel: copy.confirmLink };
-    await sendEmail({ to: email, template: 'autopost-sign-in-code', data: { code, locale, ttlMinutes, ...legacy } });
+    const accepted = await sendEmailWithReceipt({ to: email, template: 'autopost-sign-in-code', data: { code, locale, ttlMinutes, ...legacy } });
+    if (!accepted) return fail(503, 'email_unavailable', 'The sign-in email could not be sent. Try again later.');
     log.info('Mobile code issued');
   } catch (err) {
     log.error('issueCode failed', { error: err instanceof Error ? err.message : String(err) });

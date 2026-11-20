@@ -50,7 +50,7 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
   const invitationLocale = isAutopost ? new URLSearchParams(callbackUrl.split('?')[1] ?? '').get('lang') : null;
   const marketCopy = extraMarketCopy(invitationLocale);
   const t = useCallback((key: string) => marketCopy?.[key] ?? siteT(key), [marketCopy, siteT]);
-  const mailLocale = marketCopy && invitationLocale ? invitationLocale : locale;
+  const mailLocale = invitationLocale && isMarketLocale(invitationLocale) ? invitationLocale : locale;
   const setLocale = useLocaleStore((state) => state.setLocale);
   useEffect(() => {
     if (invitationLocale === 'ru' || invitationLocale === 'en' || invitationLocale === 'kk' || invitationLocale === 'es') setLocale(invitationLocale);
@@ -481,7 +481,7 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
               {t('auth.login.code.title')}
             </h1>
             <p className="mb-6 text-center text-sm text-muted-foreground">
-              {t('auth.login.code.subtitle')}{' '}
+              {t(isAutopost ? 'autopost.codeFor' : 'auth.login.code.subtitle')}{' '}
               <strong className="text-foreground">{email}</strong>
             </p>
 

@@ -70,6 +70,7 @@
   "androidTest.failure": "Impossible de confirmer l’état de la demande. Rechargez la page et réessayez.",
   "androidTest.refresh": "Recharger la page",
   "androidTest.noEmail": "Ce compte n’a pas d’adresse e-mail pour l’invitation. Contactez l’assistance.",
+  "autopost.codeFor": "Saisissez le code à six chiffres pour",
   "autopost.loginTitle": "Se connecter à Auto Post Scheduler",
   "auth.login.title": "Se connecter à Auto Post Scheduler",
   "auth.login.subtitle": "Connectez-vous avec un code reçu par e-mail.",

@@ -3307,5 +3307,6 @@
   "autopost.androidTest.failure": "No pudimos confirmar el estado de tu solicitud. Recarga la página y vuelve a intentarlo.",
   "autopost.androidTest.refresh": "Recargar la página",
   "autopost.androidTest.noEmail": "Esta cuenta no tiene un correo para la invitación. Contacta con soporte.",
+  "autopost.codeFor": "Introduce el código de seis dígitos para",
   "autopost.loginTitle": "Entrar en Auto Post Scheduler"
 }

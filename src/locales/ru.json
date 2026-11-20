@@ -3372,5 +3372,6 @@
   "autopost.androidTest.failure": "Не удалось подтвердить состояние заявки. Обновите страницу и попробуйте снова.",
   "autopost.androidTest.refresh": "Обновить страницу",
   "autopost.androidTest.noEmail": "У этого аккаунта нет почты для приглашения. Обратитесь в поддержку.",
+  "autopost.codeFor": "Введите шестизначный код для",
   "autopost.loginTitle": "Вход в «Автопостинг видео»"
 }

@@ -3307,5 +3307,6 @@
   "autopost.androidTest.failure": "Өтінім күйін растау мүмкін болмады. Бетті жаңартып, қайталап көріңіз.",
   "autopost.androidTest.refresh": "Бетті жаңарту",
   "autopost.androidTest.noEmail": "Бұл аккаунтта шақыру жіберетін пошта жоқ. Қолдау қызметіне жазыңыз.",
+  "autopost.codeFor": "Мына мекенжайға арналған алты таңбалы кодты енгізіңіз:",
   "autopost.loginTitle": "Auto Post Scheduler жүйесіне кіру"
 }

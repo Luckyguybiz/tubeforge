@@ -30,6 +30,12 @@ function getResend() {
   return _resend;
 }
 
+export function withDisplayName(configuredFrom: string, displayName: string) {
+  // Keep the verified sending mailbox, including an explicitly configured provider fallback.
+  const address = /^(?:[^<>\r\n]*<([^<>@\s]+@[^<>@\s]+)>|([^<>@\s]+@[^<>@\s]+))$/.exec(configuredFrom.trim());
+  return address ? displayName + ' <' + (address[1] ?? address[2]) + '>' : configuredFrom;
+}
+
 interface SendEmailOpts {
   to: string;
   template: EmailTemplate;
@@ -56,13 +62,14 @@ export async function sendEmailWithReceipt({ to, template, data, replyTo }: Send
   }
 
   const { getTemplate } = await import('@/lib/email-templates');
-  const { subject, html, text } = getTemplate(template, data);
+  const { subject, html, text, senderName } = getTemplate(template, data);
 
   // EMAIL_FROM lets us flip to Resend's onboarding sender during initial
   // setup before our domain's SPF/DKIM/DMARC are verified, then back to
   // noreply@tubeforge.co once DNS propagates. Hardcoded fallback keeps the
   // happy path env-free.
-  const from = process.env.EMAIL_FROM || 'TubeForge <noreply@tubeforge.co>';
+  const configuredFrom = process.env.EMAIL_FROM || 'TubeForge <noreply@tubeforge.co>';
+  const from = senderName ? withDisplayName(configuredFrom, senderName) : configuredFrom;
 
   try {
     // Resend SDK v3+ returns { data, error } instead of throwing on API

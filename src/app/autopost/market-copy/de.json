@@ -70,6 +70,7 @@
   "androidTest.failure": "Der Status der Anfrage konnte nicht bestätigt werden. Lade die Seite neu und versuche es noch einmal.",
   "androidTest.refresh": "Seite neu laden",
   "androidTest.noEmail": "Für dieses Konto fehlt eine E-Mail-Adresse. Wende dich an den Support.",
+  "autopost.codeFor": "Gib den sechsstelligen Code für diese Adresse ein:",
   "autopost.loginTitle": "Bei Auto Post Scheduler anmelden",
   "auth.login.title": "Bei Auto Post Scheduler anmelden",
   "auth.login.subtitle": "Melde dich mit einem Code per E-Mail an.",

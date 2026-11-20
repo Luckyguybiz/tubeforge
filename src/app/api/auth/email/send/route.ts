@@ -12,7 +12,7 @@ import { browserReceipt } from '@/lib/autopost/eligibility-server';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { issueCode, normalizeEmail, CODE_TTL_MS } from '@/lib/email-code';
-import { sendEmail } from '@/lib/email';
+import { sendEmail, sendEmailWithReceipt } from '@/lib/email';
 import { rateLimit } from '@/lib/rate-limit';
 import { createLogger } from '@/lib/logger';
 
@@ -87,18 +87,21 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    if (parsed.journey === 'autopost' && !browserReceipt(req)) {
-      const existing = await db.user.findUnique({ where:{ email },select:{ id:true } });
-      if (!existing) return NextResponse.json({ ok:true, ttlMinutes:Math.floor(CODE_TTL_MS/60000) });
+    const autopost = parsed.journey === 'autopost';
+    const confirmed = autopost && browserReceipt(req);
+    const ttlMinutes = Math.floor(CODE_TTL_MS / 60000);
+    if (autopost && !confirmed) {
+      const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
+      if (!existing) return NextResponse.json({ ok: true, ttlMinutes });
     }
     const code = await issueCode(email);
-    // sendEmail is non-throwing; if RESEND_API_KEY is not set the call is
-    // logged and skipped — production must have it set, see deploy checklist.
-    await sendEmail({
-      to: email,
-      template: parsed.journey === 'autopost' ? 'autopost-sign-in-code' : 'email-verification',
-      data: { code, locale, ttlMinutes: Math.floor(CODE_TTL_MS / 60_000) },
-    });
+    if (autopost) {
+      const accepted = await sendEmailWithReceipt({ to: email, template: 'autopost-sign-in-code', data: { code, locale, ttlMinutes } });
+      if (!accepted && confirmed) return NextResponse.json({ ok: false, error: 'email_unavailable' }, { status: 503 });
+      // Returning-user requests without an eligibility receipt always receive the same acknowledgement.
+      return NextResponse.json({ ok: true, ttlMinutes });
+    }
+    await sendEmail({ to: email, template: 'email-verification', data: { code, locale, ttlMinutes } });
     log.info('Code issued', { email, ip });
   } catch (err) {
     // DB write failed — surface to the caller so they retry, but do NOT

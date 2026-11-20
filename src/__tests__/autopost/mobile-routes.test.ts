@@ -18,7 +18,11 @@ const rate = vi.fn(async () => ({ success: true, remaining: 1, reset: Date.now()
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: (...a: unknown[]) => rate(...(a as [])) }));
 
 const sendEmail = vi.fn(async () => undefined);
-vi.mock('@/lib/email', () => ({ sendEmail: (...a: unknown[]) => sendEmail(...(a as [])) }));
+const sendWithReceipt = vi.fn(async () => true);
+vi.mock('@/lib/email', () => ({
+  sendEmail: (...a: unknown[]) => sendEmail(...(a as [])),
+  sendEmailWithReceipt: (...a: unknown[]) => sendWithReceipt(...(a as [])),
+}));
 
 const issueCode = vi.fn(async () => '123456');
 const consumeCode = vi.fn();
@@ -84,13 +88,21 @@ describe('accepted YouTube uploads in the mobile app', () => {
 });
 
 describe('POST /api/v1/mobile/auth/code', () => {
+  it('returns a retryable error if the mail provider did not accept the code', async () => {
+    sendWithReceipt.mockResolvedValueOnce(false);
+    const { POST } = await import('@/app/api/v1/mobile/auth/code/route');
+    const res = await POST(post('/api/v1/mobile/auth/code', { email: 'creator@example.invalid', locale: 'fr' }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error.code).toBe('email_unavailable');
+  });
+
   it('sends the app code email in the chosen language', async () => {
     const { POST } = await import('@/app/api/v1/mobile/auth/code/route');
     const res = await POST(post('/api/v1/mobile/auth/code', { email: ' Me@Example.com ', locale: 'ru' }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, ttlMinutes: 15 });
     expect(issueCode).toHaveBeenCalledWith('me@example.com');
-    expect(sendEmail).toHaveBeenCalledWith(
+    expect(sendWithReceipt).toHaveBeenCalledWith(
       expect.objectContaining({ to: 'me@example.com', template: 'autopost-sign-in-code', data: expect.objectContaining({ code: '123456', locale: 'ru' }) }),
     );
   });
@@ -111,7 +123,7 @@ describe('POST /api/v1/mobile/auth/code', () => {
     const { POST } = await import('@/app/api/v1/mobile/auth/code/route');
     const res = await POST(post('/api/v1/mobile/auth/code', { email: 'review@tubeforge.co' }));
     expect(res.status).toBe(200);
-    expect(sendEmail).not.toHaveBeenCalled();
+    expect(sendWithReceipt).not.toHaveBeenCalled();
   });
 });
 

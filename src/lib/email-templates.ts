@@ -6,9 +6,11 @@
  * and support English (default) locale with locale-aware fallback.
  */
 
+import { productName } from '@/app/autopost/market-locales';
 import { escapeHtml } from './sanitize';
 
 interface TemplateResult {
+  senderName?: string;
   subject: string;
   html: string;
   text?: string;
@@ -940,37 +942,40 @@ function autopostSupportTemplate(data: TemplateData): TemplateResult {
 }
 
 const autopostCodeCopy = {
-  de: { brand: 'TubeForge', subject: 'Dein Anmeldecode für TubeForge', heading: 'Dein Anmeldecode',
-    intro: 'Gib diesen Code auf dem Anmeldebildschirm von TubeForge ein.', expiry: (n: number) => `Dieser Code gilt ${n} Minuten und kann nur einmal verwendet werden.`,
+  de: { subject: 'Dein Anmeldecode für Auto Post Scheduler', heading: 'Dein Anmeldecode',
+    intro: 'Gib diesen Code auf dem Anmeldebildschirm von Auto Post Scheduler ein.', expiry: (n: number) => `Dieser Code gilt ${n} Minuten und kann nur einmal verwendet werden.`,
     ignoreNote: 'Teile diesen Code mit niemandem. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.' },
-  fr: { brand: 'TubeForge', subject: 'Votre code de connexion à TubeForge', heading: 'Votre code de connexion',
-    intro: 'Saisissez ce code sur l’écran de connexion à TubeForge.', expiry: (n: number) => `Ce code est valable ${n} minutes et ne peut servir qu’une fois.`,
+  fr: { subject: 'Votre code de connexion à Auto Post Scheduler', heading: 'Votre code de connexion',
+    intro: 'Saisissez ce code sur l’écran de connexion à Auto Post Scheduler.', expiry: (n: number) => `Ce code est valable ${n} minutes et ne peut servir qu’une fois.`,
     ignoreNote: 'Ne communiquez ce code à personne. Si vous ne l’avez pas demandé, vous pouvez ignorer cet e-mail.' },
-  'pt-br': { brand: 'TubeForge', subject: 'Seu código de acesso ao TubeForge', heading: 'Seu código de acesso',
-    intro: 'Digite este código na tela de acesso do TubeForge.', expiry: (n: number) => `O código vale por ${n} minutos e só pode ser usado uma vez.`,
+  'pt-br': { subject: 'Seu código de acesso ao Auto Post Scheduler', heading: 'Seu código de acesso',
+    intro: 'Digite este código na tela de acesso do Auto Post Scheduler.', expiry: (n: number) => `O código vale por ${n} minutos e só pode ser usado uma vez.`,
     ignoreNote: 'Não compartilhe este código. Se você não o solicitou, pode ignorar este e-mail.' },
-  en: { brand: 'TubeForge', subject: 'Your TubeForge sign-in code', heading: 'Your sign-in code',
-    intro: 'Enter this code on the TubeForge sign-in screen.', expiry: (n: number) => `This code is valid for ${n} minutes and works only once.`,
+  en: { subject: 'Your Auto Post Scheduler sign-in code', heading: 'Your sign-in code',
+    intro: 'Enter this code on the Auto Post Scheduler sign-in screen.', expiry: (n: number) => `This code is valid for ${n} minutes and works only once.`,
     ignoreNote: 'Never share this code. If you did not request it, ignore this email.' },
-  ru: { brand: 'TubeForge', subject: 'Код для входа в TubeForge', heading: 'Код для входа',
-    intro: 'Введите этот код на экране входа в TubeForge.', expiry: (n: number) => `Код действует ${n} минут и срабатывает один раз.`,
+  ru: { subject: 'Код для входа в «Автопостинг видео»', heading: 'Код для входа',
+    intro: 'Введите этот код на экране входа в «Автопостинг видео».', expiry: (n: number) => `Код действует ${n} минут и срабатывает один раз.`,
     ignoreNote: 'Никому не сообщайте код. Если вы его не запрашивали, проигнорируйте письмо.' },
-  kk: { brand: 'TubeForge', subject: 'TubeForge жүйесіне кіру коды', heading: 'Кіру коды',
-    intro: 'Осы кодты TubeForge жүйесіне кіру экранында енгізіңіз.', expiry: (n: number) => `Код ${n} минут бойы жарамды және бір рет қолданылады.`,
+  kk: { subject: 'Auto Post Scheduler қызметіне кіру коды', heading: 'Кіру коды',
+    intro: 'Бұл кодты Auto Post Scheduler қызметіне кіру экранына енгізіңіз.', expiry: (n: number) => `Код ${n} минут бойы жарамды және бір рет қолданылады.`,
     ignoreNote: 'Кодты ешкімге бермеңіз. Егер кодты сұратпаған болсаңыз, бұл хатты елемеңіз.' },
-  es: { brand: 'TubeForge', subject: 'Tu código de acceso a TubeForge', heading: 'Tu código de acceso',
-    intro: 'Introduce este código en la pantalla de acceso a TubeForge.', expiry: (n: number) => `Este código es válido durante ${n} minutos y solo se puede usar una vez.`,
+  es: { subject: 'Tu código de acceso a Auto Post Scheduler', heading: 'Tu código de acceso',
+    intro: 'Introduce este código en la pantalla de acceso a Auto Post Scheduler.', expiry: (n: number) => `Este código es válido durante ${n} minutos y solo se puede usar una vez.`,
     ignoreNote: 'No compartas este código. Si no lo has solicitado, ignora este mensaje.' },
 } as const;
 
 function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
-  const locale = data.locale === 'de' || data.locale === 'fr' || data.locale === 'pt-br' || data.locale === 'ru' || data.locale === 'kk' || data.locale === 'es' ? data.locale : 'en';
-  const { brand, subject, heading, intro, ignoreNote } = autopostCodeCopy[locale];
+  const requested = String(data.locale ?? 'en').toLowerCase();
+  const locale = Object.hasOwn(autopostCodeCopy, requested) ? requested as keyof typeof autopostCodeCopy : 'en';
+  const brand = productName(locale);
+  const { subject, heading, intro, ignoreNote } = autopostCodeCopy[locale];
   const code = String(data.code || '');
   const expiry = autopostCodeCopy[locale].expiry(Number(data.ttlMinutes || 15));
   const confirmation = typeof data.confirmationUrl === 'string' && data.confirmationUrl.startsWith('https://tubeforge.co/autopost/access?')
     ? { url: data.confirmationUrl, label: String(data.confirmationLabel || 'Confirm access') } : null;
   return {
+    senderName: brand,
     subject,
     text: [brand, confirmation && (confirmation.label + ': ' + confirmation.url), intro, code, expiry, ignoreNote].filter(Boolean).join('\n\n'),
     html: `<!doctype html>
@@ -980,18 +985,18 @@ function autopostSignInCodeTemplate(data: TemplateData): TemplateResult {
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${subject}</title>
 </head>
-<body style="margin:0;background:#f6f4ff;font-family:Arial,sans-serif;color:#1e1833;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f4ff;">
+<body style="margin:0;background:#f5f7fc;font-family:Arial,sans-serif;color:#15203a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5f7fc;">
     <tr><td align="center" style="padding:32px 14px;">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;border:1px solid #e4dff3;border-radius:18px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#ffffff;border:1px solid #dce3f1;border-radius:18px;">
         <tr><td style="padding:28px 24px;">
-          <p style="margin:0 0 22px;font-size:17px;font-weight:700;color:#593ac4;">${brand}</p>
-          <h1 style="margin:0 0 12px;font-size:27px;line-height:1.2;color:#1e1833;">${heading}</h1>
-          <p style="margin:0 0 20px;font-size:16px;line-height:1.55;color:#3f3756;">${intro}</p>
+          <p style="margin:0 0 22px;font-size:17px;font-weight:700;color:#254bc1;">${brand}</p>
+          <h1 style="margin:0 0 12px;font-size:27px;line-height:1.2;color:#15203a;">${heading}</h1>
+          <p style="margin:0 0 20px;font-size:16px;line-height:1.55;color:#394761;">${intro}</p>
           ${confirmation ? `<p><a href="${escapeHtml(confirmation.url)}">${escapeHtml(confirmation.label)}</a></p>` : ''}
-          <p style="margin:0 0 16px;padding:16px 10px;background:#eee9ff;border-radius:12px;color:#402795;font-family:Menlo,Consolas,monospace;font-size:36px;font-weight:700;line-height:1.2;letter-spacing:5px;text-align:center;">${code}</p>
-          <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#51476b;">${expiry}</p>
-          <p style="margin:0;padding-top:16px;border-top:1px solid #e4dff3;font-size:14px;line-height:1.55;color:#51476b;">${ignoreNote}</p>
+          <p style="margin:0 0 16px;padding:16px 10px;background:#edf2ff;border-radius:12px;color:#203e9e;font-family:Menlo,Consolas,monospace;font-size:36px;font-weight:700;line-height:1.2;letter-spacing:5px;text-align:center;">${code}</p>
+          <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#4c5870;">${expiry}</p>
+          <p style="margin:0;padding-top:16px;border-top:1px solid #dce3f1;font-size:14px;line-height:1.55;color:#4c5870;">${ignoreNote}</p>
         </td></tr>
       </table>
     </td></tr>
