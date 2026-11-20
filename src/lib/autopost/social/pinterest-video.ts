@@ -53,13 +53,26 @@ export class PinterestVideo {
   }
 
   async createPin(mediaId:string,selected:Pick<PinterestBoard, 'id' | 'privacy'>,title:string,description:string) {
+    const pin = await this.createPinWhenReady(mediaId, selected, title, description);
+    if (!pin) throw new Error('Pinterest video is still processing');
+    return pin;
+  }
+
+  async checkBoard(selected:Pick<PinterestBoard, 'id' | 'privacy'>) {
     const boardId = id.parse(selected.id);
     if (selected.privacy !== 'PUBLIC' && !(selected.privacy === 'SECRET' && pinterestSecretBoards(this.scope))) throw new Error('Pinterest board access unavailable');
-    if(!await this.ready(mediaId)) throw new Error('Pinterest video is still processing');
     const current = board.parse(await this.api('boards/' + boardId));
     if (current.id !== boardId || current.privacy !== selected.privacy) {
       throw new Error('Confirm the Pinterest board and its current visibility');
     }
+  }
+
+  async createPinWhenReady(mediaId:string, selected:Pick<PinterestBoard,'id'|'privacy'>, title:string, description:string, beforePost?:()=>Promise<void>) {
+    if (selected.privacy !== 'PUBLIC' && !(selected.privacy === 'SECRET' && pinterestSecretBoards(this.scope))) throw new Error('Pinterest board access unavailable');
+    if (!await this.ready(mediaId)) return null;
+    await this.checkBoard(selected);
+    const boardId = selected.id;
+    await beforePost?.();
     const pin=z.object({id,board_id:id}).parse(await this.api('pins',{
       board_id:boardId,title,description,media_source:{source_type:'video_id',media_id:mediaId,cover_image_key_frame_time:0},
     }));
