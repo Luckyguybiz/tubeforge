@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { db } from '@/server/db';
 import { studioSocialEnabled, type SocialPlatform } from './social/config';
 
-export type StudioPlatform = 'youtube' | 'mastodon' | SocialPlatform;
+export type StudioPlatform = 'youtube' | 'mastodon' | 'linkedin' | SocialPlatform;
 
-const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon']), timezone: z.string() });
+const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon', 'linkedin']), timezone: z.string() });
 const contextPrefix = 'autopost-studio-connect:';
 const statePrefix = (platform: StudioPlatform) => platform === 'youtube' ? 'tfy1.studio.' : 'studio.';
 const hash = (state: string) => createHash('sha256').update(state).digest('hex');

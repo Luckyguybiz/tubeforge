@@ -23,13 +23,16 @@ export function socialEnabled(platform: SocialPlatform, userId: string): boolean
 }
 // TikTok approves its web product separately from the native clients.
 export function mastodonStudioConfig(userId: string) {
-  const clientId = process.env.AUTOPOST_MASTODON_CLIENT_ID;
-  const clientSecret = process.env.AUTOPOST_MASTODON_CLIENT_SECRET;
+  return studioGrantConfig('mastodon', userId);
+}
+export function studioGrantConfig(platform: 'mastodon' | 'linkedin', userId: string) {
+  const clientId = process.env['AUTOPOST_' + platform.toUpperCase() + '_CLIENT_ID'];
+  const clientSecret = process.env['AUTOPOST_' + platform.toUpperCase() + '_CLIENT_SECRET'];
   if (!userId || !isSocialTester(userId) || !clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
   return { clientId, clientSecret };
 }
-export function studioSocialEnabled(platform: SocialPlatform | 'mastodon', userId: string): boolean {
-  if (platform === 'mastodon') return Boolean(mastodonStudioConfig(userId));
+export function studioSocialEnabled(platform: SocialPlatform | 'mastodon' | 'linkedin', userId: string): boolean {
+  if (platform === 'mastodon' || platform === 'linkedin') return Boolean(studioGrantConfig(platform,userId));
   return socialEnabled(platform, userId) && (platform !== 'tiktok' || isSocialTester(userId) || process.env.AUTOPOST_TIKTOK_WEB_PUBLIC === 'true');
 }
 export function channelId(platform: SocialPlatform, remoteId: string): string {
