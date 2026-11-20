@@ -17,6 +17,21 @@ export function AutopostLanding({ page, androidDownload = false }: { page?: { lo
   const locale = page?.locale ?? preferred;
   const supportedInPlatform = locale === 'en' || locale === 'ru' || locale === 'es' || locale === 'kk';
   useEffect(() => {
+    if (!androidDownload) return;
+    const showUpdates = () => {
+      if (window.location.hash !== '#android-updates') return;
+      const target = document.getElementById('android-updates');
+      const details = target?.closest('details');
+      if (target && details && !details.open) {
+        details.open = true;
+        target.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    showUpdates();
+    window.addEventListener('hashchange', showUpdates);
+    return () => window.removeEventListener('hashchange', showUpdates);
+  }, [androidDownload, locale]);
+  useEffect(() => {
     if (!page) return;
     const previous = document.documentElement.lang;
     document.documentElement.lang = marketLang(locale);
