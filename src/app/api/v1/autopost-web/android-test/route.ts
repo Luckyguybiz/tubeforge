@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { isMarketLocale } from '@/app/autopost/market-locales';
 import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
 import { saveAndroidTestRequest } from '@/lib/autopost/android-test';
 import { rateLimit } from '@/lib/rate-limit';
 
-const common = z.object({ tag: z.string().regex(/^[0-9a-f]{64}$/), locale: z.enum(['en', 'ru', 'es', 'kk']) });
+const common = z.object({ tag: z.string().regex(/^[0-9a-f]{64}$/), locale: z.string().refine(isMarketLocale) });
 const Input = z.discriminatedUnion('action', [
   common.extend({ action: z.literal('request'), consent: z.literal(true) }).strict(),
   common.extend({ action: z.literal('withdraw') }).strict(),

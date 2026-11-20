@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Smartphone } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { StudioError, studioRequest } from '../studio/studio-api';
+import { signOutForAndroidTest } from './actions';
 
 import { marketLabels, marketLang, marketLocales, marketPath, productDocumentPath, productName, type MarketLocale } from '../market-locales';
 
@@ -41,6 +42,21 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
     window.addEventListener('pageshow', refresh);
     return () => window.removeEventListener('pageshow', refresh);
   }, []);
+
+  async function switchAccount() {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await signOutForAndroidTest();
+      window.location.assign(destination);
+    } catch {
+      sending.current = false;
+      setBusy(false);
+      setError('switchFailure');
+    }
+  }
 
   async function change(action: 'request' | 'withdraw') {
     if (!account || sending.current || (action === 'request' && !consent)) return;
@@ -92,7 +108,13 @@ export function AndroidTestRequest({ account, loadError, initial }: { account: A
               <label className="flex items-start gap-3 text-sm leading-relaxed"><input type="checkbox" disabled={busy} required checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[#2854ec]" />{tr('consent')}</label>
               <button type="submit" disabled={busy || !consent} className={'mt-5 ' + primary}>{tr(busy ? 'saving' : 'send')}</button>
             </form>}
-        </> : <><p className="mt-3 text-sm leading-relaxed text-[#46546c]">{tr('signinHint')}</p><Link href={login} onClick={() => remember(locale)} className={'mt-5 ' + primary}>{tr('signIn')}</Link></>}
+        </> : <><p className="mt-3 text-sm leading-relaxed text-[#46546c]">{tr('signinHint')}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link href={login + '&register=1'} onClick={() => remember(locale)} className={primary}>{tr('register')}</Link>
+            <Link href={login} onClick={() => remember(locale)} className={'inline-flex min-h-11 items-center rounded text-sm font-semibold text-[#214bbb] underline underline-offset-4 ' + focus}>{tr('signIn')}</Link>
+          </div></>}
+        {((account && !requested) || loadError === 'noEmail') && <button type="button" disabled={busy} onClick={() => void switchAccount()}
+          className={'mt-3 min-h-11 rounded px-1 text-sm font-semibold text-[#214bbb] underline underline-offset-4 ' + focus}>{tr('switchAccount')}</button>}
         {message && <p role="status" className={requested ? 'sr-only' : 'mt-3 text-sm text-[#176644]'}>{tr(message)}</p>}
         {error && <p role="alert" className="mt-4 rounded-xl bg-[#fff0ee] p-3 text-sm text-[#8b2733]">{tr(error)}</p>}
         <p className="mt-6 border-t border-[#e0e6ef] pt-4 text-sm leading-relaxed text-[#526079]">{tr('terms')} <Link href={productDocumentPath(locale, 'privacy')} className={'rounded text-[#214bbb] underline ' + focus}>{t('autopost.privacy')}</Link></p>

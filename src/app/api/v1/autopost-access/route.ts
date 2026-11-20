@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ageStatus } from '@/lib/autopost/online-age';
-import { AGE_COOKIE, APPLE_ENROLLMENT_COOKIE, AGE_TTL, acceptLegacyTicket, onlineReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
+import { AGE_COOKIE, APPLE_ENROLLMENT_COOKIE, APPLE_ENROLLMENT_PATH, AGE_TTL, acceptLegacyTicket, onlineReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
 import { fail, readBody } from '@/lib/autopost/http';
 
 const input = z.object({ band: z.number().int().min(0).max(16), region: z.string().max(8).optional(),
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const res = NextResponse.json(data.data.mobile ? { token } : { ok: true }, { headers: { 'Cache-Control':'no-store' } });
   if (!data.data.mobile) res.cookies.set(AGE_COOKIE,token,{ httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:AGE_TTL });
   if (!data.data.mobile && process.env.NODE_ENV === 'production') res.cookies.set(APPLE_ENROLLMENT_COOKIE,token,{
-    httpOnly:true,secure:true,sameSite:'none',path:'/api/auth/callback/apple',maxAge:600,
+    httpOnly:true,secure:true,sameSite:'none',path:APPLE_ENROLLMENT_PATH,maxAge:600,
   });
   return res;
 }

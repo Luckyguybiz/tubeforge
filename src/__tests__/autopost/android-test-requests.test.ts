@@ -41,6 +41,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('Android closed-test invitation requests', () => {
+  it.each(['en', 'ru', 'es', 'kk', 'de', 'fr', 'pt-br'])('accepts requests and withdrawals in the rendered locale %s', async locale => {
+    const saved = await send({ ...ask, locale });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({ requested: true });
+    const removed = await send({ ...withdraw, locale });
+    expect(removed.status).toBe(200);
+    expect(await removed.json()).toEqual({ requested: false });
+    expect(m.append.mock.calls.map(([{ data }]) => data.metadata.locale)).toEqual([locale, locale]);
+  });
   it('shows the account address privately with no default request', async () => {
     expect(await readAndroidTestRequest(userId)).toEqual({ email, tag, requested: false });
     expect(m.append).not.toHaveBeenCalled();

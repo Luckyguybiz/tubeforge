@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db } from '@/server/db';
 
 export const APPLE_ENROLLMENT_COOKIE = 'tf-autopost-apple-enrollment';
+export const APPLE_ENROLLMENT_PATH = '/api/auth/callback/apple';
 export const AGE_COOKIE = 'tf-publishing-access';
 export const AGE_TTL = 12 * 60 * 60;
 const SLOT = 'autopost-online-age-v1';
