@@ -14,7 +14,7 @@ import { db } from '@/server/db';
 import { ok, requireUser } from '@/lib/autopost/http';
 import { createVideoRequest } from '@/lib/autopost/post-request';
 import { presentPost, statusOf, type MobilePostStatus } from '@/lib/autopost/present';
-import { maintain } from '@/lib/autopost/service';
+import { maintain, mobileV1Platforms } from '@/lib/autopost/service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -51,7 +51,7 @@ export async function GET(req: Request) {
     .filter((s): s is MobilePostStatus => (STATUSES as string[]).includes(s));
   const limit = Math.max(1, Math.min(500, Number(q.get('limit') ?? '300') || 300));
 
-  const where: Prisma.UploadJobWhereInput = { userId: auth.userId };
+  const where: Prisma.UploadJobWhereInput = { userId: auth.userId, targetPlatform: { in: mobileV1Platforms } };
   if (channelId) where.channelId = channelId;
   if (wanted.length) where.status = { in: [...new Set(wanted.map((s) => DB_STATUS[s]))] };
   if (from || to) {

@@ -8,7 +8,7 @@
  * Per-video extras live in UploadJob.metadata.autopost.
  */
 import { createHash } from 'node:crypto';
-import type { AutopostChannel, Prisma, UploadJob } from '@prisma/client';
+import type { AutopostChannel, ChannelPlatform, Prisma, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
 import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
@@ -16,6 +16,8 @@ import { TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
 
 export const AUTOPOST_REF = 'autopost-app';
+// v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
+export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -76,13 +78,13 @@ export async function ensureSettings(channelId: string, timezone?: string | null
 }
 
 export async function ownedChannel(userId: string, channelId: string, client: Pick<Prisma.TransactionClient, 'channel'> = db) {
-  const channel = await client.channel.findFirst({ where: { id: channelId, userId } });
+  const channel = await client.channel.findFirst({ where: { id: channelId, userId, platform: { in: mobileV1Platforms } } });
   if (!channel) throw new AutopostError(404, 'channel_not_found', 'Channel not found');
   return channel;
 }
 
 export async function ownedJob(userId: string, jobId: string): Promise<UploadJob> {
-  const job = await db.uploadJob.findFirst({ where: { id: jobId, userId } });
+  const job = await db.uploadJob.findFirst({ where: { id: jobId, userId, targetPlatform: { in: mobileV1Platforms } } });
   if (!job) throw new AutopostError(404, 'post_not_found', 'Video not found');
   return job;
 }
@@ -239,7 +241,7 @@ export async function maintain(userId: string, now = new Date()): Promise<void> 
   lastMaintain.set(userId, now.getTime());
   if (lastMaintain.size > 5000) lastMaintain.clear();
   const settings = await db.autopostChannel.findMany({
-    where: { autopostEnabled: true, channel: { userId } },
+    where: { autopostEnabled: true, channel: { userId, platform: { in: mobileV1Platforms } } },
   });
   for (const s of settings) {
     const has = await db.uploadJob.count({ where: stockWhere(s.channelId) });

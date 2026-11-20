@@ -5,7 +5,7 @@
 import type { AutopostChannel, Channel, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
 import { DAY } from './time';
-import { AUTOPOST_REF, DAILY_CAP, activePauseUntil, classifyError, ensureSettings, metaOf, rulesOf, type ErrorCode } from './service';
+import { AUTOPOST_REF, DAILY_CAP, mobileV1Platforms, activePauseUntil, classifyError, ensureSettings, metaOf, rulesOf, type ErrorCode } from './service';
 
 export type MobilePostStatus = 'ready' | 'scheduled' | 'uploading' | 'processing' | 'published' | 'failed' | 'cancelled';
 
@@ -113,7 +113,7 @@ export function presentPost(job: UploadJob): MobilePost {
 /** Channels of a user with settings, connection and counters. */
 export async function listMobileChannels(userId: string, now = new Date()): Promise<MobileChannel[]> {
   const channels = await db.channel.findMany({
-    where: { userId },
+    where: { userId, platform: { in: mobileV1Platforms } },
     include: { autopost: true },
     orderBy: { createdAt: 'asc' },
   });

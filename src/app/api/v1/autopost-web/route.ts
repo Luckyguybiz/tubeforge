@@ -4,7 +4,7 @@ import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { createVideoRequest } from '@/lib/autopost/post-request';
 import { fail, ok } from '@/lib/autopost/http';
 import { listMobileChannels, presentPost } from '@/lib/autopost/present';
-import { AutopostError, maintain, ownedChannel } from '@/lib/autopost/service';
+import { AutopostError, maintain, mobileV1Platforms, ownedChannel } from '@/lib/autopost/service';
 import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
 import { studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
 import { socialToken } from '@/lib/autopost/social/tokens';
@@ -37,12 +37,12 @@ export async function GET(req: Request) {
   const [channels, upcoming, history, grants] = await Promise.all([
     listMobileChannels(userId),
     db.uploadJob.findMany({
-      where: { userId, status: { in: ['QUEUED', 'UPLOADING', 'FAILED'] } },
+      where: { userId, targetPlatform: { in: mobileV1Platforms }, status: { in: ['QUEUED', 'UPLOADING', 'FAILED'] } },
       orderBy: [{ scheduledAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
       take: 300,
     }),
     db.uploadJob.findMany({
-      where: { userId, status: { in: ['COMPLETED', 'CANCELLED'] } },
+      where: { userId, targetPlatform: { in: mobileV1Platforms }, status: { in: ['COMPLETED', 'CANCELLED'] } },
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
