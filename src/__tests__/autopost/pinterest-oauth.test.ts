@@ -1,11 +1,13 @@
 // @vitest-environment node
 import {afterEach,expect,it,vi} from 'vitest';
 import {pinterestAuthorizationUrl,exchangePinterestCode} from '@/lib/autopost/social/pinterest-oauth';
+// Union of the member OAuth requirements for /user_account, /boards, /media and POST /pins.
+const required = ['user_accounts:read','boards:read','boards:write','pins:read','pins:write'];
 afterEach(()=>vi.unstubAllGlobals());
 it('makes secret access optional and resolves the member using the granted token',async()=>{
  const url=new URL(pinterestAuthorizationUrl('id','state',false));
  const scope=url.searchParams.get('scope')!;
- expect(scope).not.toContain('_secret');
+ expect(scope.split(',').sort()).toEqual([...required].sort());
  expect(pinterestAuthorizationUrl('id','state',true)).toContain('write_secret');
  const req=vi.fn().mockResolvedValueOnce(Response.json({access_token:'token',scope,expires_in:60,token_type:'bearer'}))
    .mockResolvedValueOnce(Response.json({id:'123',username:'demo'}));vi.stubGlobal('fetch',req);
@@ -13,8 +15,8 @@ it('makes secret access optional and resolves the member using the granted token
  expect(req.mock.calls[0][1].body.get('redirect_uri')).toBe(url.searchParams.get('redirect_uri'));
  expect(req.mock.calls[1][1].headers.Authorization).toBe('Bearer token');
 });
-it('stops before fetching a profile when posting permission was declined',async()=>{
- const req=vi.fn().mockResolvedValueOnce(Response.json({access_token:'token',scope:'user_accounts:read',expires_in:60,token_type:'bearer'}));vi.stubGlobal('fetch',req);
+it.each(required)('stops before fetching a profile when %s was declined',async missing=>{
+ const req=vi.fn().mockResolvedValueOnce(Response.json({access_token:'token',scope:required.filter(s=>s!==missing).join(','),expires_in:60,token_type:'bearer'}));vi.stubGlobal('fetch',req);
  await expect(exchangePinterestCode({clientId:'id',clientSecret:'fixture'},'code')).rejects.toThrow('permissions');
  expect(req).toHaveBeenCalledTimes(1);
 });

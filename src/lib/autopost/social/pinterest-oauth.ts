@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { SocialIdentity } from './oauth-api';
 
 const callback = 'https://tubeforge.co/api/v1/auth/pinterest/callback';
-const baseScopes = ['user_accounts:read','boards:read','pins:read','pins:write'];
+// Pinterest v5 lists boards:write for POST /pins even when the destination board already exists.
+const baseScopes = ['user_accounts:read','boards:read','boards:write','pins:read','pins:write'];
 const privateScopes = ['boards:read_secret','pins:write_secret'];
 export function pinterestSecretBoards(scope: string) {
   const granted = new Set(scope.split(/[ ,]+/));
