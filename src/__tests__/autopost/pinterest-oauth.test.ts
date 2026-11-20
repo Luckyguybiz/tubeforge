@@ -20,3 +20,11 @@ it.each(required)('stops before fetching a profile when %s was declined',async m
  await expect(exchangePinterestCode({clientId:'id',clientSecret:'fixture'},'code')).rejects.toThrow('permissions');
  expect(req).toHaveBeenCalledTimes(1);
 });
+it.each([false,true])('keeps historical secret-board grants only for the requested mode %s',async allowSecret=>{
+ const scope=[...required,'boards:read_secret','pins:write_secret','ads:read'].join(',');
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValueOnce(Response.json({access_token:'fixture',expires_in:60,scope,token_type:'bearer'}))
+   .mockResolvedValueOnce(Response.json({id:'12',username:'demo'})));
+ const identity=await exchangePinterestCode({clientId:'id',clientSecret:'secret'},'code',allowSecret);
+ expect(identity.scope.includes('pins:write_secret')).toBe(allowSecret);
+ expect(identity.scope).not.toContain('ads:read');
+});

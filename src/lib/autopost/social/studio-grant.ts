@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server';
 import { db } from '@/server/db';
 import { consumeStudioState } from '@/lib/autopost/studio-connection';
 import { exchangeLinkedInMemberCode } from '@/lib/autopost/social/linkedin-oauth';
-import { studioGrantConfig } from '@/lib/autopost/social/config';
+import { exchangePinterestCode } from '@/lib/autopost/social/pinterest-oauth';
+import { studioGrantConfig, type StudioGrantPlatform } from '@/lib/autopost/social/config';
 import { exchangeMastodonCode } from '@/lib/autopost/social/mastodon-oauth';
 import { sealToken } from '@/lib/autopost/social/security';
 
-export async function completeStudioGrant(req: Request, platform: 'mastodon' | 'linkedin') {
+export async function completeStudioGrant(req: Request, platform: StudioGrantPlatform) {
   const query = new URL(req.url).searchParams;
   const state = query.get('state') ?? '';
   const connection = await consumeStudioState(state, platform);
@@ -19,9 +20,13 @@ export async function completeStudioGrant(req: Request, platform: 'mastodon' | '
     result.searchParams.set('reason', query.has('error') ? 'cancelled' : 'provider_error');
   } else {
     try {
-      const profile = platform === 'mastodon' ? await exchangeMastodonCode(client, state, code) : await exchangeLinkedInMemberCode(client, code);
+      const profile = await ({
+        mastodon: () => exchangeMastodonCode(client, state, code),
+        linkedin: () => exchangeLinkedInMemberCode(client, code),
+        pinterest: () => exchangePinterestCode(client, code, connection.includeSecretBoards),
+      }[platform]());
       const provider = 'autopost_' + platform;
-      const providerAccountId = (platform === 'mastodon' ? 'mastodon.social:' : 'urn:li:person:') + profile.remoteId;
+      const providerAccountId = ({mastodon:'mastodon.social:', linkedin:'urn:li:person:', pinterest:'pinterest:'}[platform]) + profile.remoteId;
       const context = connection.userId + ':' + platform + ':' + providerAccountId;
       const tokens = {
         access_token: sealToken(profile.accessToken, context + ':access'),

@@ -2,11 +2,11 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/server/db';
-import { studioSocialEnabled, type SocialPlatform } from './social/config';
+import { studioSocialEnabled, type SocialPlatform, type StudioGrantPlatform } from './social/config';
 
-export type StudioPlatform = 'youtube' | 'mastodon' | 'linkedin' | SocialPlatform;
+export type StudioPlatform = 'youtube' | StudioGrantPlatform | SocialPlatform;
 
-const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon', 'linkedin']), timezone: z.string() });
+const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon', 'linkedin', 'pinterest']), timezone: z.string(), includeSecretBoards:z.literal(true).optional() });
 const contextPrefix = 'autopost-studio-connect:';
 const statePrefix = (platform: StudioPlatform) => platform === 'youtube' ? 'tfy1.studio.' : 'studio.';
 const hash = (state: string) => createHash('sha256').update(state).digest('hex');
@@ -22,11 +22,11 @@ export function isStudioState(state: string | null, platform: StudioPlatform): s
   return state !== null && state.startsWith(statePrefix(platform));
 }
 
-export async function createStudioState(userId: string, platform: StudioPlatform, timezone: string) {
+export async function createStudioState(userId: string, platform: StudioPlatform, timezone: string, includeSecretBoards = false) {
   const state = statePrefix(platform) + randomBytes(32).toString('hex');
   const expires = new Date(Date.now() + 10 * 60_000);
   await db.verificationToken.create({ data: {
-    token: hash(state), identifier: contextPrefix + JSON.stringify({ userId, platform, timezone }), expires,
+    token: hash(state), identifier: contextPrefix + JSON.stringify({ userId, platform, timezone, ...(platform === 'pinterest' && includeSecretBoards ? {includeSecretBoards:true} : {}) }), expires,
   } });
   return state;
 }
@@ -56,5 +56,5 @@ export async function consumeStudioState(state: string, platform: StudioPlatform
   if (platform !== 'youtube' && !studioSocialEnabled(platform, user.id)) return fail('unavailable');
   const used = await db.verificationToken.deleteMany({ where: { token, identifier: row.identifier, expires: { gt: new Date() } } });
   if (used.count !== 1) return fail('expired');
-  return { userId: user.id, timezone: context.timezone, returnTo };
+  return { userId: user.id, timezone: context.timezone, includeSecretBoards:context.includeSecretBoards === true, returnTo };
 }

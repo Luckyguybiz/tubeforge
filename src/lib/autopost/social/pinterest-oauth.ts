@@ -18,7 +18,7 @@ export function pinterestAuthorizationUrl(clientId:string,state:string,includeSe
   return url.toString();
 }
 
-export async function exchangePinterestCode(client:{clientId:string;clientSecret:string},code:string):Promise<SocialIdentity> {
+export async function exchangePinterestCode(client:{clientId:string;clientSecret:string},code:string,includeSecretBoards = false):Promise<SocialIdentity> {
   if (!client.clientId || !client.clientSecret || !code) throw new Error('Incomplete Pinterest authorization');
   const options = {redirect:'error' as const,signal:AbortSignal.timeout(20_000)};
   const response=await fetch('https://api.pinterest.com/v5/oauth/token',{...options,method:'POST',
@@ -34,5 +34,5 @@ export async function exchangePinterestCode(client:{clientId:string;clientSecret
   if (!profile.ok) throw new Error('Pinterest profile lookup returned HTTP '+profile.status);
   const account=z.object({id:z.string().regex(/^\d+$/),username:z.string().min(1),profile_image:z.string().url().nullish()}).parse(await profile.json());
   return {remoteId:account.id,title:account.username,thumbnail:account.profile_image??null,accessToken:token.access_token,
-    refreshToken:token.refresh_token??null,expiresAt:Math.floor(Date.now()/1000)+token.expires_in,scope:token.scope};
+    refreshToken:token.refresh_token??null,expiresAt:Math.floor(Date.now()/1000)+token.expires_in,scope:[...baseScopes, ...(includeSecretBoards ? privateScopes.filter(s=>granted.has(s)) : [])].join(',')};
 }

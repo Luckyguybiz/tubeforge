@@ -2,6 +2,7 @@
 import { eligibleRequest } from './eligible-request';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/autopost-web/connect/route';
+import { GET as pinterestCallback } from '@/app/api/v1/auth/pinterest/callback/route';
 import { GET as mastodonCallback } from '@/app/api/v1/auth/mastodon/callback/route';
 import { consumeStudioState } from '@/lib/autopost/studio-connection';
 import { handleConnectCallback, signState, connectCallbackUrl } from '@/lib/autopost/youtube-connect';
@@ -81,6 +82,32 @@ describe('channel connection from Auto Post Studio', () => {
     m.limit.mockResolvedValueOnce({ success: false });
     expect((await start()).status).toBe(429);
     expect(m.tokens.create).not.toHaveBeenCalled();
+  });
+  it.each([true,false])('binds Pinterest private-board mode %s to one signed-in studio session', async allowSecret => {
+    vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_ID','pinterest-id');
+    vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_SECRET','fixture');
+    m.account.createMany.mockResolvedValue({count:1});
+    const res = await POST(eligibleRequest(origin+'/api/v1/autopost-web/connect',{method:'POST',headers:{origin},
+      body:JSON.stringify({platform:'pinterest',includeSecretBoards:allowSecret})}));
+    expect(res.status).toBe(200);
+    const url = new URL((await res.json()).authorizationUrl);
+    expect(url.searchParams.get('scope')?.includes('pins:write_secret')).toBe(allowSecret);
+    const query = '?state='+url.searchParams.get('state')+'&code=fixture&includeSecretBoards=true';
+    const provider = vi.fn().mockResolvedValueOnce(Response.json({access_token:'test',expires_in:600,token_type:'bearer',
+      scope:'user_accounts:read boards:read boards:write pins:read pins:write boards:read_secret pins:write_secret'}))
+      .mockResolvedValueOnce(Response.json({id:'42',username:'demo'}));
+    vi.stubGlobal('fetch',provider);
+    expect(location(await mastodonCallback(new Request(origin+'/api/v1/auth/mastodon/callback'+query))).searchParams.get('reason')).toBe('expired');
+    const callback = () => pinterestCallback(new Request(origin+'/api/v1/auth/pinterest/callback'+query));
+    m.session.mockResolvedValueOnce({user:{id:'other'}});
+    expect(location(await callback()).searchParams.get('reason')).toBe('signed_out');
+    expect(provider).not.toHaveBeenCalled();
+    expect(location(await callback()).searchParams.get('status')).toBe('authorized');
+    const saved=m.account.createMany.mock.calls[0][0].data;
+    expect(saved).toMatchObject({userId:'owner',provider:'autopost_pinterest',providerAccountId:'pinterest:42'});
+    expect(saved.scope.includes('pins:write_secret')).toBe(allowSecret);
+    expect(location(await callback()).searchParams.get('reason')).toBe('expired');
+    expect(provider).toHaveBeenCalledTimes(2);
   });
   it('binds a Mastodon grant to its workspace and exchanges it once', async () => {
     vi.stubEnv('AUTOPOST_MASTODON_CLIENT_ID', 'mastodon-id');

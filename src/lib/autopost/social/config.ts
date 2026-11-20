@@ -25,14 +25,15 @@ export function socialEnabled(platform: SocialPlatform, userId: string): boolean
 export function mastodonStudioConfig(userId: string) {
   return studioGrantConfig('mastodon', userId);
 }
-export function studioGrantConfig(platform: 'mastodon' | 'linkedin', userId: string) {
+export type StudioGrantPlatform = 'mastodon' | 'linkedin' | 'pinterest';
+export function studioGrantConfig(platform: StudioGrantPlatform, userId: string) {
   const clientId = process.env['AUTOPOST_' + platform.toUpperCase() + '_CLIENT_ID'];
   const clientSecret = process.env['AUTOPOST_' + platform.toUpperCase() + '_CLIENT_SECRET'];
   if (!userId || !isSocialTester(userId) || !clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
   return { clientId, clientSecret };
 }
-export function studioSocialEnabled(platform: SocialPlatform | 'mastodon' | 'linkedin', userId: string): boolean {
-  if (platform === 'mastodon' || platform === 'linkedin') return Boolean(studioGrantConfig(platform,userId));
+export function studioSocialEnabled(platform: SocialPlatform | StudioGrantPlatform, userId: string): boolean {
+  if (platform === 'mastodon' || platform === 'linkedin' || platform === 'pinterest') return Boolean(studioGrantConfig(platform,userId));
   return socialEnabled(platform, userId) && (platform !== 'tiktok' || isSocialTester(userId) || process.env.AUTOPOST_TIKTOK_WEB_PUBLIC === 'true');
 }
 export function channelId(platform: SocialPlatform, remoteId: string): string {
