@@ -63,8 +63,15 @@ export class LinkedInMemberVideo {
   }
 
   async publish(video: string, commentary: string, visibility: 'PUBLIC' | 'CONNECTIONS') {
+    const postId = await this.publishWhenReady(video, commentary, visibility);
+    if (!postId) throw new Error('LinkedIn video is still processing');
+    return postId;
+  }
+
+  async publishWhenReady(video: string, commentary: string, visibility: 'PUBLIC' | 'CONNECTIONS', beforePost?: () => Promise<void>) {
     const audience = z.enum(['PUBLIC', 'CONNECTIONS']).parse(visibility);
-    if (!await this.ready(video)) throw new Error('LinkedIn video is still processing');
+    if (!await this.ready(video)) return null;
+    await beforePost?.();
     const response = await this.api('posts', {
       author: this.owner, commentary, visibility: audience,
       distribution: { feedDistribution: 'MAIN_FEED', targetEntities: [], thirdPartyDistributionChannels: [] },
