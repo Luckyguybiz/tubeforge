@@ -60,6 +60,29 @@ function source(user: string, file: { fileId: string; ext: string }) {
 }
 
 describe('Autopost video storage', () => {
+  it.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('retains one shared URL until both channel deliveries complete', async () => {
+    const { db } = await import('@/server/db');
+    const { releaseCompletedMedia } = await import('@/lib/autopost/release-media');
+    const userId = randomUUID();
+    await db.user.create({ data: { id: userId, email: userId + '@example.invalid' } });
+    const video = source(userId, await upload(userId));
+    const makeJob = async (platform: 'YOUTUBE' | 'INSTAGRAM') => {
+      const channel = await db.channel.create({ data: { id: randomUUID(), userId, title: 'Fixture', platform } });
+      return db.uploadJob.create({ data: { userId, channelId: channel.id, title: 'Fixture', videoUrl: video.url,
+        targetPlatform: platform, consumerRef: 'autopost-app', status: platform === 'YOUTUBE' ? 'COMPLETED' : 'QUEUED' } });
+    };
+    const first = await makeJob('YOUTUBE');
+    const second = await makeJob('INSTAGRAM');
+    for (const status of ['QUEUED','UPLOADING','FAILED','CANCELLED'] as const) {
+      await db.uploadJob.update({ where: { id: second.id }, data: { status } });
+      await releaseCompletedMedia(first);
+      expect((await readFile(video.path)).equals(fixture)).toBe(true);
+    }
+    await db.uploadJob.update({ where: { id: second.id }, data: { status: 'COMPLETED' } });
+    await releaseCompletedMedia(second);
+    expect(await media.openLocalMedia(video.url)).toBe('missing');
+  });
+
   it('gives identical uploads independent IDs, ranges and release lifetimes', async () => {
     const user = 'storage_reader';
     const first = await upload(user);
