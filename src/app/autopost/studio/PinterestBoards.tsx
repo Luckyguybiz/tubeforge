@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { StudioLanguage } from '../market-locales';
 import type { PinterestBoard } from '@/lib/autopost/social/pinterest-video';
+import { PinterestComposer } from './PinterestComposer';
 import { StudioError, studioRequest } from './studio-api';
 
 const copy = {
@@ -18,6 +19,8 @@ export function PinterestBoards({accountId,lang}:{accountId:string;lang:StudioLa
   const [open,label,placeholder,visible,secret,more,empty,retry,failed,lost,loading]=copy[lang];
   const [boards,setBoards]=useState<PinterestBoard[]>([]);
   const [selected,setSelected]=useState('');
+  const [posting,setPosting]=useState(false);
+  const destination=boards.find(board=>board.id===selected);
   const [next,setNext]=useState<string|null>(null);
   const [started,setStarted]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -44,11 +47,13 @@ export function PinterestBoards({accountId,lang}:{accountId:string;lang:StudioLa
     }
   }
   return <div className="mt-2 grid gap-2 text-sm">
-    {boards.length>0 && <label>{label}<select value={selected} onChange={event=>setSelected(event.target.value)}
+    {boards.length>0 && <label>{label}<select disabled={posting} value={selected} onChange={event=>setSelected(event.target.value)}
       className="block min-h-11 w-full rounded-lg border border-slate-300 px-3">
       <option value="">{placeholder}</option>
       {boards.map(b=><option key={b.id} value={b.id}>{b.name} · {b.privacy==='SECRET'?secret:visible}</option>)}
     </select></label>}
+    {destination && <PinterestComposer key={accountId+':'+destination.id+':'+destination.privacy} accountId={accountId} board={destination} lang={lang}
+      visibilityLabel={destination.privacy==='SECRET'?secret:visible} onBusy={setPosting} />}
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">{loading}</p>}
     {!busy && started && !error && !next && !boards.length && <p role="status">{empty}</p>}

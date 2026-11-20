@@ -1,0 +1,29 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import * as api from '@/app/autopost/studio/studio-api';
+import { PinterestComposer } from '@/app/autopost/studio/PinterestComposer';
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
+async function prepare() {
+  const upload=vi.spyOn(api,'uploadStudioVideo').mockResolvedValue({fileId:'owned'});
+  const send=vi.spyOn(api,'studioRequest').mockResolvedValueOnce({ticket:'single-use'});
+  render(<PinterestComposer accountId="pinterest:7" board={{id:'21',privacy:'SECRET',name:'Trips'}} visibilityLabel="Secret" lang="en" onBusy={()=>{}} />);
+  expect(screen.getByText('Trips · Secret')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Video'),{target:{files:[new File(['v'],'clip.mp4',{type:'video/mp4'})]}});
+  fireEvent.change(screen.getByLabelText('Pin title'),{target:{value:'Hello'}});
+  fireEvent.submit(screen.getByRole('button',{name:'Prepare video'}).closest('form')!);
+  const confirm=await screen.findByRole('button',{name:'Publish Pin'});
+  expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({fileId:'owned',board:{id:'21',privacy:'SECRET'},title:'Hello'});
+  return {upload,send,confirm};
+}
+it('only links to a Pin confirmed on the selected board and reuses the prepared video',async()=>{
+  const {upload,send,confirm}=await prepare();
+  send.mockResolvedValueOnce({status:'processing'}).mockResolvedValueOnce({status:'published',boardId:'21',pinId:'34'});
+  fireEvent.click(confirm);await screen.findByText('Processing video. Check again.');
+  fireEvent.click(confirm);expect(await screen.findByRole('link',{name:'Open published Pin'})).toHaveAttribute('href','https://www.pinterest.com/pin/34/');
+  expect(upload).toHaveBeenCalledTimes(1);expect(send.mock.calls[1][1]?.body).toBe(send.mock.calls[2][1]?.body);
+});
+it('asks for a board check after a lost response and removes the submit action',async()=>{
+  const {send,confirm}=await prepare();send.mockRejectedValueOnce(new TypeError('connection lost'));
+  fireEvent.click(confirm);expect(await screen.findByRole('alert')).toHaveTextContent('Check your board');
+  expect(screen.queryByRole('button',{name:'Publish Pin'})).toBeNull();
+});
