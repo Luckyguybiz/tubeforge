@@ -106,8 +106,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const c = copy[lang];
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | null>(null);
-  async function disconnect(platform: 'linkedin' | 'mastodon', accountId: string) {
+  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | null>(null);
+  async function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest', accountId: string) {
     if (removing) return;
     setRemoving(accountId);
     setRemoveError(null);
@@ -219,16 +219,19 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       {removeError === 'linkedin' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
       {data.linkedin.profiles.length > 0 && <a href="https://www.linkedin.com/help/linkedin/answer/a521848/" className={'text-sm text-[#214bbb] underline '+focus}>{linkedinRemoval[lang][1]}</a>}
     </section>}
-    {data.pinterest?.canConnect && <section aria-labelledby="studio-pinterest" className="rounded-2xl bg-white p-5">
+    {data.pinterest && (data.pinterest.canConnect || data.pinterest.accountIds.length > 0) && <section aria-labelledby="studio-pinterest" className="rounded-2xl bg-white p-5">
       <h2 id="studio-pinterest" className="!text-xl font-semibold">Pinterest</h2>
-      <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={secretBoards} onChange={event=>setSecretBoards(event.target.checked)} />{secretBoardsLabel[lang]}</label>
+      {data.pinterest.canConnect && <><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={secretBoards} onChange={event=>setSecretBoards(event.target.checked)} />{secretBoardsLabel[lang]}</label>
       <button type="button" disabled={!!opening} onClick={()=>connect('pinterest',secretBoards)} className={'min-h-11 font-semibold text-[#214bbb] '+focus}>
         {opening==='pinterest'?c.opening:data.pinterest.accountIds.length?c.another:c.connect}
-      </button>
+      </button></>}
       <ul className="divide-y divide-slate-200">{data.pinterest.accountIds.map(id=><li key={id} className="py-2">
         <span className="text-sm">Pinterest · #{id.replace(/^pinterest:/,'')}</span>
-        <PinterestBoards key={id} accountId={id} lang={lang} />
+        <button type="button" disabled={!!removing} onClick={()=>void disconnect('pinterest',id)}
+          aria-label={linkedinRemoval[lang][0]+' '+id} className={'ml-3 min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{linkedinRemoval[lang][0]}</button>
+        {data.pinterest?.canConnect && <PinterestBoards key={id} accountId={id} lang={lang} />}
       </li>)}</ul>
+      {removeError === 'pinterest' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
     </section>}
     {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={settings => {
       onRulesSaved({ ...editing, ...settings });

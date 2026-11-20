@@ -49,7 +49,7 @@ export async function POST(req:Request) {
       const mediaId=await client.upload(await openAsBlob(path,{type}));
       const ticket=randomBytes(32).toString('hex');
       const token=digest(ticket);
-      const identifier=prefix+sealToken(JSON.stringify({...settings.parse(body),mediaId}),context+':'+token);
+      const identifier=prefix+sealToken(JSON.stringify({...settings.parse(body),mediaId}),context+':'+grant.id+':'+token);
       await db.verificationToken.create({data:{identifier,token,expires:new Date(Date.now()+30*60_000)}});
       return ok({status:'processing',ticket});
     }
@@ -57,7 +57,7 @@ export async function POST(req:Request) {
     const row=await db.verificationToken.findUnique({where:{token}});
     if(!row?.identifier.startsWith(prefix) || row.expires<=new Date())return fail(409,'ticket_unavailable','Check the board before preparing another Pin');
     let data:z.infer<typeof saved>;
-    try {data=saved.parse(JSON.parse(openToken(row.identifier.slice(prefix.length),context+':'+token)));}
+    try {data=saved.parse(JSON.parse(openToken(row.identifier.slice(prefix.length),context+':'+grant.id+':'+token)));}
     catch{return fail(400,'invalid_ticket','Wrong Pinterest account or request');}
     const pinId=await client.createPinWhenReady(data.mediaId,data.board,data.title,data.description,async()=>{
       if(!await db.account.findFirst({where:{...owner,...active(),id:grant.id,access_token:grant.access_token},select:{id:true}})) throw new Error('channel_lost');
