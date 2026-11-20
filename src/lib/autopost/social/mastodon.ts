@@ -73,6 +73,11 @@ export class MastodonClient {
     return published.id;
   }
 
+  async cancelScheduled(scheduledId: string) {
+    const response = await this.request('/api/v1/scheduled_statuses/' + id.parse(scheduledId), { method: 'DELETE' });
+    if (response.status !== 200) throw new Error('Mastodon cancellation unconfirmed');
+  }
+
   async schedule(mediaId: string, caption: string, audience: z.infer<typeof visibility>, jobId: string, when: Date) {
     if (!Number.isFinite(when.getTime()) || when.getTime() - Date.now() < 5 * 60_000) {
       throw new Error('Mastodon scheduling requires at least five minutes of lead time');

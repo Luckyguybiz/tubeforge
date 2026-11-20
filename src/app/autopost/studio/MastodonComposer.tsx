@@ -13,9 +13,20 @@ const labels = {
   fr: ['Programmer une vidéo','Vidéo','Texte','Heure locale','Audience','Abonnés','Non répertoriée','Tout le monde','Préparer la vidéo','Confirmer la programmation','Traitement en cours. Vérifiez à nouveau pour terminer.','Programmée','Choisissez une vidéo et un horaire au moins cinq minutes dans le futur.','Confirmation impossible. Réessayez.','Recommencer','Description de la vidéo'],
 };
 
+const cancellation = {
+  en: ['Cancel scheduled video', 'Schedule cancelled', 'Cancellation unconfirmed. Check your Mastodon schedule.'],
+  ru: ['Отменить запланированный ролик', 'Публикация отменена', 'Отмена не подтверждена. Проверьте расписание в Mastodon.'],
+  es: ['Cancelar vídeo programado', 'Programación cancelada', 'Cancelación sin confirmar. Revisa la programación en Mastodon.'],
+  'pt-br': ['Cancelar vídeo agendado', 'Agendamento cancelado', 'Cancelamento não confirmado. Confira o agendamento no Mastodon.'],
+  de: ['Geplantes Video absagen', 'Planung aufgehoben', 'Aufhebung unbestätigt. Prüfe deine geplanten Beiträge auf Mastodon.'],
+  fr: ['Annuler la vidéo programmée', 'Programmation annulée', 'Annulation non confirmée. Vérifiez vos publications programmées sur Mastodon.'],
+};
+
 export function MastodonComposer({accountId, lang}: {accountId:string; lang:StudioLanguage}) {
   const [title, video, caption, localTime, audience, followers, unlisted, everyone, prepare, confirm, processing, scheduled, invalid, failed, restart, alt] = labels[lang];
   const [ticket, setTicket] = useState('');
+  const [cancelTicket, setCancelTicket] = useState('');
+  const [cancelLabel, cancelled, unconfirmed] = cancellation[lang];
   const [receipt, setReceipt] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -50,11 +61,14 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
           caption:form.get('caption'), description:form.get('description'), visibility:form.get('visibility')});
         setTicket(result.ticket);
       } else {
-        const result = await send<{status:'processing'} | {status:'scheduled'; scheduledAt:string; scheduledId:string}>({
+        const result = await send<{status:'processing'} | {status:'scheduled'; scheduledAt:string; scheduledId:string; cancelTicket:string}>({
           step:'schedule', accountId, ticket, confirm:true,
         });
         if (result.status === 'processing') setMessage(processing);
-        else setReceipt(scheduled+' · '+new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(result.scheduledAt))+' · #'+result.scheduledId);
+        else {
+          setCancelTicket(result.cancelTicket);
+          setReceipt(scheduled+' · '+new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(result.scheduledAt))+' · #'+result.scheduledId);
+        }
       }
     } catch (cause) {
       if (cause instanceof StudioError && ['expired','schedule_too_soon'].includes(cause.code)) {
@@ -65,6 +79,23 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
       lock.current = false;
       setBusy(false);
       setProgress(null);
+    }
+  }
+  async function cancel() {
+    if (lock.current || !cancelTicket) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await send<{status:string}>({step:'cancel', accountId, cancelTicket, confirm:true});
+      if (result.status !== 'cancelled') throw new Error('Cancellation unconfirmed');
+      setReceipt(cancelled);
+      setCancelTicket('');
+    } catch {
+      setError(unconfirmed);
+    } finally {
+      lock.current = false;
+      setBusy(false);
     }
   }
   const field = 'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus-visible:outline-blue-600';
@@ -82,6 +113,7 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
       {error && <p role="alert">{error}</p>}
       <p role="status">{receipt || message || (progress === null ? '' : progress+'%')}</p>
       {!receipt && <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white disabled:opacity-50">{ticket ? confirm : prepare}</button>}
-      {receipt && <button type="reset" onClick={()=>{setTicket('');setReceipt('');}}>{restart}</button>}
+      {cancelTicket && <button type="button" disabled={busy} onClick={cancel} className="min-h-11 rounded-lg border border-slate-300 px-4">{cancelLabel}</button>}
+      {receipt && <button type="reset" disabled={busy} onClick={()=>{setTicket('');setReceipt('');setCancelTicket('');setError('');setMessage('');}}>{restart}</button>}
     </form></details>;
 }

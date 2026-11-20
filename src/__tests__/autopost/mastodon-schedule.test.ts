@@ -4,12 +4,12 @@ import { POST } from '@/app/api/v1/autopost-web/mastodon/schedule/route';
 import { sealToken } from '@/lib/autopost/social/security';
 import { eligibleRequest } from './eligible-request';
 
-const m=vi.hoisted(()=>({find:vi.fn(),file:vi.fn(),upload:vi.fn(),ready:vi.fn(),schedule:vi.fn()}));
+const m=vi.hoisted(()=>({find:vi.fn(),file:vi.fn(),upload:vi.fn(),ready:vi.fn(),schedule:vi.fn(),cancel:vi.fn()}));
 vi.mock('@/server/db',()=>({db:{account:{findFirst:m.find}}}));
 vi.mock('@/server/auth',()=>({auth:async()=>({user:{id:'owner'}})}));
 vi.mock('@/lib/rate-limit',()=>({rateLimit:async()=>({success:true})}));
 vi.mock('@/lib/autopost/media',()=>({findVideo:m.file,isFileId:()=>true,mediaUrl:()=>'/asset',localPathFromUrl:()=>__filename}));
-vi.mock('@/lib/autopost/social/mastodon',()=>({MastodonClient:class {upload=m.upload; ready=m.ready; schedule=m.schedule;}}));
+vi.mock('@/lib/autopost/social/mastodon',()=>({MastodonClient:class {upload=m.upload; ready=m.ready; schedule=m.schedule; cancelScheduled=m.cancel;}}));
 const origin='https://tubeforge.co';
 const accountId='mastodon.social:12';
 const when=new Date(Date.now()+3600_000).toISOString();
@@ -56,4 +56,19 @@ it('does not upload when the file cannot be found for this owner',async()=>{
   m.file.mockResolvedValue(null);
   expect((await call(prepare)).status).toBe(404);
   expect(m.upload).not.toHaveBeenCalled();
+});
+
+it('allows cancellation only with a scheduling receipt for the same account', async () => {
+  const {ticket} = await (await call(prepare)).json();
+  m.ready.mockResolvedValue(true);
+  const {cancelTicket} = await (await call({ step:'schedule', accountId, ticket, confirm:true })).json();
+  const body = { step:'cancel', accountId, cancelTicket, confirm:true };
+  for (const change of [{accountId:'mastodon.social:99'}, {cancelTicket:'54'}, {scheduledId:'55'}, {confirm:false}]) {
+    expect((await call({...body, ...change})).status).toBe(400);
+  }
+  expect(m.cancel).not.toHaveBeenCalled();
+  m.cancel.mockRejectedValueOnce(new Error('not found'));
+  expect((await call(body)).status).toBe(502);
+  expect(await (await call(body)).json()).toMatchObject({status:'cancelled', scheduledId:'54'});
+  expect(m.cancel).toHaveBeenCalledWith('54');
 });

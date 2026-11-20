@@ -18,6 +18,7 @@ const settings = z.object({
 });
 const ticket = settings.extend({ mediaId: z.string().regex(/^\d+$/), key: z.string().uuid(), expires: z.number() });
 const input = z.discriminatedUnion('step', [
+  z.object({ step: z.literal('cancel'), accountId, cancelTicket: z.string().min(1).max(8192), confirm: z.literal(true) }).strict(),
   settings.extend({ step: z.literal('prepare'), accountId, fileId: z.string().refine(isFileId), description: z.string().max(1500) }).strict(),
   z.object({ step: z.literal('schedule'), accountId, ticket: z.string().max(8192), confirm: z.literal(true) }).strict(),
 ]);
@@ -38,6 +39,14 @@ export async function POST(req: Request) {
   const context = user.userId + ':mastodon:' + body.accountId;
   try {
     const client = new MastodonClient(openToken(account.access_token, context + ':access'));
+    if (body.step === 'cancel') {
+      let scheduledId: string;
+      try { scheduledId = z.string().regex(/^\d+$/).parse(openToken(body.cancelTicket, context + ':cancel')); }
+      catch { return fail(400, 'invalid_ticket', 'Invalid cancellation receipt'); }
+      try { await client.cancelScheduled(scheduledId); }
+      catch { return fail(502, 'cancel_unconfirmed', 'Check the schedule in Mastodon'); }
+      return ok({ status: 'cancelled', scheduledId });
+    }
     if (body.step === 'prepare') {
       if (Date.parse(body.when) < Date.now() + 300_000) return fail(400, 'schedule_too_soon', 'Choose a later time');
       const limit = await rateLimit({identifier:'mastodon-prepare:'+user.userId,limit:10,window:600});
@@ -57,7 +66,7 @@ export async function POST(req: Request) {
     if (Date.parse(saved.when) < Date.now()+300_000) return fail(409, 'schedule_too_soon', 'Choose a later time');
     if (!await client.ready(saved.mediaId)) return ok({status:'processing', retryAfterSeconds:15},202);
     const receipt = await client.schedule(saved.mediaId,saved.caption,saved.visibility,saved.key,new Date(saved.when));
-    return ok({status:'scheduled',...receipt});
+    return ok({status:'scheduled', ...receipt, cancelTicket: sealToken(receipt.scheduledId, context + ':cancel')});
   } catch {
     return fail(502, 'provider_error', 'Could not confirm this step with Mastodon');
   }

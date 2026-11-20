@@ -86,3 +86,13 @@ describe('Mastodon delivery API', () => {
     await expect(client.ready('10')).rejects.toThrow('422');
   });
 });
+
+it('only cancels a scheduled record and requires HTTP 200', async () => {
+  const request = vi.fn().mockResolvedValueOnce(Response.json({}))
+    .mockResolvedValueOnce(new Response(null, {status:404})).mockResolvedValueOnce(new Response(null, {status:202}));
+  vi.stubGlobal('fetch', request);
+  await client.cancelScheduled('42');
+  expect(request).toHaveBeenCalledWith('https://mastodon.social/api/v1/scheduled_statuses/42', expect.objectContaining({method:'DELETE', redirect:'error'}));
+  await expect(client.cancelScheduled('42')).rejects.toThrow('404');
+  await expect(client.cancelScheduled('42')).rejects.toThrow('unconfirmed');
+});
