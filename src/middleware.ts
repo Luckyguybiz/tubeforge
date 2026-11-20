@@ -1,4 +1,4 @@
-import { isMarketLocale, marketLang } from './app/autopost/market-locales';
+import { marketLocales, marketPath, marketDemoPath, marketLang } from './app/autopost/market-locales';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
@@ -276,10 +276,10 @@ export default function middleware(req: NextRequest) {
 
   if (isPublic) {
     const response = nextWithSecurityHeaders();
-    if (pathname === '/autopost') response.headers.set('Content-Language', 'en');
-    else if (pathname.startsWith('/autopost/')) {
-      const code = pathname.slice('/autopost/'.length).replace(/\/$/, '');
-      if (isMarketLocale(code)) response.headers.set('Content-Language', marketLang(code));
+    if (pathname.startsWith('/autopost')) {
+      const pagePath = pathname.replace(/\/$/, '');
+      const locale = marketLocales.find(code => pagePath === marketPath(code) || pagePath === marketDemoPath(code));
+      if (locale) response.headers.set('Content-Language', marketLang(locale));
     }
     return response;
   }
