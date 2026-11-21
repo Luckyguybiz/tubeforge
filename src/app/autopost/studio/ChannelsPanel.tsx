@@ -1,7 +1,7 @@
 'use client';
 import type { StudioLanguage } from '../market-locales';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { LinkedInComposer } from './LinkedInComposer';
 import { PinterestBoards } from './PinterestBoards';
@@ -91,6 +91,21 @@ function channelInitials(name: string): string {
   const meaningful = words.filter((w) => /^\p{L}/u.test(w) && !skipInitialWords.has(w.toLowerCase()));
   const use = meaningful.length ? meaningful : words;
   return ((use[0]?.[0] ?? '') + (use[1]?.[0] ?? '')).toUpperCase();
+}
+
+function LinkedInProfileName({id,active}:{id:string;active:boolean}) {
+  const [profile,setProfile] = useState<{accountId:string;name:string} | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const controller = new AbortController();
+    studioRequest<{accountId:string;name:string}>('/linkedin/profile?accountId='+encodeURIComponent(id),{signal:controller.signal})
+      .then(result => { if (!controller.signal.aborted && result.accountId === id) setProfile(result); })
+      .catch(() => {});
+    return () => controller.abort();
+  },[id,active]);
+  return <span className="break-words">{active && profile?.accountId === id && profile.name
+    ? profile.name + ' · #' + id.slice('urn:li:person:'.length)
+    : 'LinkedIn · #' + id.slice('urn:li:person:'.length)}</span>;
 }
 
 function ChannelPortrait({ channel }: { channel: StudioChannel }) {
@@ -212,7 +227,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         </button>}
       </div>
       <ul className="divide-y divide-[#e5eaf1]">{data.linkedin.profiles.map(profile => <li key={profile.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
-        <span className="break-all">LinkedIn · #{profile.id.replace(/^urn:li:person:/, '')}</span>
+        <LinkedInProfileName id={profile.id} active={!!data.linkedin?.canConnect && !profile.expired} />
         <span>{profile.expired ? c.lost : c.connected}</span>
         <button type="button" disabled={!!removing} onClick={() => void disconnect('linkedin', profile.id)}
           aria-label={linkedinRemoval[lang][0]+' '+profile.id} className={'min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{linkedinRemoval[lang][0]}</button>

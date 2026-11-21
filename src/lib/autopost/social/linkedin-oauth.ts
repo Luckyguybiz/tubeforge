@@ -20,6 +20,11 @@ async function json(url: string, options: RequestInit) {
   return res.json();
 }
 
+export async function linkedInMemberProfile(accessToken:string) {
+  return z.object({sub:z.string().regex(/^[\w-]+$/),name:z.string().min(1),picture:z.string().url().optional()})
+    .parse(await json('https://api.linkedin.com/v2/userinfo',{headers:{Authorization:'Bearer '+accessToken}}));
+}
+
 // The callback must first consume the signed-in member's one-time studio state.
 export async function exchangeLinkedInMemberCode(client: Client, code: string): Promise<SocialIdentity> {
   if (!client.clientId || !client.clientSecret || !code) throw new Error('Incomplete LinkedIn authorization');
@@ -35,8 +40,7 @@ export async function exchangeLinkedInMemberCode(client: Client, code: string): 
   if (grant.client_id && grant.client_id !== client.clientId) throw new Error('Wrong LinkedIn application');
   const scopes = new Set(grant.scope.split(/[ ,]+/));
   if (!required.every(s=>scopes.has(s))) throw new Error('Missing LinkedIn member permissions');
-  const profile = z.object({sub:z.string().regex(/^[\w-]+$/),name:z.string().min(1),picture:z.string().url().optional()})
-    .parse(await json('https://api.linkedin.com/v2/userinfo',{headers:{Authorization:'Bearer '+token.access_token}}));
+  const profile = await linkedInMemberProfile(token.access_token);
   return {remoteId:profile.sub, title:profile.name, thumbnail:profile.picture ?? null,accessToken:token.access_token,
     refreshToken:token.refresh_token ?? null, expiresAt:Math.floor(Date.now()/1000)+token.expires_in,scope:grant.scope};
 }

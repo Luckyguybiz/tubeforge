@@ -1,6 +1,7 @@
 import { db } from '@/server/db';
 import { SocialApiError } from './api';
 import { studioGrantConfig } from './config';
+import { linkedInMemberProfile } from './linkedin-oauth';
 import { LinkedInMemberVideo } from './linkedin-video';
 import { openToken } from './security';
 
@@ -15,6 +16,11 @@ export async function linkedInDeliveryAccess(userId: string, accountId: string) 
   const token = openToken(row.access_token,userId+':linkedin:'+accountId+':access');
   return {
     grantId:row.id,
+    async memberName() {
+      const profile = await linkedInMemberProfile(token);
+      if ('urn:li:person:' + profile.sub !== accountId) throw new SocialApiError('auth');
+      return profile.name;
+    },
     client:new LinkedInMemberVideo(token,accountId),
     async assertCurrent() {
       if (!studioGrantConfig('linkedin',userId) || !await db.account.findFirst({
