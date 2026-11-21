@@ -28,6 +28,16 @@ describe('time zones', () => {
     expect(offsetMinutes(new Date('2026-07-10T07:00:00Z'), 'Europe/Berlin')).toBe(120);
   });
 
+  it.each([
+    ['America/New_York', 2, 8, 150, '2026-03-08T07:30:00.000Z'],
+    ['Europe/Berlin', 2, 29, 150, '2026-03-29T01:30:00.000Z'],
+    ['Australia/Lord_Howe', 9, 4, 135, '2026-10-03T15:45:00.000Z'],
+    ['America/New_York', 10, 1, 90, '2026-11-01T05:30:00.000Z'],
+    ['Europe/Berlin', 9, 25, 150, '2026-10-25T00:30:00.000Z'],
+  ] as const)('resolves transition times in %s on month %i day %i', (zone,month,day,minutes,expected) => {
+    expect(zonedTime(zone,2026,month,day,minutes).toISOString()).toBe(expected);
+  });
+
   it('reports local parts and weekday (0 = Monday)', () => {
     // 2026-11-15 20:30 UTC is Monday 01:30 in Almaty.
     const p = localParts(new Date('2026-11-15T20:30:00Z'), 'Asia/Almaty');
@@ -53,6 +63,14 @@ describe('nextFreeSlots', () => {
     expect(first.at.toISOString()).toBe('2026-11-16T07:00:00.000Z');
     expect(first.reason).toBe('nearest');
     expect(second.at.toISOString()).toBe('2026-11-16T13:00:00.000Z');
+  });
+
+  it('offers spring slots in real time order and never repeats a shifted slot', () => {
+    const rules = { ...almaty, timezone:'America/New_York', slotTimes:['02:30','03:00','03:30'], postsPerDay:3, minGapMinutes:0 };
+    const slots = nextFreeSlots({ rules, dailyCap:3, occupied:[] },new Date('2026-03-08T05:00:00Z'),3);
+    expect(slots.map(slot=>slot.at.toISOString())).toEqual([
+      '2026-03-08T07:00:00.000Z','2026-03-08T07:30:00.000Z','2026-03-09T06:30:00.000Z',
+    ]);
   });
 
   it('moves past a full day and says why', () => {

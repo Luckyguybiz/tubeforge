@@ -83,11 +83,13 @@ export function nextFreeSlots(ctx: SlotContext, from: Date, count: number): Slot
       if (out.length === 0 && reason === 'nearest') reason = 'cap_moved';
       continue;
     }
-    for (const minutes of slots) {
+    // Gap-adjusted slots can coincide with or fall after a later wall-clock slot.
+    const times = slots.map(minutes => zonedTime(tz, base.year, base.month, base.day + i, minutes).getTime())
+      .sort((a, b) => a - b);
+    for (const t of new Set(times)) {
       if (out.length >= count || usedToday >= perDay) break;
-      const at = zonedTime(tz, base.year, base.month, base.day + i, minutes);
-      const t = at.getTime();
-      if (t < earliest) continue;
+      if (t < earliest || t < start.getTime() || t >= end.getTime()) continue;
+      const at = new Date(t);
       if (taken.some((x) => Math.abs(x - t) < Math.max(gap, MINUTE))) {
         if (out.length === 0 && reason === 'nearest') reason = 'gap_moved';
         continue;

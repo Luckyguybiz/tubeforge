@@ -78,15 +78,21 @@ export function offsetMinutes(at: Date, tz: string): number {
 /**
  * The instant when the wall clock in `tz` shows the given date and minute of
  * the day. `day` may overflow (32 = next month), like Date.UTC.
- * In a spring-forward gap the result lands just after the gap.
+ * A missing time advances by the size of the gap; a repeated time uses its first occurrence.
  */
 export function zonedTime(tz: string, year: number, month: number, day: number, minutes: number): Date {
   const guess = Date.UTC(year, month, day, 0, minutes);
-  const first = offsetMinutes(new Date(guess), tz);
-  let t = guess - first * MINUTE;
-  const second = offsetMinutes(new Date(t), tz);
-  if (second !== first) t = guess - second * MINUTE;
-  return new Date(t);
+  const before = offsetMinutes(new Date(guess - DAY), tz);
+  const after = offsetMinutes(new Date(guess + DAY), tz);
+  const earlierOffsetCandidate = guess - before * MINUTE;
+  if (before === after || offsetMinutes(new Date(earlierOffsetCandidate), tz) === before) {
+    return new Date(earlierOffsetCandidate);
+  }
+  const laterOffsetCandidate = guess - after * MINUTE;
+  if (offsetMinutes(new Date(laterOffsetCandidate), tz) === after) return new Date(laterOffsetCandidate);
+  // Neither candidate represents the missing wall time. Using the pre-transition
+  // offset moves the clock forward by exactly the transition size.
+  return new Date(earlierOffsetCandidate);
 }
 
 /** Local midnight of the day `offsetDays` after the local day of `at`. */
