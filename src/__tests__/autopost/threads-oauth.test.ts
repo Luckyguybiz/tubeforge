@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {afterEach,expect,it,vi} from 'vitest';
-import {threadsAuthorizationUrl,exchangeThreadsCode} from '@/lib/autopost/social/threads-oauth';
+import {threadsAuthorizationUrl,exchangeThreadsCode,renewThreadsToken,ThreadsTokenRevoked} from '@/lib/autopost/social/threads-oauth';
 
 afterEach(()=>vi.unstubAllGlobals());
 it('uses the Threads app credentials, fixed callback and expiring member token',async()=>{
@@ -43,4 +43,15 @@ it.each([
   const exchange=exchangeThreadsCode({clientId:'client',clientSecret:'fixture'},'code');
   if(valid)await expect(exchange).resolves.toMatchObject({scope:'threads_basic'});
   else await expect(exchange).rejects.toThrow();
+});
+
+it('distinguishes a revoked user token from a provider outage during renewal',async()=>{
+  const request=vi.fn().mockResolvedValueOnce(Response.json({error:{code:190}},{status:400})).mockResolvedValueOnce(new Response(null,{status:503}));
+  vi.stubGlobal('fetch',request);
+  const renew=()=>renewThreadsToken({clientId:'client',clientSecret:'fixture'},'long');
+  await expect(renew()).rejects.toBeInstanceOf(ThreadsTokenRevoked);
+  await expect(renew()).rejects.toThrow('503');
+  expect(request.mock.calls[0][0].pathname).toBe('/refresh_access_token');
+  expect(request.mock.calls[0][0].searchParams.get('grant_type')).toBe('th_refresh_token');
+  expect(request.mock.calls[0][1].headers.Authorization).toBe('Bearer long');
 });

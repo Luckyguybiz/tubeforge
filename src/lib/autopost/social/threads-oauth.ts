@@ -3,6 +3,7 @@ import type { SocialIdentity } from './oauth-api';
 
 const graph = 'https://graph.threads.com';
 const redirect = 'https://tubeforge.co/api/v1/auth/threads/callback';
+const expiringToken = z.object({access_token:z.string().min(1),expires_in:z.number().int().positive()});
 const scopes = ['threads_basic','threads_content_publish'];
 
 export function threadsAuthorizationUrl(clientId:string,state:string) {
@@ -12,9 +13,17 @@ export function threadsAuthorizationUrl(clientId:string,state:string) {
   return url.toString();
 }
 
+export class ThreadsTokenRevoked extends Error {}
+
 async function json(url:URL, init:RequestInit) {
   const result = await fetch(url, {...init, redirect:'error', cache:'no-store', signal:AbortSignal.timeout(20_000)});
-  if (!result.ok) throw new Error('Threads authorization returned HTTP '+result.status);
+  if (!result.ok) {
+    if (url.pathname==='/refresh_access_token' && (result.status===400 || result.status===401)) {
+      const failure=await result.json().catch(()=>null);
+      if (failure?.error?.code===190) throw new ThreadsTokenRevoked('Threads token is no longer valid');
+    }
+    throw new Error('Threads authorization returned HTTP '+result.status);
+  }
   return result.json();
 }
 
@@ -26,7 +35,17 @@ export async function exchangeThreadsCode(client:{clientId:string;clientSecret:s
     })}));
   const exchange = new URL('/access_token',graph);
   exchange.search = new URLSearchParams({grant_type:'th_exchange_token',client_secret:client.clientSecret,access_token:short.access_token}).toString();
-  const token = z.object({access_token:z.string().min(1),expires_in:z.number().int().positive()}).parse(await json(exchange,{}));
+  return verifiedIdentity(client, expiringToken.parse(await json(exchange,{})));
+}
+
+export async function renewThreadsToken(client:{clientId:string;clientSecret:string},accessToken:string) {
+  const renew = new URL('/refresh_access_token',graph);
+  renew.searchParams.set('grant_type','th_refresh_token');
+  const token = expiringToken.parse(await json(renew,{headers:{Authorization:'Bearer '+accessToken}}));
+  return verifiedIdentity(client,token);
+}
+
+async function verifiedIdentity(client:{clientId:string;clientSecret:string},token:z.infer<typeof expiringToken>):Promise<SocialIdentity> {
   const me = new URL('/v1.0/me',graph);
   me.searchParams.set('fields','id,username,threads_profile_picture_url');
   const profile = z.object({id:z.string().regex(/^\d+$/),username:z.string().min(1),threads_profile_picture_url:z.string().url().nullish()})

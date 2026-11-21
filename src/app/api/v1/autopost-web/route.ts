@@ -7,6 +7,7 @@ import { listMobileChannels, presentPost } from '@/lib/autopost/present';
 import { AutopostError, maintain, mobileV1Platforms, ownedChannel } from '@/lib/autopost/service';
 import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
 import { studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
+import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
 import { socialToken } from '@/lib/autopost/social/tokens';
 
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,7 @@ export async function GET(req: Request) {
     }),
     db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin', 'autopost_pinterest', 'autopost_threads'] } }, select: { provider: true, providerAccountId: true, expires_at: true, scope:true }, orderBy: { providerAccountId: 'asc' } }),
   ]);
+  renewActiveThreadsProfiles(userId,grants);
   return ok({
     threads: {
       canConnect: studioSocialEnabled('threads',userId),
