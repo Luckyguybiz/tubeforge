@@ -2,6 +2,7 @@
 import { eligibleRequest } from './eligible-request';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/autopost-web/connect/route';
+import { GET as threadsCallback } from '@/app/api/v1/auth/threads/callback/route';
 import { GET as pinterestCallback } from '@/app/api/v1/auth/pinterest/callback/route';
 import { GET as mastodonCallback } from '@/app/api/v1/auth/mastodon/callback/route';
 import { consumeStudioState } from '@/lib/autopost/studio-connection';
@@ -108,6 +109,25 @@ describe('channel connection from Auto Post Studio', () => {
     expect(saved.scope.includes('pins:write_secret')).toBe(allowSecret);
     expect(location(await callback()).searchParams.get('reason')).toBe('expired');
     expect(provider).toHaveBeenCalledTimes(2);
+  });
+  it('requires Threads credentials and consumes denied consent only for the matching studio session', async () => {
+    vi.stubEnv('AUTOPOST_THREADS_CLIENT_ID','');
+    vi.stubEnv('AUTOPOST_THREADS_CLIENT_SECRET','');
+    expect((await start('threads')).status).toBe(403);
+    expect(m.tokens.create).not.toHaveBeenCalled();
+    vi.stubEnv('AUTOPOST_THREADS_CLIENT_ID','threads-client');
+    vi.stubEnv('AUTOPOST_THREADS_CLIENT_SECRET','fixture');
+    const state=await oauthState('threads');
+    const query='?error=access_denied&state='+state;
+    const req=new Request(origin+'/api/v1/auth/threads/callback'+query);
+    const request=vi.fn();vi.stubGlobal('fetch',request);
+    expect(location(await mastodonCallback(new Request(origin+'/api/v1/auth/mastodon/callback'+query))).searchParams.get('reason')).toBe('expired');
+    m.session.mockResolvedValueOnce({user:{id:'other'}});
+    expect(location(await threadsCallback(req)).searchParams.get('reason')).toBe('signed_out');
+    expect(location(await threadsCallback(req)).searchParams.get('reason')).toBe('cancelled');
+    expect(location(await threadsCallback(req)).searchParams.get('reason')).toBe('expired');
+    expect(request).not.toHaveBeenCalled();
+    expect(m.account.createMany).not.toHaveBeenCalled();
   });
   it('binds a Mastodon grant to its workspace and exchanges it once', async () => {
     vi.stubEnv('AUTOPOST_MASTODON_CLIENT_ID', 'mastodon-id');
