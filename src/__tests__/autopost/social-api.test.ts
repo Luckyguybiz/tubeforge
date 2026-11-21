@@ -79,3 +79,15 @@ describe('Instagram publishing', () => {
     expect(await published.pollInstagram('token', 'container-1')).toEqual({ ready: false, published: true });
   });
 });
+
+it.each([
+  ['[7512345678901234567]', '7512345678901234567'],
+  ['[123]', '123'],
+  ['[]', null],
+  ['[-1]', null],
+])('preserves the exact TikTok post ID from the JSON token %s', async (wire, remoteId) => {
+  const api = new SocialApi(async () => new Response(
+    '{"error":{"code":"ok"},"data":{"status":"PUBLISH_COMPLETE","publicaly_available_post_id":' + wire + '}}'
+  ));
+  expect(await api.pollTikTok('token', 'publication')).toEqual({ published: true, remoteId });
+});

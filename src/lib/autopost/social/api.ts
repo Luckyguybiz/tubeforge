@@ -66,7 +66,16 @@ export class SocialApi {
       throw new SocialApiError('network', !mutating, mutating);
     }
     let raw: Json;
-    try { raw = record(await res.json()); } catch { throw new SocialApiError('invalid_response', !mutating, mutating); }
+    try {
+      if (url === 'https://open.tiktokapis.com/v2/post/publish/status/fetch/') {
+        // Numeric post IDs can exceed JavaScript's integer precision. Keep their wire spelling.
+        const body = await res.text();
+        raw = record(JSON.parse(body, (_key, value, context?: { source?: string }) => {
+          if (typeof value === 'number' && !Number.isSafeInteger(value)) return context?.source;
+          return value;
+        }));
+      } else raw = record(await res.json());
+    } catch { throw new SocialApiError('invalid_response', !mutating, mutating); }
     const error = raw.error && typeof raw.error === 'object' ? raw.error as Json : null;
     const code = String(error?.code ?? '');
     if (!res.ok || (error && code !== 'ok')) {
@@ -107,7 +116,9 @@ export class SocialApi {
     if (data.status === 'FAILED') throw new SocialApiError('rejected', false, false, String(data.fail_reason ?? 'failed').slice(0, 80));
     if (typeof data.status !== 'string') throw new SocialApiError('invalid_response', true);
     const ids = data.publicaly_available_post_id;
-    return { published: data.status === 'PUBLISH_COMPLETE', remoteId: Array.isArray(ids) && typeof ids[0] === 'string' ? ids[0] : null };
+    const first = Array.isArray(ids) ? ids[0] : null;
+    const candidate = typeof first === 'string' || Number.isSafeInteger(first) ? String(first) : '';
+    return { published: data.status === 'PUBLISH_COMPLETE', remoteId: /^[1-9]\d{0,18}$/.test(candidate) ? candidate : null };
   }
 
   private async ig(token: string, id: string, path: string, params: Record<string, string>, post = false): Promise<Json> {
