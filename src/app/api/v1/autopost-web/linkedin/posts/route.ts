@@ -6,10 +6,12 @@ import { db } from '@/server/db';
 import { rateLimit } from '@/lib/rate-limit';
 import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
-import { findVideo, isFileId, localPathFromUrl, mediaUrl } from '@/lib/autopost/media';
+import { findVideo, isFileId, probeVideoSeconds, localPathFromUrl, mediaUrl } from '@/lib/autopost/media';
 import { linkedInDeliveryAccess } from '@/lib/autopost/social/linkedin-delivery-access';
 import { SocialApiError } from '@/lib/autopost/social/api';
 import { sealToken, openToken } from '@/lib/autopost/social/security';
+
+import { fitsLinkedInFile, fitsLinkedInDuration } from '@/lib/autopost/social/linkedin-media-limits';
 
 const accountId = z.string().max(160).regex(/^urn:li:person:[\w-]+$/);
 const settings = z.object({ caption:z.string().max(3000), audience:z.enum(['CONNECTIONS','PUBLIC']) });
@@ -37,6 +39,9 @@ export async function POST(req:Request) {
       const file = await findVideo(user.userId,body.fileId);
       const path = file && localPathFromUrl(mediaUrl(user.userId,body.fileId,'video',file.ext));
       if (!file || !path) return fail(404,'file_missing','Video unavailable');
+      if (!fitsLinkedInFile(file.ext,file.size) || !fitsLinkedInDuration(await probeVideoSeconds(path))) {
+        return fail(400,'linkedin_video_spec','Choose an MP4 between 75 KB and 500 MB lasting 3 seconds to 30 minutes');
+      }
       const video = await access.client.upload(await openAsBlob(path));
       const ticket = randomBytes(32).toString('hex');
       const token = digest(ticket);

@@ -5,6 +5,17 @@ import type { StudioLanguage } from '../market-locales';
 import { studioRequest, StudioError, isStudioVideo } from './studio-api';
 import { useStudioUpload } from './useStudioUpload';
 
+import { fitsLinkedInFile } from '@/lib/autopost/social/linkedin-media-limits';
+
+const requirements = {
+  en:'MP4, 75 KB to 500 MB, 3 seconds to 30 minutes.',
+  ru:'MP4, от 75 КБ до 500 МБ, от 3 секунд до 30 минут.',
+  es:'MP4, de 75 KB a 500 MB y de 3 segundos a 30 minutos.',
+  'pt-br':'MP4, de 75 KB a 500 MB e de 3 segundos a 30 minutos.',
+  de:'MP4, 75 KB bis 500 MB, 3 Sekunden bis 30 Minuten.',
+  fr:'MP4, de 75 Ko à 500 Mo et de 3 secondes à 30 minutes.',
+};
+
 const text = {
   en:['Post a video','Video','Post text','Audience','Connections','Anyone','Prepare video','Confirm publication','The video is processing. Check again in a minute.','Open published post','Check your LinkedIn profile before posting again.','Could not complete this step.','New video'],
   ru:['Опубликовать видео','Видео','Текст публикации','Аудитория','Контакты','Все','Подготовить видео','Подтвердить публикацию','Видео обрабатывается. Проверьте через минуту.','Открыть публикацию','Проверьте профиль LinkedIn перед новой публикацией.','Не удалось выполнить действие.','Новое видео'],
@@ -30,7 +41,7 @@ export function LinkedInComposer({accountId,lang}:{accountId:string;lang:StudioL
       if(!ticket){
         const input=form.elements.namedItem('video');
         const file=input instanceof HTMLInputElement ? input.files?.[0] : null;
-        if(!file || !isStudioVideo(file)){setNote(failed);return;}
+        if(!file || !isStudioVideo(file) || !fitsLinkedInFile(file.name.split('.').pop() ?? '',file.size)){setNote(requirements[lang]);return;}
         const fields=new FormData(form);
         const fileId=await stored.upload(file,setProgress);
         const result=await send<{ticket:string}>({step:'prepare',accountId,fileId,audience:fields.get('audience'),caption:fields.get('caption')});
@@ -44,13 +55,14 @@ export function LinkedInComposer({accountId,lang}:{accountId:string;lang:StudioL
     }catch(err){
       if(err instanceof StudioError && err.code==='file_missing')stored.clear();
       if(ticket && (!(err instanceof StudioError)||['unknown_delivery','ticket_unavailable'].includes(err.code))) setUncertain(true);
-      else setNote(failed);
+      else setNote(err instanceof StudioError && err.code==='linkedin_video_spec' ? requirements[lang] : failed);
     }finally{lock.current=false;setBusy(false);}
   }
   return <details className="w-full"><summary className="cursor-pointer py-2 font-semibold text-blue-700">{title}</summary>
     <form onSubmit={submit} className="grid gap-3 rounded-xl bg-slate-50 p-3">
       <fieldset disabled={busy || !!ticket} className="grid gap-3">
-        <label>{video}<input required type="file" name="video" accept=".mp4,.mov,.webm" className="block w-full py-2"/></label>
+        <label>{video}<input required type="file" name="video" accept=".mp4,video/mp4" className="block w-full py-2"/></label>
+        <p className="text-sm text-slate-600">{requirements[lang]}</p>
         <label>{caption}<textarea name="caption" maxLength={3000} className="block w-full rounded border p-2"/></label>
         <label>{audience}<select name="audience" defaultValue="CONNECTIONS" className="ml-2 rounded border p-2"><option value="CONNECTIONS">{connections}</option><option value="PUBLIC">{everyone}</option></select></label>
       </fieldset>

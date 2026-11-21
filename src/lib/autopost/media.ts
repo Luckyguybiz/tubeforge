@@ -165,6 +165,11 @@ export async function videoFacts(userId: string, fileId: string, ext: string): P
 }
 
 async function probeDuration(file: string): Promise<number | null> {
+  const seconds = await probeVideoSeconds(file);
+  return seconds === null ? null : Math.round(seconds);
+}
+
+export async function probeVideoSeconds(file: string): Promise<number | null> {
   try {
     const { stdout } = await run(
       'ffprobe',
@@ -172,7 +177,7 @@ async function probeDuration(file: string): Promise<number | null> {
       { timeout: 20_000 },
     );
     const n = Number.parseFloat(stdout.trim());
-    return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+    return Number.isFinite(n) && n > 0 ? n : null;
   } catch {
     return null;
   }

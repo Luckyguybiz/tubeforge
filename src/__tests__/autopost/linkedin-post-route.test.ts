@@ -7,7 +7,7 @@ const m=vi.hoisted(()=>({create:vi.fn(),find:vi.fn(),consume:vi.fn(),publish:vi.
 vi.mock('@/server/db',()=>({db:{verificationToken:{create:m.create,findUnique:m.find,deleteMany:m.consume}}}));
 vi.mock('@/server/auth',()=>({auth:async()=>({user:{id:'owner'}})}));
 vi.mock('@/lib/rate-limit',()=>({rateLimit:async()=>({success:true})}));
-vi.mock('@/lib/autopost/media',()=>({isFileId:()=>true,findVideo:async()=>({ext:'mp4'}),mediaUrl:()=>'/asset',localPathFromUrl:()=>__filename}));
+vi.mock('@/lib/autopost/media',()=>({isFileId:()=>true,findVideo:async()=>({ext:'mp4',size:75_000}),probeVideoSeconds:async()=>3,mediaUrl:()=>'/asset',localPathFromUrl:()=>__filename}));
 vi.mock('@/lib/autopost/social/linkedin-delivery-access',()=>({linkedInDeliveryAccess:async()=>({grantId:'grant',assertCurrent:m.current,client:{upload:m.upload,publishWhenReady:m.publish}})}));
 const origin='https://tubeforge.co';
 const accountId='urn:li:person:qa';

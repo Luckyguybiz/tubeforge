@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {randomUUID} from 'node:crypto';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {expect,it,vi} from 'vitest';
@@ -26,8 +26,8 @@ it.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('allows one LinkedIn post whe
     const connect=()=>db.account.create({data:{userId:owner,provider:'autopost_linkedin',providerAccountId:accountId,type:'oauth',session_state:'app',
       scope:'openid profile w_member_social',access_token:sealToken('test',owner+':linkedin:'+accountId+':access')}});
     await connect();
-    const bytes=Uint8Array.from([0,0,0,24,102,116,121,112,105,115,111,109,0,1,2,3]);
-    const {fileId}=await storeVideo(owner,new Blob([bytes]).stream());
+    const bytes=await readFile('public/demo/2d-cats-2.mp4');
+    const {fileId}=await storeVideo(owner,new Blob([new Uint8Array(bytes)]).stream());
     const barrier=Promise.withResolvers<void>();
     let polling=0, posts=0;
     const { LinkedInMemberVideo }=await import('@/lib/autopost/social/linkedin-video');

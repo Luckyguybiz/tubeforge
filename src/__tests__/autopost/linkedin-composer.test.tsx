@@ -10,7 +10,7 @@ it.each([false,true])('shows the confirmed post or asks the member to check afte
   else send.mockResolvedValueOnce({status:'published',postId:'urn:li:share:123'});
   render(<LinkedInComposer accountId="urn:li:person:owner" lang="en"/>);
   fireEvent.click(screen.getByText('Post a video'));
-  fireEvent.change(screen.getByLabelText('Video'),{target:{files:[new File(['v'],'v.mp4',{type:'video/mp4'})]}});
+  fireEvent.change(screen.getByLabelText('Video'),{target:{files:[new File([new Uint8Array(75_000)],'v.mp4',{type:'video/mp4'})]}});
   fireEvent.submit(screen.getByRole('button',{name:'Prepare video'}).closest('form')!);
   const confirm=await screen.findByRole('button',{name:'Confirm publication'});
   expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({step:'prepare',audience:'CONNECTIONS',fileId:'owned-video'});
