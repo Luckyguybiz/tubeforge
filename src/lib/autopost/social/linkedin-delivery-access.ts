@@ -14,6 +14,7 @@ export async function linkedInDeliveryAccess(userId: string, accountId: string) 
   if (!row?.access_token || !row.scope?.split(/[ ,]+/).includes('w_member_social')) throw new SocialApiError('auth');
   const token = openToken(row.access_token,userId+':linkedin:'+accountId+':access');
   return {
+    grantId:row.id,
     client:new LinkedInMemberVideo(token,accountId),
     async assertCurrent() {
       if (!studioGrantConfig('linkedin',userId) || !await db.account.findFirst({

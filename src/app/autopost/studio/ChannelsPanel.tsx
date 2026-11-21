@@ -3,6 +3,7 @@ import type { StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
+import { LinkedInComposer } from './LinkedInComposer';
 import { PinterestBoards } from './PinterestBoards';
 import { MastodonComposer } from './MastodonComposer';
 import { ChannelSchedule } from './ChannelSchedule';
@@ -13,14 +14,6 @@ export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const secretBoardsLabel = {ru:'Включить секретные доски',en:'Include secret boards',es:'Incluir tableros secretos','pt-br':'Incluir pastas secretas',de:'Geheime Pinnwände einbeziehen',fr:'Inclure les tableaux secrets'};
-const linkedinAccess = {
-  ru: 'Тестовое подключение личного профиля. Публикация в студии пока недоступна.',
-  en: 'Personal profile test connection. Publishing from the studio is not available yet.',
-  es: 'Conexión de prueba para perfiles personales. Aún no se puede publicar desde el estudio.',
-  'pt-br': 'Conexão de teste para perfis pessoais. A publicação pelo estúdio ainda não está disponível.',
-  de: 'Testverbindung für persönliche Profile. Das Veröffentlichen im Studio ist noch nicht verfügbar.',
-  fr: 'Connexion de test pour les profils personnels. La publication depuis le studio est encore indisponible.',
-};
 const linkedinRemoval = {
   ru: ['Отключить в студии', 'Управлять доступом в LinkedIn'],
   en: ['Disconnect from studio', 'Manage access on LinkedIn'],
@@ -218,12 +211,12 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
           {opening === 'linkedin' ? c.opening : data.linkedin.profiles.some(profile => profile.expired) ? c.reconnect : data.linkedin.profiles.length ? c.another : c.connect}
         </button>}
       </div>
-      <p className="text-sm text-[#526078]">{linkedinAccess[lang]}</p>
       <ul className="divide-y divide-[#e5eaf1]">{data.linkedin.profiles.map(profile => <li key={profile.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
         <span className="break-all">LinkedIn · #{profile.id.replace(/^urn:li:person:/, '')}</span>
         <span>{profile.expired ? c.lost : c.connected}</span>
         <button type="button" disabled={!!removing} onClick={() => void disconnect('linkedin', profile.id)}
           aria-label={linkedinRemoval[lang][0]+' '+profile.id} className={'min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{linkedinRemoval[lang][0]}</button>
+        {data.linkedin?.canConnect && !profile.expired && <LinkedInComposer accountId={profile.id} lang={lang} />}
       </li>)}</ul>
       {removeError === 'linkedin' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
       {data.linkedin.profiles.length > 0 && <a href="https://www.linkedin.com/help/linkedin/answer/a521848/" className={'text-sm text-[#214bbb] underline '+focus}>{linkedinRemoval[lang][1]}</a>}

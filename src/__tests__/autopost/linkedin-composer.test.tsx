@@ -1,0 +1,24 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { LinkedInComposer } from '@/app/autopost/studio/LinkedInComposer';
+import * as api from '@/app/autopost/studio/studio-api';
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it.each([false,true])('shows the confirmed post or asks the member to check after a lost response: %s',async lost=>{
+  const upload=vi.spyOn(api,'uploadStudioVideo').mockResolvedValue({fileId:'owned-video'});
+  const send=vi.spyOn(api,'studioRequest').mockResolvedValueOnce({ticket:'receipt'}).mockResolvedValueOnce({status:'processing'});
+  if(lost) send.mockRejectedValueOnce(new TypeError('response lost'));
+  else send.mockResolvedValueOnce({status:'published',postId:'urn:li:share:123'});
+  render(<LinkedInComposer accountId="urn:li:person:owner" lang="en"/>);
+  fireEvent.click(screen.getByText('Post a video'));
+  fireEvent.change(screen.getByLabelText('Video'),{target:{files:[new File(['v'],'v.mp4',{type:'video/mp4'})]}});
+  fireEvent.submit(screen.getByRole('button',{name:'Prepare video'}).closest('form')!);
+  const confirm=await screen.findByRole('button',{name:'Confirm publication'});
+  expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({step:'prepare',audience:'CONNECTIONS',fileId:'owned-video'});
+  fireEvent.click(confirm);
+  await screen.findByText(/processing/);
+  fireEvent.click(confirm);
+  if(lost) expect(await screen.findByRole('alert')).toHaveTextContent('Check your LinkedIn profile');
+  else expect(await screen.findByRole('link',{name:'Open published post'})).toHaveAttribute('href','https://www.linkedin.com/feed/update/urn:li:share:123/');
+  expect(screen.queryByRole('button',{name:'Confirm publication'})).toBeNull();
+  expect(upload).toHaveBeenCalledTimes(1);
+});

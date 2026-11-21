@@ -1,0 +1,63 @@
+'use client';
+
+import { useRef, useState, type FormEvent } from 'react';
+import type { StudioLanguage } from '../market-locales';
+import { studioRequest, StudioError, isStudioVideo } from './studio-api';
+import { useStudioUpload } from './useStudioUpload';
+
+const text = {
+  en:['Post a video','Video','Post text','Audience','Connections','Anyone','Prepare video','Confirm publication','The video is processing. Check again in a minute.','Open published post','Check your LinkedIn profile before posting again.','Could not complete this step.','New video'],
+  ru:['Опубликовать видео','Видео','Текст публикации','Аудитория','Контакты','Все','Подготовить видео','Подтвердить публикацию','Видео обрабатывается. Проверьте через минуту.','Открыть публикацию','Проверьте профиль LinkedIn перед новой публикацией.','Не удалось выполнить действие.','Новое видео'],
+  de:['Video posten','Video','Beitragstext','Sichtbarkeit','Kontakte','Alle','Video vorbereiten','Veröffentlichung bestätigen','Das Video wird verarbeitet. Prüfe es in einer Minute erneut.','Beitrag öffnen','Prüfe vor einem weiteren Beitrag dein LinkedIn-Profil.','Dieser Schritt ist fehlgeschlagen.','Neues Video'],
+  es:['Publicar vídeo','Vídeo','Texto de la publicación','Audiencia','Contactos','Todos','Preparar vídeo','Confirmar publicación','El vídeo se está procesando. Vuelve a comprobarlo en un minuto.','Abrir publicación','Revisa tu perfil de LinkedIn antes de volver a publicar.','No se pudo completar este paso.','Nuevo vídeo'],
+  fr:['Publier une vidéo','Vidéo','Texte de la publication','Audience','Relations','Tout le monde','Préparer la vidéo','Confirmer la publication','La vidéo est en cours de traitement. Réessayez dans une minute.','Ouvrir la publication','Vérifiez votre profil LinkedIn avant de publier à nouveau.','Cette étape a échoué.','Nouvelle vidéo'],
+  'pt-br':['Publicar vídeo','Vídeo','Texto da publicação','Público','Conexões','Todos','Preparar vídeo','Confirmar publicação','O vídeo está sendo processado. Confira novamente em um minuto.','Abrir publicação','Confira seu perfil do LinkedIn antes de publicar novamente.','Não foi possível concluir esta etapa.','Novo vídeo'],
+};
+
+export function LinkedInComposer({accountId,lang}:{accountId:string;lang:StudioLanguage}) {
+  const [title,video,caption,audience,connections,everyone,prepare,confirm,processing,open,check,failed,restart]=text[lang];
+  const stored=useStudioUpload();
+  const lock=useRef(false);
+  const [busy,setBusy]=useState(false),[ticket,setTicket]=useState(''),[note,setNote]=useState('');
+  const [post,setPost]=useState(''),[uncertain,setUncertain]=useState(false),[progress,setProgress]=useState(0);
+  async function submit(e:FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if(lock.current || post || uncertain) return;
+    const form=e.currentTarget;
+    lock.current=true;setBusy(true);setNote('');setProgress(0);
+    const send=<T,>(data:object)=>studioRequest<T>('/linkedin/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    try {
+      if(!ticket){
+        const input=form.elements.namedItem('video');
+        const file=input instanceof HTMLInputElement ? input.files?.[0] : null;
+        if(!file || !isStudioVideo(file)){setNote(failed);return;}
+        const fields=new FormData(form);
+        const fileId=await stored.upload(file,setProgress);
+        const result=await send<{ticket:string}>({step:'prepare',accountId,fileId,audience:fields.get('audience'),caption:fields.get('caption')});
+        setTicket(result.ticket);
+      }else{
+        const result=await send<{status:string;postId?:string}>({step:'publish',accountId,ticket,confirm:true});
+        if(result.status==='processing') setNote(processing);
+        else if(result.status==='published' && result.postId && /^urn:li:(share|ugcPost):\d+$/.test(result.postId)) setPost(result.postId);
+        else setUncertain(true);
+      }
+    }catch(err){
+      if(err instanceof StudioError && err.code==='file_missing')stored.clear();
+      if(ticket && (!(err instanceof StudioError)||['unknown_delivery','ticket_unavailable'].includes(err.code))) setUncertain(true);
+      else setNote(failed);
+    }finally{lock.current=false;setBusy(false);}
+  }
+  return <details className="w-full"><summary className="cursor-pointer py-2 font-semibold text-blue-700">{title}</summary>
+    <form onSubmit={submit} className="grid gap-3 rounded-xl bg-slate-50 p-3">
+      <fieldset disabled={busy || !!ticket} className="grid gap-3">
+        <label>{video}<input required type="file" name="video" accept=".mp4,.mov,.webm" className="block w-full py-2"/></label>
+        <label>{caption}<textarea name="caption" maxLength={3000} className="block w-full rounded border p-2"/></label>
+        <label>{audience}<select name="audience" defaultValue="CONNECTIONS" className="ml-2 rounded border p-2"><option value="CONNECTIONS">{connections}</option><option value="PUBLIC">{everyone}</option></select></label>
+      </fieldset>
+      {uncertain && <p role="alert">{check}</p>}
+      <p role="status">{note || (busy && progress>0 ? progress+'%' : '')}</p>
+      {post && <a href={'https://www.linkedin.com/feed/update/'+post+'/'} className="underline">{open}</a>}
+      {!post && !uncertain && <button disabled={busy} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white">{ticket?confirm:prepare}</button>}
+      {post && <button type="reset" onClick={()=>{stored.clear();setPost('');setTicket('');setNote('');}}>{restart}</button>}
+    </form></details>;
+}
