@@ -3,7 +3,7 @@ import type { StudioLanguage } from '../market-locales';
 
 import { useEffect, useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
-import { LinkedInComposer } from './LinkedInComposer';
+import { MemberVideoComposer } from './MemberVideoComposer';
 import { PinterestBoards } from './PinterestBoards';
 import { MastodonComposer } from './MastodonComposer';
 import { ChannelSchedule } from './ChannelSchedule';
@@ -222,12 +222,13 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       <div className="flex items-center justify-between gap-3">
         <h2 id="studio-threads" className="!text-xl font-semibold">Threads</h2>
         {data.threads.canConnect && <button type="button" disabled={!!opening} onClick={()=>connect('threads')} className={'min-h-11 font-semibold text-blue-700 '+focus}>
-          {opening==='threads' ? c.opening : data.threads.profiles.some(p=>p.expired) ? c.reconnect : data.threads.profiles.length ? c.another : c.connect}
+          {opening==='threads' ? c.opening : data.threads.profiles.some(p=>p.expired || !p.canPublish) ? c.reconnect : data.threads.profiles.length ? c.another : c.connect}
         </button>}
       </div>
       {data.threads.profiles.map(profile=><div key={profile.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-        <span>Threads · #{profile.id.slice(8)}</span><span>{profile.expired ? c.lost : c.connected}</span>
+        <span>Threads · #{profile.id.slice(8)}</span><span>{profile.expired ? c.lost : profile.canPublish ? c.connected : c.limited}</span>
         <button type="button" disabled={!!removing} onClick={()=>void disconnect('threads',profile.id)} className={'min-h-11 text-blue-700 '+focus}>{mastodonCopy[lang].disconnect}</button>
+        {data.threads?.canConnect && !profile.expired && profile.canPublish && <MemberVideoComposer platform="threads" accountId={profile.id} lang={lang}/>}
       </div>)}
       {removeError==='threads' && <p role="alert">{mastodonCopy[lang].error}</p>}
     </section>}
@@ -244,7 +245,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         <span>{profile.expired ? c.lost : c.connected}</span>
         <button type="button" disabled={!!removing} onClick={() => void disconnect('linkedin', profile.id)}
           aria-label={linkedinRemoval[lang][0]+' '+profile.id} className={'min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{linkedinRemoval[lang][0]}</button>
-        {data.linkedin?.canConnect && !profile.expired && <LinkedInComposer accountId={profile.id} lang={lang} />}
+        {data.linkedin?.canConnect && !profile.expired && <MemberVideoComposer platform="linkedin" accountId={profile.id} lang={lang} />}
       </li>)}</ul>
       {removeError === 'linkedin' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
       {data.linkedin.profiles.length > 0 && <a href="https://www.linkedin.com/help/linkedin/answer/a521848/" className={'text-sm text-[#214bbb] underline '+focus}>{linkedinRemoval[lang][1]}</a>}

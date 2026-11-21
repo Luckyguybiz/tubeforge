@@ -46,12 +46,13 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
-    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin', 'autopost_pinterest', 'autopost_threads'] } }, select: { provider: true, providerAccountId: true, expires_at: true }, orderBy: { providerAccountId: 'asc' } }),
+    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin', 'autopost_pinterest', 'autopost_threads'] } }, select: { provider: true, providerAccountId: true, expires_at: true, scope:true }, orderBy: { providerAccountId: 'asc' } }),
   ]);
   return ok({
     threads: {
       canConnect: studioSocialEnabled('threads',userId),
       profiles: grants.filter(grant=>grant.provider === 'autopost_threads').map(grant=>({
+        canPublish:grant.scope?.split(/[ ,]+/).includes('threads_content_publish') === true,
         id:grant.providerAccountId, expired:grant.expires_at!==null && grant.expires_at<=Date.now()/1000,
       })),
     },

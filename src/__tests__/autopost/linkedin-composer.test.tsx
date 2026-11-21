@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { LinkedInComposer } from '@/app/autopost/studio/LinkedInComposer';
+import { MemberVideoComposer } from '@/app/autopost/studio/MemberVideoComposer';
 import * as api from '@/app/autopost/studio/studio-api';
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 it.each([false,true])('shows the confirmed post or asks the member to check after a lost response: %s',async lost=>{
@@ -8,7 +8,7 @@ it.each([false,true])('shows the confirmed post or asks the member to check afte
   const send=vi.spyOn(api,'studioRequest').mockResolvedValueOnce({ticket:'receipt'}).mockResolvedValueOnce({status:'processing'});
   if(lost) send.mockRejectedValueOnce(new TypeError('response lost'));
   else send.mockResolvedValueOnce({status:'published',postId:'urn:li:share:123'});
-  render(<LinkedInComposer accountId="urn:li:person:owner" lang="en"/>);
+  render(<MemberVideoComposer platform="linkedin" accountId="urn:li:person:owner" lang="en"/>);
   fireEvent.click(screen.getByText('Post a video'));
   fireEvent.change(screen.getByLabelText('Video'),{target:{files:[new File([new Uint8Array(75_000)],'v.mp4',{type:'video/mp4'})]}});
   fireEvent.submit(screen.getByRole('button',{name:'Prepare video'}).closest('form')!);
@@ -21,4 +21,26 @@ it.each([false,true])('shows the confirmed post or asks the member to check afte
   else expect(await screen.findByRole('link',{name:'Open published post'})).toHaveAttribute('href','https://www.linkedin.com/feed/update/urn:li:share:123/');
   expect(screen.queryByRole('button',{name:'Confirm publication'})).toBeNull();
   expect(upload).toHaveBeenCalledTimes(1);
+});
+
+it('prepares for the selected Threads profile and requires confirmation before showing a post receipt',async()=>{
+  const upload=vi.spyOn(api,'uploadStudioVideo').mockResolvedValue({fileId:'owned-video'});
+  const send=vi.spyOn(api,'studioRequest').mockResolvedValueOnce({ticket:'receipt'})
+    .mockResolvedValueOnce({status:'processing'}).mockResolvedValueOnce({status:'published',postId:'123456'});
+  render(<MemberVideoComposer platform="threads" accountId="threads:31" lang="en"/>);
+  fireEvent.click(screen.getByText('Post a video'));
+  fireEvent.change(screen.getByLabelText('Video'),{target:{files:[new File(['v'],'v.mp4',{type:'video/mp4'})]}});
+  const caption=screen.getByLabelText('Post text');
+  const form=screen.getByRole('button',{name:'Prepare video'}).closest('form')!;
+  fireEvent.change(caption,{target:{value:'😀'.repeat(501)}});
+  fireEvent.submit(form);expect(upload).not.toHaveBeenCalled();
+  fireEvent.change(caption,{target:{value:'😀'.repeat(500)}});
+  fireEvent.submit(form);
+  const confirm=await screen.findByRole('button',{name:'Confirm publication'});
+  expect(send.mock.calls[0][0]).toBe('/threads/posts');
+  expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toEqual({step:'prepare',accountId:'threads:31',fileId:'owned-video',caption:'😀'.repeat(500)});
+  fireEvent.click(confirm);await screen.findByText(/processing/);
+  fireEvent.click(confirm);await screen.findByText('Published · #123456');
+  expect(upload).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('button',{name:'Confirm publication'})).toBeNull();
 });
