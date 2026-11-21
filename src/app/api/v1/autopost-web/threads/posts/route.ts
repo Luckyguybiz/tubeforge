@@ -60,7 +60,9 @@ export async function POST(req:Request) {
       if(used.count!==1) throw new Error('ticket_unavailable');
       consumed=true;
     });
-    return postId ? ok({status:'published',postId}) : ok({status:'processing',retryAfterSeconds:15},202);
+    if (!postId) return ok({status:'processing',retryAfterSeconds:15},202);
+    const permalink = await client.permalink(postId).catch(() => null);
+    return ok({status:'published',postId,permalink});
   }catch(error){
     if(consumed)return fail(502,'unknown_delivery','Check your Threads profile before retrying');
     if(error instanceof Error && ['ticket_unavailable','channel_lost'].includes(error.message))return fail(409,error.message,'Check the connection and Threads profile');

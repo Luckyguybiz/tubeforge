@@ -3,12 +3,12 @@ import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {POST} from '@/app/api/v1/autopost-web/threads/posts/route';
 import {eligibleRequest} from './eligible-request';
 import {sealToken} from '@/lib/autopost/social/security';
-const m=vi.hoisted(()=>({account:vi.fn(),create:vi.fn(),read:vi.fn(),consume:vi.fn(),file:vi.fn(),upload:vi.fn(),dispatch:vi.fn()}));
+const m=vi.hoisted(()=>({account:vi.fn(),create:vi.fn(),read:vi.fn(),consume:vi.fn(),file:vi.fn(),upload:vi.fn(),dispatch:vi.fn(),link:vi.fn()}));
 vi.mock('@/server/auth',()=>({auth:async()=>({user:{id:'owner'}})}));
 vi.mock('@/server/db',()=>({db:{account:{findFirst:m.account},verificationToken:{create:m.create,findUnique:m.read,deleteMany:m.consume}}}));
 vi.mock('@/lib/rate-limit',()=>({rateLimit:async()=>({success:true})}));
 vi.mock('@/lib/autopost/media',()=>({findVideo:m.file,isFileId:()=>true,mediaUrl:()=>'/asset',localPathFromUrl:()=>__filename}));
-vi.mock('@/lib/autopost/social/threads-video',()=>({ThreadsVideo:class{prepare=m.upload;publishWhenReady=m.dispatch;}}));
+vi.mock('@/lib/autopost/social/threads-video',()=>({ThreadsVideo:class{prepare=m.upload;publishWhenReady=m.dispatch;permalink=m.link;}}));
 const origin='https://tubeforge.co',accountId='threads:21';
 const call=(body:unknown)=>POST(eligibleRequest(origin+'/api/v1/autopost-web/threads/posts',{method:'POST',headers:{origin},body:JSON.stringify(body)}));
 const prep=()=>call({step:'prepare',accountId,fileId:'owned',caption:'Demo'});
@@ -30,6 +30,7 @@ it('preserves settings across polls and permits only one outbound post for overl
  const submit=()=>call({step:'publish',confirm:true,accountId,ticket});
  m.dispatch.mockResolvedValueOnce(null);
  expect((await submit()).status).toBe(202);expect(m.consume).not.toHaveBeenCalled();
+ m.link.mockRejectedValueOnce(new Error('permalink not available yet'));
  let posts=0;
  m.dispatch.mockImplementation(async(media,beforePost)=>{
   expect(media).toBe('22');
@@ -37,6 +38,7 @@ it('preserves settings across polls and permits only one outbound post for overl
  });
  const responses=await Promise.all([submit(),submit()]);
  expect(responses.map(r=>r.status).sort()).toEqual([200,409]);expect(posts).toBe(1);
+ expect(await responses.find(r=>r.ok)!.json()).toEqual({status:'published',postId:'88',permalink:null});
 });
 it('refuses modified settings, another account and retries after a lost publication receipt',async()=>{
  const {ticket}=await (await prep()).json();

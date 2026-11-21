@@ -24,3 +24,15 @@ it.each([['81','ERROR'],['81','EXPIRED'],['81','PUBLISHED'],['87','FINISHED']])(
   const confirm=vi.fn();await expect(client.publishWhenReady('81',confirm)).rejects.toThrow();
   expect(request).toHaveBeenCalledTimes(1);expect(confirm).not.toHaveBeenCalled();
 });
+
+it.each([
+  ['92','https://www.threads.com/@demo/post/Ab_C-4?tracking=1','https://www.threads.com/@demo/post/Ab_C-4'],
+  ['92','https://www.threads.net/@demo/post/abc','https://www.threads.net/@demo/post/abc'],
+  ['91','https://www.threads.com/@demo/post/abc',null],
+  ['92','https://example.invalid/@demo/post/abc',null],
+  ['92','https://www.threads.com/login',null],
+])('only links the matching published Threads post', async(id,url,expected)=>{
+  const req=vi.fn().mockResolvedValue(Response.json({id,permalink:url}));vi.stubGlobal('fetch',req);
+  expect(await client.permalink('92')).toBe(expected);
+  expect(req.mock.calls[0][0].pathname).toBe('/v1.0/92');
+});

@@ -33,6 +33,7 @@ export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;
   const stored=useStudioUpload();
   const lock=useRef(false);
   const [busy,setBusy]=useState(false),[ticket,setTicket]=useState(''),[note,setNote]=useState('');
+  const [permalink,setPermalink]=useState<string|null>(null);
   const [post,setPost]=useState(''),[uncertain,setUncertain]=useState(false),[progress,setProgress]=useState(0);
   async function submit(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,9 +55,12 @@ export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;
         const result=await send<{ticket:string}>({step:'prepare',accountId,fileId,...(linkedin ? {audience:fields.get('audience')} : {}),caption:fields.get('caption')});
         setTicket(result.ticket);
       }else{
-        const result=await send<{status:string;postId?:string}>({step:'publish',accountId,ticket,confirm:true});
+        const result=await send<{status:string;postId?:string;permalink?:string|null}>({step:'publish',accountId,ticket,confirm:true});
         if(result.status==='processing') setNote(processing);
-        else if(result.status==='published' && result.postId && (linkedin ? /^urn:li:(share|ugcPost):\d+$/ : /^\d{1,90}$/).test(result.postId)) setPost(result.postId);
+        else if(result.status==='published' && result.postId && (linkedin ? /^urn:li:(share|ugcPost):\d+$/ : /^\d{1,90}$/).test(result.postId)) {
+          setPost(result.postId);
+          setPermalink(linkedin ? 'https://www.linkedin.com/feed/update/'+result.postId+'/' : result.permalink ?? null);
+        }
         else setUncertain(true);
       }
     }catch(err){
@@ -77,8 +81,8 @@ export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;
       {uncertain && <p role="alert">{linkedin ? check : check.replace('LinkedIn','Threads')}</p>}
       <p role="status">{note || (busy && progress>0 ? progress+'%' : '')}</p>
       {post && !linkedin && <p role="status">{publishedLabel[lang]} · #{post}</p>}
-      {post && linkedin && <a href={'https://www.linkedin.com/feed/update/'+post+'/'} className="underline">{open}</a>}
+      {post && permalink && <a href={permalink} className="underline">{open}</a>}
       {!post && !uncertain && <button disabled={busy} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white">{ticket?confirm:prepare}</button>}
-      {post && <button type="reset" onClick={()=>{stored.clear();setPost('');setTicket('');setNote('');}}>{restart}</button>}
+      {post && <button type="reset" onClick={()=>{stored.clear();setPermalink(null);setPost('');setTicket('');setNote('');}}>{restart}</button>}
     </form></details>;
 }

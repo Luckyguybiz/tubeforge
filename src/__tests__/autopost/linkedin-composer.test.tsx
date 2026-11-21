@@ -26,7 +26,7 @@ it.each([false,true])('shows the confirmed post or asks the member to check afte
 it('prepares for the selected Threads profile and requires confirmation before showing a post receipt',async()=>{
   const upload=vi.spyOn(api,'uploadStudioVideo').mockResolvedValue({fileId:'owned-video'});
   const send=vi.spyOn(api,'studioRequest').mockResolvedValueOnce({ticket:'receipt'})
-    .mockResolvedValueOnce({status:'processing'}).mockResolvedValueOnce({status:'published',postId:'123456'});
+    .mockResolvedValueOnce({status:'processing'}).mockResolvedValueOnce({status:'published',postId:'123456',permalink:'https://www.threads.com/@demo/post/abc'});
   render(<MemberVideoComposer platform="threads" accountId="threads:31" lang="en"/>);
   fireEvent.click(screen.getByText('Post a video'));
   fireEvent.change(screen.getByLabelText('Video'),{target:{files:[new File(['v'],'v.mp4',{type:'video/mp4'})]}});
@@ -41,6 +41,7 @@ it('prepares for the selected Threads profile and requires confirmation before s
   expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toEqual({step:'prepare',accountId:'threads:31',fileId:'owned-video',caption:'😀'.repeat(500)});
   fireEvent.click(confirm);await screen.findByText(/processing/);
   fireEvent.click(confirm);await screen.findByText('Published · #123456');
+  expect(screen.getByRole('link',{name:'Open published post'})).toHaveAttribute('href','https://www.threads.com/@demo/post/abc');
   expect(upload).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('button',{name:'Confirm publication'})).toBeNull();
 });
