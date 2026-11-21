@@ -668,7 +668,8 @@ export async function deferForQuota(job: UploadJob, error: string, now = new Dat
   if (job.consumerRef !== AUTOPOST_REF || job.retryCount >= MAX_QUOTA_DEFERRALS) return false;
   const s = await ensureSettings(job.channelId);
   const ctx = await slotContext(s, now, [job.id]);
-  const [slot] = s.autopostEnabled ? nextFreeSlots(ctx, nextQuotaReset(now), 1) : [];
+  const earliestAfterQuota = new Date(Math.max(nextQuotaReset(now).getTime(), ctx.pausedUntil?.getTime() ?? 0));
+  const [slot] = s.autopostEnabled ? nextFreeSlots({ ...ctx, pausedUntil: earliestAfterQuota }, now, 1) : [];
   await db.uploadJob.update({
     where: { id: job.id },
     data: {

@@ -101,6 +101,19 @@ describe('daily limit', () => {
     expect((call.data.metadata as { autopost: { slotReason: string } }).autopost.slotReason).toBe('quota_moved');
   });
 
+  it.each([
+    ['2026-11-16T09:00:00Z', null, '2026-11-17T08:05:00.000Z'],
+    ['2026-11-17T07:58:00Z', null, '2026-11-18T08:05:00.000Z'],
+    ['2026-11-16T09:00:00Z', '2026-11-17T10:00:00Z', '2026-11-18T08:05:00.000Z'],
+  ])('keeps the first eligible 00:05 slot after a quota reset from %s with pause %s', async (from,pause,expected) => {
+    db.autopostChannel.upsert.mockResolvedValueOnce({
+      ...settings, timezone:'America/Los_Angeles', slotTimes:['00:05'], pausedUntil:pause ? new Date(pause) : null,
+    });
+    const { deferForQuota } = await import('@/lib/autopost/service');
+    await deferForQuota(job(),'quotaExceeded',new Date(from!));
+    expect((db.uploadJob.update.mock.calls[0][0].data.scheduledAt as Date).toISOString()).toBe(expected);
+  });
+
   it('leaves other jobs and endless deferrals to the normal failure path', async () => {
     const { deferForQuota, MAX_QUOTA_DEFERRALS } = await import('@/lib/autopost/service');
     expect(await deferForQuota(job({ consumerRef: null }), 'quotaExceeded')).toBe(false);
