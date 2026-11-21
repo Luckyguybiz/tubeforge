@@ -7,6 +7,10 @@
   "scope": "/autopost",
   "lang": "en",
   "categories": ["productivity"],
+  "shortcuts": [
+    { "name": "Channels", "url": "/autopost/studio?view=channels" },
+    { "name": "Try the video scheduler", "url": "/autopost/demo" }
+  ],
   "screenshots": [
     { "src": "/autopost/install/en-phone.png", "sizes": "780x1620", "type": "image/png", "form_factor": "narrow", "label": "Publishing week" },
     { "src": "/autopost/install/en-desktop.png", "sizes": "1440x900", "type": "image/png", "form_factor": "wide", "label": "Publishing week" }

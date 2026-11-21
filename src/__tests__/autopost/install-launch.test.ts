@@ -38,6 +38,15 @@ describe('installed studio', () => {
     const result = locale === 'default' ? base : await (await manifest(locale)).json();
     const language = locale === 'default' ? 'en' : locale;
     expect(result.categories).toContain('productivity');
+    expect(result.shortcuts).toHaveLength(2);
+    const [channels, demo] = result.shortcuts;
+    expect(channels.name).toBeTruthy();
+    expect(demo.name).toBeTruthy();
+    const target = new URL(channels.url, 'https://tubeforge.co');
+    expect(target.pathname).toBe('/autopost/studio');
+    expect(target.searchParams.get('view')).toBe('channels');
+    expect(target.searchParams.get('lang')).toBe(['default','kk'].includes(locale) ? null : language);
+    expect(demo.url).toBe('/autopost'+(language === 'en' ? '' : '/'+language)+'/demo');
     expect(result.screenshots).toHaveLength(2);
     for (const [index, [name, factor, dimensions]] of [
       ['phone', 'narrow', '780x1620'], ['desktop', 'wide', '1440x900'],
