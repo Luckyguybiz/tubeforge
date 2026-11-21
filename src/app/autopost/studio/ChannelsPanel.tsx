@@ -116,15 +116,15 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
 }
 
 export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
-  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | null; refresh: () => void;
-  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest', includeSecretBoards?:boolean) => void; create: (channelId: string) => void;
+  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | null; refresh: () => void;
+  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads', includeSecretBoards?:boolean) => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | null>(null);
-  async function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest', accountId: string) {
+  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'threads' | null>(null);
+  async function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads', accountId: string) {
     if (removing) return;
     setRemoving(accountId);
     setRemoveError(null);
@@ -217,6 +217,19 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         {data.mastodon?.canConnect && <MastodonComposer accountId={id} lang={lang} />}
       </li>)}</ul>
       {removeError === 'mastodon' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
+    </section>}
+    {data.threads && (data.threads.canConnect || data.threads.profiles.length > 0) && <section aria-labelledby="studio-threads" className="rounded-2xl bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="studio-threads" className="!text-xl font-semibold">Threads</h2>
+        {data.threads.canConnect && <button type="button" disabled={!!opening} onClick={()=>connect('threads')} className={'min-h-11 font-semibold text-blue-700 '+focus}>
+          {opening==='threads' ? c.opening : data.threads.profiles.some(p=>p.expired) ? c.reconnect : data.threads.profiles.length ? c.another : c.connect}
+        </button>}
+      </div>
+      {data.threads.profiles.map(profile=><div key={profile.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+        <span>Threads · #{profile.id.slice(8)}</span><span>{profile.expired ? c.lost : c.connected}</span>
+        <button type="button" disabled={!!removing} onClick={()=>void disconnect('threads',profile.id)} className={'min-h-11 text-blue-700 '+focus}>{mastodonCopy[lang].disconnect}</button>
+      </div>)}
+      {removeError==='threads' && <p role="alert">{mastodonCopy[lang].error}</p>}
     </section>}
     {data.linkedin && (data.linkedin.canConnect || data.linkedin.profiles.length > 0) && <section aria-labelledby="studio-linkedin" className="rounded-2xl bg-white p-5">
       <div className="flex items-center justify-between gap-3">

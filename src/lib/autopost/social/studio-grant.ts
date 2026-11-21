@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/server/db';
 import { consumeStudioState } from '@/lib/autopost/studio-connection';
 import { exchangeLinkedInMemberCode } from '@/lib/autopost/social/linkedin-oauth';
+import { exchangeThreadsCode } from './threads-oauth';
 import { exchangePinterestCode } from '@/lib/autopost/social/pinterest-oauth';
 import { studioGrantConfig, type StudioGrantPlatform } from '@/lib/autopost/social/config';
 import { exchangeMastodonCode } from '@/lib/autopost/social/mastodon-oauth';
@@ -23,10 +24,11 @@ export async function completeStudioGrant(req: Request, platform: StudioGrantPla
       const profile = await ({
         mastodon: () => exchangeMastodonCode(client, state, code),
         linkedin: () => exchangeLinkedInMemberCode(client, code),
+        threads: () => exchangeThreadsCode(client, code),
         pinterest: () => exchangePinterestCode(client, code, connection.includeSecretBoards),
       }[platform]());
       const provider = 'autopost_' + platform;
-      const providerAccountId = ({mastodon:'mastodon.social:', linkedin:'urn:li:person:', pinterest:'pinterest:'}[platform]) + profile.remoteId;
+      const providerAccountId = ({mastodon:'mastodon.social:', linkedin:'urn:li:person:', pinterest:'pinterest:', threads:'threads:'}[platform]) + profile.remoteId;
       const context = connection.userId + ':' + platform + ':' + providerAccountId;
       const tokens = {
         access_token: sealToken(profile.accessToken, context + ':access'),

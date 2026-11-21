@@ -317,7 +317,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
     router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
   };
-  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | null>(null);
+  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | null>(null);
   const openingRef = useRef(false);
   const [connectError, setConnectError] = useState('');
   const [network, setNetwork] = useState('');
@@ -411,7 +411,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest', includeSecretBoards = false) {
+  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads', includeSecretBoards = false) {
     if (openingRef.current) return;
     openingRef.current = true;
     setOpening(platform);
