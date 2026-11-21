@@ -60,6 +60,20 @@ function source(user: string, file: { fileId: string; ext: string }) {
 }
 
 describe('Autopost video storage', () => {
+  it('discards a source that ended early and accepts a complete retry', async () => {
+    const user = 'incomplete_upload';
+    const stream = () => new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(fixture); controller.close(); },
+    });
+    await expect(media.storeVideo(user,stream(),fixture.length + 1024)).rejects.toMatchObject({code:'aborted'});
+    const stored = await media.storeVideo(user,stream(),fixture.length);
+    const path = source(user,stored).path;
+    const names = await readdir(join(path,'..'));
+    expect(names.filter(name=>name.endsWith('.mp4'))).toEqual([basename(path)]);
+    expect(names.some(name=>name.endsWith('.part'))).toBe(false);
+    expect(stored.size).toBe(fixture.length);
+  });
+
   it.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('retains one shared URL until both channel deliveries complete', async () => {
     const { db } = await import('@/server/db');
     const { releaseCompletedMedia } = await import('@/lib/autopost/release-media');

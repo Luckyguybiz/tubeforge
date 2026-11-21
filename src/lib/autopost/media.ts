@@ -131,6 +131,9 @@ export async function storeVideo(userId: string, body: ReadableStream<Uint8Array
       if (error instanceof MediaError || isStorageFull(error)) throw error;
       throw new MediaError('aborted', 'The upload was interrupted');
     }
+    if (length !== undefined && size !== length) {
+      throw new MediaError('aborted', 'Uploaded file size differs from the declared length');
+    }
     if (!size) throw new MediaError('empty', 'File is empty');
     ext = sniffVideo(head.subarray(0, headSize));
     if (!ext) throw new MediaError('not_video', 'File is not an MP4, MOV or WebM video');
