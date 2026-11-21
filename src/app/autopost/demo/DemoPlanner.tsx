@@ -30,6 +30,13 @@ export function DemoPlanner({ locale, c, messages }: { locale: MarketLocale; c: 
   const chosen = sampleClips.find(item => item.image === draft.clip)!;
 
   useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.lang;
+    root.lang = language;
+    return () => { root.lang = previous; };
+  }, [language]);
+
+  useEffect(() => {
     const today = localDay(new Date());
     try { setPlan(readPlan(sessionStorage.getItem(storageKey), today)); }
     catch { setPlan(freshPlan(today)); }
