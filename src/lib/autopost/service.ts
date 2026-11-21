@@ -666,26 +666,29 @@ export function nextQuotaReset(now = new Date()): Date {
  */
 export async function deferForQuota(job: UploadJob, error: string, now = new Date()): Promise<boolean> {
   if (job.consumerRef !== AUTOPOST_REF || job.retryCount >= MAX_QUOTA_DEFERRALS) return false;
-  const s = await ensureSettings(job.channelId);
-  const ctx = await slotContext(s, now, [job.id]);
-  const earliestAfterQuota = new Date(Math.max(nextQuotaReset(now).getTime(), ctx.pausedUntil?.getTime() ?? 0));
-  const [slot] = s.autopostEnabled ? nextFreeSlots({ ...ctx, pausedUntil: earliestAfterQuota }, now, 1) : [];
-  await db.uploadJob.update({
-    where: { id: job.id },
-    data: {
-      status: 'QUEUED',
-      scheduledAt: slot ? slot.at : null,
-      errorMessage: error.slice(0, 1000),
-      retryCount: job.retryCount + 1,
-      uploadProgress: 0,
-      startedAt: null,
-      completedAt: null,
-      lockedBy: null,
-      lockedAt: null,
-      metadata: withMeta(job, { slotReason: 'quota_moved' }),
-    },
+  return db.$transaction(async tx => {
+    await lockSchedule(tx, job.userId);
+    const s = await ensureSettings(job.channelId, null, tx);
+    const ctx = await slotContext(s, now, [job.id], tx);
+    const earliestAfterQuota = new Date(Math.max(nextQuotaReset(now).getTime(), ctx.pausedUntil?.getTime() ?? 0));
+    const [slot] = s.autopostEnabled ? nextFreeSlots({ ...ctx, pausedUntil: earliestAfterQuota }, now, 1) : [];
+    const changed = await tx.uploadJob.updateMany({
+      where: { id: job.id, status: 'UPLOADING', lockedBy: job.lockedBy, retryCount: job.retryCount, youtubeVideoId: null },
+      data: {
+        status: 'QUEUED',
+        scheduledAt: slot ? slot.at : null,
+        errorMessage: error.slice(0, 1000),
+        retryCount: job.retryCount + 1,
+        uploadProgress: 0,
+        startedAt: null,
+        completedAt: null,
+        lockedBy: null,
+        lockedAt: null,
+        metadata: withMeta(job, { slotReason: 'quota_moved' }),
+      },
+    });
+    return changed.count === 1;
   });
-  return true;
 }
 
 // ───────── errors ─────────

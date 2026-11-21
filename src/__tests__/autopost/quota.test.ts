@@ -8,13 +8,15 @@ import type { UploadJob } from '@prisma/client';
 
 vi.mock('@/lib/env', () => ({ env: { AUTH_SECRET: 's', AUTH_GOOGLE_ID: 'c', AUTH_GOOGLE_SECRET: 'g' } }));
 
-const db = {
+const tx = {
+  $queryRaw: vi.fn(),
   autopostChannel: { upsert: vi.fn() },
   uploadJob: {
     findMany: vi.fn(async (_args?: unknown) => [] as unknown[]),
-    update: vi.fn(async (_args: { data: Record<string, unknown> }) => ({})),
+    updateMany: vi.fn(async (_args: { data: Record<string, unknown> }) => ({count:1})),
   },
 };
+const db = { ...tx, $transaction: (run:(client:typeof tx)=>Promise<unknown>)=>run(tx) };
 vi.mock('@/server/db', () => ({ db }));
 
 const settings = {
@@ -92,7 +94,7 @@ describe('daily limit', () => {
     const { deferForQuota } = await import('@/lib/autopost/service');
     const ok = await deferForQuota(job(), 'HTTP 403 quotaExceeded', new Date('2026-11-16T09:00:00Z'));
     expect(ok).toBe(true);
-    const call = db.uploadJob.update.mock.calls[0][0];
+    const call = db.uploadJob.updateMany.mock.calls[0][0];
     // Reset 17 Nov 08:00 UTC = 11:00 Moscow; first slot is 12:00 Moscow = 09:00 UTC.
     expect((call.data.scheduledAt as Date).toISOString()).toBe('2026-11-17T09:00:00.000Z');
     expect(call.data.status).toBe('QUEUED');
@@ -111,21 +113,21 @@ describe('daily limit', () => {
     });
     const { deferForQuota } = await import('@/lib/autopost/service');
     await deferForQuota(job(),'quotaExceeded',new Date(from!));
-    expect((db.uploadJob.update.mock.calls[0][0].data.scheduledAt as Date).toISOString()).toBe(expected);
+    expect((db.uploadJob.updateMany.mock.calls[0][0].data.scheduledAt as Date).toISOString()).toBe(expected);
   });
 
   it('leaves other jobs and endless deferrals to the normal failure path', async () => {
     const { deferForQuota, MAX_QUOTA_DEFERRALS } = await import('@/lib/autopost/service');
     expect(await deferForQuota(job({ consumerRef: null }), 'quotaExceeded')).toBe(false);
     expect(await deferForQuota(job({ retryCount: MAX_QUOTA_DEFERRALS }), 'quotaExceeded')).toBe(false);
-    expect(db.uploadJob.update).not.toHaveBeenCalled();
+    expect(db.uploadJob.updateMany).not.toHaveBeenCalled();
   });
 
   it('a channel with autopost off keeps the video in stock', async () => {
     db.autopostChannel.upsert.mockResolvedValueOnce({ ...settings, autopostEnabled: false });
     const { deferForQuota } = await import('@/lib/autopost/service');
     await deferForQuota(job(), 'quotaExceeded', new Date('2026-11-16T09:00:00Z'));
-    const call = db.uploadJob.update.mock.calls[0][0];
+    const call = db.uploadJob.updateMany.mock.calls[0][0];
     expect(call.data.scheduledAt).toBeNull();
   });
 });

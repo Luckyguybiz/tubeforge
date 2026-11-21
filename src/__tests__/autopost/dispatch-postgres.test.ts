@@ -4,7 +4,7 @@ import type { ChannelPlatform, Prisma } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
 import { GET } from '@/app/api/cron/youtube-upload-processor/route';
-import { rescheduleVideo, updateSettings } from '@/lib/autopost/service';
+import { deferForQuota, rescheduleVideo, updateSettings } from '@/lib/autopost/service';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 import { SocialApi } from '@/lib/autopost/social/api';
 
@@ -83,6 +83,16 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     expect(results.find(result=>result.status==='rejected')).toMatchObject({reason:{code:'gap'}});
     expect(await db.uploadJob.count({where:{channelId:channel,scheduledAt:future}})).toBe(1);
     expect(await db.uploadJob.count({where:{channelId:channel,scheduledAt:null}})).toBe(1);
+  });
+
+  it('reserves separate slots for concurrent quota deferrals and ignores a stale worker', async () => {
+    const [first,second] = await Promise.all(['worker1','worker2'].map(lockedBy => make({status:'UPLOADING',lockedBy})));
+    expect(await Promise.all([first,second].map(job=>deferForQuota(job,'quotaExceeded',now)))).toEqual([true,true]);
+    const records = await Promise.all([read(first.id),read(second.id)]);
+    expect(records.every(job=>job.status==='QUEUED' && job.scheduledAt && job.retryCount===1)).toBe(true);
+    expect(new Set(records.map(job=>job.scheduledAt?.getTime())).size).toBe(2);
+    expect(await deferForQuota(first,'quotaExceeded',now)).toBe(false);
+    expect((await read(first.id)).scheduledAt).toEqual(records[0].scheduledAt);
   });
 
   it.each(['pause', 'disable'] as const)('%s includes overdue and imminent queued jobs', async action => {

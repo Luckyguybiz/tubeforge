@@ -633,8 +633,8 @@ async function handleRequest(request: Request) {
         }
         const nextRetryCount = job.retryCount + 1;
         const isRetriable = result.retriable && nextRetryCount < MAX_RETRIES;
-        await db.uploadJob.update({
-          where: { id: job.id },
+        const changed = await db.uploadJob.updateMany({
+          where: { id: job.id, status: 'UPLOADING', lockedBy: workerId, retryCount: job.retryCount },
           data: {
             status: isRetriable ? 'QUEUED' : 'FAILED',
             errorMessage: result.error.slice(0, 1000),
@@ -645,6 +645,7 @@ async function handleRequest(request: Request) {
             ...(isRetriable ? {} : { completedAt: new Date() }),
           },
         });
+        if (!changed.count) return { id: job.id, status: 'superseded' as const };
         if (!isRetriable && job.consumerRef === AUTOPOST_REF && classifyError(result.error) === 'auth') {
           // The app shows the channel as disconnected until it is connected again.
           await db.autopostChannel
@@ -678,7 +679,7 @@ async function handleRequest(request: Request) {
         if (r.value.status === 'completed') acc.completed++;
         else if (r.value.status === 'failed') acc.failed++;
         else if (r.value.status === 'verifying') acc.verifying++;
-        else acc.requeued++;
+        else if (r.value.status === 'requeued') acc.requeued++;
       } else {
         acc.crashed++;
         // Sentry capture for uncaught crashes (rare — processJob has its
