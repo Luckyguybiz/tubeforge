@@ -27,3 +27,21 @@ it('asks for a board check after a lost response and removes the submit action',
   fireEvent.click(confirm);expect(await screen.findByRole('alert')).toHaveTextContent('Check your board');
   expect(screen.queryByRole('button',{name:'Publish Pin'})).toBeNull();
 });
+
+it('retries preparation with the uploaded source and replaces it only after the server reports it missing', async () => {
+  const upload = vi.spyOn(api,'uploadStudioVideo').mockResolvedValueOnce({fileId:'original'}).mockResolvedValueOnce({fileId:'replacement'});
+  const send = vi.spyOn(api,'studioRequest').mockRejectedValueOnce(new TypeError('offline'))
+    .mockRejectedValueOnce(new api.StudioError('file_missing','missing')).mockResolvedValueOnce({ticket:'prepared'});
+  render(<PinterestComposer accountId="pinterest:7" board={{id:'21',privacy:'SECRET',name:'Trips'}} visibilityLabel="Secret" lang="en" onBusy={()=>{}} />);
+  fireEvent.change(screen.getByLabelText('Video'),{target:{files:[new File(['v'],'clip.mp4',{type:'video/mp4'})]}});
+  fireEvent.change(screen.getByLabelText('Pin title'),{target:{value:'Hello'}});
+  const form = screen.getByRole('button',{name:'Prepare video'}).closest('form')!;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    fireEvent.submit(form);
+    await screen.findByText('Could not prepare the video. Try again.');
+  }
+  fireEvent.submit(form);
+  await screen.findByRole('button',{name:'Publish Pin'});
+  expect(upload).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls.map(([,init]) => JSON.parse(String(init?.body)).fileId)).toEqual(['original','original','replacement']);
+});

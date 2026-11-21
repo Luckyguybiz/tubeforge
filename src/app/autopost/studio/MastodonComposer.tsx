@@ -2,7 +2,8 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import type { StudioLanguage } from '../market-locales';
-import { isStudioVideo, StudioError, studioRequest, uploadStudioVideo } from './studio-api';
+import { isStudioVideo, StudioError, studioRequest } from './studio-api';
+import { useStudioUpload } from './useStudioUpload';
 
 const labels = {
   en: ['Schedule a video','Video','Caption','Local time','Audience','Followers','Unlisted','Public','Prepare video','Confirm schedule','Processing. Check again to finish scheduling.','Scheduled','Choose a video and a time at least five minutes ahead.','Could not confirm this step. Try again.','Start again','Video description'],
@@ -32,6 +33,7 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const storedVideo = useStudioUpload();
   const lock = useRef(false);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const send = <T,>(payload: object) => studioRequest<T>('/mastodon/schedule', {
@@ -56,7 +58,7 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
           setError(invalid);
           return;
         }
-        const {fileId} = await uploadStudioVideo(file, setProgress);
+        const fileId = await storedVideo.upload(file, setProgress);
         const result = await send<{ticket:string}>({step:'prepare', accountId, fileId, when:when.toISOString(),
           caption:form.get('caption'), description:form.get('description'), visibility:form.get('visibility')});
         setTicket(result.ticket);
@@ -71,6 +73,7 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
         }
       }
     } catch (cause) {
+      if (cause instanceof StudioError && cause.code === 'file_missing') storedVideo.clear();
       if (cause instanceof StudioError && ['expired','schedule_too_soon'].includes(cause.code)) {
         setTicket('');
         setError(invalid);
@@ -114,6 +117,6 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
       <p role="status">{receipt || message || (progress === null ? '' : progress+'%')}</p>
       {!receipt && <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white disabled:opacity-50">{ticket ? confirm : prepare}</button>}
       {cancelTicket && <button type="button" disabled={busy} onClick={cancel} className="min-h-11 rounded-lg border border-slate-300 px-4">{cancelLabel}</button>}
-      {receipt && <button type="reset" disabled={busy} onClick={()=>{setTicket('');setReceipt('');setCancelTicket('');setError('');setMessage('');}}>{restart}</button>}
+      {receipt && <button type="reset" disabled={busy} onClick={()=>{storedVideo.clear();setTicket('');setReceipt('');setCancelTicket('');setError('');setMessage('');}}>{restart}</button>}
     </form></details>;
 }

@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 import { allowsPaidPartnership } from '@/lib/autopost/social/visibility';
 import type { TikTokCreator } from '@/lib/autopost/social/api';
 import type { MobilePost } from '@/lib/autopost/present';
-import { isStudioVideo, platformLabel, StudioError, studioRequest, uploadStudioVideo, type StudioChannel, type ComposerStart } from './studio-api';
+import { isStudioVideo, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
+import { useStudioUpload } from './useStudioUpload';
 
 const copy = {
   ru: {
@@ -413,7 +414,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
   const [progress, setProgress] = useState(0);
   const [saving, setSaving] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const uploaded = useRef<{ file: File; fileId: string } | null>(null);
+  const storedVideo = useStudioUpload();
   const isTikTok = selected?.platform === 'tiktok';
   const isYouTube = selected?.platform === 'youtube';
 
@@ -468,7 +469,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     setConsent(false);
     setDirty(true);
     setFile(candidate);
-    uploaded.current = null;
+    storedVideo.clear();
     if (!title) setTitle(candidate.name.replace(/\.[^.]+$/, '').slice(0, 100));
   }
 
@@ -528,16 +529,13 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     setBusy(true);
     setProgress(0);
     try {
-      if (uploaded.current?.file !== file) {
-        const stored = await uploadStudioVideo(file, setProgress);
-        uploaded.current = { file, fileId: stored.fileId };
-      }
+      const fileId = await storedVideo.upload(file, setProgress);
       setSaving(true);
       const result = await studioRequest<{ post: MobilePost }>('', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fileId: uploaded.current.fileId,
+          fileId,
           channelId,
           title: title.trim(),
           description: description.trim(),
@@ -551,7 +549,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
       onScheduled(result.post);
     } catch (failure) {
       const code = failure instanceof StudioError ? failure.code : '';
-      if (code === 'file_missing') uploaded.current = null;
+      if (code === 'file_missing') storedVideo.clear();
       let message = c.unexpected;
       if (code === 'not_video' || code === 'too_large') message = c.invalidFile;
       else if (code === 'storage_full') message = c.storageFull;

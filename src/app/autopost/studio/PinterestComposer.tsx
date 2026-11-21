@@ -2,7 +2,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { StudioLanguage } from '../market-locales';
 import type { PinterestBoard } from '@/lib/autopost/social/pinterest-video';
-import { isStudioVideo, studioRequest, StudioError, uploadStudioVideo } from './studio-api';
+import { isStudioVideo, studioRequest, StudioError } from './studio-api';
+import { useStudioUpload } from './useStudioUpload';
 
 const copy = {
   en:['Video','Pin title','Description','Prepare video','Publish Pin','Processing video. Check again.','Open published Pin','Check your board before creating another Pin.','Could not prepare the video. Try again.','Create another Pin'],
@@ -26,6 +27,7 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
   const [note,setNote]=useState('');
   const [progress,setProgress]=useState<number|null>(null);
   const [busy,setBusy]=useState(false);
+  const storedVideo = useStudioUpload();
   const lock=useRef(false);
   const send=<T,>(body:object)=>studioRequest<T>('/pinterest/pins',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   async function submit(event:FormEvent<HTMLFormElement>) {
@@ -39,7 +41,7 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
         const file=input instanceof HTMLInputElement ? input.files?.[0] : null;
         const fields=new FormData(form);
         if(!file || !isStudioVideo(file)) {setNote(failed);return;}
-        const {fileId}=await uploadStudioVideo(file,setProgress);
+        const fileId = await storedVideo.upload(file, setProgress);
         const result=await send<{ticket:string}>({step:'prepare',accountId,fileId,board:{id:board.id,privacy:board.privacy},
           title:fields.get('title'),description:fields.get('description')});
         setTicket(result.ticket);
@@ -50,6 +52,7 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
         else setUncertain(true);
       }
     } catch(e) {
+      if (e instanceof StudioError && e.code === 'file_missing') storedVideo.clear();
       if(ticket && (!(e instanceof StudioError) || ['unknown_delivery','ticket_unavailable'].includes(e.code))) setUncertain(true);
       else setNote(failed);
     } finally {lock.current=false;setBusy(false);onBusy(false);setProgress(null);}
@@ -72,6 +75,6 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
     {pin && <a href={'https://www.pinterest.com/pin/'+pin+'/'} className="font-semibold text-blue-700 underline">{open}</a>}
     {(note || progress!==null) && <p role="status">{note || progress+'%'}</p>}
     {!uncertain && !pin && <button disabled={busy} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white">{ticket?publish:prepare}</button>}
-    {pin && <button type="reset" onClick={()=>{setPin('');setTicket('');setNote('');setFilename('');}} className="min-h-11">{another}</button>}
+    {pin && <button type="reset" onClick={()=>{storedVideo.clear();setPin('');setTicket('');setNote('');setFilename('');}} className="min-h-11">{another}</button>}
   </form>;
 }
