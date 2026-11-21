@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { StudioLanguage } from '../market-locales';
 import { studioRequest, StudioError, isStudioVideo } from './studio-api';
-import { useStudioUpload } from './useStudioUpload';
+import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 import { fitsLinkedInFile } from '@/lib/autopost/social/linkedin-media-limits';
 
@@ -62,6 +62,7 @@ export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;
     }catch(err){
       if(err instanceof StudioError && err.code==='file_missing')stored.clear();
       if(ticket && (!(err instanceof StudioError)||['unknown_delivery','ticket_unavailable'].includes(err.code))) setUncertain(true);
+      else if (err instanceof StudioError && err.code==='storage_full') setNote(storageFullMessage[lang]);
       else setNote(err instanceof StudioError && err.code==='linkedin_video_spec' ? requirements[lang] : failed);
     }finally{lock.current=false;setBusy(false);}
   }

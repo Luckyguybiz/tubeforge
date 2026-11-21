@@ -8,7 +8,7 @@ import { allowsPaidPartnership } from '@/lib/autopost/social/visibility';
 import type { TikTokCreator } from '@/lib/autopost/social/api';
 import type { MobilePost } from '@/lib/autopost/present';
 import { isStudioVideo, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
-import { useStudioUpload } from './useStudioUpload';
+import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 const copy = {
   ru: {
@@ -60,7 +60,6 @@ const copy = {
     instagramConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе.',
     tiktokConsent: 'Подтверждаю публикацию с выбранными настройками и принимаю условия использования музыки TikTok.',
     music: 'Условия использования музыки TikTok',
-    storageFull: "На сервере недостаточно места. Ролик остался выбранным, попробуйте загрузить его позже.",
     invalidFile: 'Выберите видео MP4, MOV или WebM размером до 2 ГБ.',
     invalidTime: 'Выберите время в будущем.',
     tooClose: 'Выберите время не раньше чем через 15 минут.',
@@ -119,7 +118,6 @@ const copy = {
     instagramConsent: 'I confirm this Reel will be published publicly.',
     tiktokConsent: 'I confirm these publishing settings and agree to TikTok Music Usage Confirmation.',
     music: 'TikTok Music Usage Confirmation',
-    storageFull: "Not enough space on the server. Your video is still selected. Try uploading it again later.",
     invalidFile: 'Choose an MP4, MOV or WebM video up to 2 GB.',
     invalidTime: 'Pick a future date and time.',
     tooClose: 'Choose a time at least 15 minutes away.',
@@ -178,7 +176,6 @@ const copy = {
     instagramConsent: "Confirmo que este Reel se publicará de forma pública.",
     tiktokConsent: "Confirmo estos ajustes y acepto la confirmación de uso de música de TikTok.",
     music: "Confirmación de uso de música de TikTok",
-    storageFull: "No hay suficiente espacio en el servidor. Tu vídeo sigue seleccionado. Vuelve a intentar subirlo más tarde.",
     invalidFile: "Elige un vídeo MP4, MOV o WebM de hasta 2 GB.",
     invalidTime: "Elige una fecha y una hora futuras.",
     tooClose: "Elige una hora con al menos 15 minutos de margen.",
@@ -237,7 +234,6 @@ const copy = {
     instagramConsent: "Confirmo que este Reel será publicado de forma pública.",
     tiktokConsent: "Confirmo estes ajustes e concordo com a confirmação de uso de música do TikTok.",
     music: "Confirmação de uso de música do TikTok",
-    storageFull: "Espaço insuficiente no servidor. Seu vídeo continua selecionado. Tente enviar novamente mais tarde.",
     invalidFile: "Escolha um vídeo MP4, MOV ou WebM de até 2 GB.",
     invalidTime: "Escolha uma data e um horário futuros.",
     tooClose: "Escolha um horário com pelo menos 15 minutos de antecedência.",
@@ -296,7 +292,6 @@ const copy = {
     instagramConsent: "Ich bestätige, dass dieses Reel öffentlich erscheint.",
     tiktokConsent: "Ich bestätige diese Einstellungen und stimme TikToks Bestätigung zur Musiknutzung zu.",
     music: "TikTok-Bestätigung zur Musiknutzung",
-    storageFull: "Nicht genug Speicherplatz auf dem Server. Dein Video ist weiterhin ausgewählt. Versuche es später erneut.",
     invalidFile: "Wähle ein MP4-, MOV- oder WebM-Video mit bis zu 2 GB.",
     invalidTime: "Wähle Datum und Uhrzeit in der Zukunft.",
     tooClose: "Wähle einen Termin mit mindestens 15 Minuten Vorlauf.",
@@ -355,7 +350,6 @@ const copy = {
     instagramConsent: "Je confirme que ce Reel sera publié en mode public.",
     tiktokConsent: "Je confirme ces réglages et j’accepte la confirmation d’utilisation de la musique de TikTok.",
     music: "Confirmation d’utilisation de la musique de TikTok",
-    storageFull: "Espace insuffisant sur le serveur. Votre vidéo reste sélectionnée. Réessayez de l’envoyer plus tard.",
     invalidFile: "Choisissez une vidéo MP4, MOV ou WebM de 2 Go maximum.",
     invalidTime: "Choisissez une date et une heure à venir.",
     tooClose: "Choisissez un horaire dans au moins 15 minutes.",
@@ -552,7 +546,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
       if (code === 'file_missing') storedVideo.clear();
       let message = c.unexpected;
       if (code === 'not_video' || code === 'too_large') message = c.invalidFile;
-      else if (code === 'storage_full') message = c.storageFull;
+      else if (code === 'storage_full') message = storageFullMessage[lang];
       else if (code === 'channel_lost') message = c.reconnection;
       else if (code === 'post_already_created') message = c.alreadyCreated;
       else if (code === 'too_soon') message = c.tooClose;

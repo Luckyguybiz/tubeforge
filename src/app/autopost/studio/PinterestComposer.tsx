@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import type { StudioLanguage } from '../market-locales';
 import type { PinterestBoard } from '@/lib/autopost/social/pinterest-video';
 import { isStudioVideo, studioRequest, StudioError } from './studio-api';
-import { useStudioUpload } from './useStudioUpload';
+import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 const copy = {
   en:['Video','Pin title','Description','Prepare video','Publish Pin','Processing video. Check again.','Open published Pin','Check your board before creating another Pin.','Could not prepare the video. Try again.','Create another Pin'],
@@ -54,7 +54,7 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
     } catch(e) {
       if (e instanceof StudioError && e.code === 'file_missing') storedVideo.clear();
       if(ticket && (!(e instanceof StudioError) || ['unknown_delivery','ticket_unavailable'].includes(e.code))) setUncertain(true);
-      else setNote(failed);
+      else setNote(e instanceof StudioError && e.code==='storage_full' ? storageFullMessage[lang] : failed);
     } finally {lock.current=false;setBusy(false);onBusy(false);setProgress(null);}
   }
   const field='mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3';

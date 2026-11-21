@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { StudioLanguage } from '../market-locales';
 import { isStudioVideo, StudioError, studioRequest } from './studio-api';
-import { useStudioUpload } from './useStudioUpload';
+import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 const labels = {
   en: ['Schedule a video','Video','Caption','Local time','Audience','Followers','Unlisted','Public','Prepare video','Confirm schedule','Processing. Check again to finish scheduling.','Scheduled','Choose a video and a time at least five minutes ahead.','Could not confirm this step. Try again.','Start again','Video description'],
@@ -77,7 +77,7 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
       if (cause instanceof StudioError && ['expired','schedule_too_soon'].includes(cause.code)) {
         setTicket('');
         setError(invalid);
-      } else setError(failed);
+      } else setError(cause instanceof StudioError && cause.code==='storage_full' ? storageFullMessage[lang] : failed);
     } finally {
       lock.current = false;
       setBusy(false);

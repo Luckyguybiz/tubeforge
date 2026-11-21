@@ -44,3 +44,19 @@ it('prepares for the selected Threads profile and requires confirmation before s
   expect(upload).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('button',{name:'Confirm publication'})).toBeNull();
 });
+
+it('retains the selected Threads video when the media volume is full',async()=>{
+  const file=new File(['clip'],'clip.mp4',{type:'video/mp4'});
+  const upload=vi.spyOn(api,'uploadStudioVideo').mockRejectedValueOnce(new api.StudioError('storage_full','test')).mockResolvedValueOnce({fileId:'owned-video'});
+  const send=vi.spyOn(api,'studioRequest').mockResolvedValue({ticket:'receipt'});
+  render(<MemberVideoComposer platform="threads" accountId="threads:31" lang="en"/>);
+  fireEvent.click(screen.getByText('Post a video'));
+  fireEvent.change(screen.getByLabelText('Video'),{target:{files:[file]}});
+  const form=screen.getByRole('button',{name:'Prepare video'}).closest('form')!;
+  fireEvent.submit(form);
+  await screen.findByText(/Not enough space on the server/);
+  expect(send).not.toHaveBeenCalled();
+  fireEvent.submit(form);
+  await screen.findByRole('button',{name:'Confirm publication'});
+  expect(upload.mock.calls.map(([source])=>source)).toEqual([file,file]);
+});
