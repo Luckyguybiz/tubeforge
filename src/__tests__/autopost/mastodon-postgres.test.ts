@@ -38,6 +38,8 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Studio authorization o
       const url=String(input);
       const parsed=new URL(url);
       if(parsed.hostname==='graph.threads.com'){
+        if(parsed.pathname==='/debug_token') return Response.json({data:{is_valid:true,app_id:'threads-client',user_id:'873',scopes:['threads_basic','threads_content_publish']}});
+        if(parsed.searchParams.get('grant_type')==='client_credentials') return Response.json({access_token:'app-fixture'});
         if(parsed.pathname==='/oauth/access_token') return Response.json({access_token:(options.body as URLSearchParams).get('code')});
         if(parsed.pathname==='/access_token') return Response.json({access_token:parsed.searchParams.get('access_token'),expires_in:3600});
         if(parsed.pathname==='/v1.0/me') return Response.json({id:'873',username:'fixture'});

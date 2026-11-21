@@ -20,7 +20,7 @@ async function json(url:URL, init:RequestInit) {
 
 export async function exchangeThreadsCode(client:{clientId:string;clientSecret:string},code:string):Promise<SocialIdentity> {
   if (!client.clientId || !client.clientSecret || !code) throw new Error('Incomplete Threads authorization');
-  const short = z.object({access_token:z.string().min(1),permissions:z.array(z.string()).optional()})
+  const short = z.object({access_token:z.string().min(1)})
     .parse(await json(new URL('/oauth/access_token',graph),{method:'POST',body:new URLSearchParams({
       client_id:client.clientId,client_secret:client.clientSecret,redirect_uri:redirect,grant_type:'authorization_code',code,
     })}));
@@ -31,6 +31,21 @@ export async function exchangeThreadsCode(client:{clientId:string;clientSecret:s
   me.searchParams.set('fields','id,username,threads_profile_picture_url');
   const profile = z.object({id:z.string().regex(/^\d+$/),username:z.string().min(1),threads_profile_picture_url:z.string().url().nullish()})
     .parse(await json(me,{headers:{Authorization:'Bearer '+token.access_token}}));
+  const appExchange = new URL('/oauth/access_token',graph);
+  appExchange.search = new URLSearchParams({client_id:client.clientId,client_secret:client.clientSecret,grant_type:'client_credentials'}).toString();
+  const app = z.object({access_token:z.string().min(1)}).parse(await json(appExchange,{}));
+  const inspect = new URL('/debug_token',graph);
+  inspect.searchParams.set('input_token',token.access_token);
+  const { data } = z.object({data:z.object({
+    is_valid:z.literal(true),app_id:z.string(),user_id:z.string(),scopes:z.array(z.string()),
+    expires_at:z.number().int().nonnegative().optional(),data_access_expires_at:z.number().int().nonnegative().optional(),
+  })}).parse(await json(inspect,{headers:{Authorization:'Bearer '+app.access_token}}));
+  if (data.app_id!==client.clientId || data.user_id!==profile.id || !data.scopes.includes('threads_basic')) {
+    throw new Error('Threads did not confirm this profile grant');
+  }
+  const now=Math.floor(Date.now()/1000);
+  const expiresAt=Math.min(now+token.expires_in,data.expires_at || Infinity,data.data_access_expires_at || Infinity);
+  if (expiresAt<=now) throw new Error('Expired Threads grant');
   return {remoteId:profile.id,title:profile.username,thumbnail:profile.threads_profile_picture_url ?? null,
-    accessToken:token.access_token,refreshToken:null,expiresAt:Math.floor(Date.now()/1000)+token.expires_in,scope:(short.permissions??[]).join(' ')};
+    accessToken:token.access_token,refreshToken:null,expiresAt,scope:scopes.filter(scope=>data.scopes.includes(scope)).join(' ')};
 }
