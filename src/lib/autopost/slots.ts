@@ -112,9 +112,9 @@ export function checkManualTime(ctx: SlotContext, at: Date, now: Date): ManualTi
   if (t < now.getTime() + (ctx.leadMinutes ?? DEFAULT_LEAD_MINUTES) * MINUTE) return 'too_soon';
   if (t > now.getTime() + 366 * DAY) return 'horizon';
   if (ctx.pausedUntil && t < ctx.pausedUntil.getTime()) return 'paused';
-  const gap = Math.max(0, ctx.rules.minGapMinutes) * MINUTE;
+  const gap = Math.max(1, ctx.rules.minGapMinutes) * MINUTE;
   const taken = ctx.occupied.map((d) => d.getTime());
-  if (gap > 0 && taken.some((x) => Math.abs(x - t) < gap)) return 'gap';
+  if (taken.some((x) => Math.abs(x - t) < gap)) return 'gap';
   const { start, end } = localDayStart(at, ctx.rules.timezone, 0);
   const usedThatDay = taken.filter((x) => x >= start.getTime() && x < end.getTime()).length;
   if (usedThatDay >= Math.min(ctx.dailyCap, 24)) return 'cap';

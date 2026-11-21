@@ -528,38 +528,41 @@ export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now =
   if (job.status !== 'QUEUED' && job.status !== 'FAILED') {
     throw new AutopostError(409, 'invalid_state', 'This video can no longer be moved');
   }
-  const s = await ensureSettings(job.channelId);
-  const ctx = await slotContext(s, now, [job.id]);
-  let scheduledAt: Date;
-  let slotReason: AutopostMeta['slotReason'];
-  if (at === 'auto') {
-    // Its own current slot counts as taken: «move» means the next free one.
-    if (job.scheduledAt) ctx.occupied.push(job.scheduledAt);
-    const [slot] = nextFreeSlots(ctx, now, 1);
-    if (!slot) throw new AutopostError(409, 'no_free_slots', 'No free slots: check the channel slots and weekdays');
-    scheduledAt = slot.at;
-    slotReason = slot.reason;
-  } else {
-    const when = new Date(at);
-    const problem = checkManualTime(ctx, when, now);
-    if (problem) throw timeError(problem);
-    scheduledAt = when;
-    slotReason = 'manual';
-  }
-  const updated = await db.uploadJob.updateMany({
-    where: { id: job.id, status: job.status, scheduledAt: job.scheduledAt, youtubeVideoId: job.youtubeVideoId },
-    data: {
-      status: 'QUEUED',
-      scheduledAt,
-      errorMessage: null,
-      retryCount: 0,
-      startedAt: null,
-      completedAt: null,
-      metadata: withMeta(job, { slotReason }),
-    },
+  return db.$transaction(async tx => {
+    await lockSchedule(tx, job.userId);
+    const s = await ensureSettings(job.channelId, null, tx);
+    const ctx = await slotContext(s, now, [job.id], tx);
+    let scheduledAt: Date;
+    let slotReason: AutopostMeta['slotReason'];
+    if (at === 'auto') {
+      // Its own current slot counts as taken: «move» means the next free one.
+      if (job.scheduledAt) ctx.occupied.push(job.scheduledAt);
+      const [slot] = nextFreeSlots(ctx, now, 1);
+      if (!slot) throw new AutopostError(409, 'no_free_slots', 'No free slots: check the channel slots and weekdays');
+      scheduledAt = slot.at;
+      slotReason = slot.reason;
+    } else {
+      const when = new Date(at);
+      const problem = checkManualTime(ctx, when, now);
+      if (problem) throw timeError(problem);
+      scheduledAt = when;
+      slotReason = 'manual';
+    }
+    const updated = await tx.uploadJob.updateMany({
+      where: { id: job.id, status: job.status, scheduledAt: job.scheduledAt, youtubeVideoId: job.youtubeVideoId },
+      data: {
+        status: 'QUEUED',
+        scheduledAt,
+        errorMessage: null,
+        retryCount: 0,
+        startedAt: null,
+        completedAt: null,
+        metadata: withMeta(job, { slotReason }),
+      },
+    });
+    if (!updated.count) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
+    return tx.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
   });
-  if (!updated.count) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
-  return db.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
 }
 
 export async function cancelVideo(job: UploadJob, now = new Date()): Promise<UploadJob> {

@@ -4,7 +4,7 @@ import type { ChannelPlatform, Prisma } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
 import { GET } from '@/app/api/cron/youtube-upload-processor/route';
-import { updateSettings } from '@/lib/autopost/service';
+import { rescheduleVideo, updateSettings } from '@/lib/autopost/service';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 import { SocialApi } from '@/lib/autopost/social/api';
 
@@ -74,6 +74,16 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     if (owner) await db.user.delete({ where: { id: owner } });
   });
   afterAll(() => db.$disconnect());
+
+  it('only moves one of two different videos into the same manual slot even with no configured gap', async () => {
+    await db.autopostChannel.create({data:{channelId:channel, minGapMinutes:0}});
+    const jobs = await Promise.all([make({scheduledAt:null}),make({scheduledAt:null})]);
+    const results = await Promise.allSettled(jobs.map(job=>rescheduleVideo(job,future.toISOString(),now)));
+    expect(results.filter(result=>result.status==='fulfilled')).toHaveLength(1);
+    expect(results.find(result=>result.status==='rejected')).toMatchObject({reason:{code:'gap'}});
+    expect(await db.uploadJob.count({where:{channelId:channel,scheduledAt:future}})).toBe(1);
+    expect(await db.uploadJob.count({where:{channelId:channel,scheduledAt:null}})).toBe(1);
+  });
 
   it.each(['pause', 'disable'] as const)('%s includes overdue and imminent queued jobs', async action => {
     const times = [due, now, new Date(+now + 30_000), new Date(+now + 120_000)];
