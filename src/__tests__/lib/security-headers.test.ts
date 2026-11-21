@@ -35,6 +35,15 @@ describe('security-headers', () => {
     expect(csp.value).toContain('i.ytimg.com');
   });
 
+  it('allows channel photo CDNs only as image sources', () => {
+    const policy = securityHeaders.find(h => h.key === 'Content-Security-Policy')!.value.split('; ');
+    const images = policy.find(rule => rule.startsWith('img-src '))!.split(' ');
+    for (const source of ['https://*.fbcdn.net', 'https://*.cdninstagram.com', 'https://*.tiktokcdn.com']) {
+      expect(images).toContain(source);
+      expect(policy.filter(rule => rule.includes(source))).toHaveLength(1);
+    }
+  });
+
   it('CSP should allow API connections to OpenAI and Anthropic', () => {
     const csp = securityHeaders.find((h) => h.key === 'Content-Security-Policy')!;
     expect(csp.value).toContain('api.openai.com');
