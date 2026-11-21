@@ -71,16 +71,21 @@ export async function tikTokenRequest(grant: { code: string } | { refresh_token:
   return token;
 }
 
+export async function getTikTokProfile(accessToken: string, openId: string) {
+  const raw = await json('https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const profile = z.object({ data: z.object({ user: z.object({ open_id: z.string(), display_name: z.string(), avatar_url: z.string().optional() }) }) }).parse(raw).data.user;
+  if (profile.open_id !== openId) throw new SocialApiError('auth');
+  return profile;
+}
+
 export async function exchangeSocialCode(platform: SocialPlatform, code: string): Promise<SocialIdentity[]> {
   const cfg = socialConfig(platform);
   if (!cfg) throw new Error('Social provider is not configured');
   if (platform === 'tiktok') {
     const token = await tikTokenRequest({ code });
-    const raw = await json('https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url', {
-      headers: { Authorization: `Bearer ${token.access_token}` },
-    });
-    const profile = z.object({ data: z.object({ user: z.object({ open_id: z.string(), display_name: z.string(), avatar_url: z.string().optional() }) }) }).parse(raw).data.user;
-    if (profile.open_id !== token.open_id) throw new SocialApiError('auth');
+    const profile = await getTikTokProfile(token.access_token, token.open_id);
     return [{ remoteId: token.open_id, title: profile.display_name, thumbnail: profile.avatar_url ?? null,
       accessToken: token.access_token, refreshToken: token.refresh_token,
       expiresAt: Math.floor(Date.now() / 1000) + token.expires_in, scope: token.scope }];

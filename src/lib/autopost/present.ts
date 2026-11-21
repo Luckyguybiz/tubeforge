@@ -5,6 +5,7 @@
 import type { AutopostChannel, Channel, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
 import { DAY } from './time';
+import { refreshChannelPortraits } from './social/portrait';
 import { AUTOPOST_REF, DAILY_CAP, mobileV1Platforms, activePauseUntil, classifyError, ensureSettings, metaOf, rulesOf, type ErrorCode } from './service';
 
 export type MobilePostStatus = 'ready' | 'scheduled' | 'uploading' | 'processing' | 'published' | 'failed' | 'cancelled';
@@ -178,6 +179,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
       }, now),
     );
   }
+  refreshChannelPortraits(userId, out);
   return out;
 }
 
