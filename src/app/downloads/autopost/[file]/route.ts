@@ -1,6 +1,8 @@
 import { Readable } from 'node:stream';
 import { openAndroidFile } from '@/app/autopost/android-download-server';
-import release from '@/app/autopost/android-build.json';
+import { join } from 'node:path';
+import previous from '@/app/autopost/android-build-12.json';
+import current from '@/app/autopost/android-build.json';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,8 +11,9 @@ type Context = { params: Promise<{ file: string }> };
 
 async function download(request: Request, context: Context, head: boolean) {
   const { file: name } = await context.params;
-  if (name !== release.fileName) return new Response(null, { status: 404 });
-  const verified = await openAndroidFile();
+  const release = [current, previous].find(build => build.fileName === name);
+  if (!release) return new Response(null, { status: 404 });
+  const verified = await openAndroidFile(join(process.cwd(), 'release-files', 'autopost', release.fileName), release);
   if (!verified) return new Response(null, { status: 404 });
   const { file, modified } = verified;
   let streaming = false;
