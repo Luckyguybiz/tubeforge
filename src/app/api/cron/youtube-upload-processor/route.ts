@@ -139,6 +139,25 @@ interface YouTubeUploadResponse {
   status?: { uploadStatus: string };
 }
 
+// Keep structured API reasons available to the scheduler even after long human-readable messages.
+async function youTubeErrorDetail(response: Response): Promise<string> {
+  const body = await response.text().catch(() => '');
+  try {
+    const errors: unknown = JSON.parse(body)?.error?.errors;
+    if (Array.isArray(errors)) {
+      const reasons: string[] = [];
+      for (const item of errors) {
+        const reason = item?.reason;
+        if (typeof reason === 'string' && /^[a-zA-Z0-9_.-]{1,80}$/.test(reason)) reasons.push(reason);
+      }
+      if (reasons.length) return reasons.find(isDailyQuotaError) ?? reasons.join(', ').slice(0, 200);
+    }
+  } catch {
+    // Some upstream errors arrive as plain text.
+  }
+  return body.slice(0, 200);
+}
+
 async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string } | { ok: false; error: string; retriable: boolean }> {
   try {
     const fromApp = job.consumerRef === AUTOPOST_REF;
@@ -177,9 +196,9 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
     );
 
     if (!metadataRes.ok) {
-      const body = await metadataRes.text().catch(() => '');
+      const detail = await youTubeErrorDetail(metadataRes);
       const retriable = metadataRes.status >= 500 || metadataRes.status === 429;
-      return { ok: false, error: `Metadata POST failed: HTTP ${metadataRes.status} ${body.slice(0, 200)}`, retriable };
+      return { ok: false, error: `Metadata POST failed: HTTP ${metadataRes.status} ${detail}`, retriable };
     }
 
     const uploadUrl = metadataRes.headers.get('location');
@@ -241,10 +260,10 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
       );
 
       if (!putRes.ok) {
-        const body = await putRes.text().catch(() => '');
+        const detail = await youTubeErrorDetail(putRes);
         return {
           ok: false,
-          error: `Video PUT failed: HTTP ${putRes.status} ${body.slice(0, 200)}`,
+          error: `Video PUT failed: HTTP ${putRes.status} ${detail}`,
           retriable: putRes.status >= 500,
         };
       }
@@ -408,10 +427,10 @@ async function uploadChunked(opts: {
         if (chunkRes.status === 308 || chunkRes.ok) break;
         if (chunkRes.status < 500) {
           // 4xx — not retriable
-          const body = await chunkRes.text().catch(() => '');
+          const detail = await youTubeErrorDetail(chunkRes);
           return {
             ok: false,
-            error: `Chunked PUT failed: HTTP ${chunkRes.status} at offset ${start} — ${body.slice(0, 200)}`,
+            error: `Chunked PUT failed: HTTP ${chunkRes.status} at offset ${start}: ${detail}`,
             retriable: false,
           };
         }
@@ -451,10 +470,10 @@ async function parseFinalResponse(
   totalUploaded: number,
 ): Promise<{ ok: true; videoId: string } | { ok: false; error: string; retriable: boolean }> {
   if (!res.ok) {
-    const body = await res.text().catch(() => '');
+    const detail = await youTubeErrorDetail(res);
     return {
       ok: false,
-      error: `Final chunk failed after ${totalUploaded} bytes: HTTP ${res.status} ${body.slice(0, 200)}`,
+      error: `Final chunk failed after ${totalUploaded} bytes: HTTP ${res.status} ${detail}`,
       retriable: res.status >= 500,
     };
   }

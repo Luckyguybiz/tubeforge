@@ -11,12 +11,17 @@ const mock = vi.hoisted(() => ({
   openMedia: vi.fn(),
   removeMedia: vi.fn(),
   webhook: vi.fn(),
+  deferQuota: vi.fn(),
 }));
 
 vi.mock('@/server/db', () => ({ db: {
   uploadJob: { findFirst: mock.findFirst, findMany: mock.findMany, findUnique: mock.findUnique, updateMany: mock.updateMany },
   account: { findFirst: mock.accountLookup },
 } }));
+vi.mock('@/lib/autopost/service', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/autopost/service')>(),
+  deferForQuota: mock.deferQuota,
+}));
 vi.mock('@/lib/env', () => ({ env: {} }));
 vi.mock('@/lib/autopost/media', () => ({ openLocalMedia: mock.openMedia, removeMediaByUrl: mock.removeMedia }));
 vi.mock('@/lib/autopost/social/worker', () => ({ processSocialQueue: async () => ({ processed: 0 }) }));
@@ -76,6 +81,32 @@ describe('YouTube mobile upload confirmation queue', () => {
     expect(mock.removeMedia).not.toHaveBeenCalled();
     expect(mock.webhook).toHaveBeenCalledTimes(1);
   });
+  it.each(['POST','PUT'])('defers a rejected %s when the structured daily quota reason follows a long message', async method => {
+    mock.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'job1' }]);
+    mock.findUnique.mockResolvedValue({ ...verificationJob, youtubeVideoId: null, tags: [], retryCount: 0 });
+    mock.openMedia.mockResolvedValue({ size: 1, contentType: 'video/mp4', open: () => new ReadableStream() });
+    mock.deferQuota.mockResolvedValue(true);
+    const response = Response.json({ error: { message: 'Detailed YouTube API error. '.repeat(12), errors: [{ reason: 'quotaExceeded' }] } }, { status: 403 });
+    const fetcher = vi.fn<typeof fetch>();
+    if (method === 'PUT') fetcher.mockResolvedValueOnce(new Response(null, { headers: { location: 'https://www.googleapis.com/upload/session' } }));
+    vi.stubGlobal('fetch', fetcher.mockResolvedValueOnce(response));
+    expect((await tick()).status).toBe(200);
+    expect(mock.deferQuota).toHaveBeenCalledWith(expect.objectContaining({ id: 'job1' }), expect.stringContaining('quotaExceeded'));
+    expect(mock.webhook).not.toHaveBeenCalled();
+    expect(mock.removeMedia).not.toHaveBeenCalled();
+  });
+
+  it('uses the provider reason when a non-quota error message mentions quotaExceeded', async () => {
+    mock.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'job1' }]);
+    mock.findUnique.mockResolvedValue({ ...verificationJob, youtubeVideoId: null, tags: [], retryCount: 0 });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({
+      error: { message: 'Invalid title: quotaExceeded', errors: [{ reason: 'invalidTitle' }] },
+    }, { status: 400 })));
+    expect((await tick()).status).toBe(200);
+    expect(mock.deferQuota).not.toHaveBeenCalled();
+    expect(mock.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }));
+  });
+
   it('persists the accepted ID before sending a completion webhook or removing its file', async () => {
     mock.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 'job1' }]);
     mock.findUnique.mockResolvedValue({ ...verificationJob, youtubeVideoId: null, tags: [] });
