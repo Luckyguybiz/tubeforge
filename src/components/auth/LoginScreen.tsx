@@ -31,6 +31,11 @@ const RESEND_COOLDOWN_SECONDS = 60;
 const CODE_LENGTH = 6;
 const MODE_STORAGE_KEY = 'tf-login-mode';
 
+const registerLabels = {
+  en: 'Create an account', ru: 'Создать аккаунт', es: 'Crear una cuenta',
+  de: 'Konto erstellen', fr: 'Créer un compte', 'pt-br': 'Criar uma conta', kk: 'Тіркелгі жасау',
+};
+
 type LoginStep = 'email' | 'code';
 type LoginMode = 'code' | 'password';
 
@@ -85,13 +90,17 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
 
   // Restore mode preference
   useEffect(() => {
+    if (isAutopost && registering) {
+      setMode('code');
+      return;
+    }
     try {
       const saved = localStorage.getItem(MODE_STORAGE_KEY);
       if (saved === 'password' || saved === 'code') setMode(saved);
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [isAutopost, registering]);
 
   const switchMode = useCallback((next: LoginMode) => {
     setMode(next);
@@ -321,8 +330,10 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
   }
 
   const productLocale = invitationLocale && isMarketLocale(invitationLocale) ? invitationLocale : locale;
+  const registerLabel = registerLabels[isMarketLocale(productLocale) ? productLocale : 'en'];
+  const emailHeading = isAutopost ? t('autopost.loginTitle') : t('auth.login.title');
   if (isAutopost && registering && !agePassed) {
-    return <OnlineAccess locale={productLocale} signInTitle={t('autopost.loginTitle')} accepted={() => {
+    return <OnlineAccess locale={productLocale} heading={registerLabel} accepted={() => {
       setAgePassed(true);
       if (searchParams.get('provider') === 'apple') void signIn('apple', { redirectTo: callbackUrl });
     }} />;
@@ -349,7 +360,7 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
               id="login-title"
               className="mb-1.5 text-center text-2xl font-semibold tracking-tight text-foreground"
             >
-              {isAutopost ? t('autopost.loginTitle') : t('auth.login.title')}
+              {isAutopost && registering && mode === 'code' ? registerLabel : emailHeading}
             </h1>
             {appleAvailable && <button type="button" onClick={() => { void signIn('apple', { redirectTo: callbackUrl }); }}
               className="my-3 flex h-[50px] w-full items-center justify-center overflow-hidden rounded-[10px] bg-black focus-visible:outline-2 focus-visible:outline-offset-2">
@@ -363,8 +374,7 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
             </button>}
             {isAutopost && !registering && !agePassed && <button type="button" onClick={() => setRegistering(true)}
               className="mb-3 min-h-11 w-full rounded-lg text-sm font-semibold text-brand-500 underline underline-offset-4">
-              {({ en:'Create an account', ru:'Создать аккаунт', es:'Crear una cuenta', de:'Konto erstellen',
-                  fr:'Créer un compte', 'pt-br':'Criar uma conta', kk:'Тіркелгі жасау' } as Record<string,string>)[invitationLocale || locale] || 'Create an account'}
+              {registerLabel}
             </button>}
             {/* The subtitle follows the selected tab. The static
                 "no password needed" line used to stay on screen while the

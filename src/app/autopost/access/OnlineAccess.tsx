@@ -8,8 +8,8 @@ import { marketDemoPath, marketLang, marketPath, productName, type MarketLocale 
 
 const field = 'min-h-12 w-full rounded-xl border border-[#aab7ca] bg-white px-3.5 text-base focus-visible:outline-2 focus-visible:outline-[#2854ec]';
 
-export function OnlineAccess({ locale, accepted, ticket, signInTitle }: {
-  locale: MarketLocale; accepted?: () => void; ticket?: string; signInTitle?: string;
+export function OnlineAccess({ locale, accepted, ticket, heading }: {
+  locale: MarketLocale; accepted?: () => void; ticket?: string; heading?: string;
 }) {
   const key = locale === 'pt-br' ? 'pt-BR' : locale;
   const c = copies[key], names: Record<string,string> = regions[key];
@@ -40,7 +40,7 @@ export function OnlineAccess({ locale, accepted, ticket, signInTitle }: {
     <section className="mx-auto max-w-md rounded-3xl border border-[#e1e6ef] bg-white p-6 sm:p-9">
       <a href={marketPath(locale)} className="inline-flex items-center gap-2.5 rounded-xl font-bold focus-visible:outline-2">
         <img src="/autopost/icon.png" alt="" width="38" height="38" className="rounded-xl" />{productName(locale)}</a>
-      <h1 className="mt-6 !text-3xl font-semibold tracking-tight">{signInTitle || c.title}</h1>
+      <h1 className="mt-6 !text-3xl font-semibold tracking-tight">{heading || c.title}</h1>
       {done ? <p role="status" className="mt-5 leading-relaxed">{c.done}</p> : <>
         <p className="mt-4 leading-relaxed text-[#46546a]">{c.why}</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
