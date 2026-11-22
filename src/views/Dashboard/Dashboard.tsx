@@ -389,7 +389,7 @@ export function Dashboard() {
     setRecentActivities(getRecentActivity(6));
   }, []);
 
-  const profile = trpc.user.getProfile.useQuery();
+  const profile = trpc.user.getProfile.useQuery({ channelPlatform: "YOUTUBE" });
   const profileChannels = profile.data?.channels ?? [];
 
   const channelsQuery = trpc.youtube.getChannels.useQuery(undefined, {

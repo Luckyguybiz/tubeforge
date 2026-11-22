@@ -19,7 +19,7 @@ async function checkUserRate(userId: string) {
 }
 
 export const userRouter = router({
-  getProfile: protectedProcedure.query(async ({ ctx }) => {
+  getProfile: protectedProcedure.input(z.object({ channelPlatform: z.literal("YOUTUBE") }).optional()).query(async ({ ctx, input }) => {
     const [user, googleAccount] = await Promise.all([
       ctx.db.user.findUnique({
         where: { id: ctx.session.user.id },
@@ -33,7 +33,10 @@ export const userRouter = router({
           aiUsage: true,
           onboardingDone: true,
           createdAt: true,
-          channels: { select: { id: true, title: true, thumbnail: true, subscribers: true } },
+          channels: {
+            where: input ? { platform: input.channelPlatform } : undefined,
+            select: { id: true, title: true, thumbnail: true, subscribers: true },
+          },
           _count: { select: { projects: true } },
         },
       }),

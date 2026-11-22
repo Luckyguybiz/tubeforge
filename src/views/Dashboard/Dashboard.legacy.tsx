@@ -548,7 +548,7 @@ export function Dashboard() {
   useEffect(() => { setRecentActivities(getRecentActivity(6)); }, []);
 
   /* ── tRPC queries ── */
-  const profile = trpc.user.getProfile.useQuery();
+  const profile = trpc.user.getProfile.useQuery({ channelPlatform: "YOUTUBE" });
 
   /* ── Channel connection check ── */
   // Primary source: channels already synced to DB (from profile query)

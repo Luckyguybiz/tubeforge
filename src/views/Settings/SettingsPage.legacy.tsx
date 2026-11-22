@@ -86,7 +86,7 @@ export function SettingsPage() {
   }, []);
 
   const session = useSession();
-  const profile = trpc.user.getProfile.useQuery();
+  const profile = trpc.user.getProfile.useQuery({ channelPlatform: "YOUTUBE" });
   const subscription = trpc.billing.getSubscription.useQuery();
 
   const updateProfile = trpc.user.updateProfile.useMutation({

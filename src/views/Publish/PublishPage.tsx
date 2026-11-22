@@ -146,7 +146,7 @@ export function PublishPage() {
   }, []);
 
   /* ── Data ───────────────────────────────────────────────────────── */
-  const profile = trpc.user.getProfile.useQuery();
+  const profile = trpc.user.getProfile.useQuery({ channelPlatform: "YOUTUBE" });
   const channels = profile.data?.channels ?? [];
   const hasYouTubeScopes = profile.data?.hasYouTubeScopes ?? false;
   const syncChannels = trpc.youtube.getChannels.useQuery(undefined, {

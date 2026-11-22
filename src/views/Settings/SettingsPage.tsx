@@ -470,7 +470,7 @@ function PlanTab({ t }: { t: (k: string) => string }) {
 /* ─────────────── CHANNELS TAB ─────────────── */
 
 function ChannelsTab({ t }: { t: (k: string) => string }) {
-  const profile = trpc.user.getProfile.useQuery();
+  const profile = trpc.user.getProfile.useQuery({ channelPlatform: "YOUTUBE" });
   const channels = profile.data?.channels ?? [];
   const hasYouTubeScopes = profile.data?.hasYouTubeScopes ?? false;
 
