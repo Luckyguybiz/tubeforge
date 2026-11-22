@@ -4,13 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PATCH } from '@/app/api/v1/autopost-web/posts/[id]/route';
 
 const mocks = vi.hoisted(() => ({
-  session: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), move: vi.fn(),
+  session: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), move: vi.fn(), retry: vi.fn(), enabled: vi.fn(),
 }));
 vi.mock('@/server/auth', () => ({ auth: mocks.session }));
 vi.mock('@/server/db', () => ({ db: { uploadJob: mocks } }));
 vi.mock('@/lib/api-auth', () => ({ authenticateApiRequest: vi.fn() }));
 vi.mock('@/lib/autopost/service', async (original) => ({
-  ...await original<typeof import('@/lib/autopost/service')>(), rescheduleVideo: mocks.move,
+  ...await original<typeof import('@/lib/autopost/service')>(), rescheduleVideo: mocks.move, retryVideo: mocks.retry,
+}));
+
+vi.mock('@/lib/autopost/social/config', async (original) => ({
+  ...await original<typeof import('@/lib/autopost/social/config')>(), studioSocialEnabled: mocks.enabled,
 }));
 
 const originalTime = '2026-12-01T09:00:00.000Z';
@@ -70,5 +74,38 @@ describe('browser post actions', () => {
     const result = await send({ action: 'reschedule', expectedAt: originalTime, at });
     expect(mocks.move).toHaveBeenCalledWith(job, at);
     expect((await result.json()).post.publishAt).toBe(at);
+  });
+});
+
+describe('retrying a rejected social post', () => {
+  const revision = '2026-11-22T09:30:00.000Z';
+  const failed = { ...job, status: 'FAILED', startedAt: new Date(revision), targetPlatform: 'TIKTOK',
+    errorMessage: 'Social API rejected (unaudited_client_can_only_post_to_private_accounts)',
+    metadata: {social: {platform: 'tiktok', stage: 'new'}} };
+  const action = {action:'retry', revision};
+  beforeEach(() => {mocks.findFirst.mockResolvedValue(failed); mocks.enabled.mockReturnValue(true);});
+
+  it('requeues the same owned job via the shared retry service', async () => {
+    mocks.retry.mockResolvedValue({...failed, status:'QUEUED', startedAt:null, errorMessage:null});
+    const r = await send(action);
+    expect(r.status).toBe(200);
+    expect((await r.json()).post).toMatchObject({id:job.id,visibility:'private'});
+    expect(mocks.retry).toHaveBeenCalledWith(failed);
+  });
+  it('honors platform availability', async () => {
+    mocks.enabled.mockReturnValue(false);
+    expect((await send(action)).status).toBe(403);
+    expect(mocks.retry).not.toHaveBeenCalled();
+  });
+  it.each([
+    {startedAt:new Date(0)}, {startedAt:null}, {status:'QUEUED'}, {consumerRef:'external'},
+    {errorMessage:'unknown_delivery: check the platform'}, {metadata:null},
+    {metadata:{social:{platform:'tiktok', stage:'processing',providerId:'accepted'}}},
+    {metadata:{social:{platform:'tiktok', stage:'new',remoteId:'published'}}},
+    {metadata:{social:{platform:'instagram', stage:'new'}}},
+  ])('rejects stale or unconfirmed failure states', async patch => {
+    mocks.findFirst.mockResolvedValue({...failed,...patch});
+    expect((await send(action)).status).toBe(409);
+    expect(mocks.retry).not.toHaveBeenCalled();
   });
 });

@@ -8,6 +8,8 @@ import { StudioError, studioRequest } from './studio-api';
 
 const labels = {
   ru: {
+    sandboxPrivacy: "TikTok отклонил тестовую публикацию. Закройте тестовый профиль TikTok и выберите видимость «Только я».",
+    retry: "Повторить публикацию", queue: "Вернуть ролик в очередь", retryPrompt: "Ролик будет отправлен по расписанию канала с прежними настройками видимости.",
     fallbackTitle: 'Ролик', close: 'Закрыть', change: 'Перенести', date: 'Новая дата', time: 'Время',
     save: 'Сохранить время', cancel: 'Снять с публикации', confirm: 'Снять ролик', back: 'Назад',
     prompt: 'Ролик останется в истории. Задание больше не отправится на публикацию.',
@@ -19,6 +21,8 @@ const labels = {
     pending: 'Сохраняем', zone: 'Часовой пояс',
   },
   en: {
+    sandboxPrivacy: "TikTok declined this test post. Make the test profile private and select Only me for the video.",
+    retry: "Retry publication", queue: "Return video to queue", retryPrompt: "The video will use the channel schedule and its original visibility settings.",
     fallbackTitle: 'Video', close: 'Close', change: 'Reschedule', date: 'New date', time: 'Time',
     save: 'Save time', cancel: 'Cancel publication', confirm: 'Cancel video', back: 'Back',
     prompt: 'The video will stay in your history. The queue will stop sending it for publication.',
@@ -30,6 +34,8 @@ const labels = {
     pending: 'Saving', zone: 'Time zone',
   },
   es: {
+    sandboxPrivacy: "TikTok rechazó la publicación de prueba. Configura el perfil de prueba como privado y elige Solo yo para el vídeo.",
+    retry: "Reintentar publicación", queue: "Volver a poner el vídeo en la cola", retryPrompt: "Se usarán el horario del canal y la visibilidad original del vídeo.",
     fallbackTitle: "Vídeo", close: "Cerrar", change: "Reprogramar", date: "Nueva fecha", time: "Hora",
     save: "Guardar horario", cancel: "Cancelar publicación", confirm: "Cancelar vídeo", back: "Volver",
     prompt: "El vídeo seguirá en el historial y se detendrá su envío para publicación.",
@@ -41,6 +47,8 @@ const labels = {
     pending: "Guardando", zone: "Zona horaria",
   },
   "pt-br": {
+    sandboxPrivacy: "O TikTok recusou a publicação de teste. Torne o perfil de teste privado e selecione Somente eu para o vídeo.",
+    retry: "Tentar publicar novamente", queue: "Voltar para a fila", retryPrompt: "O vídeo seguirá a programação do canal com a visibilidade original.",
     fallbackTitle: "Vídeo", close: "Fechar", change: "Reagendar", date: "Nova data", time: "Horário",
     save: "Salvar horário", cancel: "Cancelar publicação", confirm: "Cancelar vídeo", back: "Voltar",
     prompt: "O vídeo ficará no histórico e deixará de ser enviado para publicação.",
@@ -52,6 +60,8 @@ const labels = {
     pending: "Salvando", zone: "Fuso horário",
   },
   de: {
+    sandboxPrivacy: "TikTok hat den Testbeitrag abgelehnt. Stelle das Testprofil auf privat und wähle für das Video „Nur ich“.",
+    retry: "Veröffentlichung erneut versuchen", queue: "Video wieder einreihen", retryPrompt: "Das Video verwendet den Kanalzeitplan und die ursprünglichen Sichtbarkeitseinstellungen.",
     fallbackTitle: "Video", close: "Schließen", change: "Verschieben", date: "Neues Datum", time: "Uhrzeit",
     save: "Termin speichern", cancel: "Veröffentlichung abbrechen", confirm: "Video absetzen", back: "Zurück",
     prompt: "Das Video bleibt im Verlauf und wird nicht mehr zur Veröffentlichung gesendet.",
@@ -63,6 +73,8 @@ const labels = {
     pending: "Wird gespeichert", zone: "Zeitzone",
   },
   fr: {
+    sandboxPrivacy: "TikTok a refusé la publication de test. Passez le profil de test en privé et choisissez Moi uniquement pour la vidéo.",
+    retry: "Réessayer la publication", queue: "Remettre en file d’attente", retryPrompt: "La vidéo suivra le calendrier de la chaîne avec sa visibilité initiale.",
     fallbackTitle: "Vidéo", close: "Fermer", change: "Reprogrammer", date: "Nouvelle date", time: "Heure",
     save: "Enregistrer l’horaire", cancel: "Annuler la publication", confirm: "Annuler la vidéo", back: "Retour",
     prompt: "La vidéo restera dans l’historique. La file cessera de l’envoyer pour publication.",
@@ -91,12 +103,13 @@ export function PostDetails({ lang, post, channel, status, canPublish, onClose, 
 }) {
   const c = labels[lang];
   const dialog = useRef<HTMLDialogElement>(null);
-  const [mode, setMode] = useState<'details' | 'reschedule' | 'cancel'>('details');
+  const [mode, setMode] = useState<'details' | 'reschedule' | 'cancel' | 'retry'>('details');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
   const sending = useRef(false);
   const editable = post.fromApp && (post.status === 'scheduled' || post.status === 'ready');
+  const retryable = Boolean(canPublish && post.fromApp && post.status === 'failed' && post.retryRevision);
   const existing = post.publishAt ? new Date(post.publishAt) : null;
   const digits = (v: number) => String(v).padStart(2, '0');
   const defaultDay = existing ? [existing.getFullYear(), digits(existing.getMonth() + 1), digits(existing.getDate())].join('-') : '';
@@ -110,8 +123,14 @@ export function PostDetails({ lang, post, channel, status, canPublish, onClose, 
 
   async function change(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editable || sending.current || stale || mode === 'details') return;
-    const body: { action: 'reschedule' | 'cancel'; expectedAt: string | null; at?: string } = { action: mode, expectedAt: post.publishAt };
+    if (sending.current || stale || mode === 'details' || (mode === 'retry' ? !retryable : !editable)) return;
+    let body: { action: 'reschedule' | 'cancel'; expectedAt: string | null; at?: string } | { action: 'retry'; revision: string };
+    if (mode === 'retry') {
+      if (!post.retryRevision) return;
+      body = { action: 'retry', revision: post.retryRevision };
+    } else {
+      body = { action: mode, expectedAt: post.publishAt };
+    }
     if (mode === 'reschedule') {
       const values = new FormData(event.currentTarget);
       const when = new Date(String(values.get('day')) + 'T' + String(values.get('time')));
@@ -119,7 +138,7 @@ export function PostDetails({ lang, post, channel, status, canPublish, onClose, 
         setError(c.future);
         return;
       }
-      body.at = when.toISOString();
+      body = { action: 'reschedule', expectedAt: post.publishAt, at: when.toISOString() };
     }
     sending.current = true;
     setBusy(true);
@@ -153,19 +172,20 @@ export function PostDetails({ lang, post, channel, status, canPublish, onClose, 
     </header>
     <p className="my-4 border-y border-[#e7ebf3] py-3 text-sm font-medium">{status}{existing && ' · ' + new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(existing)}</p>
     {post.description && <p className="mb-4 whitespace-pre-wrap break-words text-sm">{post.description}</p>}
-    {post.error && <p className="mb-4 break-words rounded-lg bg-[#fcebee] p-3 text-sm text-rose-900">{post.error.message}</p>}
-    {editable && (mode === 'details' ? <div className="flex flex-wrap gap-2">
-      {canPublish && <button type="button" className={primary} onClick={() => setMode('reschedule')}>{c.change}</button>}
-      <button type="button" className={action} onClick={() => setMode('cancel')}>{c.cancel}</button>
+    {post.error && <p className="mb-4 break-words rounded-lg bg-[#fcebee] p-3 text-sm text-rose-900">{post.error.message.includes('unaudited_client_can_only_post_to_private_accounts') ? c.sandboxPrivacy : post.error.message}</p>}
+    {(editable || retryable) && (mode === 'details' ? <div className="flex flex-wrap gap-2">
+      {retryable && <button type="button" className={primary} onClick={() => setMode('retry')}>{c.retry}</button>}
+      {editable && canPublish && <button type="button" className={primary} onClick={() => setMode('reschedule')}>{c.change}</button>}
+      {editable && <button type="button" className={action} onClick={() => setMode('cancel')}>{c.cancel}</button>}
     </div> : <form onSubmit={(event) => void change(event)}>
       {mode === 'reschedule' ? <fieldset disabled={busy || stale} className="grid grid-cols-2 gap-3">
         <label className="grid gap-1.5 text-sm font-semibold">{c.date}<input name="day" type="date" required defaultValue={defaultDay} className={field} /></label>
         <label className="grid gap-1.5 text-sm font-semibold">{c.time}<input name="time" type="time" required defaultValue={defaultTime} className={field} /></label>
         <p className="col-span-2 text-xs text-slate-600">{c.zone} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
-      </fieldset> : <p className="text-sm">{c.prompt}</p>}
+      </fieldset> : <p className="text-sm">{mode === 'retry' ? c.retryPrompt : c.prompt}</p>}
       {error && <p role="alert" className="mt-3 text-sm text-rose-800">{error}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="submit" disabled={busy || stale} className={primary}>{busy ? c.pending : mode === 'cancel' ? c.confirm : c.save}</button>
+        <button type="submit" disabled={busy || stale} className={primary}>{busy ? c.pending : mode === 'retry' ? c.queue : mode === 'cancel' ? c.confirm : c.save}</button>
         <button type="button" disabled={busy} className={action} onClick={() => { if (stale) onClose(); else { setMode('details'); setError(''); } }}>{stale ? c.close : c.back}</button>
       </div>
     </form>)}

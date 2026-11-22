@@ -515,7 +515,7 @@ export async function retryVideo(job: UploadJob, now = new Date()): Promise<Uplo
   const s = await ensureSettings(job.channelId);
   if (s.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
   const claimed = await db.uploadJob.updateMany({
-    where: { id: job.id, status: 'FAILED', youtubeVideoId: job.youtubeVideoId },
+    where: { id: job.id, status: 'FAILED', startedAt: job.startedAt, errorMessage: job.errorMessage, youtubeVideoId: job.youtubeVideoId },
     data: { status: 'QUEUED', retryCount: 0, errorMessage: null, startedAt: null, completedAt: null, uploadProgress: 0, scheduledAt: null },
   });
   if (!claimed.count) throw new AutopostError(409, 'invalid_state', 'The video has already changed');

@@ -3,6 +3,7 @@
  * domain model (autopost-app: mobile/src/core/tubeforge/map.ts).
  */
 import type { AutopostChannel, Channel, UploadJob } from '@prisma/client';
+import type { Delivery } from './social/delivery';
 import { db } from '@/server/db';
 import { DAY } from './time';
 import { refreshChannelPortraits } from './social/portrait';
@@ -28,6 +29,7 @@ export interface MobilePost {
   durationSec: number | null;
   thumbnailUrl: string | null;
   fromApp: boolean;
+  retryRevision?: string;
   createdAt: string;
 }
 
@@ -73,6 +75,16 @@ export function statusOf(job: Pick<UploadJob, 'status' | 'scheduledAt' | 'consum
   }
 }
 
+export function socialRetryRevision(job: UploadJob): string | undefined {
+  if (job.consumerRef !== AUTOPOST_REF || job.status !== 'FAILED' ||
+      !/^Social API rejected(?:$| \()/.test(job.errorMessage ?? '')) return undefined;
+  if (job.targetPlatform !== 'TIKTOK' && job.targetPlatform !== 'INSTAGRAM') return undefined;
+  const social = (job.metadata as {social?: Partial<Delivery>} | null)?.social;
+  if (social?.platform !== job.targetPlatform.toLowerCase() || social.stage !== 'new' ||
+      social.providerId || social.remoteId || social.externalUrl) return undefined;
+  return job.startedAt?.toISOString();
+}
+
 export function presentPost(job: UploadJob): MobilePost {
   const meta = metaOf(job);
   const status = statusOf(job);
@@ -107,6 +119,7 @@ export function presentPost(job: UploadJob): MobilePost {
     durationSec: meta.durationSec ?? null,
     thumbnailUrl: job.thumbnailUrl,
     fromApp: job.consumerRef === AUTOPOST_REF,
+    retryRevision: socialRetryRevision(job),
     createdAt: job.createdAt.toISOString(),
   };
 }
