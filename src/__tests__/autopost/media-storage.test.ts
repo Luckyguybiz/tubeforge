@@ -1,5 +1,8 @@
 // @vitest-environment node
 import { randomUUID } from 'node:crypto';
+import { createServer, request as openRequest } from 'node:http';
+import { once } from 'node:events';
+import { Readable } from 'node:stream';
 import { mkdtemp, readFile, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -60,6 +63,56 @@ function source(user: string, file: { fileId: string; ext: string }) {
 }
 
 describe('Autopost video storage', () => {
+  it('cleans a partially written HTTP upload after disconnect and accepts the complete retry', async () => {
+    const { uploadVideoRequest } = await import('@/lib/autopost/upload-request');
+    const user = 'interrupted_http';
+    const receipts: {status: number; body: {error?: {code: string}; fileId?: string}}[] = [];
+    const server = createServer(async (incoming, outgoing) => {
+      try {
+        const req = new Request('http://localhost/uploads', {
+          method: 'POST', headers: {'content-length': String(incoming.headers['content-length'])},
+          body: Readable.toWeb(incoming), duplex: 'half',
+        } as RequestInit);
+        const response = await uploadVideoRequest(req, user);
+        const body = await response.json();
+        receipts.push({status: response.status, body});
+        if (!outgoing.destroyed) outgoing.writeHead(response.status).end(JSON.stringify(body));
+      } catch {
+        outgoing.destroy();
+      }
+    });
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Missing test port');
+    const url = 'http://127.0.0.1:' + address.port + '/uploads';
+    const partial = openRequest(url, {method:'POST', headers: {'content-length': fixture.length}});
+    partial.on('error', () => { /* An intentional socket reset may emit ECONNRESET. */ });
+    try {
+      const prefix = fixture.subarray(0, Math.min(4096, fixture.length - 1));
+      partial.write(prefix);
+      await vi.waitFor(async () => {
+        const file = (await readdir(join(root,user))).find(name => name.endsWith('.part'));
+        expect(file).toBeTruthy();
+        expect((await stat(join(root,user,file!))).size).toBe(prefix.length);
+      });
+      partial.destroy();
+      await vi.waitFor(() => expect(receipts[0]).toMatchObject({status:400,body:{error:{code:'aborted'}}}));
+      expect((await readdir(join(root,user))).filter(name => name !== '.source-index')).toEqual([]);
+      expect((await readdir(join(root,'.incoming'))).filter(name => name.startsWith(user+'.'))).toEqual([]);
+      const retry = await fetch(url, {method:'POST',body:new Uint8Array(fixture)});
+      expect(retry.status).toBe(201);
+      const saved = await retry.json();
+      const persisted = await readFile(source(user,{fileId:saved.fileId, ext:'mp4'}).path);
+      expect(persisted.equals(fixture)).toBe(true);
+      expect((await readdir(join(root,user))).filter(name => name.endsWith('.mp4'))).toHaveLength(1);
+    } finally {
+      partial.destroy();
+      server.closeAllConnections();
+      await new Promise<void>(resolve => server.close(() => resolve()));
+    }
+  });
+
   it('discards a source that ended early and accepts a complete retry', async () => {
     const user = 'incomplete_upload';
     const stream = () => new ReadableStream<Uint8Array>({
