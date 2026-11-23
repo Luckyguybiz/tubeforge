@@ -4,7 +4,7 @@ import type { ChannelPlatform, Prisma } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
 import { GET } from '@/app/api/cron/youtube-upload-processor/route';
-import { deferForQuota, editVideo, rescheduleVideo, retryVideo, updateSettings } from '@/lib/autopost/service';
+import { afterReconnect, deferForQuota, editVideo, rescheduleVideo, retryVideo, updateSettings } from '@/lib/autopost/service';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 import { presentPost } from '@/lib/autopost/present';
 import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
@@ -143,6 +143,29 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
       expect(publish).toHaveBeenCalledOnce();
       expect(await read(published.id)).toEqual(published);
     } finally { vi.useRealTimers(); }
+  });
+
+  it.each([true, false])('restores only expired-access deliveries following reconnect (automatic slots: %s)', async autopostEnabled => {
+    await db.autopostChannel.create({ data: { channelId: channel, autopostEnabled, connectionLostAt: due } });
+    const other = await db.channel.create({ data: { id: randomUUID(), userId: owner, title: 'Other' } });
+    const first = await make({ status: 'FAILED', errorMessage: 'Social API auth', createdAt: due });
+    const second = await make({ status: 'FAILED', errorMessage: 'invalid_grant', createdAt: now });
+    const untouched = await make({ status: 'FAILED', errorMessage: 'unknown_delivery: confirm the post first' });
+    const sibling = await make({ channelId: other.id, status: 'FAILED', errorMessage: 'invalid_grant' });
+    await Promise.all([afterReconnect(channel, now), afterReconnect(channel, now)]);
+    const jobs = await Promise.all([read(first.id), read(second.id)]);
+    expect(jobs.map(j => [j.status, j.errorMessage])).toEqual([['QUEUED', null], ['QUEUED', null]]);
+    if (autopostEnabled) {
+      expect(jobs[0].scheduledAt?.getTime() ?? 0).toBeGreaterThan(now.getTime());
+      expect(jobs[1].scheduledAt?.getTime() ?? 0).toBeGreaterThan(jobs[0].scheduledAt!.getTime());
+    } else {
+      expect(jobs.map(j => j.scheduledAt)).toEqual([null, null]);
+    }
+    expect((await db.autopostChannel.findUniqueOrThrow({where:{channelId:channel}})).connectionLostAt).toBeNull();
+    expect(await read(untouched.id)).toEqual(untouched);
+    expect(await read(sibling.id)).toEqual(sibling);
+    await afterReconnect(channel, now);
+    expect(await Promise.all([read(first.id), read(second.id)])).toEqual(jobs);
   });
 
   it('reserves separate slots for concurrent quota deferrals and ignores a stale worker', async () => {

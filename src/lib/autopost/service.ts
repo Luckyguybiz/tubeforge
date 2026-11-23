@@ -664,18 +664,29 @@ export async function suggestSlots(channelId: string, count: number, now = new D
 
 /** After a reconnect, videos that failed because of the token get new slots. */
 export async function afterReconnect(channelId: string, now = new Date()): Promise<void> {
-  const s = await db.autopostChannel.update({ where: { channelId }, data: { connectionLostAt: null } });
-  const failed = await db.uploadJob.findMany({
-    where: { channelId, consumerRef: AUTOPOST_REF, status: 'FAILED' },
-    orderBy: { createdAt: 'asc' },
+  await db.$transaction(async tx => {
+    const channel = await tx.channel.findUniqueOrThrow({ where: { id: channelId }, select: { userId: true } });
+    await lockSchedule(tx, channel.userId);
+    const settings = await tx.autopostChannel.update({ where: { channelId }, data: { connectionLostAt: null } });
+    const failed = await tx.uploadJob.findMany({
+      where: { channelId, consumerRef: AUTOPOST_REF, status: 'FAILED' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, errorMessage: true },
+    });
+    const auth = failed.filter(job => job.errorMessage && classifyError(job.errorMessage) === 'auth');
+    if (!auth.length) return;
+    const queued = await tx.uploadJob.updateManyAndReturn({
+      where: {
+        channelId, consumerRef: AUTOPOST_REF, status: 'FAILED',
+        OR: auth.map(({ id, errorMessage }) => ({ id, errorMessage })),
+      },
+      data: { status: 'QUEUED', scheduledAt: null, errorMessage: null, retryCount: 0, completedAt: null, startedAt: null },
+      select: { id: true, scheduledAt: true, metadata: true, createdAt: true },
+    });
+    // UPDATE RETURNING does not guarantee the original queue order.
+    queued.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
+    await placeInOrder(settings, queued, now, tx);
   });
-  const auth = failed.filter((j) => classifyError(j.errorMessage) === 'auth');
-  if (auth.length === 0) return;
-  await db.uploadJob.updateMany({
-    where: { id: { in: auth.map((j) => j.id) }, status: 'FAILED' },
-    data: { status: 'QUEUED', scheduledAt: null, errorMessage: null, retryCount: 0, completedAt: null, startedAt: null },
-  });
-  await placeInOrder(s, auth, now);
 }
 
 // ───────── YouTube daily limit ─────────
