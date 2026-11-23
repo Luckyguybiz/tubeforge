@@ -8,6 +8,9 @@ import { StudioError, studioRequest } from './studio-api';
 
 const labels = {
   ru: {
+    quotaNext: "Дневная квота YouTube исчерпана. Ролик в очереди. Следующая попытка",
+    quotaUnscheduled: "Дневная квота YouTube исчерпана. Ролик в очереди без времени. Проверьте расписание канала и выберите свободный слот.",
+    quotaStopped: "YouTube отклонил загрузку из-за квоты. Автоматический повтор остановлен. Проверьте квоту перед новой отправкой.",
     sandboxPrivacy: "TikTok отклонил тестовую публикацию. Закройте тестовый профиль TikTok и выберите видимость «Только я».",
     retry: "Повторить публикацию", queue: "Вернуть ролик в очередь", retryPrompt: "Ролик будет отправлен по расписанию канала с прежними настройками видимости.",
     fallbackTitle: 'Ролик', close: 'Закрыть', change: 'Перенести', date: 'Новая дата', time: 'Время',
@@ -21,6 +24,9 @@ const labels = {
     pending: 'Сохраняем', zone: 'Часовой пояс',
   },
   en: {
+    quotaNext: "The daily YouTube quota has been reached. Your video is queued. Next attempt",
+    quotaUnscheduled: "The daily YouTube quota has been reached. Your video is queued without a time. Check the channel schedule and choose an available slot.",
+    quotaStopped: "YouTube rejected the upload because of its quota. Automatic retries have stopped. Check the quota before sending again.",
     sandboxPrivacy: "TikTok declined this test post. Make the test profile private and select Only me for the video.",
     retry: "Retry publication", queue: "Return video to queue", retryPrompt: "The video will use the channel schedule and its original visibility settings.",
     fallbackTitle: 'Video', close: 'Close', change: 'Reschedule', date: 'New date', time: 'Time',
@@ -34,6 +40,9 @@ const labels = {
     pending: 'Saving', zone: 'Time zone',
   },
   es: {
+    quotaNext: "Se alcanzó la cuota diaria de YouTube. El vídeo sigue en la cola. Próximo intento",
+    quotaUnscheduled: "Se alcanzó la cuota diaria de YouTube. El vídeo sigue en la cola sin hora asignada. Revisa el calendario del canal y elige un horario disponible.",
+    quotaStopped: "YouTube rechazó la subida por falta de cuota. Los reintentos automáticos se han detenido. Comprueba la cuota antes de volver a enviar el vídeo.",
     sandboxPrivacy: "TikTok rechazó la publicación de prueba. Configura el perfil de prueba como privado y elige Solo yo para el vídeo.",
     retry: "Reintentar publicación", queue: "Volver a poner el vídeo en la cola", retryPrompt: "Se usarán el horario del canal y la visibilidad original del vídeo.",
     fallbackTitle: "Vídeo", close: "Cerrar", change: "Reprogramar", date: "Nueva fecha", time: "Hora",
@@ -47,6 +56,9 @@ const labels = {
     pending: "Guardando", zone: "Zona horaria",
   },
   "pt-br": {
+    quotaNext: "A cota diária do YouTube foi atingida. O vídeo está na fila. Próxima tentativa",
+    quotaUnscheduled: "A cota diária do YouTube foi atingida. O vídeo está na fila sem horário. Confira a agenda do canal e escolha um horário disponível.",
+    quotaStopped: "O YouTube recusou o envio por falta de cota. As tentativas automáticas terminaram. Confira a cota antes de enviar o vídeo novamente.",
     sandboxPrivacy: "O TikTok recusou a publicação de teste. Torne o perfil de teste privado e selecione Somente eu para o vídeo.",
     retry: "Tentar publicar novamente", queue: "Voltar para a fila", retryPrompt: "O vídeo seguirá a programação do canal com a visibilidade original.",
     fallbackTitle: "Vídeo", close: "Fechar", change: "Reagendar", date: "Nova data", time: "Horário",
@@ -60,6 +72,9 @@ const labels = {
     pending: "Salvando", zone: "Fuso horário",
   },
   de: {
+    quotaNext: "Das Tageskontingent für YouTube ist ausgeschöpft. Das Video wartet in der Warteschlange. Nächster Versuch",
+    quotaUnscheduled: "Das Tageskontingent für YouTube ist ausgeschöpft. Für das Video ist kein Termin geplant. Prüfe den Kanalzeitplan und wähle einen freien Termin.",
+    quotaStopped: "YouTube hat den Upload wegen des Kontingents abgelehnt. Die automatischen Versuche sind beendet. Prüfe das Kontingent vor dem erneuten Senden.",
     sandboxPrivacy: "TikTok hat den Testbeitrag abgelehnt. Stelle das Testprofil auf privat und wähle für das Video „Nur ich“.",
     retry: "Veröffentlichung erneut versuchen", queue: "Video wieder einreihen", retryPrompt: "Das Video verwendet den Kanalzeitplan und die ursprünglichen Sichtbarkeitseinstellungen.",
     fallbackTitle: "Video", close: "Schließen", change: "Verschieben", date: "Neues Datum", time: "Uhrzeit",
@@ -73,6 +88,9 @@ const labels = {
     pending: "Wird gespeichert", zone: "Zeitzone",
   },
   fr: {
+    quotaNext: "Le quota quotidien de YouTube est atteint. La vidéo reste en attente. Prochaine tentative",
+    quotaUnscheduled: "Le quota quotidien de YouTube est atteint. La vidéo reste en attente sans horaire. Consultez le calendrier de la chaîne et choisissez un créneau libre.",
+    quotaStopped: "YouTube a refusé l’envoi en raison du quota. Les tentatives automatiques ont cessé. Vérifiez le quota avant de renvoyer la vidéo.",
     sandboxPrivacy: "TikTok a refusé la publication de test. Passez le profil de test en privé et choisissez Moi uniquement pour la vidéo.",
     retry: "Réessayer la publication", queue: "Remettre en file d’attente", retryPrompt: "La vidéo suivra le calendrier de la chaîne avec sa visibilité initiale.",
     fallbackTitle: "Vidéo", close: "Fermer", change: "Reprogrammer", date: "Nouvelle date", time: "Heure",
@@ -111,6 +129,9 @@ export function PostDetails({ lang, post, channel, status, canPublish, onClose, 
   const editable = post.fromApp && (post.status === 'scheduled' || post.status === 'ready');
   const retryable = Boolean(canPublish && post.fromApp && post.status === 'failed' && post.retryRevision);
   const existing = post.publishAt ? new Date(post.publishAt) : null;
+  const quotaDeferred = post.error?.retrying && post.slotReason === 'quota_moved'
+    && (post.status === 'scheduled' || post.status === 'ready');
+  const quotaStopped = post.status === 'failed' && post.error?.code === 'quota';
   const digits = (v: number) => String(v).padStart(2, '0');
   const defaultDay = existing ? [existing.getFullYear(), digits(existing.getMonth() + 1), digits(existing.getDate())].join('-') : '';
   const defaultTime = existing ? digits(existing.getHours()) + ':' + digits(existing.getMinutes()) : '';
@@ -170,9 +191,14 @@ export function PostDetails({ lang, post, channel, status, canPublish, onClose, 
       <div className="min-w-0"><h2 id="studio-post-title" className="break-words text-xl font-semibold">{post.title || c.fallbackTitle}</h2><p className="mt-1 text-sm text-slate-600">{channel}</p></div>
       <button type="button" aria-label={c.close} disabled={busy} onClick={onClose} className="rounded-md p-2 hover:bg-slate-100 focus-visible:outline-2"><X size={18} aria-hidden /></button>
     </header>
-    <p className="my-4 border-y border-[#e7ebf3] py-3 text-sm font-medium">{status}{existing && ' · ' + new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(existing)}</p>
+    <p className="my-4 border-y border-[#e7ebf3] py-3 text-sm font-medium">{status}{existing && !quotaDeferred && ' · ' + new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(existing)}</p>
     {post.description && <p className="mb-4 whitespace-pre-wrap break-words text-sm">{post.description}</p>}
-    {post.error && <p className="mb-4 break-words rounded-lg bg-[#fcebee] p-3 text-sm text-rose-900">{post.error.message.includes('unaudited_client_can_only_post_to_private_accounts') ? c.sandboxPrivacy : post.error.message}</p>}
+    {quotaDeferred || quotaStopped ? <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+      {quotaStopped ? c.quotaStopped : existing ? <>{c.quotaNext}{' · '}
+        <time dateTime={post.publishAt!}>{new Intl.DateTimeFormat(lang, {
+          year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+        }).format(existing)}</time></> : c.quotaUnscheduled}
+    </p> : post.error && <p className="mb-4 break-words rounded-lg bg-[#fcebee] p-3 text-sm text-rose-900">{post.error.message.includes('unaudited_client_can_only_post_to_private_accounts') ? c.sandboxPrivacy : post.error.message}</p>}
     {(editable || retryable) && (mode === 'details' ? <div className="flex flex-wrap gap-2">
       {retryable && <button type="button" className={primary} onClick={() => setMode('retry')}>{c.retry}</button>}
       {editable && canPublish && <button type="button" className={primary} onClick={() => setMode('reschedule')}>{c.change}</button>}
