@@ -53,9 +53,10 @@ function identifier(raw: unknown, uncertain = false): string {
 /** Fixed provider hosts; never accepts a caller-supplied API URL or logs tokens. */
 export class SocialApi {
   private readonly graph: string;
-  constructor(private readonly fetcher: typeof fetch = fetch, graphVersion = 'v27.0') {
+  constructor(private readonly fetcher: typeof fetch = fetch, graphVersion = 'v27.0', login: 'facebook' | 'instagram' = 'facebook') {
     if (!/^v\d+\.\d+$/.test(graphVersion)) throw new Error('Invalid Graph API version');
-    this.graph = `https://graph.facebook.com/${graphVersion}`;
+    const origin = login === 'instagram' ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+    this.graph = `${origin}/${graphVersion}`;
   }
 
   private async request(url: string, init: RequestInit, mutating = false): Promise<Json> {

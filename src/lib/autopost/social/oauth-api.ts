@@ -12,6 +12,15 @@ export interface SocialIdentity {
   scope: string;
 }
 
+const directScopes = ['instagram_business_basic', 'instagram_business_content_publish'];
+const expiringInstagramToken = z.object({ access_token: z.string().min(1), expires_in: z.number().int().positive() });
+
+export async function renewInstagramToken(accessToken: string) {
+  const url = new URL('https://graph.instagram.com/refresh_access_token');
+  url.search = new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: accessToken }).toString();
+  return expiringInstagramToken.parse(await json(url.toString()));
+}
+
 const TikToken = z.object({
   access_token: z.string().min(1), refresh_token: z.string().min(1), open_id: z.string().min(1),
   expires_in: z.number().positive(), scope: z.string(),
@@ -33,8 +42,9 @@ function instagramIdentity(page: z.infer<typeof MetaPage>): SocialIdentity | nul
 }
 
 async function json(url: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
-  const res = await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(20_000) }).catch(() => null);
-  if (!res) throw new SocialApiError('network', true);
+  const res = await fetch(url, { ...init, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  if (!res || res.status >= 500) throw new SocialApiError('network', true);
+  if (res.status === 429) throw new SocialApiError('quota', true);
   const body = await res.json().catch(() => null);
   if (!body || typeof body !== 'object') throw new SocialApiError('invalid_response');
   if (!res.ok || (body.error && body.error.code !== 'ok')) {
@@ -47,14 +57,19 @@ async function json(url: string, init: RequestInit = {}): Promise<Record<string,
 export function socialAuthorizationUrl(platform: SocialPlatform, state: string): string {
   const cfg = socialConfig(platform);
   if (!cfg) throw new Error('Social provider is not configured');
-  const url = new URL(platform === 'tiktok' ? 'https://www.tiktok.com/v2/auth/authorize/' : `https://www.facebook.com/${cfg.graphVersion}/dialog/oauth`);
+  const instagramUrl = cfg.direct ? 'https://www.instagram.com/oauth/authorize' : `https://www.facebook.com/${cfg.graphVersion}/dialog/oauth`;
+  const url = new URL(platform === 'tiktok' ? 'https://www.tiktok.com/v2/auth/authorize/' : instagramUrl);
   url.searchParams.set(platform === 'tiktok' ? 'client_key' : 'client_id', cfg.clientId);
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('redirect_uri', cfg.callback);
   url.searchParams.set('state', state);
-  url.searchParams.set('scope', platform === 'tiktok' ? 'user.info.basic,video.publish' : 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement');
+  const instagramScopes = cfg.direct ? directScopes.join(',') : 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement';
+  url.searchParams.set('scope', platform === 'tiktok' ? 'user.info.basic,video.publish' : instagramScopes);
   if (platform === 'tiktok') url.searchParams.set('disable_auto_auth', '1');
-  else url.searchParams.set('auth_type', 'rerequest');
+  else if (cfg.direct) {
+    url.searchParams.set('enable_fb_login', 'false');
+    url.searchParams.set('force_reauth', 'true');
+  } else url.searchParams.set('auth_type', 'rerequest');
   return url.toString();
 }
 
@@ -90,6 +105,31 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
     return [{ remoteId: token.open_id, title: profile.display_name, thumbnail: profile.avatar_url ?? null,
       accessToken: token.access_token, refreshToken: token.refresh_token,
       expiresAt: Math.floor(Date.now() / 1000) + token.expires_in, scope: token.scope }];
+  }
+  if (cfg.direct) {
+    const raw = await json('https://api.instagram.com/oauth/access_token', {
+      method: 'POST', body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret,
+        grant_type: 'authorization_code', redirect_uri: cfg.callback, code }),
+    });
+    const shortToken = z.object({ access_token: z.string().min(1),
+      permissions: z.union([z.string(), z.array(z.string())]),
+    });
+    const short = Array.isArray(raw.data) ? z.array(shortToken).length(1).parse(raw.data)[0] : shortToken.parse(raw);
+    const granted = typeof short.permissions === 'string' ? short.permissions.split(/[, ]+/) : short.permissions;
+    if (!directScopes.every(scope => granted.includes(scope))) throw new SocialApiError('auth', false, false, 'scope_missing');
+    const exchange = new URL('https://graph.instagram.com/access_token');
+    exchange.search = new URLSearchParams({ grant_type: 'ig_exchange_token', client_secret: cfg.clientSecret,
+      access_token: short.access_token }).toString();
+    const token = expiringInstagramToken.parse(await json(exchange.toString()));
+    const me = new URL(`https://graph.instagram.com/${cfg.graphVersion}/me`);
+    me.searchParams.set('fields', 'user_id,username,profile_picture_url');
+    const profile = z.object({ user_id: z.string().regex(/^\d+$/), username: z.string().min(1),
+      profile_picture_url: z.string().url().nullish() }).parse(await json(me.toString(), {
+      headers: { Authorization: `Bearer ${token.access_token}` },
+    }));
+    return [{ remoteId: profile.user_id, title: profile.username, thumbnail: profile.profile_picture_url ?? null,
+      accessToken: token.access_token, refreshToken: null, expiresAt: Math.floor(Date.now() / 1000) + token.expires_in,
+      scope: directScopes.join(',') }];
   }
   const graph = `https://graph.facebook.com/${cfg.graphVersion}`;
   const metaToken = async (params: Record<string, string>) => z.object({ access_token: z.string().min(1) }).parse(

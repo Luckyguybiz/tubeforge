@@ -121,6 +121,14 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
+  const instagramHint = data.instagramLogin === 'instagram' ? {
+    ru: 'Для Reels подключите профессиональный аккаунт Instagram.',
+    en: 'Connect a professional Instagram account to publish Reels.',
+    es: 'Conecta una cuenta profesional de Instagram para publicar reels.',
+    'pt-br': 'Conecte uma conta profissional do Instagram para publicar reels.',
+    de: 'Verbinde ein professionelles Instagram-Konto, um Reels zu veröffentlichen.',
+    fr: 'Connectez un compte Instagram professionnel pour publier des reels.',
+  }[lang] : c.instagram;
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'threads' | null>(null);
@@ -186,7 +194,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
           const count = data.channels.filter(channel => channel.platform === platform && channel.connection === 'ok' && channel.available).length;
           const name = platformLabel[platform];
           const action = opening === platform ? c.opening : count ? c.another : c.connect;
-          const status = !enabled ? c.review : count ? c.count + ' · ' + count : c[platform];
+          const status = !enabled ? c.review : count ? c.count + ' · ' + count : platform === 'instagram' ? instagramHint : c[platform];
           const instagramHintId = enabled && platform === 'instagram' ? 'studio-instagram-requirement' : undefined;
           return <li key={platform} className={'group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:px-5 ' + (enabled ? 'hover:bg-[#f6f8fe] focus-within:bg-[#f6f8fe]' : '')}>
             <span aria-hidden="true" className={'grid size-10 place-items-center rounded-xl ' + (enabled && count ? connectedIcon[platform] : 'bg-[#eff1f5] text-[#647084]') + (enabled ? ' motion-safe:transition-transform motion-safe:group-hover:scale-105' : '')}>
@@ -194,7 +202,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
             </span>
             <div className="min-w-0"><h3 className="!text-base font-semibold">{name}</h3>
               <p id={count ? undefined : instagramHintId} className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
-              {instagramHintId && count > 0 && <p id={instagramHintId} className="text-xs leading-5 text-[#526078]">{c.instagram}</p>}
+              {instagramHintId && count > 0 && <p id={instagramHintId} className="text-xs leading-5 text-[#526078]">{instagramHint}</p>}
             </div>
             {enabled ? <button type="button" aria-describedby={instagramHintId} aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}
               className={'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 disabled:opacity-50 ' + focus}>

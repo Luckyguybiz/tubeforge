@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ok, requireUser } from '@/lib/autopost/http';
-import { socialEnabled } from '@/lib/autopost/social/config';
+import { preferredInstagramLogin, socialEnabled } from '@/lib/autopost/social/config';
 
 export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   if (auth instanceof NextResponse) return auth;
   return ok({ platforms: [
     { platform: 'youtube', available: true },
-    { platform: 'instagram', available: socialEnabled('instagram', auth.userId) },
+    { platform: 'instagram', available: socialEnabled('instagram', auth.userId), login: preferredInstagramLogin() },
     { platform: 'tiktok', available: socialEnabled('tiktok', auth.userId) },
   ] });
 }

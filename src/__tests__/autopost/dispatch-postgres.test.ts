@@ -25,7 +25,7 @@ vi.mock('@/server/db', async () => {
 });
 vi.mock('@/lib/env', () => ({ env: {} }));
 vi.mock('@/server/routers/webhook', () => ({ deliverWebhooks: vi.fn() }));
-vi.mock('@/lib/autopost/social/tokens', () => ({ socialToken: async () => 'fixture-token' }));
+vi.mock('@/lib/autopost/social/tokens', () => ({ socialGrant: async () => ({ token: 'fixture-token', login: 'facebook' }) }));
 
 // scripts/test-autopost-dispatch.sh provisions a private socket and disposable database.
 describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch boundaries', () => {

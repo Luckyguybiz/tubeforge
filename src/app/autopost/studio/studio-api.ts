@@ -7,7 +7,7 @@ export const isStudioVideo = (file: File) => file.size > 0 && file.size <= MAX_U
 export type ComposerStart = { file?: File; channelId?: string; day?: string };
 export type StudioChannel = MobileChannel & { available: boolean };
 export type StudioNetworks = Record<StudioChannel['platform'], boolean>;
-export type StudioData = { threads?: { canConnect:boolean; profiles:{id:string;expired:boolean;canPublish:boolean}[] }; pinterest?: { canConnect: boolean; accountIds: string[] }; linkedin?: { canConnect: boolean; profiles: { id: string; expired: boolean }[] }; mastodon?: { canConnect: boolean; accountIds: string[] }; networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };
+export type StudioData = { instagramLogin?: 'instagram' | 'facebook'; threads?: { canConnect:boolean; profiles:{id:string;expired:boolean;canPublish:boolean}[] }; pinterest?: { canConnect: boolean; accountIds: string[] }; linkedin?: { canConnect: boolean; profiles: { id: string; expired: boolean }[] }; mastodon?: { canConnect: boolean; accountIds: string[] }; networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };
 
 export class StudioError extends Error {
   constructor(readonly code: string, message: string) {

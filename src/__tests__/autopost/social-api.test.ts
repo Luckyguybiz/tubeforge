@@ -91,3 +91,20 @@ it.each([
   ));
   expect(await api.pollTikTok('token', 'publication')).toEqual({ published: true, remoteId });
 });
+
+it('uses only the Instagram host for every step of a direct-login Reel', async () => {
+  const seen: string[] = [];
+  const receipts = [{ id: '31' }, { status_code: 'FINISHED' }, { id: '41' }, { permalink: 'https://www.instagram.com/reel/demo/' }];
+  const api = new SocialApi(async (input, init) => {
+    const url = new URL(String(input));
+    expect(url.origin).toBe('https://graph.instagram.com');
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer direct');
+    seen.push(url.pathname);
+    return Response.json(receipts.shift());
+  }, 'v27.0', 'instagram');
+  const container = await api.startInstagram('direct', '21', 'Caption', 'https://tubeforge.co/v.mp4');
+  expect(await api.pollInstagram('direct', container)).toEqual({ ready: true, published: false });
+  const post = await api.publishInstagram('direct', '21', container);
+  expect(await api.instagramPermalink('direct', post)).toBe('https://www.instagram.com/reel/demo/');
+  expect(seen).toEqual(['/v27.0/21/media', '/v27.0/31', '/v27.0/21/media_publish', '/v27.0/41']);
+});

@@ -2,12 +2,19 @@ export type SocialPlatform = 'instagram' | 'tiktok';
 export function socialPlatform(value: string): value is SocialPlatform {
   return value === 'instagram' || value === 'tiktok';
 }
-export function socialConfig(platform: SocialPlatform) {
-  const clientId = platform === 'instagram' ? process.env.AUTOPOST_META_APP_ID : process.env.AUTOPOST_TIKTOK_CLIENT_KEY;
-  const clientSecret = platform === 'instagram' ? process.env.AUTOPOST_META_APP_SECRET : process.env.AUTOPOST_TIKTOK_CLIENT_SECRET;
+export type InstagramLogin = 'facebook' | 'instagram';
+export function preferredInstagramLogin(): InstagramLogin {
+  return process.env.AUTOPOST_INSTAGRAM_APP_ID || process.env.AUTOPOST_INSTAGRAM_APP_SECRET ? 'instagram' : 'facebook';
+}
+export function socialConfig(platform: SocialPlatform, login: InstagramLogin = preferredInstagramLogin()) {
+  const direct = platform === 'instagram' && login === 'instagram';
+  const instagramId = direct ? process.env.AUTOPOST_INSTAGRAM_APP_ID : process.env.AUTOPOST_META_APP_ID;
+  const instagramSecret = direct ? process.env.AUTOPOST_INSTAGRAM_APP_SECRET : process.env.AUTOPOST_META_APP_SECRET;
+  const clientId = platform === 'instagram' ? instagramId : process.env.AUTOPOST_TIKTOK_CLIENT_KEY;
+  const clientSecret = platform === 'instagram' ? instagramSecret : process.env.AUTOPOST_TIKTOK_CLIENT_SECRET;
   if (!clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
   return {
-    clientId, clientSecret,
+    clientId, clientSecret, direct,
     callback: `https://tubeforge.co/api/v1/auth/${platform}/callback`,
     graphVersion: 'v27.0',
   };
@@ -17,8 +24,10 @@ function isSocialTester(userId: string): boolean {
   return (process.env.AUTOPOST_SOCIAL_TEST_USER_IDS ?? '').split(',').some(id => id.trim() === userId);
 }
 export function socialEnabled(platform: SocialPlatform, userId: string): boolean {
-  if (!socialConfig(platform)) return false;
-  if (process.env[`AUTOPOST_${platform.toUpperCase()}_PUBLIC`] === 'true') return true;
+  const config = socialConfig(platform);
+  if (!config) return false;
+  const publicFlag = config.direct ? 'AUTOPOST_INSTAGRAM_DIRECT_PUBLIC' : `AUTOPOST_${platform.toUpperCase()}_PUBLIC`;
+  if (process.env[publicFlag] === 'true') return true;
   return isSocialTester(userId);
 }
 // TikTok approves its web product separately from the native clients.

@@ -34,3 +34,12 @@ it.each(['ok','lost'] as const)('keeps the prerequisite visible for an existing 
   expect(doc.querySelectorAll('#studio-instagram-requirement')).toHaveLength(1);
   expect(doc.querySelectorAll('button[aria-describedby="studio-instagram-requirement"]')).toHaveLength(connection==='lost' ? 2 : 1);
 });
+
+it.each(studioLanguages)('shows the direct Instagram requirement in %s', lang => {
+  const html = renderToStaticMarkup(<ChannelsPanel lang={lang}
+    data={{ instagramLogin: 'instagram', networks: { youtube: true, instagram: true, tiktok: false }, channels: [], posts: [] }}
+    connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
+  const hint = new DOMParser().parseFromString(html, 'text/html').getElementById('studio-instagram-requirement');
+  expect(hint?.textContent).toContain('Instagram');
+  expect(hint?.textContent).not.toContain('Facebook');
+});

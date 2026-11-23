@@ -221,8 +221,129 @@ describe('social authorization', () => {
       expect((await listMobileChannels(owner.id)).map(c => c.id)).toEqual(['ig:123']);
       expect(await db.autopostChannel.findUnique({ where: { channelId: 'ig:123' } })).toMatchObject({ slotTimes: ['16:20'], timezone: 'Asia/Almaty' });
       expect(await socialToken(owner.id, 'instagram', 'ig:123')).toBe('omitted-token');
+
+      vi.stubEnv('AUTOPOST_INSTAGRAM_APP_ID', 'direct-client');
+      vi.stubEnv('AUTOPOST_INSTAGRAM_APP_SECRET', 'direct-secret');
+      vi.stubGlobal('fetch', async (input: string) => {
+        const url = new URL(input);
+        if (url.origin === 'https://api.instagram.com' && url.pathname === '/oauth/access_token') return Response.json({
+          access_token: 'short', permissions: ['instagram_business_basic', 'instagram_business_content_publish'],
+        });
+        if (url.origin === 'https://graph.instagram.com' && url.pathname === '/access_token') {
+          return Response.json({ access_token: 'direct-long', expires_in: 5184000 });
+        }
+        if (url.origin === 'https://graph.instagram.com' && url.pathname === '/v27.0/me') {
+          return Response.json({ user_id: '123', username: 'owner' });
+        }
+        throw new Error('Unexpected endpoint');
+      });
+      const started = await POST(new Request(base + '/start', { method: 'POST', headers,
+        body: JSON.stringify({ redirectUri: 'autopost://channels' }) }), ctx);
+      expect(started.status).toBe(200);
+      const auth = new URL((await started.json()).authorizationUrl);
+      expect(auth.origin).toBe('https://www.instagram.com');
+      const finish = new URL(base + '/callback');
+      finish.search = new URLSearchParams({ state: auth.searchParams.get('state')!, code: 'direct-code' }).toString();
+      const result = await callback.GET(new Request(finish), ctx);
+      const target = new URL(result.headers.get('location')!);
+      expect(target.protocol + '//' + target.host).toBe('autopost://channels');
+      expect(Object.fromEntries(target.searchParams)).toMatchObject({ status: 'ok', count: '1', channelId: 'ig:123' });
+      expect((await listMobileChannels(owner.id)).map(channel => channel.id)).toEqual(['ig:123']);
+      expect(await db.autopostChannel.findUnique({ where: { channelId: 'ig:123' } })).toMatchObject({ slotTimes: ['16:20'], timezone: 'Asia/Almaty' });
+      expect(await socialToken(owner.id, 'instagram', 'ig:123')).toBe('direct-long');
     } finally {
       await db.$disconnect();
     }
   });
+});
+
+describe('direct Instagram login', () => {
+  beforeEach(() => {
+    vi.stubEnv('AUTOPOST_INSTAGRAM_APP_ID', 'ig-client');
+    vi.stubEnv('AUTOPOST_INSTAGRAM_APP_SECRET', 'ig-secret');
+  });
+
+  it('opens Instagram with only the professional profile and publishing scopes', () => {
+    const url = new URL(socialAuthorizationUrl('instagram', 'state-direct'));
+    expect(url.origin + url.pathname).toBe('https://www.instagram.com/oauth/authorize');
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      client_id: 'ig-client', response_type: 'code', state: 'state-direct', enable_fb_login: 'false', force_reauth: 'true',
+      scope: 'instagram_business_basic,instagram_business_content_publish',
+      redirect_uri: 'https://tubeforge.co/api/v1/auth/instagram/callback',
+    });
+    expect(url.toString()).not.toContain('ig-secret');
+    vi.stubEnv('AUTOPOST_INSTAGRAM_PUBLIC', 'true');
+    vi.stubEnv('AUTOPOST_INSTAGRAM_DIRECT_PUBLIC', 'false');
+    expect(socialEnabled('instagram', 'new-customer')).toBe(false);
+    vi.stubEnv('AUTOPOST_INSTAGRAM_APP_SECRET', '');
+    expect(socialConfig('instagram')).toBeNull();
+  });
+
+  it('exchanges the code on Instagram and reads the identity with the long-lived grant', async () => {
+    const calls: string[] = [];
+    const scopes = 'instagram_business_basic,instagram_business_content_publish';
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+      const url = new URL(input);
+      calls.push(url.origin + url.pathname);
+      if (url.pathname === '/oauth/access_token') {
+        expect(new URLSearchParams(String(init.body)).get('client_secret')).toBe('ig-secret');
+        return Response.json({ data: [{ access_token: 'short', permissions: scopes, user_id: '123' }] });
+      }
+      if (url.pathname === '/access_token') {
+        expect(url.searchParams.get('grant_type')).toBe('ig_exchange_token');
+        return Response.json({ access_token: 'long', expires_in: 5184000 });
+      }
+      expect(new Headers(init.headers).get('authorization')).toBe('Bearer long');
+      return Response.json({ user_id: '17841400000000018', username: 'demo_ig' });
+    });
+    expect(await exchangeSocialCode('instagram', 'code')).toEqual([expect.objectContaining({
+      title: 'demo_ig', remoteId: '17841400000000018', thumbnail: null, scope: scopes, accessToken: 'long',
+    })]);
+    expect(calls).toEqual(['https://api.instagram.com/oauth/access_token', 'https://graph.instagram.com/access_token',
+      'https://graph.instagram.com/v27.0/me']);
+  });
+
+  it('refuses a profile-only grant before fetching any media credentials', async () => {
+    const request = vi.fn(async () => Response.json({ access_token: 'short', permissions: ['instagram_business_basic'] }));
+    vi.stubGlobal('fetch', request);
+    await expect(exchangeSocialCode('instagram', 'code')).rejects.toMatchObject({ code: 'auth', providerCode: 'scope_missing' });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+});
+
+it.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('selects the stored grant and renews a direct Instagram token once across two workers', async () => {
+  const { db } = await import('@/server/db');
+  const { socialGrant } = await import('@/lib/autopost/social/tokens');
+  const { sealToken } = await import('@/lib/autopost/social/security');
+  const [cluster] = await db.$queryRaw<{ name: string; dir: string }[]>
+    `SELECT current_database() AS name, current_setting('data_directory') AS dir`;
+  expect(cluster).toEqual({ name: 'autopost_dispatch_test', dir: process.env.AUTOPOST_DISPATCH_TEST_DIR });
+  vi.stubEnv('AUTOPOST_INSTAGRAM_APP_ID', 'ig-client');
+  vi.stubEnv('AUTOPOST_INSTAGRAM_APP_SECRET', 'ig-secret');
+  const owner = await db.user.create({ data: { email: randomUUID() + '@fixture.invalid' } });
+  try {
+    for (const [id, client, scope] of [['ig:901', 'ig-client', 'instagram_business_basic,instagram_business_content_publish'],
+      ['ig:902', 'meta-client', 'instagram_basic,instagram_content_publish']]) {
+      await db.account.create({ data: { type: 'oauth', provider: 'autopost_instagram', userId: owner.id,
+        providerAccountId: id, session_state: client, scope, expires_at: Math.floor(Date.now() / 1000) + 3600,
+        access_token: sealToken('original', owner.id + ':instagram:' + id + ':access') } });
+    }
+    const refresh = vi.fn(async (input: string) => {
+      const url = new URL(input);
+      expect(url.origin + url.pathname).toBe('https://graph.instagram.com/refresh_access_token');
+      expect(url.searchParams.get('access_token')).toBe('original');
+      return Response.json({ access_token: 'renewed', expires_in: 5184000 });
+    });
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }));
+    expect(await socialGrant(owner.id, 'instagram', 'ig:901')).toMatchObject({ login: 'instagram', token: 'original' });
+    vi.stubGlobal('fetch', refresh);
+    expect(await socialGrant(owner.id, 'instagram', 'ig:902')).toMatchObject({ login: 'facebook', token: 'original' });
+    const result = await Promise.all([socialGrant(owner.id, 'instagram', 'ig:901'), socialGrant(owner.id, 'instagram', 'ig:901')]);
+    for (const grant of result) expect(grant).toMatchObject({ login: 'instagram', token: 'renewed' });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    vi.stubEnv('AUTOPOST_INSTAGRAM_APP_ID', 'another-app');
+    await expect(socialGrant(owner.id, 'instagram', 'ig:901')).rejects.toMatchObject({ providerCode: 'client_changed' });
+  } finally {
+    await db.user.delete({ where: { id: owner.id } });
+  }
 });

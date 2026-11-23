@@ -5,7 +5,7 @@ import { AUTOPOST_REF, metaOf } from '../service';
 import { releaseCompletedMedia } from '../release-media';
 import { SocialApi, SocialApiError } from './api';
 import { advanceDelivery, type Delivery } from './delivery';
-import { socialToken } from './tokens';
+import { socialGrant } from './tokens';
 import { socialCaption } from './caption';
 
 const MAX_STEPS_PER_TICK = 10;
@@ -69,11 +69,11 @@ export async function processSocialQueue() {
       delivery = state;
     };
     try {
-      const token = await socialToken(job.userId, delivery.platform, job.channelId);
+      const { token, login } = await socialGrant(job.userId, delivery.platform, job.channelId);
       const result = await advanceDelivery(delivery, {
         token, accountId: job.channelId.slice(3), caption: socialCaption(job.title, job.description),
         videoUrl: job.videoUrl, durationSec: metaOf(job).durationSec ?? null,
-      }, save, new SocialApi());
+      }, save, new SocialApi(fetch, undefined, login));
       const updated = await db.uploadJob.updateMany({ where: { id: job.id, lockedBy: lock }, data: {
         ...(result.stage === 'published' ? { status: 'COMPLETED', completedAt: new Date(), uploadProgress: 100 } : {}),
         errorMessage: null, lockedBy: null, lockedAt: null,

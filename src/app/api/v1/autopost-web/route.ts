@@ -6,7 +6,7 @@ import { fail, ok } from '@/lib/autopost/http';
 import { listMobileChannels, presentPost } from '@/lib/autopost/present';
 import { AutopostError, maintain, mobileV1Platforms, ownedChannel } from '@/lib/autopost/service';
 import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
-import { studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
+import { preferredInstagramLogin, studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
 import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
 import { socialToken } from '@/lib/autopost/social/tokens';
 
@@ -67,6 +67,7 @@ export async function GET(req: Request) {
         id: grant.providerAccountId, expired: grant.expires_at !== null && grant.expires_at <= Date.now() / 1000,
       })),
     },
+    instagramLogin: preferredInstagramLogin(),
     networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId) },
     channels: channels.map((channel) => ({
       ...channel,
