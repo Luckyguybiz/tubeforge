@@ -1,4 +1,5 @@
 'use client';
+import { rememberLanguage, savedLanguage } from '../launch-language';
 import { isStudioLanguage, marketLabels, marketLang, marketManifest, marketPath, productDescriptor, productName, studioLanguages, type StudioLanguage } from '../market-locales';
 import { extraMarketCopy } from '../market-copy/extra';
 
@@ -266,9 +267,9 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
   const market = extraMarketCopy(lang);
   useEffect(() => {
     try {
-      if (initialLanguage) localStorage.setItem('autopost-language', initialLanguage);
+      if (initialLanguage) rememberLanguage(initialLanguage);
       else {
-        const saved = localStorage.getItem('autopost-language');
+        const saved = savedLanguage() ?? null;
         if (isStudioLanguage(saved)) setChoice(saved);
       }
     } catch { /* Storage is optional in private browsing. */ }
@@ -293,7 +294,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     if (!isStudioLanguage(code)) return;
     setChoice(code);
     if (code === 'en' || code === 'ru' || code === 'es') setLocale(code);
-    try { localStorage.setItem('autopost-language', code); } catch { /* The URL still preserves it. */ }
+    rememberLanguage(code);
     const next = new URL(window.location.href);
     next.searchParams.delete('launchLang');
     next.searchParams.set('lang', code);

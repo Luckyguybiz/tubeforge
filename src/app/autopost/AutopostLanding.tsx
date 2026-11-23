@@ -69,7 +69,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
               <Languages size={17} aria-hidden />{marketLabels[locale]}<ChevronDown size={15} aria-hidden />
             </summary>
             <nav aria-label={tr('language')} className="absolute right-0 z-20 mt-2 min-w-44 rounded-xl border border-[#dce2ea] bg-white p-1.5 shadow-lg">
-              {marketLocales.map(code => <a key={code} href={marketPath(code)} hrefLang={marketLang(code)} lang={marketLang(code)}
+              {marketLocales.map(code => <a key={code} href={'/autopost/language/' + code} hrefLang={marketLang(code)} lang={marketLang(code)}
                 onClick={() => { rememberLanguage(code); if (code === 'en' || code === 'ru' || code === 'es' || code === 'kk') setLocale(code); }} aria-current={code === locale ? 'page' : undefined} className={`block rounded-lg px-3 py-2 hover:bg-[#eff3ff] aria-[current=page]:bg-[#edf2ff] ${focus}`}>{marketLabels[code]}</a>)}
             </nav>
           </details>

@@ -1,5 +1,8 @@
 import { isMarketLocale, marketLocales, studioLanguages, type MarketLocale } from './market-locales';
 
+export const languageKey = 'autopost-language';
+export const languageMaxAge = 365 * 24 * 3600;
+
 export function deviceLanguage(header: string | null, studio: boolean): MarketLocale | undefined {
   const supported: readonly MarketLocale[] = studio ? studioLanguages : marketLocales;
   const choices = (header ?? '').split(',').flatMap(part => {
@@ -19,7 +22,9 @@ export function deviceLanguage(header: string | null, studio: boolean): MarketLo
 
 export function savedLanguage(): MarketLocale | undefined {
   try {
-    const app = localStorage.getItem('autopost-language');
+    const cookie = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith(languageKey + '='))?.slice(languageKey.length + 1);
+    if (cookie && isMarketLocale(cookie)) return cookie;
+    const app = localStorage.getItem(languageKey);
     if (app && isMarketLocale(app)) return app;
     const platform = JSON.parse(localStorage.getItem('tf-locale') ?? 'null')?.state?.locale;
     if (typeof platform === 'string' && isMarketLocale(platform)) return platform;
@@ -27,5 +32,6 @@ export function savedLanguage(): MarketLocale | undefined {
 }
 
 export function rememberLanguage(locale: MarketLocale) {
-  try { localStorage.setItem('autopost-language', locale); } catch { /* The selected URL still works. */ }
+  try { localStorage.setItem(languageKey, locale); } catch { /* Storage is optional. */ }
+  try { document.cookie = `${languageKey}=${locale}; Path=/autopost; Max-Age=${languageMaxAge}; SameSite=Lax; Secure`; } catch { /* The selected URL still works. */ }
 }

@@ -4,20 +4,42 @@ import { readFileSync } from 'node:fs';
 import { GET } from '@/app/autopost/manifest/[language]/route';
 import { marketLang, marketLocales, productName } from '@/app/autopost/market-locales';
 import OpenAutopost, { generateMetadata as launchMetadata } from '@/app/autopost/open/page';
+import { GET as chooseLanguage } from '@/app/autopost/language/[language]/route';
 import StudioPage, { generateMetadata as studioMetadata } from '@/app/autopost/studio/page';
 
 const session = vi.hoisted(() => vi.fn<() => Promise<{user:{id:string}} | null>>(async () => ({user:{id:'scheduled-creator'}})));
 vi.mock('@/server/auth', () => ({ auth: session }));
 const requestHeaders = vi.hoisted(() => vi.fn(async () => new Headers()));
+const savedCookie = vi.hoisted(() => vi.fn<(key: string) => {value:string} | undefined>());
 vi.mock('next/headers', async importOriginal => ({
   ...await importOriginal<typeof import('next/headers')>(),
   headers: requestHeaders,
+  cookies: async () => ({ get: savedCookie }),
 }));
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error('redirect ' + url); } }));
 const base = JSON.parse(readFileSync('public/autopost/app.webmanifest', 'utf8'));
 const manifest = (language: string) => GET(new Request('https://example.com'), { params: Promise.resolve({ language }) });
 
 describe('installed studio', () => {
+  it('saves the menu choice on a native navigation before the client has hydrated', async () => {
+    const response = await chooseLanguage(new Request('https://tubeforge.co/autopost/language/de'), { params: Promise.resolve({language:'de'}) });
+    expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toBe('/autopost/de');
+    expect(response.headers.get('set-cookie')).toContain('autopost-language=de;');
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    savedCookie.mockReturnValueOnce({value:'de'});
+    session.mockResolvedValueOnce(null);
+    const page = await OpenAutopost({searchParams:Promise.resolve({})});
+    expect(page.props.page.locale).toBe('de');
+  });
+  it('does not save a prefetched choice or an unknown language', async () => {
+    const req = new Request('https://tubeforge.co/autopost/language/fr', {headers:{'Sec-Purpose':'prefetch'}});
+    const preview = await chooseLanguage(req, {params:Promise.resolve({language:'fr'})});
+    expect(preview.headers.get('set-cookie')).toBeNull();
+    const bad = await chooseLanguage(req, {params:Promise.resolve({language:'unknown'})});
+    expect(bad.status).toBe(404);
+    expect(bad.headers.get('location')).toBeNull();
+  });
   it.each([
     ['ru-KZ,ru;q=0.9,en;q=0.8', 'ru'],
     ['fr-CA,fr;q=0.9', 'fr'],

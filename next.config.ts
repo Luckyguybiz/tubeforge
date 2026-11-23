@@ -5,6 +5,13 @@ import { securityHeaders } from './src/lib/security-headers';
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
   reactStrictMode: true,
+  // One-off release workers do not reuse the on-disk webpack cache.
+  ...(process.env.TUBEFORGE_WEBPACK_NO_CACHE === '1' && {
+    webpack(config) {
+      config.cache = false;
+      return config;
+    },
+  }),
 
   // TEMP 2026-05-18 (Phase 1 deploy): unblock build past pre-existing
   // Atlas backend type error (session: NonNullable<Awaited<ReturnType<typeof auth>>>
