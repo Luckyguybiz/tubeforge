@@ -7,7 +7,7 @@ import { GET } from '@/app/api/cron/youtube-upload-processor/route';
 import { deferForQuota, editVideo, rescheduleVideo, retryVideo, updateSettings } from '@/lib/autopost/service';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 import { presentPost } from '@/lib/autopost/present';
-import { SocialApi } from '@/lib/autopost/social/api';
+import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
 
 const hooks = vi.hoisted(() => ({
   afterList: undefined as undefined | ((ids: string[]) => Promise<void>),
@@ -111,6 +111,38 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     expect(retried.scheduledAt?.getTime() ?? 0).toBeGreaterThan(now.getTime());
     expect(await read(published.id)).toEqual(published);
     expect(await db.uploadJob.count({ where: { userId: owner } })).toBe(2);
+  });
+
+  it('delivers a previously rejected Instagram post once while retaining the completed YouTube receipt', async () => {
+    const youtube = await db.channel.create({ data: { id: randomUUID(), userId: owner, title: 'YouTube demo' } });
+    const published = await make({ channelId: youtube.id, status: 'COMPLETED', youtubeVideoId: 'abc123xyz09', completedAt: now });
+    await db.channel.update({ where: { id: channel }, data: { platform: 'INSTAGRAM' } });
+    const ig = await make({ targetPlatform: 'INSTAGRAM', metadata: { social: { platform: 'instagram', stage: 'new' } } });
+    const start = vi.spyOn(SocialApi.prototype, 'startInstagram')
+      .mockRejectedValueOnce(new SocialApiError('rejected'))
+      .mockResolvedValueOnce('container-1');
+    vi.spyOn(SocialApi.prototype, 'pollInstagram').mockResolvedValue({ ready: true, published: false });
+    const publish = vi.spyOn(SocialApi.prototype, 'publishInstagram').mockResolvedValue('post-1');
+    const permalink = 'https://www.instagram.com/reel/test-fixture/';
+    vi.spyOn(SocialApi.prototype, 'instagramPermalink').mockResolvedValue(permalink);
+    await processSocialQueue();
+    const rejected = await read(ig.id);
+    expect(presentPost(rejected)).toMatchObject({ status: 'failed', platformUrl: null, retryRevision: expect.any(String) });
+    expect(presentPost(published).youtubeUrl).toContain('abc123xyz09');
+    const queued = await retryVideo(rejected, now);
+    expect(queued.scheduledAt).not.toBeNull();
+    try {
+      vi.setSystemTime(new Date(queued.scheduledAt!.getTime() + 1));
+      await processSocialQueue();
+      expect(presentPost(await read(ig.id))).toMatchObject({ status: 'processing', platformUrl: null });
+      vi.setSystemTime(new Date(queued.scheduledAt!.getTime() + 61_000));
+      await processSocialQueue();
+      await processSocialQueue();
+      expect(presentPost(await read(ig.id))).toMatchObject({ status: 'published', platformUrl: permalink });
+      expect(start).toHaveBeenCalledTimes(2);
+      expect(publish).toHaveBeenCalledOnce();
+      expect(await read(published.id)).toEqual(published);
+    } finally { vi.useRealTimers(); }
   });
 
   it('reserves separate slots for concurrent quota deferrals and ignores a stale worker', async () => {
