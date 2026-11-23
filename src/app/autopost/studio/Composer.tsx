@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FileUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { allowsPaidPartnership } from '@/lib/autopost/social/visibility';
+import { SOCIAL_CAPTION_LIMIT, socialCaption } from '@/lib/autopost/social/caption';
 import type { TikTokCreator } from '@/lib/autopost/social/api';
 import type { MobilePost } from '@/lib/autopost/present';
 import { isStudioVideo, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
@@ -12,6 +13,7 @@ import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 const copy = {
   ru: {
+    captionTotal: 'Название и описание',
     disclosure: "Ролик продвигает бренд или продукт",
     chooseBrand: "Укажите, чей бренд вы продвигаете.",
     paidAudience: "Для платного партнёрства выберите «Все» или «Взаимные подписчики».",
@@ -70,6 +72,7 @@ const copy = {
     unexpected: 'Не получилось запланировать ролик. Попробуйте снова.',
   },
   en: {
+    captionTotal: 'Title and description',
     disclosure: "This video promotes a brand or product",
     chooseBrand: "Choose whose brand you are promoting.",
     paidAudience: "Paid partnerships must be visible to everyone or mutual followers.",
@@ -128,6 +131,7 @@ const copy = {
     unexpected: 'Could not schedule the video. Please try again.',
   },
   es: {
+    captionTotal: 'Título y descripción',
     disclosure: "Este vídeo promociona una marca o un producto",
     chooseBrand: "Indica de quién es la marca que promocionas.",
     paidAudience: "Las colaboraciones pagadas deben ser visibles para todos o para seguidores mutuos.",
@@ -186,6 +190,7 @@ const copy = {
     unexpected: "No se pudo programar el vídeo. Inténtalo de nuevo.",
   },
   "pt-br": {
+    captionTotal: 'Título e descrição',
     disclosure: "Este vídeo promove uma marca ou um produto",
     chooseBrand: "Indique de quem é a marca promovida.",
     paidAudience: "Parcerias pagas precisam estar visíveis para todos ou para seguidores mútuos.",
@@ -244,6 +249,7 @@ const copy = {
     unexpected: "Não foi possível agendar o vídeo. Tente novamente.",
   },
   de: {
+    captionTotal: 'Titel und Beschreibung',
     disclosure: "Dieses Video bewirbt eine Marke oder ein Produkt",
     chooseBrand: "Wähle, wessen Marke du bewirbst.",
     paidAudience: "Bezahlte Partnerschaften müssen für alle oder für gegenseitige Follower sichtbar sein.",
@@ -302,6 +308,7 @@ const copy = {
     unexpected: "Das Video konnte nicht eingeplant werden. Versuche es erneut.",
   },
   fr: {
+    captionTotal: 'Titre et description',
     disclosure: "Cette vidéo fait la promotion d’une marque ou d’un produit",
     chooseBrand: "Indiquez de quelle marque vous faites la promotion.",
     paidAudience: "Les partenariats rémunérés doivent être visibles pour tout le monde ou pour les abonnés réciproques.",
@@ -486,12 +493,15 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     setTiktok(current => ({ ...current, [key]: checked }));
     setConsent(false);
   }
-  const descriptionLimit = isYouTube ? 5000 : 2100;
+  const combinedCaption = isTikTok || selected?.platform === 'instagram';
+  const countedLength = combinedCaption ? socialCaption(title, description).length : description.length;
+  const captionLimit = combinedCaption ? SOCIAL_CAPTION_LIMIT : 5000;
+  const captionTooLong = countedLength > captionLimit;
   const requirements: Array<[boolean, string, string]> = [
     [Boolean(file), 'video', c.pick],
     [Boolean(selected), 'channel', c.channel],
     [Boolean(title.trim()), 'title', c.name],
-    [description.length <= descriptionLimit, 'description', c.shorten],
+    [!captionTooLong, 'description', c.shorten],
     [!isYouTube || Boolean(visibility), 'visibility', c.visibility],
     [!isYouTube || Boolean(audience), 'audience', c.audience],
     [!isTikTok || Boolean(creator), 'creator', creatorFailed ? c.tryAgain : c.loadingCreator],
@@ -598,8 +608,8 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
               <input data-field="title" required maxLength={100} value={title} onChange={(event) => { setTitle(event.target.value); setConsent(false); }} className={field} />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold">{c.description}
-              <textarea data-field="description" rows={3} aria-describedby="studio-caption-count" maxLength={descriptionLimit} value={description} onChange={(event) => { setDescription(event.target.value); setConsent(false); }} className={cn(field, 'resize-y py-2')} />
-              <span id="studio-caption-count" className="flex justify-between gap-2 text-xs font-normal tabular-nums text-slate-600"><span>{description.length > descriptionLimit ? c.shorten : ''}</span>{description.length} / {descriptionLimit}</span>
+              <textarea data-field="description" rows={3} aria-describedby="studio-caption-count" aria-invalid={captionTooLong} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setConsent(false); }} className={cn(field, 'resize-y py-2')} />
+              <span id="studio-caption-count" className="flex justify-between gap-2 text-xs font-normal tabular-nums text-slate-600"><span>{captionTooLong ? c.shorten : combinedCaption ? c.captionTotal : ''}</span><span>{countedLength} / {captionLimit}</span></span>
             </label>
             {isYouTube && <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold">{c.visibility}<select data-field="visibility" required value={visibility} onChange={(event) => { setVisibility(event.target.value as typeof visibility); setConsent(false); }} className={field}><option value="">{c.choose}</option><option value="private">{c.private}</option><option value="unlisted">{c.unlisted}</option><option value="public">{c.public}</option></select></label>

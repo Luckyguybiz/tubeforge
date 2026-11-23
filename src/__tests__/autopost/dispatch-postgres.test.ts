@@ -4,7 +4,7 @@ import type { ChannelPlatform, Prisma } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
 import { GET } from '@/app/api/cron/youtube-upload-processor/route';
-import { deferForQuota, rescheduleVideo, updateSettings } from '@/lib/autopost/service';
+import { deferForQuota, editVideo, rescheduleVideo, updateSettings } from '@/lib/autopost/service';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 import { SocialApi } from '@/lib/autopost/social/api';
 
@@ -38,6 +38,15 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
       consumerRef: 'autopost-app', scheduledAt: due, ...data },
   });
   const read = (id: string) => db.uploadJob.findUniqueOrThrow({ where: { id } });
+  it.each(['INSTAGRAM', 'TIKTOK'] as const)('keeps an editable %s caption within the provider limit across partial edits', async targetPlatform => {
+    const original = await make({ targetPlatform, title: 'A', description: 'b'.repeat(2196) });
+    const titleEdit = await editVideo(original, { title: 'AB' });
+    expect(titleEdit.description).toBe(original.description);
+    await expect(editVideo(titleEdit, { description: 'b'.repeat(2197) })).rejects.toMatchObject({ code: 'caption_too_long' });
+    await expect(editVideo(original, { description: 'b'.repeat(2197) })).rejects.toMatchObject({ status: 409 });
+    const stored = await read(original.id);
+    expect([stored.title, stored.description]).toEqual(['AB', original.description]);
+  });
   const moveAfterList = (id: string, update: Prisma.UploadJobUpdateInput) => {
     hooks.afterList = async ids => {
       if (!ids.includes(id)) return;

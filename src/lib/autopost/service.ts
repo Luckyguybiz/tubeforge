@@ -14,6 +14,7 @@ import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
 import { TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
+import { SOCIAL_CAPTION_LIMIT, socialCaption } from './social/caption';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
@@ -355,6 +356,12 @@ export function checkDescription(raw: string): string {
   return d;
 }
 
+function checkSocialCaption(title: string, description: string | null) {
+  if (socialCaption(title, description).length > SOCIAL_CAPTION_LIMIT) {
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 2200 characters');
+  }
+}
+
 function timeError(problem: ManualTimeProblem): AutopostError {
   const messages: Record<ManualTimeProblem, string> = {
     past: 'That time has passed',
@@ -427,6 +434,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   const channel = await ownedChannel(userId, input.channelId);
   const title = checkTitle(input.title);
   const description = checkDescription(input.description);
+  if (channel.platform === 'INSTAGRAM' || channel.platform === 'TIKTOK') checkSocialCaption(title, description);
   let social;
   try { social = await prepareSocialPost(userId, channel, input); }
   catch { throw new AutopostError(400, 'social_settings', 'Review this network publishing settings and try again'); }
@@ -613,10 +621,19 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
   if (job.status !== 'QUEUED' && job.status !== 'FAILED' && job.status !== 'CANCELLED') {
     throw new AutopostError(409, 'invalid_state', 'The video is already on YouTube');
   }
-  const data: Prisma.UploadJobUpdateInput = {};
+  const data: { title?: string; description?: string | null } = {};
   if (patch.title != null) data.title = checkTitle(patch.title);
   if (patch.description != null) data.description = checkDescription(patch.description) || null;
-  const res = await db.uploadJob.updateMany({ where: { id: job.id, status: job.status }, data });
+  const where: Prisma.UploadJobWhereInput = { id: job.id, status: job.status };
+  const social = job.targetPlatform === 'INSTAGRAM' || job.targetPlatform === 'TIKTOK';
+  if (social) {
+    checkSocialCaption(data.title ?? job.title, data.description === undefined ? job.description : data.description);
+    // A concurrent partial edit must not combine two individually valid changes into an oversized caption.
+    where.title = job.title;
+    where.description = job.description;
+  }
+  const res = await db.uploadJob.updateMany({ where, data });
+  if (res.count === 0 && social) throw new AutopostError(409, 'invalid_state', 'The post has changed. Refresh it before editing.');
   if (res.count === 0) throw new AutopostError(409, 'invalid_state', 'The upload has already started');
   return db.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
 }

@@ -4,6 +4,11 @@ import { SocialApi } from '@/lib/autopost/social/api';
 import { advanceDelivery, type Delivery } from '@/lib/autopost/social/delivery';
 const input = { accountId: '123', token: 'token', caption: 'Caption', videoUrl: 'https://tubeforge.co/v.mp4', durationSec: 20 };
 describe('durable social delivery', () => {
+  it('rejects an oversized legacy caption before asking the provider to start a post', async () => {
+    const api = new SocialApi(async () => { throw new Error('Unexpected provider request'); });
+    await expect(advanceDelivery({ platform: 'instagram', stage: 'new' }, { ...input, caption: 'a'.repeat(2201) }, async () => {}, api))
+      .rejects.toMatchObject({ code: 'rejected', providerCode: 'caption_too_long', uncertain: false });
+  });
   it('persists intent before sending and the container before waiting', async () => {
     const saved: Delivery[] = [];
     const api = new SocialApi(async () => {

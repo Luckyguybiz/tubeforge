@@ -25,6 +25,46 @@ afterEach(cleanup);
 afterEach(() => vi.restoreAllMocks());
 
 describe('browser publishing workspace', () => {
+  it('preserves a long Instagram draft and uploads only after it fits', async () => {
+    const ig = { ...channel, platform: 'instagram' as const };
+    const file = new File(['video'], 'clip.mp4', { type: 'video/mp4' });
+    const upload = vi.spyOn(studioApi, 'uploadStudioVideo').mockResolvedValue({ fileId: 'fixture' });
+    const create = vi.spyOn(studioApi, 'studioRequest').mockResolvedValue({ post: { id: 'saved' } });
+    render(<Composer lang="en" channels={[ig]} initial={{ file, channelId: ig.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'x'.repeat(100) } });
+    const description = screen.getByRole('textbox', { name: /Description/ });
+    const submit = screen.getByRole('button', { name: 'Schedule video' });
+    fireEvent.change(description, { target: { value: 'v'.repeat(2099) } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(submit).toBeDisabled();
+    expect(upload).not.toHaveBeenCalled();
+    fireEvent.change(description, { target: { value: 'v'.repeat(2098) } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(submit);
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(JSON.parse(String(create.mock.calls[0][1]?.body))).toMatchObject({ title: 'x'.repeat(100), description: 'v'.repeat(2098) });
+  });
+
+  it.each(['instagram', 'tiktok'] as const)('counts the exact %s caption before uploading', async platform => {
+    const selected = { ...channel, platform };
+    vi.spyOn(studioApi, 'studioRequest').mockResolvedValue({ creator: { creator_nickname: 'Demo', privacy_level_options: ['SELF_ONLY'], max_video_post_duration_sec: 60 } });
+    render(<Composer lang="en" channels={[selected]} initial={{ channelId: selected.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    if (platform === 'tiktok') await screen.findByRole('option', { name: 'Only me' });
+    const title = screen.getByLabelText('Title');
+    const description = screen.getByRole('textbox', { name: /Description/ });
+    const count = document.getElementById('studio-caption-count')!;
+    fireEvent.change(title, { target: { value: ' X ' } });
+    fireEvent.change(description, { target: { value: 'a'.repeat(2195) + '😀' } });
+    expect(count).toHaveTextContent('2200 / 2200');
+    expect(description).not.toHaveAttribute('aria-invalid', 'true');
+    fireEvent.change(title, { target: { value: 'XY' } });
+    expect(count).toHaveTextContent('2201 / 2200');
+    expect(description).toHaveAttribute('aria-invalid', 'true');
+    expect(description).toHaveValue('a'.repeat(2195) + '😀');
+    fireEvent.change(description, { target: { value: ' ' } });
+    expect(count).toHaveTextContent('2 / 2200');
+  });
+
   it('keeps a video and its settings available to retry when storage is temporarily full', async () => {
     const file = new File(['fixture'], 'coast.mp4', { type: 'video/mp4' });
     const upload = vi.spyOn(studioApi, 'uploadStudioVideo')

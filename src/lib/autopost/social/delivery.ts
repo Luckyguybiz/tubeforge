@@ -1,6 +1,7 @@
 import type { TikTokPostSettings } from './api';
 import { SocialApi, SocialApiError, validateTikTokPost } from './api';
 import type { SocialPlatform } from './config';
+import { SOCIAL_CAPTION_LIMIT } from './caption';
 
 export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
@@ -31,6 +32,7 @@ export async function advanceDelivery(
     throw new SocialApiError('rejected', false, true, 'processing_timeout');
   }
   if (state.stage === 'new') {
+    if (input.caption.length > SOCIAL_CAPTION_LIMIT) throw new SocialApiError('rejected', false, false, 'caption_too_long');
     if (state.platform === 'tiktok') {
       const creator = await api.creatorInfo(input.token);
       validateTikTokPost(creator, state.options, input.durationSec);

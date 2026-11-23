@@ -6,8 +6,6 @@ export async function prepareSocialPost(userId: string, channel: { id: string; p
   title: string; description: string; visibility: string; durationSec: number | null; tikTokOptions?: unknown;
 }): Promise<Delivery | null> {
   if (channel.platform === 'YOUTUBE') return null;
-  const caption = [input.title.trim(), input.description.trim()].filter(Boolean).join('\n\n');
-  if (caption.length > 2200) throw new SocialApiError('rejected', false, false, 'caption_too_long');
   if (channel.platform === 'INSTAGRAM') {
     if (input.visibility !== 'public') throw new SocialApiError('rejected', false, false, 'instagram_public_only');
     return { platform: 'instagram', stage: 'new' };
