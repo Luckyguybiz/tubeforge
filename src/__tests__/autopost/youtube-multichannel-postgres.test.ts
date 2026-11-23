@@ -54,8 +54,20 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('multiple YouTube chann
     const secondSettings = await db.autopostChannel.update({
       where: { channelId: second }, data: { slotTimes: ['17:45'], timezone: 'Asia/Almaty' },
     });
+    const previousTime = new Date(Date.now() - 60_000);
+    await db.autopostChannel.update({ where: { channelId: first }, data: { connectionLostAt: previousTime, autopostEnabled: true } });
+    const failed = await db.uploadJob.create({ data: {
+      userId: owner.id, channelId: first, consumerRef: 'autopost-app', status: 'FAILED',
+      videoUrl: 'https://example.invalid/demo.mp4', title: 'Reconnect fixture',
+      scheduledAt: previousTime, errorMessage: 'Token refresh failed: HTTP 401',
+    } });
     // Older grants can already read the channel. The lookup result remains authoritative.
     await connect(first, 'First channel renamed', 'test-a2', undefined, upload + ' https://www.googleapis.com/auth/youtube');
+
+    const restored = await db.uploadJob.findUniqueOrThrow({ where: { id: failed.id } });
+    expect(restored.status).toBe('QUEUED');
+    expect(restored.scheduledAt?.getTime() ?? 0).toBeGreaterThan(Date.now());
+    expect(restored.errorMessage).toBeNull();
 
     // The first two working channels must survive an unsuccessful attempt to add a third.
     for (const [scope, lookup, reason] of [
