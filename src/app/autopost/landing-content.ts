@@ -1,16 +1,16 @@
-import { androidDownloadCopy } from './android-download-copy';
+import { androidDownloadCopy, xiaomiStoreUrl } from './android-download-copy';
 import release from './android-build.json';
 import type { Metadata } from 'next';
 import { marketAlternates, marketLang, marketManifest, marketPath, productName, studioLanguages, type MarketLocale } from './market-locales';
 
 const searchCopy = {
-  en: ['YouTube Video & Shorts Scheduler', 'Schedule YouTube videos and Shorts', (android: boolean) => `Schedule YouTube videos and Shorts ${android ? 'from Android, iPhone or your browser' : 'from your browser or iPhone'}. Set a time for each channel, move a video in your queue, and check its publishing status.`, 'YouTube Terms of Service', 'Google Privacy Policy', 'en_US'],
-  ru: ['Планировщик видео и Shorts для YouTube', 'Планируйте видео и Shorts для YouTube', (android: boolean) => `Планируйте публикации на YouTube ${android ? 'с Android, iPhone или из браузера' : 'с iPhone или из браузера'}. Приложение помогает выбрать время, перенести ролик и проверить статус публикации.`, 'Условия использования YouTube', 'Политика конфиденциальности Google', 'ru_RU'],
-  es: ['Programador de vídeos y Shorts de YouTube', 'Programa tus vídeos y Shorts de YouTube', (android: boolean) => `Programa vídeos y Shorts de YouTube ${android ? 'desde Android, iPhone o el navegador' : 'desde el navegador o el iPhone'}. Elige un horario por canal, cambia la fecha de un vídeo y consulta su estado.`, 'Condiciones del Servicio de YouTube', 'Política de Privacidad de Google', 'es_ES'],
-  'pt-br': ['Agendador de vídeos e Shorts do YouTube', 'Agende seus vídeos e Shorts no YouTube', (android: boolean) => `Agende vídeos e Shorts do YouTube ${android ? 'pelo Android, iPhone ou navegador' : 'pelo navegador ou iPhone'}. Escolha um horário por canal, reagende um vídeo e acompanhe a publicação.`, 'Termos de Serviço do YouTube', 'Política de Privacidade do Google', 'pt_BR'],
-  de: ['YouTube-Videos und Shorts planen', 'Plane deine YouTube-Videos und Shorts', (android: boolean) => `Plane YouTube-Videos und Shorts ${android ? 'auf Android, auf dem iPhone oder im Browser' : 'im Browser oder auf dem iPhone'}. Lege Zeiten pro Kanal fest, verschiebe Videos und prüfe den Status deiner Veröffentlichungen.`, 'Nutzungsbedingungen von YouTube', 'Datenschutzerklärung von Google', 'de_DE'],
-  fr: ['Planificateur de vidéos et de Shorts YouTube', 'Planifiez vos vidéos et Shorts YouTube', (android: boolean) => `Planifiez vos vidéos et Shorts YouTube ${android ? 'sur Android, iPhone ou le Web' : 'depuis un navigateur ou un iPhone'}. Choisissez un horaire par chaîne, déplacez une vidéo et suivez sa publication.`, 'Conditions d’utilisation de YouTube', 'Règles de confidentialité de Google', 'fr_FR'],
-  kk: ['YouTube бейнелері мен Shorts жариялау кестесі', 'YouTube бейнелері мен Shorts жарияланымдарын жоспарлаңыз', (android: boolean) => `Auto Post Scheduler арқылы YouTube бейнелерін ${android ? 'Android, iPhone немесе браузер арқылы' : 'браузерден немесе iPhone арқылы'} жоспарлаңыз. Әр арнаның уақытын таңдап, жарияланымның күйін тексеріңіз.`, 'YouTube қызметін пайдалану шарттары', 'Google құпиялылық саясаты', 'kk_KZ'],
+  en: ['YouTube Video & Shorts Scheduler', 'Schedule YouTube videos and Shorts', `Schedule YouTube videos and Shorts from Android, iPhone or your browser. Set a time for each channel, move a video in your queue, and check its publishing status.`, 'YouTube Terms of Service', 'Google Privacy Policy', 'en_US'],
+  ru: ['Планировщик видео и Shorts для YouTube', 'Планируйте видео и Shorts для YouTube', `Планируйте публикации на YouTube с Android, iPhone или из браузера. Приложение помогает выбрать время, перенести ролик и проверить статус публикации.`, 'Условия использования YouTube', 'Политика конфиденциальности Google', 'ru_RU'],
+  es: ['Programador de vídeos y Shorts de YouTube', 'Programa tus vídeos y Shorts de YouTube', `Programa vídeos y Shorts de YouTube desde Android, iPhone o el navegador. Elige un horario por canal, cambia la fecha de un vídeo y consulta su estado.`, 'Condiciones del Servicio de YouTube', 'Política de Privacidad de Google', 'es_ES'],
+  'pt-br': ['Agendador de vídeos e Shorts do YouTube', 'Agende seus vídeos e Shorts no YouTube', `Agende vídeos e Shorts do YouTube pelo Android, iPhone ou navegador. Escolha um horário por canal, reagende um vídeo e acompanhe a publicação.`, 'Termos de Serviço do YouTube', 'Política de Privacidade do Google', 'pt_BR'],
+  de: ['YouTube-Videos und Shorts planen', 'Plane deine YouTube-Videos und Shorts', `Plane YouTube-Videos und Shorts auf Android, auf dem iPhone oder im Browser. Lege Zeiten pro Kanal fest, verschiebe Videos und prüfe den Status deiner Veröffentlichungen.`, 'Nutzungsbedingungen von YouTube', 'Datenschutzerklärung von Google', 'de_DE'],
+  fr: ['Planificateur de vidéos et de Shorts YouTube', 'Planifiez vos vidéos et Shorts YouTube', `Planifiez vos vidéos et Shorts YouTube sur Android, iPhone ou le Web. Choisissez un horaire par chaîne, déplacez une vidéo et suivez sa publication.`, 'Conditions d’utilisation de YouTube', 'Règles de confidentialité de Google', 'fr_FR'],
+  kk: ['YouTube бейнелері мен Shorts жариялау кестесі', 'YouTube бейнелері мен Shorts жарияланымдарын жоспарлаңыз', `Auto Post Scheduler арқылы YouTube бейнелерін Android, iPhone немесе браузер арқылы жоспарлаңыз. Әр арнаның уақытын таңдап, жарияланымның күйін тексеріңіз.`, 'YouTube қызметін пайдалану шарттары', 'Google құпиялылық саясаты', 'kk_KZ'],
 } as const;
 
 const platformCatalogs = {
@@ -46,18 +46,15 @@ const currentStoreName: Record<MarketLocale,string> = {
 
 export async function landingMessages(locale: MarketLocale, androidDownload = false): Promise<Record<string, string>> {
   const all = { ...await publicMarketMessages(locale) };
-  if (androidDownload) {
-    all.availability = androidDownloadCopy[locale].availability;
-    all.releaseAnswer = androidDownloadCopy[locale].releaseAnswer;
-  }
-  all.releaseAnswer += ' ' + currentStoreName[locale];
+  const android = androidDownloadCopy[locale];
+  all.availability = android.availability;
+  all.releaseAnswer = [android.releaseAnswer, androidDownload && android.apkAnswer, currentStoreName[locale]].filter(Boolean).join(' ');
   return Object.fromEntries(Object.entries(all).filter(([key]) =>
     (!key.startsWith('auth.') && !key.startsWith('help.') && !key.startsWith('androidTest.')) || key === 'androidTest.link'));
 }
 
-export function landingMetadata(locale: MarketLocale, androidDownload = false): Metadata {
-  const [keyword,, describe,,, ogLocale] = searchCopy[locale];
-  const description = describe(androidDownload);
+export function landingMetadata(locale: MarketLocale): Metadata {
+  const [keyword,, description,,, ogLocale] = searchCopy[locale];
   const name = productName(locale);
   const title = keyword + ' | ' + name;
   const url = 'https://tubeforge.co' + marketPath(locale);
@@ -77,10 +74,12 @@ export function landingSchema(locale: MarketLocale, androidDownload = false) {
   const url = 'https://tubeforge.co' + marketPath(locale);
   return {
     '@context': 'https://schema.org', '@type': 'WebPage', '@id': url, url, inLanguage: marketLang(locale),
-    name: searchCopy[locale][1], description: searchCopy[locale][2](androidDownload),
-    ...(androidDownload && { mentions: { '@type': 'MobileApplication', name: productName(locale), operatingSystem: 'Android ' + release.minimumAndroid + '+', softwareVersion: release.version,
+    name: searchCopy[locale][1], description: searchCopy[locale][2],
+    mentions: { '@type': 'MobileApplication', name: productName(locale), operatingSystem: 'Android ' + release.minimumAndroid + '+', softwareVersion: release.version,
       applicationCategory: 'BusinessApplication', inLanguage: studioLanguages.map(marketLang),
-      downloadUrl: 'https://tubeforge.co/downloads/autopost/' + release.fileName, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } } }),
+      installUrl: xiaomiStoreUrl,
+      ...(androidDownload && { downloadUrl: 'https://tubeforge.co/downloads/autopost/' + release.fileName }),
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
     mainEntity: { '@type': 'MobileApplication', name: productName(locale), alternateName: productName(locale === 'ru' ? 'en' : 'ru'),
       operatingSystem: 'iOS', applicationCategory: 'BusinessApplication', inLanguage: studioLanguages.map(marketLang),
       downloadUrl: 'https://apps.apple.com/app/id6835879670', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },

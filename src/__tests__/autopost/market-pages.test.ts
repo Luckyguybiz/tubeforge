@@ -13,12 +13,13 @@ describe('Auto Post international landing pages', () => {
     const url = 'https://tubeforge.co' + marketPath(locale);
     const metadata = landingMetadata(locale);
     const copy = await landingMessages(locale);
-    const downloadable = landingMetadata(locale, true);
-    expect(downloadable.description).toMatch(/Android/);
-    expect(metadata.description).not.toMatch(/Android/);
+    expect(metadata.description).toMatch(/Android/);
     for (const available of [true, false]) {
-      const seo = landingMetadata(locale, available);
-      expect(landingSchema(locale, available).description).toBe(seo.description);
+      const seo = metadata;
+      const schema = landingSchema(locale, available);
+      expect(schema.description).toBe(seo.description);
+      expect(schema.mentions).toMatchObject({ installUrl: 'https://global.app.mi.com/details?id=co.tubeforge.autopost' });
+      expect(Boolean(schema.mentions?.downloadUrl)).toBe(available);
       expect(seo.openGraph?.description).toBe(seo.description);
       expect(seo.twitter?.description).toBe(seo.description);
     }
@@ -40,11 +41,12 @@ describe('Auto Post international landing pages', () => {
     expect(entries.find(item => item.url === url)?.alternates?.languages).toEqual(marketAlternates);
   });
 
-  it.each([false, true])('reflects APK availability in both page routes: %s', async available => {
-    const check = vi.spyOn(android, 'hasAndroidDownload').mockResolvedValue(available);
+  it('builds store metadata without checking the local APK', async () => {
+    const check = vi.spyOn(android, 'hasAndroidDownload');
     try {
-      expect(await englishMetadata()).toEqual(landingMetadata('en', available));
-      expect(await localizedMetadata({ params: Promise.resolve({ language: 'ru' }) })).toEqual(landingMetadata('ru', available));
+      expect(await englishMetadata()).toEqual(landingMetadata('en'));
+      expect(await localizedMetadata({ params: Promise.resolve({ language: 'ru' }) })).toEqual(landingMetadata('ru'));
+      expect(check).not.toHaveBeenCalled();
     } finally {
       check.mockRestore();
     }

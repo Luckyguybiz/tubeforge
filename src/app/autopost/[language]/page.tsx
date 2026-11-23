@@ -1,4 +1,3 @@
-import { hasAndroidDownload } from '../android-download-server';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { LandingPage } from '../LandingPage';
 import { landingMetadata } from '../landing-content';
@@ -11,7 +10,7 @@ export const generateStaticParams = () => marketLocales.map(language => ({ langu
 export async function generateMetadata({ params }: Props) {
   const { language } = await params;
   if (!isMarketLocale(language)) notFound();
-  return landingMetadata(language, await hasAndroidDownload());
+  return landingMetadata(language);
 }
 
 export default async function LocalizedLanding({ params }: Props) {

@@ -1,9 +1,8 @@
-import { hasAndroidDownload } from './android-download-server';
 import { LandingPage } from './LandingPage';
 import { landingMetadata } from './landing-content';
 
 export async function generateMetadata() {
-  return landingMetadata('en', await hasAndroidDownload());
+  return landingMetadata('en');
 }
 
 export default function Page() {

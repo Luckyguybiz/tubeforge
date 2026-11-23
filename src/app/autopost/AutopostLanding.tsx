@@ -9,7 +9,7 @@ import { WeekPreview } from './WeekPreview';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 
 import release from './android-build.json';
-import { androidDownloadCopy } from './android-download-copy';
+import { androidDownloadCopy, xiaomiStoreUrl } from './android-download-copy';
 import { obtainiumImportUrl } from './android-updates';
 import { rememberLanguage, savedLanguage } from './launch-language';
 
@@ -49,7 +49,8 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
   const imageLocale = locale === 'ru' ? 'ru' : 'en';
   const android = androidDownloadCopy[locale];
   const tr = (key: string) => {
-    if (!page && androidDownload && (key === 'availability' || key === 'releaseAnswer')) return android[key];
+    if (!page && key === 'availability') return android.availability;
+    if (!page && key === 'releaseAnswer') return [android.releaseAnswer, androidDownload && android.apkAnswer].filter(Boolean).join(' ');
     return page ? page.messages[key] : t(`autopost.${key}`);
   };
   const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2A5BFF]';
@@ -82,13 +83,14 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
           <div id="download" className="mt-9 flex scroll-mt-20 flex-wrap items-center gap-3">
             <a href={locale === 'en' ? '/autopost/studio' : '/autopost/studio?lang=' + locale} className={`inline-flex min-h-12 items-center rounded-full bg-[#2A5BFF] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#2047D1] ${focus}`}>{androidDownload ? android.browser : tr('webCta')}</a>
             <a href="https://apps.apple.com/app/apple-store/id6835879670?pt=127948612&ct=autopost_launch_website&mt=8" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
-            {androidDownload ? <a href={'/downloads/autopost/' + release.fileName} download={release.fileName}
-              className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{android.button}</a> : <InstallStudio messages={page?.messages} />}
+            <a href={xiaomiStoreUrl} className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{android.getApps}</a>
+            {!androidDownload && <InstallStudio messages={page?.messages} />}
           </div>
           <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-[#62697B]">
             <span>{tr('availability')}</span><a href={locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale} className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{androidDownload ? android.playTest : tr('androidTest.link')}</a>
           </p>
           {androidDownload && <div className="mt-1 flex flex-wrap items-start gap-x-4 text-sm text-[#505669]">
+            <a href={'/downloads/autopost/' + release.fileName} download={release.fileName} className={`inline-flex min-h-11 items-center rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{android.button}</a>
             <a href="https://apps.obtainium.imranr.dev/apps?q=Auto%20Post%20Scheduler" className={`inline-flex min-h-11 items-center rounded font-medium text-[#214bbb] underline underline-offset-4 ${focus}`}>{android.catalog}</a>
             <InstallStudio messages={page?.messages} />
             <details className="min-w-0 max-w-full">

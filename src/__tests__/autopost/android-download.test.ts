@@ -55,13 +55,14 @@ it('omits the download when the binary is absent and rejects a different binary 
 });
 
 
-it.each(marketLocales)('advertises an Android release only when staged on the %s landing page', async locale => {
+it.each(marketLocales)('only advertises a direct APK when staged on the %s landing page', async locale => {
   const previous = await landingMessages(locale);
   const active = await landingMessages(locale, true);
   expect(active.releaseAnswer).toContain('APK');
-  expect(active.availability).not.toEqual(previous.availability);
+  expect(active.availability).toEqual(previous.availability);
+  expect(previous.releaseAnswer).not.toContain('APK');
   expect(await landingMessages(locale)).toEqual(previous);
-  expect(landingSchema(locale)).not.toHaveProperty('mentions');
+  expect(landingSchema(locale).mentions).not.toHaveProperty('downloadUrl');
   expect(landingSchema(locale, true)).toMatchObject({
     mainEntity: { operatingSystem: 'iOS' },
     mentions: { softwareVersion: release.version, downloadUrl: 'https://tubeforge.co/downloads/autopost/' + release.fileName },
