@@ -9,11 +9,13 @@ import { fail,ok,readBody } from '@/lib/autopost/http';
 import { findVideo,isFileId,localPathFromUrl,mediaUrl } from '@/lib/autopost/media';
 import { studioGrantConfig } from '@/lib/autopost/social/config';
 import { PinterestVideo } from '@/lib/autopost/social/pinterest-video';
+import { pinterestMediaType, validPinLink } from '@/lib/autopost/social/pinterest-pin-input';
 import { sealToken,openToken } from '@/lib/autopost/social/security';
 
 const accountId=z.string().regex(/^pinterest:\d{1,90}$/);
 const settings=z.object({board:z.object({id:z.string().regex(/^\d+$/),privacy:z.enum(['PUBLIC','SECRET'])}).strict(),
-  title:z.string().min(1).max(100),description:z.string().max(800)});
+  title:z.string().min(1).max(100),description:z.string().max(800),
+  link:z.string().trim().max(2048).refine(value => !value || validPinLink(value)).transform(value => value || undefined).optional()});
 const saved=settings.extend({mediaId:z.string().regex(/^\d+$/)});
 const input=z.discriminatedUnion('step',[
   settings.extend({step:z.literal('prepare'),accountId,fileId:z.string().refine(isFileId)}).strict(),
@@ -44,8 +46,9 @@ export async function POST(req:Request) {
       const file=await findVideo(user.userId,body.fileId);
       const path=file && localPathFromUrl(mediaUrl(user.userId,body.fileId,'video',file.ext));
       if(!file || !path)return fail(404,'file_missing','Video unavailable');
+      const type = pinterestMediaType(file.ext);
+      if (!type) return fail(400,'unsupported_pinterest_video','Choose an MP4, MOV or M4V video.');
       await client.checkBoard(body.board);
-      const type=file.ext==='mov'?'video/quicktime':file.ext==='webm'?'video/webm':'video/mp4';
       const mediaId=await client.upload(await openAsBlob(path,{type}));
       const ticket=randomBytes(32).toString('hex');
       const token=digest(ticket);
@@ -64,7 +67,7 @@ export async function POST(req:Request) {
       const used=await db.verificationToken.deleteMany({where:{token,identifier:row.identifier,expires:{gt:new Date()}}});
       if(used.count!==1) throw new Error('ticket_unavailable');
       consumed=true;
-    });
+    },data.link);
     return pinId ? ok({status:'published',pinId,boardId:data.board.id}) : ok({status:'processing',retryAfterSeconds:15},202);
   }catch(error){
     if(consumed)return fail(502,'unknown_delivery','Check the Pinterest board before retrying');

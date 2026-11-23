@@ -67,14 +67,14 @@ export class PinterestVideo {
     }
   }
 
-  async createPinWhenReady(mediaId:string, selected:Pick<PinterestBoard,'id'|'privacy'>, title:string, description:string, beforePost?:()=>Promise<void>) {
+  async createPinWhenReady(mediaId:string, selected:Pick<PinterestBoard,'id'|'privacy'>, title:string, description:string, beforePost?:()=>Promise<void>, link?:string) {
     if (selected.privacy !== 'PUBLIC' && !(selected.privacy === 'SECRET' && pinterestSecretBoards(this.scope))) throw new Error('Pinterest board access unavailable');
     if (!await this.ready(mediaId)) return null;
     await this.checkBoard(selected);
     const boardId = selected.id;
     await beforePost?.();
     const pin=z.object({id,board_id:id}).parse(await this.api('pins',{
-      board_id:boardId,title,description,media_source:{source_type:'video_id',media_id:mediaId,cover_image_key_frame_time:0},
+      board_id:boardId,title,description,...(link ? {link} : {}),media_source:{source_type:'video_id',media_id:mediaId,cover_image_key_frame_time:0},
     }));
     if(pin.board_id!==boardId) throw new Error('Pinterest returned a different destination board');
     return pin.id;

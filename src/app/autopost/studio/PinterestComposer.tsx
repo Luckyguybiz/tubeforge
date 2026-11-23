@@ -2,7 +2,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { StudioLanguage } from '../market-locales';
 import type { PinterestBoard } from '@/lib/autopost/social/pinterest-video';
-import { isStudioVideo, studioRequest, StudioError } from './studio-api';
+import { MAX_UPLOAD_BYTES, studioRequest, StudioError } from './studio-api';
+import { pinterestFileAccept, pinterestMediaType, validPinLink } from '@/lib/autopost/social/pinterest-pin-input';
 import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 const copy = {
@@ -16,6 +17,15 @@ const copy = {
 
 const chooseFile = {
   en:'Choose video',ru:'Выбрать видео',es:'Elegir vídeo','pt-br':'Escolher vídeo',de:'Video auswählen',fr:'Choisir une vidéo',
+};
+
+const pinFields = {
+  en: { link:'Destination link (optional)', format:'Choose an MP4, MOV or M4V video.', url:'Use an http:// or https:// website link.' },
+  ru: { link:'Ссылка для перехода (необязательно)', format:'Выберите видео MP4, MOV или M4V.', url:'Укажите ссылку на сайт с http:// или https://.' },
+  es: { link:'Enlace de destino (opcional)', format:'Elige un vídeo MP4, MOV o M4V.', url:'Usa un enlace web que empiece por http:// o https://.' },
+  'pt-br': { link:'Link de destino (opcional)', format:'Escolha um vídeo MP4, MOV ou M4V.', url:'Use um link que comece com http:// ou https://.' },
+  de: { link:'Zieladresse (optional)', format:'Wähle ein Video im Format MP4, MOV oder M4V.', url:'Gib eine Webadresse mit http:// oder https:// ein.' },
+  fr: { link:'Lien de destination (facultatif)', format:'Choisissez une vidéo MP4, MOV ou M4V.', url:'Utilisez un lien commençant par http:// ou https://.' },
 };
 
 export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:{accountId:string;board:PinterestBoard;lang:StudioLanguage;visibilityLabel:string;onBusy:(busy:boolean)=>void}) {
@@ -40,10 +50,14 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
         const input=form.elements.namedItem('video');
         const file=input instanceof HTMLInputElement ? input.files?.[0] : null;
         const fields=new FormData(form);
-        if(!file || !isStudioVideo(file)) {setNote(failed);return;}
+        const ext = file?.name.match(/\.([^.]+)$/)?.[1] ?? '';
+        if (!pinterestMediaType(ext)) {setNote(pinFields[lang].format);return;}
+        if (!file || !file.size || file.size > MAX_UPLOAD_BYTES) {setNote(failed);return;}
+        const link = String(fields.get('link') ?? '').trim();
+        if (link && !validPinLink(link)) {setNote(pinFields[lang].url);return;}
         const fileId = await storedVideo.upload(file, setProgress);
         const result=await send<{ticket:string}>({step:'prepare',accountId,fileId,board:{id:board.id,privacy:board.privacy},
-          title:fields.get('title'),description:fields.get('description')});
+          title:fields.get('title'),description:fields.get('description'),...(link ? {link} : {})});
         setTicket(result.ticket);
       } else {
         const result=await send<{status:'processing'}|{status:'published';pinId:string;boardId:string}>({step:'publish',confirm:true,accountId,ticket});
@@ -54,6 +68,7 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
     } catch(e) {
       if (e instanceof StudioError && e.code === 'file_missing') storedVideo.clear();
       if(ticket && (!(e instanceof StudioError) || ['unknown_delivery','ticket_unavailable'].includes(e.code))) setUncertain(true);
+      else if (e instanceof StudioError && e.code==='unsupported_pinterest_video') setNote(pinFields[lang].format);
       else setNote(e instanceof StudioError && e.code==='storage_full' ? storageFullMessage[lang] : failed);
     } finally {lock.current=false;setBusy(false);onBusy(false);setProgress(null);}
   }
@@ -65,11 +80,12 @@ export function PinterestComposer({accountId,board,lang,visibilityLabel,onBusy}:
         <span className={field+' relative flex items-center overflow-hidden focus-within:outline-2 focus-within:outline-blue-600'}>
           <span aria-hidden="true" className="truncate">{filename || chooseFile[lang]}</span>
           <input className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label={video}
-            type="file" accept=".mp4,.mov,.webm" name="video" required onChange={event=>setFilename(event.target.files?.[0]?.name ?? '')} />
+            type="file" accept={pinterestFileAccept} name="video" required onChange={event=>setFilename(event.target.files?.[0]?.name ?? '')} />
         </span>
       </label>
       <label>{title}<input className={field} name="title" maxLength={100} required /></label>
       <label>{description}<textarea className={field} name="description" maxLength={800} /></label>
+      <label>{pinFields[lang].link}<input className={field} type="url" name="link" maxLength={2048} /></label>
     </fieldset>
     {uncertain && <p role="alert">{check}</p>}
     {pin && <a href={'https://www.pinterest.com/pin/'+pin+'/'} className="font-semibold text-blue-700 underline">{open}</a>}
