@@ -140,7 +140,8 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     const rejected = await read(ig.id);
     expect(presentPost(rejected)).toMatchObject({ status: 'failed', platformUrl: null, retryRevision: expect.any(String) });
     expect(presentPost(published).youtubeUrl).toContain('abc123xyz09');
-    const queued = await retryVideo(rejected, now);
+    const tomorrow = new Date(now.getTime() + 25 * 3_600_000);
+    const queued = await retryVideo(rejected, tomorrow);
     expect(queued.scheduledAt).not.toBeNull();
     try {
       vi.setSystemTime(new Date(queued.scheduledAt!.getTime() + 1));

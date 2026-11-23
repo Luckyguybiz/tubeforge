@@ -283,4 +283,87 @@ describe('Autopost video storage', () => {
     await media.removeMediaByUrl(results[0].source.url);
     expect(await readFile(results[1].source.path)).toEqual(fixture);
   });
+
+  it.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR || !process.env.AUTOPOST_MEDIA_TEST_VIDEO)(
+    'schedules the same MP4 through the client routes for all three networks and isolates rejected options', async () => {
+      const { db } = await import('@/server/db');
+      const { generateApiKey } = await import('@/lib/api-keys');
+      const { AGE_COOKIE, onlineReceipt } = await import('@/lib/autopost/eligibility-server');
+      const { sealToken } = await import('@/lib/autopost/social/security');
+      const { SocialApi } = await import('@/lib/autopost/social/api');
+      const mobileUploads = await import('@/app/api/v1/mobile/uploads/route');
+      const webUploads = await import('@/app/api/v1/autopost-web/uploads/route');
+      const mobilePosts = await import('@/app/api/v1/mobile/posts/route');
+      const webPosts = await import('@/app/api/v1/autopost-web/route');
+      const owner = await db.user.create({ data: { email: randomUUID() + '@example.invalid' } });
+      browserUserId = owner.id;
+      vi.stubEnv('AUTH_SECRET', 'local-test-only-media-posts-three-networks');
+      vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS', owner.id);
+      vi.stubEnv('AUTOPOST_INSTAGRAM_APP_ID', 'fixture-ig');
+      vi.stubEnv('AUTOPOST_INSTAGRAM_APP_SECRET', 'fixture-ig-secret');
+      vi.stubEnv('AUTOPOST_TIKTOK_CLIENT_KEY', 'fixture-tt');
+      vi.stubEnv('AUTOPOST_TIKTOK_CLIENT_SECRET', 'fixture-tt-secret');
+      const origin = 'https://fixture.invalid';
+      const key = await generateApiKey(owner.id, 'iPhone fixture');
+      const web = { headers: { origin, cookie: AGE_COOKIE + '=' + onlineReceipt() }, upload: webUploads.POST, create: webPosts.POST,
+        path: '/api/v1/autopost-web', posts: '/api/v1/autopost-web' };
+      const mobile = { headers: { 'X-Forge-Key': key.fullKey }, upload: mobileUploads.POST, create: mobilePosts.POST,
+        path: '/api/v1/mobile', posts: '/api/v1/mobile/posts' };
+      const settings = { privacyLevel: 'SELF_ONLY', consent: true, allowComments: false, allowDuet: false, allowStitch: false,
+        brandOrganic: false, brandedContent: false };
+      const creator = vi.spyOn(SocialApi.prototype, 'creatorInfo').mockResolvedValue({
+        creator_username: 'fixture', creator_nickname: 'Demo', privacy_level_options: ['SELF_ONLY'],
+        duet_disabled: true, stitch_disabled: true, comment_disabled: true, max_video_post_duration_sec: 600,
+      });
+      try {
+        const times = [1, 2, 3].map(hours => new Date(Date.now() + hours * 3_600_000).toISOString());
+        const destinations = [
+          { platform: 'YOUTUBE', client: mobile, visibility: 'unlisted', channelId: randomUUID() },
+          { platform: 'INSTAGRAM', client: web, visibility: 'public', channelId: 'ig:' + randomUUID() },
+          { platform: 'TIKTOK', client: mobile, visibility: 'private', channelId: 'tt:' + randomUUID() },
+        ] as const;
+        const sourceInodes = new Set<number>();
+        for (const [index, dest] of destinations.entries()) {
+          const { client, channelId, platform, visibility } = dest;
+          await db.channel.create({ data: { id: channelId, userId: owner.id, platform, title: platform } });
+          const upload = await client.upload(new Request(origin + client.path + '/uploads', {
+            method: 'POST', headers: client.headers, body: new Uint8Array(fixture),
+          }));
+          expect(upload.status).toBe(201);
+          const stored = await upload.json();
+          expect(stored.durationSec).toBeGreaterThan(0);
+          sourceInodes.add((await stat(source(owner.id, { fileId: stored.fileId, ext: 'mp4' }).path)).ino);
+          const submit = (extra: object) => client.create(new Request(origin + client.posts, {
+            method: 'POST', headers: { ...client.headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fileId: stored.fileId, title: platform, channelId, publishAt: times[index],
+              visibility, confirmPublication: true, ...extra }),
+          }));
+          const options = platform === 'TIKTOK' ? { tikTokOptions: settings } : platform === 'YOUTUBE' ? { madeForKids: false } : {};
+          if (platform === 'TIKTOK') {
+            await db.account.create({ data: { userId: owner.id, type: 'oauth', provider: 'autopost_tiktok',
+              providerAccountId: channelId, session_state: 'fixture-tt', expires_at: Math.floor(Date.now() / 1000) + 3600,
+              access_token: sealToken('fixture-token', owner.id + ':tiktok:' + channelId + ':access') } });
+            const refused = await submit({ tikTokOptions: { ...settings, privacyLevel: 'PUBLIC_TO_EVERYONE' } });
+            expect(refused.status).toBe(400);
+            expect((await refused.json()).error.code).toBe('social_settings');
+            expect(await db.uploadJob.count({ where: { userId: owner.id } })).toBe(2);
+          }
+          const created = await submit(options);
+          expect(created.status).toBe(201);
+          const { post } = await created.json();
+          expect(post).toMatchObject({ channelId, visibility, publishAt: times[index], platformUrl: null, status: 'scheduled' });
+          const replay = await submit(options);
+          expect(replay.status).toBe(200);
+          expect((await replay.json()).post.id).toBe(post.id);
+        }
+        expect(sourceInodes.size).toBe(1);
+        const queued = await db.uploadJob.findMany({ where: { userId: owner.id }, orderBy: { scheduledAt: 'asc' } });
+        expect(queued.map(job => [job.targetPlatform, job.privacyStatus, job.scheduledAt?.toISOString()]))
+          .toEqual(destinations.map((dest, i) => [dest.platform, dest.visibility, times[i]]));
+        expect(creator).toHaveBeenCalledTimes(2);
+      } finally {
+        creator.mockRestore();
+      }
+    },
+  );
 });
