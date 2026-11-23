@@ -11,8 +11,8 @@ import { useRouter } from 'next/navigation';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { usePlanLimits } from '@/hooks/usePlanLimits';
 
-type PrivacyStatus = 'public' | 'unlisted' | 'private';
-type PublishState = 'idle' | 'publishing' | 'published' | 'error';
+import { PreviewPublication } from './PreviewPublication';
+import type { MobilePost } from '@/lib/autopost/present';
 
 /* ── Platform presets for multi-platform export ─────── */
 interface PlatformPreset {
@@ -37,17 +37,12 @@ function savePublishHistory(entry: { platform: string; title: string; url: strin
     const key = 'tf-publish-history';
     const raw = localStorage.getItem(key);
     const list: typeof entry[] = raw ? JSON.parse(raw) : [];
+    if (list.some(item => item.url === entry.url)) return;
     list.unshift(entry);
     // Keep last 50 entries
     localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
   } catch { /* localStorage unavailable */ }
 }
-
-const PRIVACY_OPTIONS: { value: PrivacyStatus; labelKey: string; descKey: string; icon: string }[] = [
-  { value: 'public', labelKey: 'preview.privacy.public', descKey: 'preview.privacy.publicDesc', icon: '🌍' },
-  { value: 'unlisted', labelKey: 'preview.privacy.unlisted', descKey: 'preview.privacy.unlistedDesc', icon: '🔗' },
-  { value: 'private', labelKey: 'preview.privacy.private', descKey: 'preview.privacy.privateDesc', icon: '🔒' },
-];
 
 /* ── Skeleton loader ─────────────────────────────────── */
 function PreviewSkeleton() {
@@ -82,19 +77,11 @@ export function PreviewSave({ projectId }: { projectId: string | null }) {
   const router = useRouter();
 
   /* ── State ────────────────────────────────────────── */
-  const [privacy, setPrivacy] = useState<PrivacyStatus>('private');
-  const [publishState, setPublishState] = useState<PublishState>('idle');
-  const [publishProgress, setPublishProgress] = useState(0);
-  const [youtubeUrl, setYoutubeUrl] = useState<string | null>(null);
-  const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
   const [activeSceneIdx, setActiveSceneIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPlayingAll, setIsPlayingAll] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
-  const [scheduleEnabled, setScheduleEnabled] = useState(false);
-  const [scheduleDate, setScheduleDate] = useState('');
-  const [scheduleTime, setScheduleTime] = useState('');
   const [selectedPreset, setSelectedPreset] = useState<string>('youtube');
   const [exportResolution, setExportResolution] = useState<'720p' | '1080p' | '4k'>('720p');
   const [exportAspect, setExportAspect] = useState<'16:9' | '9:16' | '1:1'>('16:9');
@@ -112,7 +99,6 @@ export function PreviewSave({ projectId }: { projectId: string | null }) {
     return () => window.removeEventListener('resize', check);
   }, []);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const progressTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   /* ── Queries ──────────────────────────────────────── */
   const project = trpc.project.getById.useQuery(
@@ -120,11 +106,8 @@ export function PreviewSave({ projectId }: { projectId: string | null }) {
     { enabled: !!projectId },
   );
 
-  const channels = trpc.youtube.getChannels.useQuery(undefined, {
-    enabled: !!projectId,
-    retry: false,
-  });
-
+  const profile = trpc.user.getProfile.useQuery({channelPlatform:'YOUTUBE'}, {enabled:!!projectId});
+  const channels = profile.data?.channels;
   const saveProject = trpc.project.update.useMutation({
     onSuccess: () => {
       toast.success(useLocaleStore.getState().t('preview.projectSaved'));
@@ -132,53 +115,17 @@ export function PreviewSave({ projectId }: { projectId: string | null }) {
     onError: (err) => toast.error(err.message),
   });
 
-  const uploadVideo = trpc.youtube.uploadVideo.useMutation({
-    onSuccess: (data) => {
-      setPublishState('published');
-      setPublishProgress(100);
-      if (data.uploadUrl) setYoutubeUrl(data.uploadUrl);
-      const tFn = useLocaleStore.getState().t;
-      toast.success(data.scheduled ? tFn('preview.videoScheduled') : tFn('preview.videoUploaded'));
-      if (projectId) saveProject.mutate({ id: projectId, status: 'PUBLISHED' });
-      if (progressTimerRef.current) clearInterval(progressTimerRef.current);
-      // Save to publishing history
-      savePublishHistory({
-        platform: 'YouTube',
-        title: p?.title ?? 'Untitled',
-        url: data.uploadUrl ?? '',
-        publishedAt: new Date().toISOString(),
-        scheduled: data.scheduled,
-      });
-      // First video celebration
-      try {
-        const celebKey = 'tf-first-video-celebrated';
-        if (typeof window !== 'undefined' && !localStorage.getItem(celebKey)) {
-          localStorage.setItem(celebKey, '1');
-          setShowCelebration(true);
-        }
-      } catch { /* localStorage unavailable */ }
-    },
-    onError: (err) => {
-      setPublishState('error');
-      setPublishProgress(0);
-      toast.error(err.message);
-      if (progressTimerRef.current) clearInterval(progressTimerRef.current);
-    },
-  });
-
-  /* Auto-select first channel */
-  useEffect(() => {
-    if (channels.data?.length && !selectedChannel) {
-      setSelectedChannel(channels.data[0]?.id ?? '');
-    }
-  }, [channels.data, selectedChannel]);
-
-  /* Cleanup progress timer on unmount */
-  useEffect(() => {
-    return () => {
-      if (progressTimerRef.current) clearInterval(progressTimerRef.current);
-    };
-  }, []);
+  const onVerifiedPublication = useCallback((post: MobilePost) => {
+    if (post.status !== 'published' || !post.youtubeUrl || !post.publishedAt) return;
+    savePublishHistory({platform:'YouTube',title:post.title,url:post.youtubeUrl,publishedAt:post.publishedAt});
+    void project.refetch();
+    try {
+      if (!localStorage.getItem('tf-first-video-celebrated')) {
+        localStorage.setItem('tf-first-video-celebrated','1');
+        setShowCelebration(true);
+      }
+    } catch { /* Storage is optional. */ }
+  }, [project.refetch]);
 
   // Z2: AI Captions mutation for SRT download
   const generateCaptions = trpc.ai.generateCaptions.useMutation({
@@ -225,8 +172,8 @@ export function PreviewSave({ projectId }: { projectId: string | null }) {
     { label: t('preview.checklist.videoReady'), done: scenes.length > 0 && scenes.every(s => s.status === 'READY'), href: `/editor?projectId=${projectId}`, hint: t('preview.checklist.goEditor') },
     { label: t('preview.checklist.metadataFilled'), done: (p?.title?.length ?? 0) > 0 && (p?.description?.length ?? 0) > 0, href: `/preview?projectId=${projectId}&tab=seo`, hint: t('preview.checklist.goMetadata') },
     { label: t('preview.checklist.thumbnailCreated'), done: !!(p?.thumbnailUrl || p?.thumbnailData), href: `/thumbnails?projectId=${projectId}`, hint: t('preview.checklist.goThumbnails') },
-    { label: t('preview.checklist.channelConnected'), done: (channels.data?.length ?? 0) > 0, href: '/dashboard', hint: t('preview.checklist.connectYoutube') },
-  ], [scenes, p?.title, p?.description, p?.thumbnailUrl, p?.thumbnailData, projectId, channels.data?.length, t]);
+    { label: t('preview.checklist.channelConnected'), done: (channels?.length ?? 0) > 0, href: '/autopost/studio?view=channels', hint: t('preview.checklist.connectYoutube') },
+  ], [scenes, p?.title, p?.description, p?.thumbnailUrl, p?.thumbnailData, projectId, channels?.length, t]);
   const checklistDone = useMemo(() => checklist.filter(c => c.done).length, [checklist]);
   const allReady = useMemo(() => checklist.every(c => c.done), [checklist]);
 
@@ -276,52 +223,6 @@ export function PreviewSave({ projectId }: { projectId: string | null }) {
       setIsPlaying(!isPlaying);
     }
   }, [hasVideo, isPlaying]);
-
-  const handlePublish = useCallback(() => {
-    if (!p) return;
-    if (!allReady) {
-      toast.warning(t('preview.checklistWarning'));
-      return;
-    }
-    if (!videoUrl) {
-      toast.error(t('preview.noVideoError'));
-      return;
-    }
-    if (!selectedChannel) {
-      toast.error(t('preview.noChannelError'));
-      return;
-    }
-
-    setPublishState('publishing');
-    setPublishProgress(0);
-
-    // Simulate progress while uploading
-    progressTimerRef.current = setInterval(() => {
-      setPublishProgress(prev => {
-        if (prev >= 90) {
-          if (progressTimerRef.current) clearInterval(progressTimerRef.current);
-          return 90;
-        }
-        return prev + Math.random() * 8 + 2;
-      });
-    }, 500);
-
-    // Build publishAt ISO string if scheduling is enabled
-    let publishAt: string | undefined;
-    if (scheduleEnabled && scheduleDate && scheduleTime) {
-      publishAt = new Date(`${scheduleDate}T${scheduleTime}:00`).toISOString();
-    }
-
-    uploadVideo.mutate({
-      title: p.title,
-      description: p.description ?? '',
-      tags,
-      videoUrl,
-      thumbnailUrl: p.thumbnailUrl ?? undefined,
-      privacyStatus: privacy,
-      publishAt,
-    });
-  }, [p, allReady, videoUrl, selectedChannel, tags, privacy, t, uploadVideo, scheduleEnabled, scheduleDate, scheduleTime]);
 
   const handleDownload = useCallback(async () => {
     if (!videoUrl || !p) {
@@ -1320,369 +1221,14 @@ export function PreviewSave({ projectId }: { projectId: string | null }) {
             })()}
           </div>
 
-          {/* ── Publish to YouTube ─────────────────── */}
-          {publishState === 'published' ? (
-            /* ── Published success state ────────────── */
-            <div style={{
-              ...cardPadded,
-              background: `linear-gradient(135deg, ${C.card}, ${C.green}08)`,
-              border: `1px solid ${C.green}30`,
-            }}>
-              <div style={{ textAlign: 'center', padding: '12px 0' }}>
-                <div style={{
-                  width: 56, height: 56, borderRadius: '50%', margin: '0 auto 14px',
-                  background: `${C.green}15`, border: `2px solid ${C.green}40`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 24, color: C.green,
-                }}>
-                  &#10003;
-                </div>
-                <div style={{ fontSize: 17, fontWeight: 700, color: C.text, marginBottom: 4 }}>
-                  {scheduleEnabled ? t('preview.scheduledSuccess') : t('preview.published')}
-                </div>
-                <div style={{ fontSize: 13, color: C.sub, marginBottom: 16 }}>
-                  {scheduleEnabled && scheduleDate
-                    ? `${t('preview.scheduledFor')} ${scheduleDate} ${scheduleTime}`
-                    : t('preview.videoSentToYoutube')}
-                </div>
-                {youtubeUrl && (
-                  <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                    <a
-                      href={youtubeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 6,
-                        padding: '10px 24px', borderRadius: 10,
-                        background: '#ff0000', color: '#fff',
-                        fontSize: 13, fontWeight: 600, textDecoration: 'none',
-                        transition: 'opacity .15s',
-                      }}
-                    >
-                      <span style={{ fontSize: 16 }}>&#9654;</span>
-                      {t('preview.openOnYoutube')}
-                    </a>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(youtubeUrl);
-                        toast.success(t('preview.linkCopied'));
-                      }}
-                      style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 6,
-                        padding: '10px 20px', borderRadius: 10,
-                        border: `1px solid ${C.border}`, background: 'transparent',
-                        color: C.text, fontSize: 13, fontWeight: 600,
-                        cursor: 'pointer', fontFamily: 'inherit',
-                        transition: 'all .15s',
-                      }}
-                    >
-                      <span style={{ fontSize: 14 }}>&#128203;</span>
-                      {t('preview.copyLink')}
-                    </button>
-                  </div>
-                )}
-                <button
-                  onClick={() => router.push('/dashboard')}
-                  style={{
-                    display: 'block', width: '100%', marginTop: 10,
-                    padding: '10px 0', borderRadius: 10, border: `1px solid ${C.border}`,
-                    background: 'transparent', color: C.sub,
-                    fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-                  }}
-                >
-                  {t('preview.backToDashboard')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* ── Publish form ───────────────────────── */
-            <div style={cardPadded}>
-              <div style={sectionTitle}>{t('preview.publishToYoutube')}</div>
-
-              {/* Channel selector */}
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: C.dim, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
-                  {t('preview.channel')}
-                </div>
-                {channels.isLoading ? (
-                  <Skeleton height={44} rounded />
-                ) : channels.isError ? (
-                  <div style={{
-                    padding: '10px 14px', borderRadius: 10, border: `1px solid ${C.border}`,
-                    background: C.surface, fontSize: 12, color: C.dim,
-                  }}>
-                    {t('preview.youtubeNotConnected')}{' '}
-                    <button
-                      onClick={() => channels.refetch()}
-                      style={{ background: 'none', border: 'none', color: C.accent, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, padding: 0 }}
-                    >
-                      {t('preview.retry')}
-                    </button>
-                  </div>
-                ) : !channels.data?.length ? (
-                  <div style={{
-                    padding: '12px 14px', borderRadius: 10, border: `2px dashed ${C.border}`,
-                    background: C.surface, textAlign: 'center',
-                  }}>
-                    <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>{t('preview.noChannels')}</div>
-                    <div style={{ fontSize: 11, color: C.dim }}>{t('preview.noChannelsHint')}</div>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {channels.data.map((ch: { id: string; snippet: { title: string; thumbnails?: { default?: { url?: string } } }; statistics?: { subscriberCount?: string } }) => {
-                      const isSelected = selectedChannel === ch.id;
-                      return (
-                        <button
-                          key={ch.id}
-                          onClick={() => setSelectedChannel(ch.id)}
-                          style={{
-                            display: 'flex', alignItems: 'center', gap: 10,
-                            padding: '10px 12px', borderRadius: 10,
-                            border: `2px solid ${isSelected ? C.accent : C.border}`,
-                            background: isSelected ? `${C.accent}08` : C.surface,
-                            cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
-                            transition: 'all .15s',
-                          }}
-                        >
-                          {ch.snippet?.thumbnails?.default?.url ? (
-                            <Image
-                              src={ch.snippet.thumbnails.default.url}
-                              alt={ch.snippet.title}
-                              width={32}
-                              height={32}
-                              style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-                            />
-                          ) : (
-                            <div style={{
-                              width: 32, height: 32, borderRadius: '50%', background: C.card,
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: 14, color: C.dim, flexShrink: 0,
-                            }}>
-                              &#9654;
-                            </div>
-                          )}
-                          <div style={{ flex: 1, overflow: 'hidden' }}>
-                            <div style={{ fontSize: 13, fontWeight: 600, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {ch.snippet.title}
-                            </div>
-                            {ch.statistics?.subscriberCount && (
-                              <div style={{ fontSize: 10, color: C.dim, marginTop: 1 }}>
-                                {Number(ch.statistics.subscriberCount).toLocaleString()} {t('preview.subscribers')}
-                              </div>
-                            )}
-                          </div>
-                          {isSelected && (
-                            <div style={{
-                              width: 20, height: 20, borderRadius: '50%',
-                              background: C.accent, color: '#fff',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              fontSize: 11, fontWeight: 700, flexShrink: 0,
-                            }}>
-                              &#10003;
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Visibility selector */}
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: C.dim, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
-                  {t('preview.access')}
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
-                  {PRIVACY_OPTIONS.map(opt => {
-                    const isActive = privacy === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() => setPrivacy(opt.value)}
-                        title={t(opt.descKey)}
-                        style={{
-                          flex: 1, minWidth: isMobile ? 'calc(33% - 4px)' : 'auto', padding: '10px 4px', minHeight: 44, borderRadius: 10,
-                          border: `2px solid ${isActive ? C.accent : C.border}`,
-                          background: isActive ? `${C.accent}08` : C.surface,
-                          cursor: 'pointer', fontFamily: 'inherit',
-                          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-                          transition: 'all .15s',
-                        }}
-                      >
-                        <span style={{ fontSize: 16 }}>{opt.icon}</span>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: isActive ? C.accent : C.sub }}>
-                          {t(opt.labelKey)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Schedule option */}
-              <div style={{ marginBottom: 18 }}>
-                <button
-                  onClick={() => {
-                    setScheduleEnabled(!scheduleEnabled);
-                    if (!scheduleEnabled) {
-                      // Default to tomorrow at 12:00
-                      const tomorrow = new Date(Date.now() + 86400000);
-                      setScheduleDate(tomorrow.toISOString().split('T')[0] ?? '');
-                      setScheduleTime('12:00');
-                    }
-                  }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-                    padding: '8px 0', background: 'none', border: 'none',
-                    cursor: 'pointer', fontFamily: 'inherit',
-                  }}
-                >
-                  <div style={{
-                    width: 18, height: 18, borderRadius: 4,
-                    border: `2px solid ${scheduleEnabled ? C.accent : C.border}`,
-                    background: scheduleEnabled ? C.accent : 'transparent',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    transition: 'all .15s', flexShrink: 0,
-                  }}>
-                    {scheduleEnabled && (
-                      <span style={{ color: '#fff', fontSize: 11, fontWeight: 700, lineHeight: 1 }}>&#10003;</span>
-                    )}
-                  </div>
-                  <span style={{ fontSize: 12, color: C.text, fontWeight: 500 }}>{t('preview.schedulePublish')}</span>
-                </button>
-
-                {scheduleEnabled && (
-                  <div style={{
-                    paddingLeft: 26, marginTop: 8,
-                    display: 'flex', gap: 8, flexWrap: 'wrap',
-                  }}>
-                    <input
-                      type="date"
-                      value={scheduleDate}
-                      onChange={(e) => setScheduleDate(e.target.value)}
-                      min={new Date().toISOString().split('T')[0]}
-                      style={{
-                        flex: '1 1 130px', padding: '8px 10px', borderRadius: 8,
-                        border: `1px solid ${C.border}`, background: C.surface,
-                        color: C.text, fontSize: 12, fontFamily: 'inherit',
-                      }}
-                    />
-                    <input
-                      type="time"
-                      value={scheduleTime}
-                      onChange={(e) => setScheduleTime(e.target.value)}
-                      style={{
-                        flex: '1 1 100px', padding: '8px 10px', borderRadius: 8,
-                        border: `1px solid ${C.border}`, background: C.surface,
-                        color: C.text, fontSize: 12, fontFamily: 'inherit',
-                      }}
-                    />
-                    <div style={{ width: '100%', fontSize: 11, color: C.dim, marginTop: 2 }}>
-                      {t('preview.scheduleHint')}
-                    </div>
-                  </div>
-                )}
-
-                {!scheduleEnabled && (
-                  <div style={{ fontSize: 11, color: C.dim, paddingLeft: 26, marginTop: 4 }}>
-                    {t('preview.scheduleHint')}
-                  </div>
-                )}
-              </div>
-
-              {/* Upload progress bar */}
-              {publishState === 'publishing' && (
-                <div style={{ marginBottom: 16 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <span style={{ fontSize: 12, color: C.sub, fontWeight: 500 }}>{t('preview.uploadingToYoutube')}</span>
-                    <span style={{ fontSize: 12, color: C.accent, fontWeight: 700 }}>{Math.round(publishProgress)}%</span>
-                  </div>
-                  <div style={{
-                    height: 6, borderRadius: 3, background: C.surface, overflow: 'hidden',
-                  }}>
-                    <div style={{
-                      width: `${publishProgress}%`, height: '100%', borderRadius: 3,
-                      background: `linear-gradient(90deg, ${C.accent}, ${C.pink})`,
-                      transition: 'width .4s ease',
-                    }} />
-                  </div>
-                </div>
-              )}
-
-              {/* Error state */}
-              {publishState === 'error' && (
-                <div style={{
-                  padding: '10px 14px', borderRadius: 10, marginBottom: 14,
-                  background: `${C.accent}10`, border: `1px solid ${C.accent}30`,
-                  display: 'flex', alignItems: 'center', gap: 8,
-                }}>
-                  <span style={{ fontSize: 14 }}>&#9888;</span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: C.accent }}>{t('preview.publishError')}</div>
-                    <div style={{ fontSize: 11, color: C.sub, marginTop: 2 }}>{t('preview.publishErrorHint')}</div>
-                  </div>
-                  <button
-                    onClick={() => { setPublishState('idle'); setPublishProgress(0); }}
-                    style={{
-                      padding: '6px 14px', borderRadius: 8, border: `1px solid ${C.accent}40`,
-                      background: 'transparent', color: C.accent,
-                      fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-                      flexShrink: 0, transition: 'all .15s',
-                    }}
-                  >
-                    {t('preview.retry')}
-                  </button>
-                </div>
-              )}
-
-              {/* Publish button */}
-              <button
-                onClick={handlePublish}
-                disabled={!allReady || publishState === 'publishing'}
-                title={!allReady ? t('preview.completeChecklist') : undefined}
-                style={{
-                  width: '100%', padding: '14px 0', borderRadius: 12, border: 'none',
-                  background: allReady
-                    ? publishState === 'publishing'
-                      ? C.dim
-                      : `linear-gradient(135deg, #ff0000, ${C.accent})`
-                    : C.surface,
-                  color: allReady ? '#fff' : C.dim,
-                  fontSize: 15, fontWeight: 700, cursor: allReady && publishState !== 'publishing' ? 'pointer' : 'not-allowed',
-                  fontFamily: 'inherit',
-                  boxShadow: allReady && publishState !== 'publishing' ? `0 6px 24px ${C.accent}33` : 'none',
-                  transition: 'all .2s', letterSpacing: '0.01em',
-                  opacity: allReady ? 1 : 0.6,
-                }}
-              >
-                {publishState === 'publishing' ? (
-                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                    <span style={{
-                      display: 'inline-block', width: 16, height: 16, border: '2px solid rgba(255,255,255,.3)',
-                      borderTopColor: '#fff', borderRadius: '50%',
-                      animation: 'spin .8s linear infinite',
-                    }} />
-                    {t('preview.publishing')}
-                  </span>
-                ) : publishState === 'error' ? (
-                  t('preview.retryPublish')
-                ) : scheduleEnabled ? (
-                  t('preview.scheduleBtn')
-                ) : (
-                  t('preview.publishBtn')
-                )}
-              </button>
-
-              {!allReady && (
-                <div style={{ fontSize: 11, color: C.dim, textAlign: 'center', marginTop: 6 }}>
-                  {t('preview.completeChecklistHint')}
-                </div>
-              )}
-
+          {projectId && profile.data?.id && (
+            <PreviewPublication key={projectId} projectId={projectId} userId={profile.data.id}
+              scenes={scenes} channels={channels ?? []} ready={allReady} onPublished={onVerifiedPublication}
+              onSelectScene={id => { const index = scenes.findIndex(scene => scene.id === id); if (index >= 0) setActiveSceneIdx(index); }} />
+          )}
               {/* Save to cabinet */}
               <button
-                onClick={() => saveProject.mutate({ id: projectId, status: 'READY' })}
+                onClick={() => saveProject.mutate({ id: projectId, status: p.status === 'PUBLISHED' ? 'PUBLISHED' : 'READY' })}
                 disabled={saveProject.isPending}
                 style={{
                   width: '100%', padding: '11px 0', marginTop: 10, borderRadius: 10,
@@ -1697,8 +1243,6 @@ export function PreviewSave({ projectId }: { projectId: string | null }) {
               >
                 {saveProject.isPending ? t('preview.savingProject') : t('preview.saveProject')}
               </button>
-            </div>
-          )}
 
           {/* ── YouTube preview card ──────────────── */}
           <div style={{

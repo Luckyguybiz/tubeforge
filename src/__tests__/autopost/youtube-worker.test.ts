@@ -122,6 +122,9 @@ describe('YouTube mobile upload confirmation queue', () => {
 
     expect((await tick()).status).toBe(200);
     expect(fetcher.mock.calls.map(call => call[1]?.method)).toEqual(['POST', 'PUT']);
+    const transfer = fetcher.mock.calls[1][1];
+    expect(new Headers(transfer?.headers).get('authorization')).toBe('Bearer test-token');
+    expect(transfer?.redirect).toBe('error');
     expect(mock.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({
       where: expect.objectContaining({ id: 'job1', status: 'UPLOADING' }),
       data: expect.objectContaining({ youtubeVideoId: 'video1', uploadProgress: 100 }),

@@ -225,7 +225,7 @@ export function JobsPage() {
         completedAt: j.completedAt ? new Date(j.completedAt).toISOString() : undefined,
         createdAt: new Date(j.createdAt).toISOString(),
         youtubeVideoId: j.youtubeVideoId ?? undefined,
-        youtubeUrl: j.youtubeVideoId ? `https://youtube.com/watch?v=${j.youtubeVideoId}` : undefined,
+        youtubeUrl: j.status === "COMPLETED" && j.youtubeVideoId ? `https://youtube.com/watch?v=${encodeURIComponent(j.youtubeVideoId)}` : undefined,
         errorMessage: j.errorMessage ?? undefined,
         webhookDelivered: j.webhookDelivered,
         webhookFailed: j.webhookFailed,

@@ -91,6 +91,8 @@ export function presentPost(job: UploadJob): MobilePost {
   const failed = status === 'failed';
   const retrying = job.status === 'QUEUED' && job.retryCount > 0 && !!job.errorMessage;
   const social = (job.metadata as { social?: { externalUrl?: unknown } } | null)?.social;
+  const youtubeUrl = status === 'published' && job.targetPlatform === 'YOUTUBE' && job.youtubeVideoId
+    ? `https://www.youtube.com/watch?v=${encodeURIComponent(job.youtubeVideoId)}` : null;
   return {
     id: job.id,
     channelId: job.channelId,
@@ -100,10 +102,9 @@ export function presentPost(job: UploadJob): MobilePost {
     publishAt: (job.scheduledAt ?? (status === 'published' ? job.completedAt : null))?.toISOString() ?? null,
     publishedAt: status === 'published' ? (job.completedAt ?? job.scheduledAt)?.toISOString() ?? null : null,
     youtubeVideoId: job.youtubeVideoId,
-    youtubeUrl: job.youtubeVideoId ? `https://www.youtube.com/watch?v=${job.youtubeVideoId}` : null,
-    platformUrl: job.targetPlatform === 'YOUTUBE'
-      ? (job.youtubeVideoId ? `https://www.youtube.com/watch?v=${job.youtubeVideoId}` : null)
-      : typeof social?.externalUrl === 'string' ? social.externalUrl : null,
+    youtubeUrl,
+    platformUrl: job.targetPlatform === 'YOUTUBE' ? youtubeUrl
+      : status === 'published' && typeof social?.externalUrl === 'string' ? social.externalUrl : null,
     visibility: visibility(job.privacyStatus),
     slotReason: meta.slotReason ?? null,
     error:

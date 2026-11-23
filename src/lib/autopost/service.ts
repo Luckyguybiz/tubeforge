@@ -38,6 +38,7 @@ export class AutopostError extends Error {
 // ───────── metadata ─────────
 
 export interface AutopostMeta {
+  editorClip?: { projectId: string; sceneId: string; relativeSource?: string };
   madeForKids?: boolean;
   requestHash?: string;
   fileId?: string;
@@ -386,16 +387,18 @@ interface PublishIntent {
 }
 
 export interface NewVideo extends PublishIntent {
+  editorClip?: AutopostMeta['editorClip'];
+  tags?: string[];
   description: string;
   ext: string;
-  size: number;
+  size: number | null;
   durationSec: number | null;
   videoUrl: string;
   thumbnailUrl: string | null;
 }
 
 function intentHash(input: PublishIntent) {
-  const at = input.publishAt === 'auto' ? 'auto' : new Date(input.publishAt).toISOString();
+  const at = input.publishAt === 'auto' || input.publishAt === 'now' ? input.publishAt : new Date(input.publishAt).toISOString();
   const options = input.tikTokOptions ? TikTokSettings.parse(input.tikTokOptions) : null;
   return createHash('sha256').update(JSON.stringify([
     input.channelId, input.title.trim(), (input.description ?? '').trim(), at,
@@ -432,6 +435,9 @@ export async function findVideoReplay(userId: string, input: PublishIntent, clie
 
 export async function createVideo(userId: string, apiKeyId: string | null, input: NewVideo, now = new Date()) {
   const channel = await ownedChannel(userId, input.channelId);
+  if (input.editorClip && channel.platform !== 'YOUTUBE') {
+    throw new AutopostError(400, 'wrong_platform', 'Choose a YouTube channel');
+  }
   const title = checkTitle(input.title);
   const description = checkDescription(input.description);
   if (channel.platform === 'INSTAGRAM' || channel.platform === 'TIKTOK') checkSocialCaption(title, description);
@@ -452,7 +458,11 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
     const ctx = await slotContext(s, now, [], tx);
     let scheduledAt: Date | null = null;
     let slotReason: AutopostMeta['slotReason'] = null;
-    if (input.publishAt === 'auto') {
+    if (input.publishAt === 'now' && input.editorClip) {
+      assertCanPublishNow(s, ctx, now);
+      scheduledAt = now;
+      slotReason = 'now';
+    } else if (input.publishAt === 'auto') {
       if (s.autopostEnabled) {
         const [slot] = nextFreeSlots(ctx, now, 1);
         if (slot) {
@@ -476,6 +486,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
         consumerRef: AUTOPOST_REF,
         // One video per uploaded file: a repeated create returns the same job.
         idempotencyKey: input.fileId,
+        ...(input.tags ? { tags: input.tags } : {}),
         channelId: channel.id,
         targetPlatform: channel.platform,
         videoUrl: input.videoUrl,
@@ -492,7 +503,8 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
             requestHash: intentHash(input),
             fileId: input.fileId,
             ext: input.ext,
-            size: input.size,
+            ...(input.size === null ? {} : {size: input.size}),
+            ...(input.editorClip ? {editorClip: input.editorClip} : {}),
             durationSec: input.durationSec,
             slotReason,
           },
@@ -598,19 +610,23 @@ export async function restoreVideo(job: UploadJob, fileExists: boolean, now = ne
   return db.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
 }
 
-export async function publishVideoNow(job: UploadJob, now = new Date()): Promise<UploadJob> {
-  assertCanSendAgain(job);
-  if (job.status !== 'QUEUED') throw new AutopostError(409, 'invalid_state', 'Only a waiting video can go out now');
-  const s = await ensureSettings(job.channelId);
+function assertCanPublishNow(s: AutopostChannel, ctx: SlotContext, now: Date) {
   if (s.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
   if (s.pausedUntil && s.pausedUntil.getTime() > now.getTime()) throw new AutopostError(409, 'paused', 'The channel is paused');
-  const ctx = await slotContext(s, now, [job.id]);
   const used = usedOnDay(
     ctx.occupied.filter((d) => d.getTime() <= now.getTime()),
     now,
     ctx.rules.timezone,
   );
   if (used >= DAILY_CAP) throw new AutopostError(409, 'cap', 'The daily limit of the channel is used up');
+}
+
+export async function publishVideoNow(job: UploadJob, now = new Date()): Promise<UploadJob> {
+  assertCanSendAgain(job);
+  if (job.status !== 'QUEUED') throw new AutopostError(409, 'invalid_state', 'Only a waiting video can go out now');
+  const s = await ensureSettings(job.channelId);
+  const ctx = await slotContext(s, now, [job.id]);
+  assertCanPublishNow(s, ctx, now);
   return db.uploadJob.update({
     where: { id: job.id },
     data: { scheduledAt: now, metadata: withMeta(job, { slotReason: 'now' }) },

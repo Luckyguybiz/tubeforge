@@ -1,3 +1,5 @@
+import { openEditorMedia } from '@/lib/autopost/editor-media';
+import { editableEditorProject } from '@/lib/autopost/editor-clip';
 import { NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { db } from '@/server/db';
@@ -159,6 +161,7 @@ async function youTubeErrorDetail(response: Response): Promise<string> {
 }
 
 async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string } | { ok: false; error: string; retriable: boolean }> {
+  let render: Awaited<ReturnType<typeof openEditorMedia>> | undefined;
   try {
     const fromApp = job.consumerRef === AUTOPOST_REF;
     if (fromApp && job.youtubeVideoId) return { ok: true, videoId: job.youtubeVideoId };
@@ -171,6 +174,7 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
     }
 
     const token = await getYouTubeToken(job.userId, db, job.channelId, fromApp);
+    if (metaOf(job).editorClip) render = await openEditorMedia(job.videoUrl);
 
     // Step 1: POST metadata → get YouTube's resumable session URL
     const status = youtubeUploadStatus({ visibility: job.privacyStatus, scheduledAt: job.scheduledAt,
@@ -206,6 +210,12 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
       return { ok: false, error: 'YouTube did not return upload location', retriable: true };
     }
 
+    const session = new URL(uploadUrl);
+    if (!['https://www.googleapis.com', 'https://youtube.googleapis.com', 'https://upload.youtube.com'].includes(session.origin)
+      || session.username || session.password) {
+      return { ok: false, error: 'Unexpected YouTube upload destination', retriable: false };
+    }
+
     // Step 2: Probe source for size (HEAD), then fetch (GET)
     let knownSize: number | null = null;
     let contentType = 'video/*';
@@ -214,6 +224,10 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
       knownSize = local.size;
       contentType = local.contentType;
       sourceBody = local.open();
+    } else if (render) {
+      knownSize = render.size;
+      contentType = render.contentType;
+      sourceBody = render.stream;
     } else {
       const headRes = await fetchWithTimeout(job.videoUrl, { method: 'HEAD' }, FETCH_TIMEOUT_MS).catch(() => null);
       if (headRes && headRes.ok) {
@@ -247,8 +261,9 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
       const putRes = await fetchWithTimeout(
         uploadUrl,
         {
-          method: 'PUT',
+          method: 'PUT', redirect: 'error',
           headers: {
+            Authorization: `Bearer ${token}`,
             'Content-Type': contentType,
             'Content-Length': String(knownSize),
           },
@@ -287,7 +302,7 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
       return { ok: false, error: 'Source response has no body to stream', retriable: false };
     }
     const result = await uploadChunked({
-      uploadUrl,
+      uploadUrl, token,
       sourceStream: sourceBody,
       contentType,
       totalSize: knownSize, // may be null — pass through
@@ -312,6 +327,8 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
     // Network errors are usually retriable
     const retriable = msg.includes('aborted') || msg.includes('ECONNRESET') || msg.includes('ETIMEDOUT');
     return { ok: false, error: msg, retriable };
+  } finally {
+    await render?.close();
   }
 }
 
@@ -332,6 +349,7 @@ const CHUNK_TIMEOUT_MS = 90_000; // 90s per chunk
 
 async function uploadChunked(opts: {
   uploadUrl: string;
+  token: string;
   sourceStream: ReadableStream<Uint8Array>;
   contentType: string;
   totalSize: number | null;
@@ -379,8 +397,8 @@ async function uploadChunked(opts: {
       const finalRes = await fetchWithTimeout(
         opts.uploadUrl,
         {
-          method: 'PUT',
-          headers: {
+          method: 'PUT', redirect: 'error',
+            headers: { Authorization: `Bearer ${opts.token}`,
             'Content-Type': opts.contentType,
             'Content-Length': '0',
             'Content-Range': finalRange,
@@ -410,8 +428,8 @@ async function uploadChunked(opts: {
         chunkRes = await fetchWithTimeout(
           opts.uploadUrl,
           {
-            method: 'PUT',
-            headers: {
+            method: 'PUT', redirect: 'error',
+            headers: { Authorization: `Bearer ${opts.token}`,
               'Content-Type': opts.contentType,
               'Content-Length': String(chunk.length),
               'Content-Range': rangeHeader,
@@ -492,15 +510,27 @@ export async function POST(request: Request) {
 }
 
 async function completeYouTubeJob(job: UploadJob, workerId: string, videoId: string) {
-  const updated = await db.uploadJob.updateMany({
+  const clip = metaOf(job).editorClip;
+  const complete = (client: Pick<Prisma.TransactionClient,'uploadJob'>) => client.uploadJob.updateMany({
     where: { id: job.id, status: 'UPLOADING', lockedBy: workerId },
-    data: {
-      status: 'COMPLETED', youtubeVideoId: videoId, completedAt: new Date(), uploadProgress: 100,
-      errorMessage: null, lockedBy: null, lockedAt: null,
-    },
+    data: { status: 'COMPLETED', youtubeVideoId: videoId, completedAt: new Date(), uploadProgress: 100,
+      errorMessage: null, lockedBy: null, lockedAt: null },
   });
+  const updated = clip && job.consumerRef === AUTOPOST_REF
+    ? await db.$transaction(async tx => {
+        const changed = await complete(tx);
+        if (changed.count) {
+          // Only the complete, still-current single-scene project inherits publication.
+          await tx.project.updateMany({where: {
+            id: clip.projectId, ...editableEditorProject(job.userId), status: { not: 'RENDERING' },
+            scenes: {some: {id:clip.sceneId, status:'READY', videoUrl:clip.relativeSource ?? job.videoUrl},every: {id:clip.sceneId}},
+          },data: {status:'PUBLISHED'}});
+        }
+        return changed;
+      })
+    : await complete(db);
   if (!updated.count) return;
-  if (job.consumerRef === AUTOPOST_REF) await releaseCompletedMedia(job).catch(() => undefined);
+  if (job.consumerRef === AUTOPOST_REF && !clip) await releaseCompletedMedia(job).catch(() => undefined);
   void deliverWebhooks(job.userId, 'job.completed', {
     jobId: job.id, youtubeVideoId: videoId, channelId: job.channelId, title: job.title,
   });
