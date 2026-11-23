@@ -145,6 +145,69 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     } finally { vi.useRealTimers(); }
   });
 
+  it('finishes three independently scheduled destinations from one source using only server ticks', async () => {
+    const source = 'https://example.invalid/one-source.mp4';
+    const session = 'https://www.googleapis.com/upload/fixture-session';
+    const videoId = 'Qwerty12345';
+    const yt = await db.channel.create({ data: { id: randomUUID(), userId: owner, title: 'YT' } });
+    const tt = await db.channel.create({ data: { id: 'tt:' + randomUUID(), userId: owner, title: 'TT', platform: 'TIKTOK' } });
+    await db.channel.update({ where: { id: channel }, data: { platform: 'INSTAGRAM' } });
+    await db.account.create({ data: { userId: owner, type: 'oauth', provider: 'google', providerAccountId: yt.id, access_token: 'fixture' } });
+    const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
+    const y = await make({ channelId: yt.id, videoUrl: source, scheduledAt: at(1), privacyStatus: 'unlisted', metadata: { autopost: { madeForKids: false } } });
+    const g = await make({ targetPlatform: 'INSTAGRAM', videoUrl: source, scheduledAt: at(4), privacyStatus: 'public', metadata: { social: { platform: 'instagram', stage: 'new' } } });
+    const options = { privacyLevel: 'SELF_ONLY', allowComments: false, allowDuet: false, allowStitch: false, brandOrganic: false, brandedContent: false, consent: true };
+    const t = await make({ channelId: tt.id, targetPlatform: 'TIKTOK', videoUrl: source, scheduledAt: at(7), privacyStatus: 'private',
+      metadata: { autopost: { durationSec: 6 }, social: { platform: 'tiktok', stage: 'new', options } } });
+    const permalink = 'https://www.instagram.com/reel/fixture/';
+    const youtubeSends = vi.fn();
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (url, init) => {
+      const target = new URL(String(url));
+      if (target.href === source) return new Response(init?.method === 'HEAD' ? null : new Uint8Array([1, 2, 3]), { headers: { 'Content-Length':'3', 'Content-Type':'video/mp4' } });
+      if (target.searchParams.has('uploadType') && init?.method === 'POST') {
+        expect(JSON.parse(String(init.body)).status.privacyStatus).toBe('unlisted');
+        return new Response(null, {headers:{location:session}});
+      }
+      if (target.href === session && init?.method === 'PUT') {
+        youtubeSends();
+        expect([...new Uint8Array(await new Response(init.body).arrayBuffer())]).toEqual([1, 2, 3]);
+        return Response.json({id:videoId});
+      }
+      if (target.searchParams.get('id') === videoId) return Response.json({items:[{id:videoId,snippet:{channelId:yt.id},status:{uploadStatus:'processed',privacyStatus:'unlisted'}}]});
+      throw new Error('Unexpected external request in queue fixture');
+    }));
+    const igStart = vi.spyOn(SocialApi.prototype, 'startInstagram').mockResolvedValue('ig-container');
+    vi.spyOn(SocialApi.prototype, 'pollInstagram').mockResolvedValue({ready:true,published:false});
+    const igPublish = vi.spyOn(SocialApi.prototype, 'publishInstagram').mockResolvedValue('ig-post');
+    vi.spyOn(SocialApi.prototype, 'instagramPermalink').mockResolvedValue(permalink);
+    vi.spyOn(SocialApi.prototype, 'creatorInfo').mockResolvedValue({creator_nickname:'Demo',creator_username:'demo',privacy_level_options:['SELF_ONLY'],comment_disabled:false,duet_disabled:false,stitch_disabled:false,max_video_post_duration_sec:60});
+    const ttStart = vi.spyOn(SocialApi.prototype, 'startTikTok').mockResolvedValue('tt-upload');
+    vi.spyOn(SocialApi.prototype, 'pollTikTok').mockResolvedValue({published:true,remoteId:'1234'});
+    const current = async () => Promise.all([y,g,t].map(async j => presentPost(await read(j.id))));
+    async function step(minute: number) {
+      vi.setSystemTime(at(minute));
+      await tick();
+      return current();
+    }
+    try {
+      expect((await step(0)).map(p=>p.status)).toEqual(['scheduled','scheduled','scheduled']);
+      await step(1);
+      expect((await step(3)).map(p=>p.status)).toEqual(['published','scheduled','scheduled']);
+      expect((await step(4)).map(p=>p.platformUrl)).toEqual(['https://www.youtube.com/watch?v='+videoId,null,null]);
+      expect((await step(6)).map(p=>p.status)).toEqual(['published','published','scheduled']);
+      expect((await step(7))[2].platformUrl).toBeNull();
+      await step(9);
+      const final = await step(10);
+      expect(final.map(p=>[p.status,p.visibility,p.platformUrl])).toEqual([
+        ['published','unlisted','https://www.youtube.com/watch?v='+videoId],
+        ['published','public',permalink],['published','private','https://www.tiktok.com/@demo/video/1234'],
+      ]);
+      expect(igStart.mock.calls[0]?.[3]).toBe(source);
+      expect(ttStart.mock.calls[0]?.slice(2)).toEqual([source,options]);
+      for (const send of [youtubeSends,igStart,igPublish,ttStart]) expect(send).toHaveBeenCalledOnce();
+    } finally { vi.useRealTimers(); }
+  });
+
   it.each([true, false])('restores only expired-access deliveries following reconnect (automatic slots: %s)', async autopostEnabled => {
     await db.autopostChannel.create({ data: { channelId: channel, autopostEnabled, connectionLostAt: due } });
     const other = await db.channel.create({ data: { id: randomUUID(), userId: owner, title: 'Other' } });
