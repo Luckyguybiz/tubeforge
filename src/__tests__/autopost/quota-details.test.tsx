@@ -30,3 +30,11 @@ it.each(studioLanguages)('describes the quota wait, missing slot, and final fail
   expect(unscheduled.querySelector('time')).toBeNull();
   expect(failed.querySelector('time')).toBeNull();
 });
+
+it.each(studioLanguages)('offers a channel reconnection action for expired access in %s', lang => {
+  const doc = view(lang, {status:'failed', slotReason:null, error:{code:'auth',message:'Social API auth',retrying:false,attempts:1}});
+  const notice = doc.querySelector('[role="status"]');
+  expect(notice?.textContent?.trim()).toBeTruthy();
+  expect(doc.body.textContent).not.toContain('Social API auth');
+  expect(notice?.querySelector('a')?.getAttribute('href')).toBe('/autopost/studio?view=channels&lang='+lang);
+});

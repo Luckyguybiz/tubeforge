@@ -8,6 +8,7 @@ import { StudioError, studioRequest } from './studio-api';
 
 const labels = {
   ru: {
+    lostAccess: "Доступ к каналу утрачен. Подключите тот же канал ещё раз, затем проверьте расписание ролика.", openChannels: "Открыть каналы",
     quotaNext: "Дневная квота YouTube исчерпана. Ролик в очереди. Следующая попытка",
     quotaUnscheduled: "Дневная квота YouTube исчерпана. Ролик в очереди без времени. Проверьте расписание канала и выберите свободный слот.",
     quotaStopped: "YouTube отклонил загрузку из-за квоты. Автоматический повтор остановлен. Проверьте квоту перед новой отправкой.",
@@ -24,6 +25,7 @@ const labels = {
     pending: 'Сохраняем', zone: 'Часовой пояс',
   },
   en: {
+    lostAccess: "Channel access was lost. Reconnect the same channel, then check the schedule for this video.", openChannels: "Open channels",
     quotaNext: "The daily YouTube quota has been reached. Your video is queued. Next attempt",
     quotaUnscheduled: "The daily YouTube quota has been reached. Your video is queued without a time. Check the channel schedule and choose an available slot.",
     quotaStopped: "YouTube rejected the upload because of its quota. Automatic retries have stopped. Check the quota before sending again.",
@@ -40,6 +42,7 @@ const labels = {
     pending: 'Saving', zone: 'Time zone',
   },
   es: {
+    lostAccess: "Se perdió el acceso al canal. Vuelve a conectar el mismo canal y consulta el horario del vídeo.", openChannels: "Abrir canales",
     quotaNext: "Se alcanzó la cuota diaria de YouTube. El vídeo sigue en la cola. Próximo intento",
     quotaUnscheduled: "Se alcanzó la cuota diaria de YouTube. El vídeo sigue en la cola sin hora asignada. Revisa el calendario del canal y elige un horario disponible.",
     quotaStopped: "YouTube rechazó la subida por falta de cuota. Los reintentos automáticos se han detenido. Comprueba la cuota antes de volver a enviar el vídeo.",
@@ -56,6 +59,7 @@ const labels = {
     pending: "Guardando", zone: "Zona horaria",
   },
   "pt-br": {
+    lostAccess: "O acesso ao canal foi perdido. Reconecte o mesmo canal e confira a programação do vídeo.", openChannels: "Abrir canais",
     quotaNext: "A cota diária do YouTube foi atingida. O vídeo está na fila. Próxima tentativa",
     quotaUnscheduled: "A cota diária do YouTube foi atingida. O vídeo está na fila sem horário. Confira a agenda do canal e escolha um horário disponível.",
     quotaStopped: "O YouTube recusou o envio por falta de cota. As tentativas automáticas terminaram. Confira a cota antes de enviar o vídeo novamente.",
@@ -72,6 +76,7 @@ const labels = {
     pending: "Salvando", zone: "Fuso horário",
   },
   de: {
+    lostAccess: "Der Zugriff auf den Kanal ist abgelaufen. Verbinde denselben Kanal erneut und prüfe den Termin für das Video.", openChannels: "Kanäle öffnen",
     quotaNext: "Das Tageskontingent für YouTube ist ausgeschöpft. Das Video wartet in der Warteschlange. Nächster Versuch",
     quotaUnscheduled: "Das Tageskontingent für YouTube ist ausgeschöpft. Für das Video ist kein Termin geplant. Prüfe den Kanalzeitplan und wähle einen freien Termin.",
     quotaStopped: "YouTube hat den Upload wegen des Kontingents abgelehnt. Die automatischen Versuche sind beendet. Prüfe das Kontingent vor dem erneuten Senden.",
@@ -88,6 +93,7 @@ const labels = {
     pending: "Wird gespeichert", zone: "Zeitzone",
   },
   fr: {
+    lostAccess: "L’accès à la chaîne a été perdu. Reconnectez la même chaîne, puis vérifiez l’horaire de la vidéo.", openChannels: "Ouvrir les chaînes",
     quotaNext: "Le quota quotidien de YouTube est atteint. La vidéo reste en attente. Prochaine tentative",
     quotaUnscheduled: "Le quota quotidien de YouTube est atteint. La vidéo reste en attente sans horaire. Consultez le calendrier de la chaîne et choisissez un créneau libre.",
     quotaStopped: "YouTube a refusé l’envoi en raison du quota. Les tentatives automatiques ont cessé. Vérifiez le quota avant de renvoyer la vidéo.",
@@ -198,6 +204,8 @@ export function PostDetails({ lang, post, channel, status, canPublish, onClose, 
         <time dateTime={post.publishAt!}>{new Intl.DateTimeFormat(lang, {
           year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
         }).format(existing)}</time></> : c.quotaUnscheduled}
+    </p> : post.error?.code === 'auth' ? <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+      {c.lostAccess}{' '}<a className="font-semibold underline" href={'/autopost/studio?view=channels&lang=' + lang}>{c.openChannels}</a>
     </p> : post.error && <p className="mb-4 break-words rounded-lg bg-[#fcebee] p-3 text-sm text-rose-900">{post.error.message.includes('unaudited_client_can_only_post_to_private_accounts') ? c.sandboxPrivacy : post.error.message}</p>}
     {(editable || retryable) && (mode === 'details' ? <div className="flex flex-wrap gap-2">
       {retryable && <button type="button" className={primary} onClick={() => setMode('retry')}>{c.retry}</button>}
