@@ -2015,6 +2015,7 @@
   "settings.whiteLabel.title": "Ақ белгі",
   "settings.youtubeChannels": "YouTube арналары",
   "settings.youtubeChannels.connect": "Арнаны қосу",
+  "settings.youtubeChannels.consent": "Осы арнаны басқаратын Google аккаунтын таңдаңыз. Google атыңызды, электрондық пошта мекенжайыңызды және профиль суретіңізді TubeForge қызметіне береді. TubeForge арна деректері мен YouTube Analytics статистикасын көруге, жоспарлаған бейнелеріңізді жүктеуге және жүктеу күйін тексеруге рұқсат сұрайды.\n\nЖарияланған бейнелерді, пікірлерді немесе баптауларды өзгерту үшін сіздің келісіміңіз қажет. YouTube деректері, статистикадан басқа, 30 күнге дейін сақталады. Арнаны баптаулардан ажыратуға болады. Google қызметіне өту керек пе?",
   "settings.youtubeChannels.desc": "Бейне жариялау мен аналитика үшін Google OAuth арқылы арналарды қосыңыз.",
   "settings.youtubeChannels.empty": "Әзірге арналар қосылмаған",
   "settings.youtubeChannels.emptyDesc": "Connect via Google to see your channel data inside TubeForge.",

@@ -496,39 +496,19 @@ function ChannelsTab({ t }: { t: (k: string) => string }) {
     }
   };
 
-  // Real-time sync from YouTube Data API → upserts Channel rows in our DB.
-  // Only useful once the user has granted youtube.upload scope. When scopes
-  // are missing we trigger signIn('google') instead, which forces a fresh
-  // consent screen (prompt: 'consent' is already set in NextAuth config).
   const syncChannels = trpc.youtube.getChannels.useQuery(undefined, {
     enabled: false, // manual trigger only
     retry: false,
   });
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const handleConnect = useCallback(async () => {
-    if (!hasYouTubeScopes) {
-      // III.E.3.4 compliance — explicit pre-OAuth consent screen explaining
-      // what TubeForge will access before redirecting to Google's consent flow.
-      if (typeof window !== "undefined") {
-        const consent = window.confirm(
-          "Connect YouTube channel\n\n" +
-            "TubeForge will access your YouTube channel to:\n" +
-            "  (1) read public channel info (name, subscriber count)\n" +
-            "  (2) upload videos you schedule via TubeForge\n" +
-            "  (3) check upload status of those videos\n\n" +
-            "TubeForge will not modify existing videos, comments, or settings without your explicit instruction. " +
-            "Non-statistical data is retained for max 30 days. You can disconnect any channel anytime in Settings.\n\n" +
-            "Continue to Google for sign-in?"
-        );
-        if (!consent) return;
-      }
-      // Re-auth flow: forces Google consent screen with full scope list.
-      // After redirect back to /settings#channels the new tokens cover youtube.upload.
+  const authorizeGoogle = async () => {
+    if (window.confirm(t("settings.youtubeChannels.consent"))) {
       await signIn("google", { callbackUrl: "/settings#channels" });
-      return;
     }
-    // User already consented — just sync from YouTube API.
+  };
+
+  const refreshChannels = async () => {
     setIsSyncing(true);
     try {
       const res = await syncChannels.refetch();
@@ -544,7 +524,7 @@ function ChannelsTab({ t }: { t: (k: string) => string }) {
     } finally {
       setIsSyncing(false);
     }
-  }, [hasYouTubeScopes, syncChannels, profile, t]);
+  };
 
   if (profile.isLoading) {
     return <Skeleton width="100%" height={200} style={{ borderRadius: 16 }} />;
@@ -583,7 +563,7 @@ function ChannelsTab({ t }: { t: (k: string) => string }) {
           </p>
           <button
             type="button"
-            onClick={handleConnect}
+            onClick={hasYouTubeScopes ? refreshChannels : authorizeGoogle}
             disabled={isSyncing}
             className={cn(
               "inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-brand-500 text-white text-sm font-semibold transition-colors",
@@ -606,27 +586,29 @@ function ChannelsTab({ t }: { t: (k: string) => string }) {
         </div>
       ) : (
         <>
-          <div className="mb-3 flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={handleConnect}
-              disabled={isSyncing}
-              className={cn(
-                "inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-card text-xs font-semibold text-foreground transition-colors",
-                isSyncing ? "opacity-60 cursor-wait" : "hover:border-brand-500/40 hover:text-brand-500"
-              )}
-              aria-label={tx(t, "settings.youtubeChannels.refresh", "Refresh channels")}
-            >
-              {isSyncing ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="size-3.5" />
-              )}
-              {isSyncing
-                ? tx(t, "settings.youtubeChannels.syncing", "Syncing…")
-                : tx(t, "settings.youtubeChannels.refresh", "Refresh")}
-            </button>
-          </div>
+          {hasYouTubeScopes && (
+            <div className="mb-3 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={refreshChannels}
+                disabled={isSyncing}
+                className={cn(
+                  "inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-card text-xs font-semibold text-foreground transition-colors",
+                  isSyncing ? "opacity-60 cursor-wait" : "hover:border-brand-500/40 hover:text-brand-500"
+                )}
+                aria-label={tx(t, "settings.youtubeChannels.refresh", "Refresh channels")}
+              >
+                {isSyncing ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-3.5" />
+                )}
+                {isSyncing
+                  ? tx(t, "settings.youtubeChannels.syncing", "Syncing…")
+                  : tx(t, "settings.youtubeChannels.refresh", "Refresh")}
+              </button>
+            </div>
+          )}
           <div className="tf-stagger-in space-y-2.5">
             {channels.map((ch) => (
               <div
@@ -688,6 +670,16 @@ function ChannelsTab({ t }: { t: (k: string) => string }) {
               attributed with the YouTube Brand Features. */}
           <div className="mt-4"><YouTubeAttribution /></div>
         </>
+      )}
+      {(hasYouTubeScopes || channels.length > 0) && (
+        <button
+          type="button"
+          onClick={authorizeGoogle}
+          className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-brand-600 hover:bg-muted focus-visible:outline-2"
+        >
+          <Link2 aria-hidden="true" className="size-4" />
+          {t("channel.reconnectGoogle")}
+        </button>
       )}
     </SettingsCard>
   );

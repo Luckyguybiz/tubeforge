@@ -2066,6 +2066,7 @@
   "settings.whiteLabel.title": "White Label",
   "settings.youtubeChannels": "YouTube Channels",
   "settings.youtubeChannels.connect": "Connect channel",
+  "settings.youtubeChannels.consent": "Continue with the Google Account you use for this channel. Google will share your name, email address and profile picture with TubeForge. TubeForge requests access to read your channel details and YouTube Analytics, upload videos you schedule and check their upload status.\n\nChanges to existing videos, comments or settings require your approval. We keep non-statistical YouTube data for up to 30 days. You can disconnect the channel in Settings. Continue to Google?",
   "settings.youtubeChannels.desc": "Connect your channels via Google OAuth to publish videos and read insights.",
   "settings.youtubeChannels.empty": "No channels connected yet",
   "settings.youtubeChannels.emptyDesc": "Connect via Google to see your channel data inside TubeForge.",

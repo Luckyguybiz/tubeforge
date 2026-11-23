@@ -2015,6 +2015,7 @@
   "settings.whiteLabel.title": "Marca blanca",
   "settings.youtubeChannels": "Canales de YouTube",
   "settings.youtubeChannels.connect": "Conectar canal",
+  "settings.youtubeChannels.consent": "Continúa con la cuenta de Google que usas para este canal. Google compartirá tu nombre, correo electrónico y foto de perfil con TubeForge. TubeForge solicita acceso a los datos de tu canal y a YouTube Analytics, así como permiso para subir los vídeos que programes y consultar el estado de las subidas.\n\nLos cambios en vídeos publicados, comentarios o ajustes requieren tu autorización. Conservamos los datos de YouTube, salvo las estadísticas, durante un máximo de 30 días. Puedes desconectar el canal en los ajustes. ¿Quieres continuar a Google?",
   "settings.youtubeChannels.desc": "Conecta tus canales vía Google OAuth para publicar y ver analíticas.",
   "settings.youtubeChannels.empty": "Aún no hay canales conectados",
   "settings.youtubeChannels.emptyDesc": "Connect via Google to see your channel data inside TubeForge.",

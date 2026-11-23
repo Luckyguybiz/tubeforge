@@ -2077,6 +2077,7 @@
   "settings.whiteLabel.title": "White Label",
   "settings.youtubeChannels": "Каналы YouTube",
   "settings.youtubeChannels.connect": "Подключить канал",
+  "settings.youtubeChannels.consent": "Выбери аккаунт Google, через который управляешь этим каналом. Google передаст TubeForge твоё имя, адрес почты и фото профиля. Приложение запросит доступ к сведениям о канале и YouTube Analytics, а также разрешение загружать запланированные тобой видео и проверять статус загрузки.\n\nДля изменений в опубликованных видео, комментариях или настройках нужно твоё согласие. Данные YouTube, кроме статистики, хранятся до 30 дней. Отключить канал можно в настройках. Перейти в Google?",
   "settings.youtubeChannels.desc": "Подключите каналы через Google OAuth для публикации видео и аналитики.",
   "settings.youtubeChannels.empty": "Каналы пока не подключены",
   "settings.youtubeChannels.emptyDesc": "Connect via Google to see your channel data inside TubeForge.",
