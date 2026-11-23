@@ -53,7 +53,8 @@ export function socialAuthorizationUrl(platform: SocialPlatform, state: string):
   url.searchParams.set('redirect_uri', cfg.callback);
   url.searchParams.set('state', state);
   url.searchParams.set('scope', platform === 'tiktok' ? 'user.info.basic,video.publish' : 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement');
-  if (platform === 'instagram') url.searchParams.set('auth_type', 'rerequest');
+  if (platform === 'tiktok') url.searchParams.set('disable_auto_auth', '1');
+  else url.searchParams.set('auth_type', 'rerequest');
   return url.toString();
 }
 

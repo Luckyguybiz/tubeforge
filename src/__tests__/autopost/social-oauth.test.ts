@@ -19,11 +19,13 @@ describe('social authorization', () => {
   it('uses separate providers, states and server callbacks without exposing secrets', () => {
     const tt = new URL(socialAuthorizationUrl('tiktok', 'state-1'));
     expect(tt.origin).toBe('https://www.tiktok.com');
+    expect(tt.searchParams.get('disable_auto_auth')).toBe('1');
     expect(tt.searchParams.get('redirect_uri')).toBe('https://tubeforge.co/api/v1/auth/tiktok/callback');
     expect(tt.searchParams.get('state')).toBe('state-1');
     expect(tt.searchParams.get('scope')).toContain('video.publish');
     expect(tt.toString()).not.toContain('tt-secret');
     const ig = new URL(socialAuthorizationUrl('instagram', 'state-2'));
+    expect(ig.searchParams.has('disable_auto_auth')).toBe(false);
     expect(ig.origin).toBe('https://www.facebook.com');
     expect(ig.searchParams.get('scope')).toContain('instagram_content_publish');
     expect(ig.toString()).not.toContain('meta-secret');
