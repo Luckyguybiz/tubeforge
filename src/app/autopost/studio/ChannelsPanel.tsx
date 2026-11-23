@@ -40,7 +40,7 @@ const copy = {
     addVideo: 'Добавить ролик', connect: 'Подключить', reconnect: 'Подключить заново', opening: 'Открываем',
     connected: 'Подключён', lost: 'Требуется подключение', limited: 'Доступ ограничен', review: 'Пока недоступно для этого кабинета',
     queued: 'В расписании', next: 'Следующий выход', paused: 'На паузе', off: 'Расписание выключено',
-    youtube: 'Видео и Shorts', instagram: 'Reels профессиональных аккаунтов', tiktok: 'Короткие видео',
+    youtube: 'Видео и Shorts', instagram: "Для Reels нужен профессиональный аккаунт Instagram, связанный со страницей Facebook.", tiktok: 'Короткие видео',
   },
   en: {
     schedule: 'Edit schedule', yours: 'My channels', add: 'Connect a platform', another: "Add another", count: "Connected channels", first: 'Connect your first channel',
@@ -48,7 +48,7 @@ const copy = {
     addVideo: 'Add video', connect: 'Connect', reconnect: 'Reconnect', opening: 'Opening',
     connected: 'Connected', lost: 'Reconnect required', limited: 'Limited access', review: 'Not yet available in this workspace',
     queued: 'Scheduled', next: 'Next to publish', paused: 'Paused', off: 'Scheduling is off',
-    youtube: 'Videos and Shorts', instagram: 'Reels for professional accounts', tiktok: 'Short videos',
+    youtube: 'Videos and Shorts', instagram: "Reels require a professional Instagram account linked to a Facebook Page.", tiktok: 'Short videos',
   },
   es: {
     schedule: "Editar calendario", yours: "Mis canales", add: "Conectar una plataforma", another: "Añadir otro", count: "Canales conectados", first: "Conecta tu primer canal",
@@ -56,7 +56,7 @@ const copy = {
     addVideo: "Añadir vídeo", connect: "Conectar", reconnect: "Volver a conectar", opening: "Abriendo",
     connected: "Conectado", lost: "Vuelve a conectar", limited: "Acceso limitado", review: "Todavía no disponible en este espacio",
     queued: "Programado", next: "Próxima publicación", paused: "En pausa", off: "Programación desactivada",
-    youtube: "Vídeos y Shorts", instagram: "Reels para cuentas profesionales", tiktok: "Vídeos cortos",
+    youtube: "Vídeos y Shorts", instagram: "Para publicar reels necesitas una cuenta profesional de Instagram vinculada a una página de Facebook.", tiktok: "Vídeos cortos",
   },
   "pt-br": {
     schedule: "Editar agenda", yours: "Meus canais", add: "Conectar uma plataforma", another: "Adicionar outro", count: "Canais conectados", first: "Conecte seu primeiro canal",
@@ -64,7 +64,7 @@ const copy = {
     addVideo: "Adicionar vídeo", connect: "Conectar", reconnect: "Reconectar", opening: "Abrindo",
     connected: "Conectado", lost: "Reconexão necessária", limited: "Acesso limitado", review: "Ainda indisponível neste espaço",
     queued: "Agendado", next: "Próxima publicação", paused: "Em pausa", off: "Agendamento desativado",
-    youtube: "Vídeos e Shorts", instagram: "Reels para contas profissionais", tiktok: "Vídeos curtos",
+    youtube: "Vídeos e Shorts", instagram: "Para publicar reels, conecte uma conta profissional do Instagram vinculada a uma Página do Facebook.", tiktok: "Vídeos curtos",
   },
   de: {
     schedule: "Zeitplan bearbeiten", yours: "Meine Kanäle", add: "Plattform verbinden", another: "Weiteren hinzufügen", count: "Verbundene Kanäle", first: "Verbinde deinen ersten Kanal",
@@ -72,7 +72,7 @@ const copy = {
     addVideo: "Video hinzufügen", connect: "Verbinden", reconnect: "Erneut verbinden", opening: "Wird geöffnet",
     connected: "Verbunden", lost: "Erneut verbinden", limited: "Eingeschränkter Zugriff", review: "In diesem Arbeitsbereich noch nicht verfügbar",
     queued: "Geplant", next: "Nächste Veröffentlichung", paused: "Pausiert", off: "Zeitplan ausgeschaltet",
-    youtube: "Videos und Shorts", instagram: "Reels für professionelle Konten", tiktok: "Kurzvideos",
+    youtube: "Videos und Shorts", instagram: "Für Reels brauchst du ein professionelles Instagram-Konto, das mit einer Facebook-Seite verknüpft ist.", tiktok: "Kurzvideos",
   },
   fr: {
     schedule: "Modifier le calendrier", yours: "Mes chaînes", add: "Associer une plateforme", another: "Ajouter une chaîne", count: "Chaînes associées", first: "Associez votre première chaîne",
@@ -80,7 +80,7 @@ const copy = {
     addVideo: "Ajouter une vidéo", connect: "Associer", reconnect: "Reconnecter", opening: "Ouverture",
     connected: "Connectée", lost: "Reconnexion nécessaire", limited: "Accès limité", review: "Pas encore disponible dans cet espace",
     queued: "Planifiée", next: "Prochaine publication", paused: "En pause", off: "Programmation désactivée",
-    youtube: "Vidéos et Shorts", instagram: "Reels pour comptes professionnels", tiktok: "Vidéos courtes",
+    youtube: "Vidéos et Shorts", instagram: "Pour publier des reels, utilisez un compte Instagram professionnel associé à une Page Facebook.", tiktok: "Vidéos courtes",
   },
 };
 
@@ -187,14 +187,16 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
           const name = platformLabel[platform];
           const action = opening === platform ? c.opening : count ? c.another : c.connect;
           const status = !enabled ? c.review : count ? c.count + ' · ' + count : c[platform];
+          const instagramHintId = enabled && platform === 'instagram' ? 'studio-instagram-requirement' : undefined;
           return <li key={platform} className={'group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:px-5 ' + (enabled ? 'hover:bg-[#f6f8fe] focus-within:bg-[#f6f8fe]' : '')}>
             <span aria-hidden="true" className={'grid size-10 place-items-center rounded-xl ' + (enabled && count ? connectedIcon[platform] : 'bg-[#eff1f5] text-[#647084]') + (enabled ? ' motion-safe:transition-transform motion-safe:group-hover:scale-105' : '')}>
               <SocialPlatformIcon platform={name} size={22} />
             </span>
             <div className="min-w-0"><h3 className="!text-base font-semibold">{name}</h3>
-              <p className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
+              <p id={count ? undefined : instagramHintId} className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
+              {instagramHintId && count > 0 && <p id={instagramHintId} className="text-xs leading-5 text-[#526078]">{c.instagram}</p>}
             </div>
-            {enabled ? <button type="button" aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}
+            {enabled ? <button type="button" aria-describedby={instagramHintId} aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}
               className={'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 disabled:opacity-50 ' + focus}>
               {action}<Plus size={16} aria-hidden /></button> : <LockKeyhole size={16} aria-hidden className="mx-2 text-[#758095]" />}
           </li>;
