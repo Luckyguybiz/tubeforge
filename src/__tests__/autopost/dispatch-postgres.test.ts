@@ -4,8 +4,9 @@ import type { ChannelPlatform, Prisma } from '@prisma/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
 import { GET } from '@/app/api/cron/youtube-upload-processor/route';
-import { deferForQuota, editVideo, rescheduleVideo, updateSettings } from '@/lib/autopost/service';
+import { deferForQuota, editVideo, rescheduleVideo, retryVideo, updateSettings } from '@/lib/autopost/service';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
+import { presentPost } from '@/lib/autopost/present';
 import { SocialApi } from '@/lib/autopost/social/api';
 
 const hooks = vi.hoisted(() => ({
@@ -92,6 +93,24 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     expect(results.find(result=>result.status==='rejected')).toMatchObject({reason:{code:'gap'}});
     expect(await db.uploadJob.count({where:{channelId:channel,scheduledAt:future}})).toBe(1);
     expect(await db.uploadJob.count({where:{channelId:channel,scheduledAt:null}})).toBe(1);
+  });
+
+  it.each(['INSTAGRAM', 'TIKTOK'] as const)('reschedules only the rejected %s destination on a repeated retry', async targetPlatform => {
+    const youtube = await db.channel.create({ data: { id: randomUUID(), userId: owner, title: 'YouTube demo' } });
+    const published = await make({ channelId: youtube.id, status: 'COMPLETED', youtubeVideoId: 'abc123xyz09', completedAt: now });
+    await db.channel.update({ where: { id: channel }, data: { platform: targetPlatform } });
+    await db.autopostChannel.create({ data: { channelId: channel, autopostEnabled: true } });
+    const failed = await make({ targetPlatform, status: 'FAILED', startedAt: due, errorMessage: 'Social API rejected',
+      metadata: { social: { platform: targetPlatform.toLowerCase(), stage: 'new' } } });
+    expect(presentPost(failed).retryRevision).toBe(due.toISOString());
+    const results = await Promise.allSettled([retryVideo(failed, now), retryVideo(failed, now)]);
+    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find(r => r.status === 'rejected')).toMatchObject({ reason: { code: 'invalid_state' } });
+    const retried = await read(failed.id);
+    expect(retried.status).toBe('QUEUED');
+    expect(retried.scheduledAt?.getTime() ?? 0).toBeGreaterThan(now.getTime());
+    expect(await read(published.id)).toEqual(published);
+    expect(await db.uploadJob.count({ where: { userId: owner } })).toBe(2);
   });
 
   it('reserves separate slots for concurrent quota deferrals and ignores a stale worker', async () => {

@@ -532,15 +532,18 @@ function assertCanSendAgain(job: UploadJob) {
 export async function retryVideo(job: UploadJob, now = new Date()): Promise<UploadJob> {
   assertCanSendAgain(job);
   if (job.status !== 'FAILED') throw new AutopostError(409, 'invalid_state', 'Only a failed video can be retried');
-  const s = await ensureSettings(job.channelId);
-  if (s.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
-  const claimed = await db.uploadJob.updateMany({
-    where: { id: job.id, status: 'FAILED', startedAt: job.startedAt, errorMessage: job.errorMessage, youtubeVideoId: job.youtubeVideoId },
-    data: { status: 'QUEUED', retryCount: 0, errorMessage: null, startedAt: null, completedAt: null, uploadProgress: 0, scheduledAt: null },
+  return db.$transaction(async tx => {
+    await lockSchedule(tx, job.userId);
+    const settings = await ensureSettings(job.channelId, null, tx);
+    if (settings.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
+    const [queued] = await tx.uploadJob.updateManyAndReturn({
+      where: { id: job.id, status: 'FAILED', startedAt: job.startedAt, errorMessage: job.errorMessage, youtubeVideoId: job.youtubeVideoId },
+      data: { status: 'QUEUED', retryCount: 0, errorMessage: null, startedAt: null, completedAt: null, uploadProgress: 0, scheduledAt: null },
+    });
+    if (!queued) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
+    await placeInOrder(settings, [queued], now, tx);
+    return tx.uploadJob.findUniqueOrThrow({ where: { id: queued.id } });
   });
-  if (!claimed.count) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
-  await placeInOrder(s, [job], now);
-  return db.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
 }
 
 export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now = new Date()): Promise<UploadJob> {
