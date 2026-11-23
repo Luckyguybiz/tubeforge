@@ -81,6 +81,7 @@ export function AutopostLanding({ page, androidDownload = false }: { page?: { lo
             <span>{tr('availability')}</span><a href={locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale} className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{androidDownload ? android.playTest : tr('androidTest.link')}</a>
           </p>
           {androidDownload && <div className="mt-1 flex flex-wrap items-start gap-x-4 text-sm text-[#505669]">
+            <a href="https://apps.obtainium.imranr.dev/apps?q=Auto%20Post%20Scheduler" className={`inline-flex min-h-11 items-center rounded font-medium text-[#214bbb] underline underline-offset-4 ${focus}`}>{android.catalog}</a>
             <InstallStudio messages={page?.messages} />
             <details className="min-w-0 max-w-full">
               <summary className={`min-h-11 cursor-pointer content-center rounded font-medium ${focus}`}>{android.details}</summary>
