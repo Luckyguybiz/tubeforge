@@ -10,11 +10,20 @@ import { presentPost } from '@/lib/autopost/present';
 import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
 
 const hooks = vi.hoisted(() => ({
+  failCompletionFor: '',
+  grant: vi.fn(async () => ({ token: 'fixture-token', login: 'facebook' })),
   afterList: undefined as undefined | ((ids: string[]) => Promise<void>),
 }));
 vi.mock('@/server/db', async () => {
   const { PrismaClient } = await import('@prisma/client');
   const client = new PrismaClient().$extends({ query: { uploadJob: {
+    async updateMany({ args, query }) {
+      if (hooks.failCompletionFor && args.where?.id === hooks.failCompletionFor && args.data.status === 'COMPLETED') {
+        hooks.failCompletionFor = '';
+        throw new Error('Temporary completion write failure');
+      }
+      return query(args);
+    },
     async findMany({ args, query }) {
       const jobs = await query(args);
       if (jobs.length && hooks.afterList) await hooks.afterList(jobs.map(job => job.id).filter((id): id is string => typeof id === 'string'));
@@ -25,7 +34,7 @@ vi.mock('@/server/db', async () => {
 });
 vi.mock('@/lib/env', () => ({ env: {} }));
 vi.mock('@/server/routers/webhook', () => ({ deliverWebhooks: vi.fn() }));
-vi.mock('@/lib/autopost/social/tokens', () => ({ socialGrant: async () => ({ token: 'fixture-token', login: 'facebook' }) }));
+vi.mock('@/lib/autopost/social/tokens', () => ({ socialGrant: hooks.grant }));
 
 // scripts/test-autopost-dispatch.sh provisions a private socket and disposable database.
 describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch boundaries', () => {
@@ -78,6 +87,8 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
   });
   afterEach(async () => {
     hooks.afterList = undefined;
+    hooks.failCompletionFor = '';
+    hooks.grant.mockClear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -319,6 +330,30 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('PostgreSQL dispatch bo
     expect((await processSocialQueue()).processed).toBe(2);
     expect(start).toHaveBeenCalledTimes(12);
     expect(poll).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(['INSTAGRAM', 'TIKTOK'] as const)('completes confirmed %s delivery after a restart without channel access', async targetPlatform => {
+    const social = { platform: targetPlatform.toLowerCase(), stage: 'published', remoteId: '12345', providerId: 'receipt' };
+    const job = await make({ targetPlatform, status: 'UPLOADING', metadata: { social } });
+    hooks.grant.mockImplementationOnce(async () => { throw new SocialApiError('auth'); });
+    try {
+      expect((await processSocialQueue()).processed).toBe(1);
+      expect(await read(job.id)).toMatchObject({ status: 'COMPLETED', uploadProgress: 100, metadata: { social }, errorMessage: null });
+      expect(hooks.grant).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+    } finally { hooks.grant.mockReset(); }
+  });
+
+  it('preserves a confirmed post when the final database update fails', async () => {
+    const social = { platform: 'instagram', stage: 'published', remoteId: '67890' };
+    const job = await make({ targetPlatform: 'INSTAGRAM', status: 'UPLOADING', retryCount: 3, metadata: { social } });
+    hooks.failCompletionFor = job.id;
+    await processSocialQueue();
+    expect(await read(job.id)).toMatchObject({ status: 'UPLOADING', retryCount: 3, metadata: { social } });
+    await db.uploadJob.update({ where: { id: job.id }, data: { lockedAt: new Date(0) } });
+    await processSocialQueue();
+    expect(await read(job.id)).toMatchObject({ status: 'COMPLETED', metadata: { social } });
     expect(fetch).not.toHaveBeenCalled();
   });
 

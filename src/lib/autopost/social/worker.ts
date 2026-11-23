@@ -1,3 +1,4 @@
+import { createLogger } from '@/lib/logger';
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { db } from '@/server/db';
@@ -8,6 +9,7 @@ import { advanceDelivery, type Delivery } from './delivery';
 import { socialGrant } from './tokens';
 import { socialCaption } from './caption';
 
+const log = createLogger('autopost-social-worker');
 const MAX_STEPS_PER_TICK = 10;
 const TICK_BUDGET_MS = 180_000;
 
@@ -42,7 +44,7 @@ export async function processSocialQueue() {
   const deadline = now.getTime() + TICK_BUDGET_MS;
   let processed = 0;
   for await (const candidate of listSocialCandidates(eligible, deadline)) {
-    if (Date.now() >= deadline) break;
+    if (processed >= MAX_STEPS_PER_TICK || Date.now() >= deadline) break;
     const checkpoint = (candidate.metadata as Prisma.JsonObject | null)?.social;
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
@@ -69,11 +71,14 @@ export async function processSocialQueue() {
       delivery = state;
     };
     try {
-      const { token, login } = await socialGrant(job.userId, delivery.platform, job.channelId);
-      const result = await advanceDelivery(delivery, {
-        token, accountId: job.channelId.slice(3), caption: socialCaption(job.title, job.description),
-        videoUrl: job.videoUrl, durationSec: metaOf(job).durationSec ?? null,
-      }, save, new SocialApi(fetch, undefined, login));
+      let result = delivery;
+      if (delivery.stage !== 'published') {
+        const { token, login } = await socialGrant(job.userId, delivery.platform, job.channelId);
+        result = await advanceDelivery(delivery, {
+          token, accountId: job.channelId.slice(3), caption: socialCaption(job.title, job.description),
+          videoUrl: job.videoUrl, durationSec: metaOf(job).durationSec ?? null,
+        }, save, new SocialApi(fetch, undefined, login));
+      }
       const updated = await db.uploadJob.updateMany({ where: { id: job.id, lockedBy: lock }, data: {
         ...(result.stage === 'published' ? { status: 'COMPLETED', completedAt: new Date(), uploadProgress: 100 } : {}),
         errorMessage: null, lockedBy: null, lockedAt: null,
@@ -82,6 +87,11 @@ export async function processSocialQueue() {
         await releaseCompletedMedia(job).catch(() => undefined);
       }
     } catch (error) {
+      if (delivery.stage === 'published') {
+        // The saved receipt survives this lease. A later worker only needs to finish the local write.
+        log.warn('Will retry recording confirmed publication', { jobId: job.id, platform: delivery.platform });
+        continue;
+      }
       const uncertain = delivery?.stage === 'initializing' || delivery?.stage === 'publishing';
       const known = error instanceof SocialApiError ? error : new SocialApiError('network', !uncertain, uncertain, uncertain ? 'unknown_delivery' : 'read_failed');
       const retry = known.retryable && !known.uncertain && job.retryCount < 3;
@@ -92,7 +102,6 @@ export async function processSocialQueue() {
       } });
       if (known.code === 'auth') await db.autopostChannel.updateMany({ where: { channelId: job.channelId }, data: { connectionLostAt: new Date() } });
     }
-    if (processed >= MAX_STEPS_PER_TICK) break;
   }
   return { processed };
 }
