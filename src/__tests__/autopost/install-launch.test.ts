@@ -3,16 +3,48 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { GET } from '@/app/autopost/manifest/[language]/route';
 import { marketLang, marketLocales, productName } from '@/app/autopost/market-locales';
-import OpenAutopost from '@/app/autopost/open/page';
+import OpenAutopost, { generateMetadata as launchMetadata } from '@/app/autopost/open/page';
 import StudioPage, { generateMetadata as studioMetadata } from '@/app/autopost/studio/page';
 
 const session = vi.hoisted(() => vi.fn<() => Promise<{user:{id:string}} | null>>(async () => ({user:{id:'scheduled-creator'}})));
 vi.mock('@/server/auth', () => ({ auth: session }));
+const requestHeaders = vi.hoisted(() => vi.fn(async () => new Headers()));
+vi.mock('next/headers', async importOriginal => ({
+  ...await importOriginal<typeof import('next/headers')>(),
+  headers: requestHeaders,
+}));
 vi.mock('next/navigation', () => ({ redirect: (url: string) => { throw new Error('redirect ' + url); } }));
 const base = JSON.parse(readFileSync('public/autopost/app.webmanifest', 'utf8'));
 const manifest = (language: string) => GET(new Request('https://example.com'), { params: Promise.resolve({ language }) });
 
 describe('installed studio', () => {
+  it.each([
+    ['ru-KZ,ru;q=0.9,en;q=0.8', 'ru'],
+    ['fr-CA,fr;q=0.9', 'fr'],
+    ['ja-JP,pt-PT;q=0.8', 'pt-br'],
+    ['en;q=0.3, de-DE;q=0.9', 'de'],
+    ['fr;q=0, es-MX;q=0.7', 'es'],
+    ['kk-KZ', 'kk'],
+    ['xx;q=nonsense, es;q=0', 'en'],
+  ])('opens the anonymous install in the supported device language for %s', async (header, expected) => {
+    session.mockResolvedValueOnce(null);
+    requestHeaders.mockResolvedValueOnce(new Headers({ 'accept-language': header }));
+    const result = await OpenAutopost({ searchParams: Promise.resolve({}) });
+    expect(result.props.page?.locale).toBe(expected);
+  });
+  it('keeps an explicitly localized install in its selected language', async () => {
+    session.mockResolvedValueOnce(null);
+    const result = await OpenAutopost({ searchParams: Promise.resolve({ lang: 'pt-br' }) });
+    expect(result.props.page.locale).toBe('pt-br');
+  });
+  it('uses the localized product title on the launch page', async () => {
+    requestHeaders.mockResolvedValueOnce(new Headers({ 'accept-language': 'ru-KZ' }));
+    expect((await launchMetadata({ searchParams: Promise.resolve({}) })).title.absolute).toBe('Автопостинг видео');
+  });
+  it('passes a supported browser language as a fallback for a signed-in first launch', async () => {
+    requestHeaders.mockResolvedValueOnce(new Headers({ 'accept-language': 'kk-KZ,ru;q=0.9' }));
+    await expect(OpenAutopost({ searchParams: Promise.resolve({}) })).rejects.toThrow('redirect /autopost/studio?launchLang=ru');
+  });
   it.each([
     ['social_scope_missing', 'social_scope_missing'],
     ['arbitrary-provider-detail', 'provider_error'],
