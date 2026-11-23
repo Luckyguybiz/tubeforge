@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { isStudioLanguage, legalDocuments, marketLabels, marketLang, marketPath, productDocumentPath, productName, studioLanguages,
+import { instagramDataController, isStudioLanguage, legalDocuments, marketLabels, marketLang, marketPath, productDocumentPath, productName, studioLanguages,
   type ProductDocument, type StudioLanguage } from '../../market-locales';
 import { landingMessages } from '../../landing-content';
 
@@ -53,6 +53,7 @@ export default async function ProductLegalPage({ params }: Props) {
     <article className="mx-auto my-8 max-w-4xl rounded-3xl bg-white px-5 py-8 sm:px-12 sm:py-12">
       <h1 className="break-words !text-4xl font-semibold tracking-tight sm:!text-5xl">{heading}</h1>
       <p className="mt-4 text-sm text-[#526078]">{copy.revision}</p>
+      {document === 'privacy' && <p className="mt-4 leading-relaxed">{instagramDataController[language]}</p>}
       {document === 'delete-account' && <a href={'/support?lang=' + language + '&topic=delete-account'}
         className={'mt-6 inline-flex min-h-11 items-center rounded-xl bg-[#2854ec] px-5 font-semibold text-white hover:bg-[#2048c6] ' + focus}>{labels.requestDeletion}</a>}
       {document !== 'delete-account' && copy.lead.map(p=><p key={p} className="mt-5 max-w-[70ch] leading-relaxed">{p}</p>)}

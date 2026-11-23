@@ -1,3 +1,5 @@
+import { instagramDataController } from '@/app/autopost/market-locales';
+
 export const AUTOPOST_SUPPORT_EMAIL = 'support@tubeforge.co';
 export const AUTOPOST_PRIVACY_EMAIL = 'privacy@tubeforge.co';
 
@@ -16,7 +18,7 @@ const contacts = [
 export const autopostPrivacy = {
   en: {
     title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 19 November 2026',
+    revision: 'Revised 23 November 2026',
     sections: [
       {
         heading: 'Data we use',
@@ -29,6 +31,7 @@ export const autopostPrivacy = {
       {
         heading: 'Instagram and TikTok connections',
         paragraphs: [
+          instagramDataController.en,
           'When you connect a supported Instagram or TikTok account, we receive its identifier, name, picture, permissions and access tokens. TikTok also supplies available privacy, interaction and duration settings. We send only the file, caption and settings you confirm and check the publication result. Instagram and TikTok access tokens are encrypted on our server. This publishing feature does not request private messages or advertising account access.',
           'Availability depends on the account type and platform review. Disconnecting removes our saved tokens and connection. We also request TikTok revocation. A Meta grant may cover several channels, so remove the app in Facebook application settings to revoke the full grant at Meta.',
         ],
@@ -67,7 +70,7 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 19 ноября 2026',
+    revision: 'Редакция от 23 ноября 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
@@ -80,6 +83,7 @@ export const autopostPrivacy = {
       {
         heading: 'Подключение Instagram и TikTok',
         paragraphs: [
+          instagramDataController.ru,
           'При подключении поддерживаемого аккаунта Instagram или TikTok мы получаем его идентификатор, название, изображение, разрешения и токены доступа. TikTok также сообщает доступные настройки видимости, взаимодействий и длительности видео. Мы передаём выбранный файл, подпись и подтверждённые настройки, затем проверяем результат публикации. Токены Instagram и TikTok зашифрованы на сервере. Для публикации мы не запрашиваем доступ к личным сообщениям и рекламным кабинетам.',
           'Доступность зависит от типа аккаунта и проверки платформы. При отключении мы удаляем сохранённые токены и подключение, а также запрашиваем отзыв доступа у TikTok. Разрешение Meta может относиться к нескольким каналам. Для полного отзыва разрешения на стороне Meta удалите приложение в настройках приложений Facebook.',
         ],

@@ -3,6 +3,15 @@ export const marketLabels = {
   de: 'Deutsch', fr: 'Français', kk: 'Қазақша',
 } as const;
 export type MarketLocale = keyof typeof marketLabels;
+export const instagramDataController: Record<MarketLocale, string> = {
+  en: 'Britikov Group, Inc. is responsible for the Instagram account data you share with Auto Post Scheduler.',
+  ru: 'За обработку данных аккаунта Instagram, которые вы передаёте приложению «Автопостинг видео», отвечает Britikov Group, Inc.',
+  es: 'Britikov Group, Inc. es responsable de los datos de Instagram que compartes con Auto Post Scheduler.',
+  'pt-br': 'A Britikov Group, Inc. é responsável pelos dados do Instagram que você compartilha com o Auto Post Scheduler.',
+  de: 'Britikov Group, Inc. ist für die Daten verantwortlich, die du aus deinem Instagram-Konto mit Auto Post Scheduler teilst.',
+  fr: 'Britikov Group, Inc. est responsable des données Instagram que vous partagez avec Auto Post Scheduler.',
+  kk: 'Auto Post Scheduler қолданбасына берген Instagram аккаунтыңыздың деректерін өңдеуге Britikov Group, Inc. жауапты.',
+};
 export const marketLocales = Object.keys(marketLabels) as MarketLocale[];
 export const isMarketLocale = (value: string): value is MarketLocale => Object.hasOwn(marketLabels, value);
 export const marketLang = (locale: MarketLocale) => locale === 'pt-br' ? 'pt-BR' : locale;

@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect } from 'react';
 import { ChevronDown, Languages } from 'lucide-react';
-import { marketLabels, marketLang, marketLocales, marketPath, productDescriptor, productDocumentPath, productName, type MarketLocale } from './market-locales';
+import { instagramDataController, marketLabels, marketLang, marketLocales, marketPath, productDescriptor, productDocumentPath, productName, type MarketLocale } from './market-locales';
 import { InstallStudio } from './InstallStudio';
 import { WeekPreview } from './WeekPreview';
 import { useLocaleStore } from '@/stores/useLocaleStore';
@@ -132,6 +132,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
         <div className="flex flex-wrap justify-between gap-6"><p className="font-semibold">{productName(locale)}</p><nav className="flex flex-wrap gap-6 text-sm" aria-label={tr('documents')}>
           <a className={focus} href={productDocumentPath(locale, 'privacy')}>{tr('privacy')}</a><a className={focus} href={productDocumentPath(locale, 'terms')}>{tr('terms')}</a><a className={focus} href={locale === 'en' ? '/support' : '/support?lang=' + locale}>{tr('support')}</a><a className={focus} href={productDocumentPath(locale, 'delete-account')}>{tr('delete')}</a>
         </nav></div>
+        <p className="mt-4 max-w-3xl text-sm text-[#526078]">{instagramDataController[locale]}</p>
         <p className="mt-7 max-w-3xl text-xs leading-relaxed text-[#62697B]">{tr('youtube')} <a href="https://www.youtube.com/t/terms" className="underline">{page ? tr('youtubeTerms') : 'YouTube Terms of Service'}</a> · <a href="https://policies.google.com/privacy" className="underline">{page ? tr('googlePrivacy') : 'Google Privacy Policy'}</a></p>
       </footer>
     </main>
