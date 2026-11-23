@@ -3,6 +3,7 @@ import { openAndroidFile } from '@/app/autopost/android-download-server';
 import { join } from 'node:path';
 import build12 from '@/app/autopost/android-build-12.json';
 import build13 from '@/app/autopost/android-build-13.json';
+import build15 from '@/app/autopost/android-build-15.json';
 import current from '@/app/autopost/android-build.json';
 
 export const runtime = 'nodejs';
@@ -12,7 +13,7 @@ type Context = { params: Promise<{ file: string }> };
 
 async function download(request: Request, context: Context, head: boolean) {
   const { file: name } = await context.params;
-  const release = [current, build13, build12].find(build => build.fileName === name);
+  const release = [current, build15, build13, build12].find(build => build.fileName === name);
   if (!release) return new Response(null, { status: 404 });
   const verified = await openAndroidFile(join(process.cwd(), 'release-files', 'autopost', release.fileName), release);
   if (!verified) return new Response(null, { status: 404 });
