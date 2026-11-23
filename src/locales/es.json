@@ -1,4 +1,8 @@
 {
+  "auth.googleRetry.title": "Volver a iniciar sesión con Google",
+  "auth.googleRetry.description": "No se pudo verificar este intento. Inicia sesión de nuevo y termina en 15 minutos.",
+  "auth.googleRetry.action": "Continuar con Google",
+  "auth.googleRetry.failed": "No se pudo abrir el acceso a Google. Inténtalo de nuevo.",
   "publishing.name": "Programador de vídeos",
   "publishing.publisher": "Publicado por TubeForge",
   "publishing.language": "Idioma",

@@ -1,4 +1,8 @@
 {
+  "auth.googleRetry.title": "Restart Google sign-in",
+  "auth.googleRetry.description": "This sign-in attempt could not be verified. Start again and finish within 15 minutes.",
+  "auth.googleRetry.action": "Continue with Google",
+  "auth.googleRetry.failed": "Google sign-in could not be opened. Please try again.",
   "publishing.name": "Auto Post Scheduler",
   "publishing.publisher": "Published by TubeForge",
   "publishing.language": "Language",

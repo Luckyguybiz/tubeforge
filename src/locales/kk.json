@@ -1,4 +1,8 @@
 {
+  "auth.googleRetry.title": "Google арқылы қайта кіру",
+  "auth.googleRetry.description": "Бұл кіру әрекетін растау мүмкін болмады. Қайта бастап, 15 минут ішінде аяқтаңыз.",
+  "auth.googleRetry.action": "Google арқылы жалғастыру",
+  "auth.googleRetry.failed": "Google арқылы кіру бетін ашу мүмкін болмады. Қайталап көріңіз.",
   "publishing.name": "Бейне жоспарлағыш",
   "publishing.publisher": "Баспагер: TubeForge",
   "publishing.language": "Тіл",

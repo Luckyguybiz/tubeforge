@@ -55,6 +55,17 @@ async function wrappedHandler(req: NextRequest, method: 'GET' | 'POST') {
     if (isCallback) {
       const location = response.headers.get('location') ?? '';
       if (location.includes('error=Configuration') || location.includes('error=InvalidCheck')) {
+        // The expired Google code cannot be reused. Let Auth.js reject it before offering a fresh attempt.
+        const missingGoogleVerifier = method === 'GET' && url.pathname === '/api/auth/callback/google'
+          && url.searchParams.has('code') && !req.cookies.has('__Secure-authjs.pkce.code_verifier')
+          && !req.cookies.has('authjs.pkce.code_verifier');
+        if (missingGoogleVerifier) {
+          const headers = new Headers(response.headers);
+          headers.set('Location', '/login/retry');
+          headers.set('Cache-Control', 'no-store');
+          headers.delete('Content-Length');
+          return new Response(null, { status: 303, headers });
+        }
         const lastError = getLastAuthError();
         log.error('Callback failed', {
           location,

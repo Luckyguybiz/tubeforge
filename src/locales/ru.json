@@ -1,4 +1,8 @@
 {
+  "auth.googleRetry.title": "Повторный вход через Google",
+  "auth.googleRetry.description": "Время входа истекло или браузер потерял данные этой попытки. Начните заново и завершите вход в течение 15 минут.",
+  "auth.googleRetry.action": "Продолжить с Google",
+  "auth.googleRetry.failed": "Не удалось открыть вход в Google. Попробуйте ещё раз.",
   "publishing.name": "Автопостинг видео",
   "publishing.publisher": "Продукт компании TubeForge",
   "publishing.language": "Язык",
