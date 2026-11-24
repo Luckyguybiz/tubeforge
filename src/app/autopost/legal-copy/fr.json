@@ -75,6 +75,10 @@
             "text": "L’application utilise les services API de YouTube. En associant une chaîne, vous acceptez les conditions d’utilisation de YouTube. Google traite les données qui transitent par YouTube selon ses règles de confidentialité."
           },
           {
+            "kind": "text",
+            "text": "Auto Post Scheduler utilise et transfère les informations reçues des API Google conformément aux Règles relatives aux données utilisateur des services d’API Google, y compris les exigences d’utilisation limitée (Limited Use)."
+          },
+          {
             "kind": "links",
             "items": [
               {
@@ -84,6 +88,10 @@
               {
                 "label": "Règles de confidentialité de Google",
                 "url": "https://policies.google.com/privacy"
+              },
+              {
+                "label": "Règles relatives aux données utilisateur des services d’API Google (Limited Use)",
+                "url": "https://developers.google.com/terms/api-services-user-data-policy#limited-use"
               }
             ]
           },

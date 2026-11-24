@@ -75,6 +75,10 @@
             "text": "Die App nutzt YouTube API Services. Wenn du einen YouTube-Kanal verbindest, stimmst du den YouTube-Nutzungsbedingungen zu. Google verarbeitet die über YouTube übertragenen Daten gemäß seiner Datenschutzerklärung."
           },
           {
+            "kind": "text",
+            "text": "Auto Post Scheduler verwendet und übermittelt Informationen aus Google-APIs gemäß der Nutzerdatenrichtlinie für Google API-Dienste, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use)."
+          },
+          {
             "kind": "links",
             "items": [
               {
@@ -84,6 +88,10 @@
               {
                 "label": "Datenschutzerklärung von Google",
                 "url": "https://policies.google.com/privacy"
+              },
+              {
+                "label": "Nutzerdatenrichtlinie für Google API-Dienste (Limited Use)",
+                "url": "https://developers.google.com/terms/api-services-user-data-policy#limited-use"
               }
             ]
           },

@@ -75,6 +75,10 @@
             "text": "To work with YouTube the app uses YouTube API Services. By connecting a YouTube channel you agree to the YouTube Terms of Service. Data that passes through YouTube is handled by Google under the Google Privacy Policy."
           },
           {
+            "kind": "text",
+            "text": "Auto Post Scheduler uses and transfers information received from Google APIs in accordance with the Google API Services User Data Policy, including the Limited Use requirements."
+          },
+          {
             "kind": "links",
             "items": [
               {
@@ -84,6 +88,10 @@
               {
                 "label": "Google Privacy Policy",
                 "url": "https://policies.google.com/privacy"
+              },
+              {
+                "label": "Google API Services User Data Policy (Limited Use)",
+                "url": "https://developers.google.com/terms/api-services-user-data-policy#limited-use"
               }
             ]
           },

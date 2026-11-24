@@ -9,6 +9,7 @@ type LegalText = { title: string; revision: string; sections: LegalSection[] };
 
 const youtubeTerms = 'https://www.youtube.com/t/terms';
 const googlePrivacy = 'https://policies.google.com/privacy';
+const googleUserDataPolicy = 'https://developers.google.com/terms/api-services-user-data-policy#limited-use';
 const googlePermissions = 'https://security.google.com/settings/security/permissions';
 const contacts = [
   { label: AUTOPOST_PRIVACY_EMAIL, href: `mailto:${AUTOPOST_PRIVACY_EMAIL}` },
@@ -42,10 +43,12 @@ export const autopostPrivacy = {
           'The app uses YouTube API Services. By connecting your channel, you agree to the YouTube Terms of Service. Google handles data according to the Google Privacy Policy.',
           'When you connect a channel, TubeForge uses Google OAuth to get its ID, name and avatar. The connection also reads the subscriber count when available. TubeForge keeps channel data and authorization tokens on its server and uses the authorization to identify the channel and submit the videos and details you select for upload. Google receives those videos and publication settings. The app shows the upload result.',
           'TubeForge uses Google data for the features described here. We do not sell this data or use it to build advertising profiles. Service providers process data as needed for hosting and email delivery. We may also disclose data when required by law.',
+          'Auto Post Scheduler uses and transfers information received from Google APIs in accordance with the Google API Services User Data Policy, including the Limited Use requirements.',
         ],
         links: [
           { label: 'YouTube Terms of Service', href: youtubeTerms },
           { label: 'Google Privacy Policy', href: googlePrivacy },
+          { label: 'Google API Services User Data Policy (Limited Use)', href: googleUserDataPolicy },
         ],
       },
       {
@@ -94,10 +97,12 @@ export const autopostPrivacy = {
           'Приложение использует YouTube API Services. Подключая канал, вы принимаете Условия использования YouTube. Google обрабатывает данные по своей Политике конфиденциальности.',
           'При подключении через Google OAuth TubeForge получает идентификатор, название и аватар канала. При подключении также считывается число подписчиков, если оно доступно. TubeForge хранит данные канала и токены на сервере и использует разрешение для определения канала и отправки выбранных вами роликов на загрузку. Google получает ролики и заданные вами параметры публикации. Приложение показывает результат загрузки.',
           'TubeForge использует данные Google для описанных здесь функций. Мы не продаём эти данные и не строим по ним рекламные профили. Поставщики услуг обрабатывают данные для размещения сервиса и доставки писем. Мы также можем передать данные, если этого требует закон.',
+          'Автопостинг видео использует и передаёт данные, полученные через API Google, в соответствии с Политикой в отношении пользовательских данных сервисов Google API, включая требования об ограниченном использовании (Limited Use).',
         ],
         links: [
           { label: 'Условия использования YouTube', href: youtubeTerms },
           { label: 'Политика конфиденциальности Google', href: googlePrivacy },
+          { label: 'Политика в отношении пользовательских данных сервисов Google API (Limited Use)', href: googleUserDataPolicy },
         ],
       },
       {

@@ -75,6 +75,10 @@
             "text": "Для работы с YouTube приложение использует YouTube API Services. Подключая канал YouTube, вы принимаете Условия использования YouTube. Данные, которые проходят через YouTube, Google обрабатывает по своей Политике конфиденциальности."
           },
           {
+            "kind": "text",
+            "text": "Автопостинг видео использует и передаёт данные, полученные через API Google, в соответствии с Политикой в отношении пользовательских данных сервисов Google API, включая требования об ограниченном использовании (Limited Use)."
+          },
+          {
             "kind": "links",
             "items": [
               {
@@ -84,6 +88,10 @@
               {
                 "label": "Политика конфиденциальности Google",
                 "url": "https://policies.google.com/privacy"
+              },
+              {
+                "label": "Политика в отношении пользовательских данных сервисов Google API (Limited Use)",
+                "url": "https://developers.google.com/terms/api-services-user-data-policy#limited-use"
               }
             ]
           },

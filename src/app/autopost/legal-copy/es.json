@@ -75,6 +75,10 @@
             "text": "Para trabajar con YouTube, la app utiliza sus servicios API. Al conectar un canal, aceptas las condiciones del servicio de YouTube. Google trata los datos que pasan por YouTube de acuerdo con su política de privacidad."
           },
           {
+            "kind": "text",
+            "text": "Auto Post Scheduler utiliza y transfiere la información obtenida de las API de Google de acuerdo con la Política de Datos de Usuario de los Servicios de API de Google, incluidos los requisitos de uso limitado (Limited Use)."
+          },
+          {
             "kind": "links",
             "items": [
               {
@@ -84,6 +88,10 @@
               {
                 "label": "Política de Privacidad de Google",
                 "url": "https://policies.google.com/privacy"
+              },
+              {
+                "label": "Política de Datos de Usuario de los Servicios de API de Google (Limited Use)",
+                "url": "https://developers.google.com/terms/api-services-user-data-policy#limited-use"
               }
             ]
           },
