@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Política de privacidade",
     "shortTitle": "Privacidade",
-    "revision": "Revisão de 23 de novembro de 2026",
+    "revision": "Revisão de 24 de novembro de 2026",
     "lead": [
       "O Auto Post Scheduler publica seus vídeos nos canais conectados de acordo com a agenda. Esta página explica quais dados são necessários, onde são armazenados e como excluí-los.",
       "O serviço é operado por TubeForge. Neste documento, “nós” se refere a TubeForge."
@@ -111,6 +111,15 @@
           {
             "kind": "text",
             "text": "A publicação só fica disponível para contas compatíveis após as análises exigidas pela plataforma. O recurso não pede acesso a mensagens privadas nem a contas de anúncios."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Política de Privacidade do TikTok",
+                "url": "https://www.tiktok.com/legal/privacy-policy"
+              }
+            ]
           }
         ]
       },
@@ -252,7 +261,7 @@
   "terms": {
     "title": "Termos de uso",
     "shortTitle": "Termos",
-    "revision": "Revisão de 19 de novembro de 2026",
+    "revision": "Revisão de 24 de novembro de 2026",
     "lead": [
       "Estes termos são um acordo entre você e TubeForge sobre o uso do app Auto Post Scheduler. Ao usá-lo, você aceita os termos. Se não concordar, não use o app."
     ],
@@ -305,8 +314,16 @@
               {
                 "label": "Termos de Serviço do YouTube",
                 "url": "https://www.youtube.com/t/terms"
+              },
+              {
+                "label": "Termos de Serviço do TikTok",
+                "url": "https://www.tiktok.com/legal/terms-of-service"
               }
             ]
+          },
+          {
+            "kind": "text",
+            "text": "Ao confirmar uma publicação no TikTok, você nos autoriza a enviar o vídeo, a legenda e as configurações escolhidas à sua conta vinculada do TikTok. A publicação está sujeita aos termos de serviço e às diretrizes da comunidade do TikTok."
           },
           {
             "kind": "text",

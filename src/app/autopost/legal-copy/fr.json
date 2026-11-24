@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Politique de confidentialité",
     "shortTitle": "Confidentialité",
-    "revision": "Mise à jour le 23 novembre 2026",
+    "revision": "Mise à jour le 24 novembre 2026",
     "lead": [
       "Auto Post Scheduler publie vos vidéos selon le calendrier des chaînes connectées. Cette page explique quelles données sont nécessaires, où elles sont conservées et comment les supprimer.",
       "Le service est exploité par TubeForge. Dans ce document, « nous » désigne TubeForge."
@@ -111,6 +111,15 @@
           {
             "kind": "text",
             "text": "La publication est réservée aux comptes compatibles après les vérifications requises par la plateforme. Cette fonction ne demande pas l’accès aux messages privés ni aux comptes publicitaires."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Politique de confidentialité de TikTok",
+                "url": "https://www.tiktok.com/legal/privacy-policy"
+              }
+            ]
           }
         ]
       },
@@ -252,7 +261,7 @@
   "terms": {
     "title": "Conditions d’utilisation",
     "shortTitle": "Conditions",
-    "revision": "Mise à jour le 19 novembre 2026",
+    "revision": "Mise à jour le 24 novembre 2026",
     "lead": [
       "Ces conditions forment un accord entre vous et TubeForge pour l’utilisation de Auto Post Scheduler. En utilisant l’application, vous les acceptez. Si vous les refusez, n’utilisez pas l’application."
     ],
@@ -305,8 +314,16 @@
               {
                 "label": "Conditions d’utilisation de YouTube",
                 "url": "https://www.youtube.com/t/terms"
+              },
+              {
+                "label": "Conditions d’utilisation de TikTok",
+                "url": "https://www.tiktok.com/legal/terms-of-service"
               }
             ]
+          },
+          {
+            "kind": "text",
+            "text": "Lorsque vous confirmez une publication sur TikTok, vous nous autorisez à transmettre la vidéo, la légende et les paramètres choisis à votre compte TikTok associé. Les conditions d’utilisation et les règles de la communauté de TikTok s’appliquent à la publication."
           },
           {
             "kind": "text",

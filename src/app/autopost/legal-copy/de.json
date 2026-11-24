@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Datenschutzerklärung",
     "shortTitle": "Datenschutz",
-    "revision": "Stand: 23. November 2026",
+    "revision": "Stand: 24. November 2026",
     "lead": [
       "Auto Post Scheduler veröffentlicht deine Videos nach Zeitplan auf verbundenen Kanälen. Hier erfährst du, welche Daten dafür nötig sind, wo sie gespeichert werden und wie du sie löschen kannst.",
       "Der Dienst wird von TubeForge betrieben. „Wir“ bezeichnet im Folgenden TubeForge."
@@ -111,6 +111,15 @@
           {
             "kind": "text",
             "text": "Veröffentlichen ist nur bei unterstützten Konten nach den erforderlichen Plattformprüfungen möglich. Diese Funktion verlangt keinen Zugriff auf private Nachrichten oder Werbekonten."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Datenschutzerklärung von TikTok",
+                "url": "https://www.tiktok.com/legal/privacy-policy"
+              }
+            ]
           }
         ]
       },
@@ -252,7 +261,7 @@
   "terms": {
     "title": "Nutzungsbedingungen",
     "shortTitle": "Bedingungen",
-    "revision": "Stand: 19. November 2026",
+    "revision": "Stand: 24. November 2026",
     "lead": [
       "Dies ist eine Vereinbarung zwischen dir und TubeForge über die Nutzung von Auto Post Scheduler. Mit der Nutzung akzeptierst du diese Bedingungen. Wenn du nicht zustimmst, nutze die App nicht."
     ],
@@ -305,8 +314,16 @@
               {
                 "label": "YouTube-Nutzungsbedingungen",
                 "url": "https://www.youtube.com/t/terms"
+              },
+              {
+                "label": "Nutzungsbedingungen von TikTok",
+                "url": "https://www.tiktok.com/legal/terms-of-service"
               }
             ]
+          },
+          {
+            "kind": "text",
+            "text": "Wenn du einen TikTok-Beitrag bestätigst, erlaubst du uns, das Video, den Beitragstext und die ausgewählten Einstellungen an dein verbundenes TikTok-Konto zu senden. Für den Beitrag gelten die Nutzungsbedingungen und Community-Richtlinien von TikTok."
           },
           {
             "kind": "text",

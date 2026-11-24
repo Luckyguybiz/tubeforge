@@ -8,6 +8,8 @@ type LegalSection = { heading: string; paragraphs: string[]; links?: LegalLink[]
 type LegalText = { title: string; revision: string; sections: LegalSection[] };
 
 const youtubeTerms = 'https://www.youtube.com/t/terms';
+const tiktokPrivacy = 'https://www.tiktok.com/legal/privacy-policy';
+const tiktokTerms = 'https://www.tiktok.com/legal/terms-of-service';
 const googlePrivacy = 'https://policies.google.com/privacy';
 const googleUserDataPolicy = 'https://developers.google.com/terms/api-services-user-data-policy#limited-use';
 const googlePermissions = 'https://security.google.com/settings/security/permissions';
@@ -19,7 +21,7 @@ const contacts = [
 export const autopostPrivacy = {
   en: {
     title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 23 November 2026',
+    revision: 'Revised 24 November 2026',
     sections: [
       {
         heading: 'Data we use',
@@ -36,6 +38,7 @@ export const autopostPrivacy = {
           'When you connect a supported Instagram or TikTok account, we receive its identifier, name, picture, permissions and access tokens. TikTok also supplies available privacy, interaction and duration settings. We send only the file, caption and settings you confirm and check the publication result. Instagram and TikTok access tokens are encrypted on our server. This publishing feature does not request private messages or advertising account access.',
           'Availability depends on the account type and platform review. Disconnecting removes our saved tokens and connection. We also request TikTok revocation. A Meta grant may cover several channels, so remove the app in Facebook application settings to revoke the full grant at Meta.',
         ],
+        links: [{ label: 'TikTok Privacy Policy', href: tiktokPrivacy }],
       },
       {
         heading: 'YouTube API Services and Google user data',
@@ -73,7 +76,7 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 23 ноября 2026',
+    revision: 'Редакция от 24 ноября 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
@@ -90,6 +93,7 @@ export const autopostPrivacy = {
           'При подключении поддерживаемого аккаунта Instagram или TikTok мы получаем его идентификатор, название, изображение, разрешения и токены доступа. TikTok также сообщает доступные настройки видимости, взаимодействий и длительности видео. Мы передаём выбранный файл, подпись и подтверждённые настройки, затем проверяем результат публикации. Токены Instagram и TikTok зашифрованы на сервере. Для публикации мы не запрашиваем доступ к личным сообщениям и рекламным кабинетам.',
           'Доступность зависит от типа аккаунта и проверки платформы. При отключении мы удаляем сохранённые токены и подключение, а также запрашиваем отзыв доступа у TikTok. Разрешение Meta может относиться к нескольким каналам. Для полного отзыва разрешения на стороне Meta удалите приложение в настройках приложений Facebook.',
         ],
+        links: [{ label: 'Политика конфиденциальности TikTok', href: tiktokPrivacy }],
       },
       {
         heading: 'YouTube API Services и данные Google',
@@ -130,7 +134,7 @@ export const autopostPrivacy = {
 export const autopostTerms = {
   en: {
     title: 'Auto Post Scheduler terms of use',
-    revision: 'Revised 16 November 2026',
+    revision: 'Revised 24 November 2026',
     sections: [
       {
         heading: 'Using the app',
@@ -140,12 +144,16 @@ export const autopostTerms = {
         ],
       },
       {
-        heading: 'Your videos and YouTube rules',
+        heading: 'Your videos and platform rules',
         paragraphs: [
-          'Your videos, titles and descriptions remain yours. You let TubeForge store them and send them to YouTube as needed for publication. You are responsible for the content and for having the necessary rights to the video, music and images.',
-          'By connecting a channel, you accept the YouTube Terms of Service. You agree to follow the platform rules, including its Community Guidelines and copyright rules. YouTube may reject or remove a video or limit a channel.',
+          'Your videos, titles and descriptions remain yours. You let TubeForge store them and send them to the connected platform as needed for publication. You are responsible for the content and for having the necessary rights to the video, music and images.',
+          'By connecting a YouTube channel, you accept the YouTube Terms of Service. You agree to follow the platform rules, including its Community Guidelines and copyright rules. YouTube may reject or remove a video or limit a channel.',
+          'When you confirm a TikTok post, you authorize us to send the video, caption and selected settings to your connected TikTok account. TikTok’s terms and community rules apply to the post.',
         ],
-        links: [{ label: 'YouTube Terms of Service', href: youtubeTerms }],
+        links: [
+          { label: 'YouTube Terms of Service', href: youtubeTerms },
+          { label: 'TikTok Terms of Service', href: tiktokTerms },
+        ],
       },
       {
         heading: 'Availability, changes and account closure',
@@ -164,7 +172,7 @@ export const autopostTerms = {
   },
   ru: {
     title: 'Условия использования «Автопостинга видео»',
-    revision: 'Редакция от 16 ноября 2026',
+    revision: 'Редакция от 24 ноября 2026',
     sections: [
       {
         heading: 'Использование приложения',
@@ -174,12 +182,16 @@ export const autopostTerms = {
         ],
       },
       {
-        heading: 'Ваши ролики и правила YouTube',
+        heading: 'Ваши ролики и правила площадок',
         paragraphs: [
-          'Ваши ролики, названия и описания остаются вашими. Вы разрешаете TubeForge хранить их и передавать на YouTube для публикации. Вы отвечаете за содержимое и наличие прав на видео, музыку и изображения.',
-          'Подключая канал, вы принимаете Условия использования YouTube. Вы обязуетесь соблюдать правила площадки, в том числе правила сообщества и требования к авторским правам. YouTube может отклонить или удалить ролик или ограничить канал.',
+          'Ваши ролики, названия и описания остаются вашими. Вы разрешаете TubeForge хранить их и передавать на подключённую площадку для публикации. Вы отвечаете за содержимое и наличие прав на видео, музыку и изображения.',
+          'Подключая канал YouTube, вы принимаете Условия использования YouTube. Вы обязуетесь соблюдать правила площадки, в том числе правила сообщества и требования к авторским правам. YouTube может отклонить или удалить ролик или ограничить канал.',
+          'Подтверждая публикацию в TikTok, вы разрешаете нам передать видео, подпись и выбранные настройки в подключённый аккаунт TikTok. К публикации применяются условия использования и правила сообщества TikTok.',
         ],
-        links: [{ label: 'Условия использования YouTube', href: youtubeTerms }],
+        links: [
+          { label: 'Условия использования YouTube', href: youtubeTerms },
+          { label: 'Условия использования TikTok', href: tiktokTerms },
+        ],
       },
       {
         heading: 'Доступность, изменения и закрытие аккаунта',
