@@ -25,10 +25,23 @@ const text = {
   'pt-br':['Publicar vídeo','Vídeo','Texto da publicação','Público','Conexões','Todos','Preparar vídeo','Confirmar publicação','O vídeo está sendo processado. Confira novamente em um minuto.','Abrir publicação','Confira seu perfil do LinkedIn antes de publicar novamente.','Não foi possível concluir esta etapa.','Novo vídeo'],
 };
 
+const telegramText = {
+  en:['MP4, MOV or WebM up to 50 MB. Caption up to 1024 characters.','Check the Telegram channel before posting again.','Telegram did not accept this video. Check the file and try again.'],
+  ru:['MP4, MOV или WebM до 50 МБ. Подпись до 1024 символов.','Проверьте канал в Telegram перед новой публикацией.','Telegram не принял это видео. Проверьте файл и попробуйте снова.'],
+  es:['MP4, MOV o WebM de hasta 50 MB. Texto de hasta 1024 caracteres.','Revisa el canal de Telegram antes de volver a publicar.','Telegram no aceptó este vídeo. Revisa el archivo e inténtalo de nuevo.'],
+  'pt-br':['MP4, MOV ou WebM de até 50 MB. Legenda de até 1024 caracteres.','Confira o canal no Telegram antes de publicar novamente.','O Telegram não aceitou este vídeo. Confira o arquivo e tente novamente.'],
+  de:['MP4, MOV oder WebM bis 50 MB. Text bis 1024 Zeichen.','Prüfe vor einem weiteren Beitrag den Telegram-Kanal.','Telegram hat dieses Video nicht angenommen. Prüfe die Datei und versuche es erneut.'],
+  fr:['MP4, MOV ou WebM jusqu’à 50 Mo. Texte jusqu’à 1024 caractères.','Vérifiez le canal Telegram avant de publier à nouveau.','Telegram n’a pas accepté cette vidéo. Vérifiez le fichier et réessayez.'],
+};
+const TELEGRAM_BYTES = 50 * 1024 * 1024;
+
 const publishedLabel = { en:'Published',ru:'Опубликовано',de:'Veröffentlicht',es:'Publicado',fr:'Publié','pt-br':'Publicado' };
 
-export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;lang:StudioLanguage;platform:'linkedin'|'threads'}) {
+export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;lang:StudioLanguage;platform:'linkedin'|'threads'|'telegram'}) {
   const linkedin = platform === 'linkedin';
+  const telegram = platform === 'telegram';
+  const [telegramLimits,telegramCheck,telegramRejected]=telegramText[lang];
+  const captionLimit = telegram ? 1024 : 500;
   const [title,video,caption,audience,connections,everyone,prepare,confirm,processing,open,check,failed,restart]=text[lang];
   const stored=useStudioUpload();
   const lock=useRef(false);
@@ -48,8 +61,9 @@ export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;
         if(!file || !isStudioVideo(file)){setNote(failed);return;}
         if(linkedin && !fitsLinkedInFile(file.name.split('.').pop() ?? '',file.size)){setNote(requirements[lang]);return;}
         const fields=new FormData(form);
-        if (!linkedin && Array.from(String(fields.get('caption') ?? '')).length > 500) {
-          setNote(caption+' · 500');return;
+        if (telegram && file.size > TELEGRAM_BYTES) {setNote(telegramLimits);return;}
+        if (!linkedin && Array.from(String(fields.get('caption') ?? '')).length > captionLimit) {
+          setNote(caption+' · '+captionLimit);return;
         }
         const fileId=await stored.upload(file,setProgress);
         const result=await send<{ticket:string}>({step:'prepare',accountId,fileId,...(linkedin ? {audience:fields.get('audience')} : {}),caption:fields.get('caption')});
@@ -57,7 +71,7 @@ export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;
       }else{
         const result=await send<{status:string;postId?:string;permalink?:string|null}>({step:'publish',accountId,ticket,confirm:true});
         if(result.status==='processing') setNote(processing);
-        else if(result.status==='published' && result.postId && (linkedin ? /^urn:li:(share|ugcPost):\d+$/ : /^\d{1,90}$/).test(result.postId)) {
+        else if(result.status==='published' && result.postId && (linkedin ? /^urn:li:(share|ugcPost):\d+$/ : telegram ? /^\d{1,12}$/ : /^\d{1,90}$/).test(result.postId)) {
           setPost(result.postId);
           setPermalink(linkedin ? 'https://www.linkedin.com/feed/update/'+result.postId+'/' : result.permalink ?? null);
         }
@@ -65,6 +79,8 @@ export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;
       }
     }catch(err){
       if(err instanceof StudioError && err.code==='file_missing')stored.clear();
+      if(telegram && err instanceof StudioError && err.code==='telegram_rejected'){setTicket('');setNote(telegramRejected);return;}
+      if(telegram && err instanceof StudioError && err.code==='telegram_video_too_large'){setTicket('');setNote(telegramLimits);return;}
       if(ticket && (!(err instanceof StudioError)||['unknown_delivery','ticket_unavailable'].includes(err.code))) setUncertain(true);
       else if (err instanceof StudioError && err.code==='storage_full') setNote(storageFullMessage[lang]);
       else setNote(err instanceof StudioError && err.code==='linkedin_video_spec' ? requirements[lang] : failed);
@@ -75,10 +91,11 @@ export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;
       <fieldset disabled={busy || !!ticket} className="grid gap-3">
         <label>{video}<input required type="file" name="video" accept={linkedin ? ".mp4,video/mp4" : ".mp4,.mov,.webm"} className="block w-full py-2"/></label>
         {linkedin && <p className="text-sm text-slate-600">{requirements[lang]}</p>}
+        {telegram && <p className="text-sm text-slate-600">{telegramLimits}</p>}
         <label>{caption}<textarea name="caption" maxLength={linkedin ? 3000 : undefined} className="block w-full rounded border p-2"/></label>
         {linkedin && <label>{audience}<select name="audience" defaultValue="CONNECTIONS" className="ml-2 rounded border p-2"><option value="CONNECTIONS">{connections}</option><option value="PUBLIC">{everyone}</option></select></label>}
       </fieldset>
-      {uncertain && <p role="alert">{linkedin ? check : check.replace('LinkedIn','Threads')}</p>}
+      {uncertain && <p role="alert">{linkedin ? check : telegram ? telegramCheck : check.replace('LinkedIn','Threads')}</p>}
       <p role="status">{note || (busy && progress>0 ? progress+'%' : '')}</p>
       {post && !linkedin && <p role="status">{publishedLabel[lang]} · #{post}</p>}
       {post && permalink && <a href={permalink} className="underline">{open}</a>}

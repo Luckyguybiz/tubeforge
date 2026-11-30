@@ -9,6 +9,8 @@ import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
 import { preferredInstagramLogin, studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
 import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
 import { socialToken } from '@/lib/autopost/social/tokens';
+import { telegramBotName, telegramStudioConfig } from '@/lib/autopost/social/telegram';
+import { openChannel, openIdentity } from '@/lib/autopost/social/telegram-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,10 +49,21 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
-    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin', 'autopost_pinterest', 'autopost_threads'] } }, select: { provider: true, providerAccountId: true, expires_at: true, scope:true }, orderBy: { providerAccountId: 'asc' } }),
+    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin', 'autopost_pinterest', 'autopost_threads', 'autopost_telegram', 'autopost_telegram_user'] } }, select: { provider: true, providerAccountId: true, expires_at: true, scope:true, access_token:true }, orderBy: { providerAccountId: 'asc' } }),
   ]);
   renewActiveThreadsProfiles(userId,grants);
+  const telegramConfig = telegramStudioConfig(userId);
+  const telegramUser = grants.filter(grant => grant.provider === 'autopost_telegram_user').map(grant => openIdentity(userId, grant)).find(Boolean) ?? null;
+  const telegramChannels = grants.filter(grant => grant.provider === 'autopost_telegram').flatMap(grant => {
+    const channel = openChannel(userId, grant);
+    return channel ? [{ id: grant.providerAccountId, title: channel.title, username: channel.username }] : [];
+  });
+  const telegramBot = telegramConfig ? await telegramBotName(telegramConfig.botToken).catch(() => null) : null;
   return ok({
+    telegram: {
+      canConnect: !!telegramConfig, bot: telegramBot, channels: telegramChannels,
+      identity: telegramUser ? { name: telegramUser.name, username: telegramUser.username } : null,
+    },
     threads: {
       canConnect: studioSocialEnabled('threads',userId),
       profiles: grants.filter(grant=>grant.provider === 'autopost_threads').map(grant=>({

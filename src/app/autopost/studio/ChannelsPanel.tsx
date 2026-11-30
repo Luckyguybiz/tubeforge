@@ -6,6 +6,7 @@ import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { MemberVideoComposer } from './MemberVideoComposer';
 import { PinterestBoards } from './PinterestBoards';
 import { MastodonComposer } from './MastodonComposer';
+import { TelegramPanel } from './TelegramPanel';
 import { ChannelSchedule } from './ChannelSchedule';
 import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
 import { studioRequest, platformLabel, type StudioChannel, type StudioData } from './studio-api';
@@ -211,6 +212,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         })}
       </ul>
     </section>
+    {data.telegram && (data.telegram.canConnect || data.telegram.channels.length > 0 || !!data.telegram.identity) && <TelegramPanel data={data.telegram} lang={lang} refresh={refresh} />}
     {data.mastodon && (data.mastodon.canConnect || data.mastodon.accountIds.length > 0) && <section aria-labelledby="studio-mastodon" className="rounded-2xl bg-white p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="studio-mastodon" className="!text-xl font-semibold">Mastodon</h2>

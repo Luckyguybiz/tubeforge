@@ -7,7 +7,8 @@ export const isStudioVideo = (file: File) => file.size > 0 && file.size <= MAX_U
 export type ComposerStart = { file?: File; channelId?: string; day?: string };
 export type StudioChannel = MobileChannel & { available: boolean };
 export type StudioNetworks = Record<StudioChannel['platform'], boolean>;
-export type StudioData = { instagramLogin?: 'instagram' | 'facebook'; threads?: { canConnect:boolean; profiles:{id:string;expired:boolean;canPublish:boolean}[] }; pinterest?: { canConnect: boolean; accountIds: string[] }; linkedin?: { canConnect: boolean; profiles: { id: string; expired: boolean }[] }; mastodon?: { canConnect: boolean; accountIds: string[] }; networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };
+export type StudioTelegram = { canConnect: boolean; bot: string | null; identity: { name: string; username: string | null } | null; channels: { id: string; title: string; username: string | null }[] };
+export type StudioData = { telegram?: StudioTelegram; instagramLogin?: 'instagram' | 'facebook'; threads?: { canConnect:boolean; profiles:{id:string;expired:boolean;canPublish:boolean}[] }; pinterest?: { canConnect: boolean; accountIds: string[] }; linkedin?: { canConnect: boolean; profiles: { id: string; expired: boolean }[] }; mastodon?: { canConnect: boolean; accountIds: string[] }; networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };
 
 export class StudioError extends Error {
   constructor(readonly code: string, message: string) {
