@@ -31,7 +31,7 @@ export async function DELETE(req: Request) {
     );
     return ok({ deleted: true, ...result });
   } catch (e) {
-    if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
+    if (e instanceof AutopostError) return fail(e.status, e.code, e.message, e.extra);
     throw e;
   }
 }

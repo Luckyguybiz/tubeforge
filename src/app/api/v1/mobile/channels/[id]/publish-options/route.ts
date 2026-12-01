@@ -15,7 +15,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const token = await socialToken(auth.userId, 'tiktok', channel.id);
     return ok({ creator: await new SocialApi().creatorInfo(token) });
   } catch (error) {
-    if (error instanceof AutopostError) return fail(error.status, error.code, error.message);
+    if (error instanceof AutopostError) return fail(error.status, error.code, error.message, error.extra);
     if (error instanceof SocialApiError) return fail(error.code === 'auth' ? 409 : 502, error.code === 'auth' ? 'channel_lost' : 'provider_error', error.message);
     return fail(502, 'provider_error', 'Could not load TikTok publishing options');
   }

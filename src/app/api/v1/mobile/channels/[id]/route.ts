@@ -32,7 +32,7 @@ async function one(userId: string, id: string) {
 }
 
 function handle(e: unknown) {
-  if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
+  if (e instanceof AutopostError) return fail(e.status, e.code, e.message, e.extra);
   throw e;
 }
 

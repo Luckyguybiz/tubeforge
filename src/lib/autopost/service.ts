@@ -34,6 +34,8 @@ export class AutopostError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** Extra fields for the client, e.g. { platform, max } of a caption limit. */
+    readonly extra?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'AutopostError';
@@ -362,32 +364,32 @@ export function checkDescription(raw: string): string {
   return d;
 }
 
-function checkSocialCaption(title: string, description: string | null) {
+function checkSocialCaption(title: string, description: string | null, platform = 'instagram') {
   if (socialCaption(title, description).length > SOCIAL_CAPTION_LIMIT) {
-    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 2200 characters');
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 2200 characters', { platform, max: SOCIAL_CAPTION_LIMIT });
   }
 }
 
 /** Each network's own caption limits, checked before the post is queued. */
 function checkNetworkPost(platform: ChannelPlatform, title: string, description: string | null, size?: number | null) {
   const caption = socialCaption(title, description);
-  if (platform === 'INSTAGRAM' || platform === 'TIKTOK' || platform === 'FACEBOOK') checkSocialCaption(title, description);
+  if (platform === 'INSTAGRAM' || platform === 'TIKTOK' || platform === 'FACEBOOK') checkSocialCaption(title, description, platform.toLowerCase());
   if (platform === 'TELEGRAM') checkTelegramPost(title, description, size);
   if (platform === 'THREADS' && characters(caption) > THREADS_TEXT_LIMIT) {
-    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 500 characters');
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 500 characters', { platform: 'threads', max: THREADS_TEXT_LIMIT });
   }
   if (platform === 'LINKEDIN' && characters(caption) > LINKEDIN_COMMENTARY_LIMIT) {
-    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 3000 characters');
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 3000 characters', { platform: 'linkedin', max: LINKEDIN_COMMENTARY_LIMIT });
   }
   if (platform === 'PINTEREST' && characters(title) > PINTEREST_TITLE_LIMIT) {
     throw new AutopostError(400, 'title_long', 'The title is over 100 characters');
   }
   if (platform === 'PINTEREST' && characters(description ?? '') > PINTEREST_DESCRIPTION_LIMIT) {
-    throw new AutopostError(400, 'description_long', 'Pinterest descriptions are limited to 500 characters');
+    throw new AutopostError(400, 'description_long', 'Pinterest descriptions are limited to 500 characters', { platform: 'pinterest', max: PINTEREST_DESCRIPTION_LIMIT });
   }
   // Bluesky counts graphemes: an emoji with skin tone or a flag is one character.
   if (platform === 'BLUESKY' && blueskyTextProblem(caption)) {
-    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 300 characters');
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 300 characters', { platform: 'bluesky', max: 300 });
   }
   if (platform === 'BLUESKY' && typeof size === 'number' && size > BLUESKY_VIDEO_BYTES) {
     throw new AutopostError(400, 'bluesky_video_too_large', 'Bluesky accepts videos up to 300 MB');
@@ -410,7 +412,7 @@ function checkNetworkDuration(platform: ChannelPlatform, seconds: number | null)
 /** Bot API limits: the caption is the title and description, the file is sent by the bot itself. */
 function checkTelegramPost(title: string, description: string | null, size?: number | null) {
   if (Array.from(socialCaption(title, description)).length > TELEGRAM_CAPTION_LIMIT) {
-    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 1024 characters');
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 1024 characters', { platform: 'telegram', max: TELEGRAM_CAPTION_LIMIT });
   }
   if (typeof size === 'number' && size > TELEGRAM_VIDEO_LIMIT) {
     throw new AutopostError(400, 'telegram_video_too_large', 'Telegram accepts videos up to 50 MB');

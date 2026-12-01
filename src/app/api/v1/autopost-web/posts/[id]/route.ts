@@ -42,7 +42,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     return ok({ post: presentPost(await rescheduleVideo(job, change.at)) });
   } catch (error) {
-    if (error instanceof AutopostError) return fail(error.status, error.code, error.message);
+    if (error instanceof AutopostError) return fail(error.status, error.code, error.message, error.extra);
     throw error;
   }
 }

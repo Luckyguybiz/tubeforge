@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     const result = await disconnectChannel({ userId: user.userId, apiKeyId: 'studio', ip: clientIp(req), userAgent: req.headers.get('user-agent') }, channel.id);
     return ok({ disconnected: true, ...result });
   } catch (error) {
-    if (error instanceof AutopostError) return error.code === 'channel_not_found' ? ok({ disconnected: true }) : fail(error.status, error.code, error.message);
+    if (error instanceof AutopostError) return error.code === 'channel_not_found' ? ok({ disconnected: true }) : fail(error.status, error.code, error.message, error.extra);
     throw error;
   }
 }

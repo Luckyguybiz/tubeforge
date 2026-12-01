@@ -50,7 +50,7 @@ export async function createVideoRequest(
     });
     return ok({ post: presentPost(post) }, created ? 201 : 200);
   } catch (error) {
-    if (error instanceof AutopostError) return fail(error.status, error.code, error.message);
+    if (error instanceof AutopostError) return fail(error.status, error.code, error.message, error.extra);
     throw error;
   }
 }

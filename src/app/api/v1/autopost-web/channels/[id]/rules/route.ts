@@ -36,7 +36,7 @@ async function handle(req: Request, ctx: Ctx) {
       'rules' in changes ? { ...pauseEdit, rules: changes.rules } : pauseEdit, 'expected' in changes ? changes.expected : undefined);
     return readback(settings);
   } catch (error) {
-    if (error instanceof AutopostError) return fail(error.status, error.code, error.message);
+    if (error instanceof AutopostError) return fail(error.status, error.code, error.message, error.extra);
     throw error;
   }
 }

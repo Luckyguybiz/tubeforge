@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       const token = await socialToken(userId, 'tiktok', channel.id);
       return ok({ creator: await new SocialApi().creatorInfo(token) });
     } catch (error) {
-      if (error instanceof AutopostError) return fail(error.status, error.code, error.message);
+      if (error instanceof AutopostError) return fail(error.status, error.code, error.message, error.extra);
       if (error instanceof SocialApiError && error.code === 'auth') {
         return fail(409, 'channel_lost', 'Reconnect the TikTok account');
       }

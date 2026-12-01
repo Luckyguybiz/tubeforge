@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   try {
     return ok({ url: await createCheckout(auth.userId, body.data.plan, body.data.interval, 'app') });
   } catch (e) {
-    if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
+    if (e instanceof AutopostError) return fail(e.status, e.code, e.message, e.extra);
     throw e;
   }
 }

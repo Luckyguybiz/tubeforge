@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const slots = await suggestSlots(id, Number.isFinite(count) ? count : 5);
     return ok({ slots: slots.map((s) => ({ at: s.at.toISOString(), reason: s.reason })) });
   } catch (e) {
-    if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
+    if (e instanceof AutopostError) return fail(e.status, e.code, e.message, e.extra);
     throw e;
   }
 }

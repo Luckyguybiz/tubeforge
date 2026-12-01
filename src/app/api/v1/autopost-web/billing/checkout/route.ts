@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     const plan = body.data.plan.toUpperCase() as PaidPlan;
     return ok({ url: await createCheckout(user.userId, plan, body.data.period, 'web') });
   } catch (e) {
-    if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
+    if (e instanceof AutopostError) return fail(e.status, e.code, e.message, e.extra);
     throw e;
   }
 }

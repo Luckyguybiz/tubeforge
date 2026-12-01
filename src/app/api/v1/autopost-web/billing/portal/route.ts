@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   try {
     return ok({ url: await createPortal(user.userId, 'web') });
   } catch (e) {
-    if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
+    if (e instanceof AutopostError) return fail(e.status, e.code, e.message, e.extra);
     throw e;
   }
 }

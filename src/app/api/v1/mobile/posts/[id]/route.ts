@@ -21,7 +21,7 @@ export async function GET(req: Request, { params }: Ctx) {
   try {
     return ok({ post: presentPost(await ownedJob(auth.userId, id)) });
   } catch (e) {
-    if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
+    if (e instanceof AutopostError) return fail(e.status, e.code, e.message, e.extra);
     throw e;
   }
 }
@@ -36,7 +36,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const job = await ownedJob(auth.userId, id);
     return ok({ post: presentPost(await editVideo(job, body.data)) });
   } catch (e) {
-    if (e instanceof AutopostError) return fail(e.status, e.code, e.message);
+    if (e instanceof AutopostError) return fail(e.status, e.code, e.message, e.extra);
     throw e;
   }
 }
