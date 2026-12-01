@@ -30,7 +30,7 @@ it('stops before reading profile when Meta rejects the exchange',async()=>{
 });
 
 it.each([
-  [{},true], [{app_id:'other'},false], [{user_id:'other'},false], [{is_valid:false},false],
+  [{},true], [{app_id:undefined,user_id:undefined},true], [{app_id:'other'},false], [{user_id:'other'},false], [{is_valid:false},false],
   [{expires_at:1},false], [{data_access_expires_at:1},false], [{scopes:[]},false],
 ])('uses only the effective grant and rejects identity or expiration mismatches',async(change,valid)=>{
   const request=vi.fn();

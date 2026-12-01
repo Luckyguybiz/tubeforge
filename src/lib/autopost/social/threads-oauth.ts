@@ -55,11 +55,14 @@ async function verifiedIdentity(client:{clientId:string;clientSecret:string},tok
   const app = z.object({access_token:z.string().min(1)}).parse(await json(appExchange,{}));
   const inspect = new URL('/debug_token',graph);
   inspect.searchParams.set('input_token',token.access_token);
+  // Threads omits app_id (and sometimes user_id) from debug_token. The code exchange already used our client secret,
+  // so the token is ours; any identifier Threads does return must still match.
   const { data } = z.object({data:z.object({
-    is_valid:z.literal(true),app_id:z.string(),user_id:z.string(),scopes:z.array(z.string()),
+    is_valid:z.literal(true),app_id:z.coerce.string().optional(),user_id:z.coerce.string().optional(),scopes:z.array(z.string()),
     expires_at:z.number().int().nonnegative().optional(),data_access_expires_at:z.number().int().nonnegative().optional(),
   })}).parse(await json(inspect,{headers:{Authorization:'Bearer '+app.access_token}}));
-  if (data.app_id!==client.clientId || data.user_id!==profile.id || !data.scopes.includes('threads_basic')) {
+  if ((data.app_id!==undefined && data.app_id!==client.clientId) || (data.user_id!==undefined && data.user_id!==profile.id)
+      || !data.scopes.includes('threads_basic')) {
     throw new Error('Threads did not confirm this profile grant');
   }
   const now=Math.floor(Date.now()/1000);
