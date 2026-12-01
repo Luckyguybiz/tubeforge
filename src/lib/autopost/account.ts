@@ -9,6 +9,7 @@
  */
 import { createHash } from 'node:crypto';
 import { db } from '@/server/db';
+import { activeSubscriptions } from './billing/entitlement';
 import { sendEmail } from '@/lib/email';
 import { createLogger } from '@/lib/logger';
 import { removeMediaByUrl, removeUserMedia } from './media';
@@ -83,8 +84,12 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
     },
   });
   if (!user) throw new AutopostError(404, 'not_found', 'Account not found');
-  if (user.plan !== 'FREE' || user.stripeId) {
+  if (user.plan !== 'FREE') {
     throw new AutopostError(409, 'billing_active', 'The account has a TubeForge subscription. Cancel it on tubeforge.co first.');
+  }
+  const webPlan = (await activeSubscriptions(user.id)).find(sub => sub.source === 'STRIPE' && sub.willRenew);
+  if (webPlan) {
+    throw new AutopostError(409, 'billing_active', 'The account has an Auto Post plan bought on the website. Cancel it in subscription management first.');
   }
   if (user._count.payouts > 0 || user.referralEarnings > 0) {
     throw new AutopostError(409, 'payouts_exist', 'The account has payouts. Write to support to delete it.');

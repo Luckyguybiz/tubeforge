@@ -31,6 +31,7 @@ export async function POST(req: Request) {
     accountId = await saveTelegramChannel({ userId: user.userId, ownerId: owner.id, channel: found, botId: config.botId, timezone: body.data.timezone, via: { studio: true } });
   } catch (error) {
     if (error instanceof TelegramChannelTaken) return fail(409, 'channel_taken', 'This channel is connected to another workspace');
+    if (error instanceof Error && (error as { code?: string }).code === 'plan_limit') return fail(402, 'plan_limit', error.message);
     return fail(503, 'unavailable', 'Could not save the channel');
   }
   return ok({ accountId, title: found.title, username: found.username });

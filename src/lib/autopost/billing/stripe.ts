@@ -1,0 +1,166 @@
+/**
+ * Web purchase of Auto Post plans through Stripe Checkout, and the webhook
+ * that turns Stripe subscriptions into AutopostSubscription rows.
+ *
+ * Every Stripe object we create carries metadata.product = 'autopost', so the
+ * TubeForge plan webhook can leave these subscriptions alone.
+ */
+import Stripe from 'stripe';
+import { db } from '@/server/db';
+import { createLogger } from '@/lib/logger';
+import { AutopostError } from '../service';
+import { activeSubscriptions } from './entitlement';
+import { TRIAL_DAYS, storeProductId, type BillingInterval, type PaidPlan } from './plans';
+
+const log = createLogger('autopost-billing');
+export const AUTOPOST_PRODUCT = 'autopost';
+
+export function stripeClient() {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new AutopostError(503, 'billing_unavailable', 'Payments are not available right now');
+  return new Stripe(key, { apiVersion: '2026-02-25.clover' as Stripe.LatestApiVersion });
+}
+
+/** AUTOPOST_STRIPE_PRICE_SOLO_MONTH and so on. */
+export function stripePriceId(plan: PaidPlan, interval: BillingInterval) {
+  return process.env[`AUTOPOST_STRIPE_PRICE_${plan}_${interval.toUpperCase()}`] || null;
+}
+
+export function webBillingAvailable() {
+  return Boolean(process.env.STRIPE_SECRET_KEY && process.env.AUTOPOST_STRIPE_WEBHOOK_SECRET && stripePriceId('SOLO', 'month'));
+}
+
+const appUrl = () => new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://tubeforge.co').origin;
+
+/** Where Stripe sends the person back: the app's return route or the studio. */
+export function returnUrls(target: 'app' | 'web') {
+  if (target === 'app') {
+    const back = appUrl() + '/api/v1/mobile/billing/return';
+    return { success: back + '?status=ok', cancel: back + '?status=cancelled' };
+  }
+  return { success: appUrl() + '/autopost/studio?billing=ok', cancel: appUrl() + '/autopost/studio?billing=cancelled' };
+}
+
+async function customerFor(stripe: Stripe, userId: string) {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, email: true, stripeId: true } });
+  if (!user) throw new AutopostError(404, 'not_found', 'Account not found');
+  if (user.stripeId) return user.stripeId;
+  const customer = await stripe.customers.create({ email: user.email ?? undefined, metadata: { userId: user.id } },
+    { idempotencyKey: 'autopost-customer-' + user.id });
+  // Only fill an empty stripeId: a TubeForge checkout may have set it meanwhile.
+  await db.user.updateMany({ where: { id: user.id, stripeId: null }, data: { stripeId: customer.id } });
+  const fresh = await db.user.findUnique({ where: { id: user.id }, select: { stripeId: true } });
+  return fresh?.stripeId ?? customer.id;
+}
+
+export async function createCheckout(userId: string, plan: PaidPlan, interval: BillingInterval, target: 'app' | 'web', now = new Date()) {
+  const price = stripePriceId(plan, interval);
+  if (!price || !webBillingAvailable()) throw new AutopostError(503, 'billing_unavailable', 'Payments are not available right now');
+  const active = await activeSubscriptions(userId, now);
+  if (active.some(sub => sub.source !== 'STRIPE')) {
+    throw new AutopostError(409, 'subscribed_in_store', 'You already have a plan from the App Store or Google Play. Change it in the store settings.');
+  }
+  if (active.length) {
+    throw new AutopostError(409, 'already_subscribed', 'You already have a plan. Change it in subscription management.');
+  }
+  // One free trial per person, on yearly plans only.
+  const hadTrial = await db.autopostSubscription.count({ where: { userId, OR: [{ trialEnd: { not: null } }, { status: 'trialing' }] } });
+  const stripe = stripeClient();
+  const customer = await customerFor(stripe, userId);
+  const urls = returnUrls(target);
+  const metadata = { product: AUTOPOST_PRODUCT, userId, plan, interval };
+  const session = await stripe.checkout.sessions.create({
+    mode: 'subscription',
+    customer,
+    client_reference_id: userId,
+    line_items: [{ price, quantity: 1 }],
+    allow_promotion_codes: true,
+    metadata,
+    subscription_data: { metadata, ...(interval === 'year' && !hadTrial ? { trial_period_days: TRIAL_DAYS } : {}) },
+    success_url: urls.success,
+    cancel_url: urls.cancel,
+  });
+  if (!session.url) throw new AutopostError(502, 'billing_unavailable', 'Payments are not available right now');
+  return session.url;
+}
+
+export async function createPortal(userId: string, target: 'app' | 'web') {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { stripeId: true } });
+  const own = await db.autopostSubscription.count({ where: { userId, source: 'STRIPE' } });
+  if (!user?.stripeId || !own) throw new AutopostError(404, 'no_web_subscription', 'There is no plan bought on the website');
+  const session = await stripeClient().billingPortal.sessions.create({ customer: user.stripeId, return_url: returnUrls(target).success.replace('status=ok', 'status=portal') });
+  return session.url;
+}
+
+type StripeObject = { metadata?: Record<string, string> | null; subscription_details?: { metadata?: Record<string, string> | null } | null;
+  parent?: { subscription_details?: { metadata?: Record<string, string> | null } | null } | null };
+
+/** True for checkout sessions, subscriptions and invoices of Auto Post plans. */
+export function isAutopostStripeEvent(event: Stripe.Event) {
+  const object = event.data.object as StripeObject;
+  const tagged = (m?: Record<string, string> | null) => m?.product === AUTOPOST_PRODUCT;
+  return tagged(object.metadata) || tagged(object.subscription_details?.metadata) || tagged(object.parent?.subscription_details?.metadata);
+}
+
+function statusOf(sub: Stripe.Subscription): string {
+  if (sub.status === 'trialing') return 'trialing';
+  if (sub.status === 'active') return 'active';
+  // Stripe retries a failed renewal; access stays until the paid period ends.
+  if (sub.status === 'past_due') return 'grace';
+  return 'expired';
+}
+
+function periodEnd(sub: Stripe.Subscription): Date | null {
+  const legacy = (sub as unknown as { current_period_end?: number }).current_period_end;
+  const item = sub.items?.data?.[0] as (Stripe.SubscriptionItem & { current_period_end?: number }) | undefined;
+  const seconds = item?.current_period_end ?? legacy;
+  return seconds ? new Date(seconds * 1000) : null;
+}
+
+/** Writes the subscription as Stripe has it now. Safe to repeat. */
+export async function syncStripeSubscription(sub: Stripe.Subscription) {
+  const userId = sub.metadata?.userId;
+  const item = sub.items?.data?.[0];
+  const interval = item?.price?.recurring?.interval === 'year' ? 'year' : 'month';
+  const plan = sub.metadata?.plan === 'STUDIO' ? 'STUDIO' : sub.metadata?.plan === 'SOLO' ? 'SOLO' : null;
+  if (!userId || !plan) {
+    log.warn('Auto Post subscription without owner or plan', { subId: sub.id });
+    return null;
+  }
+  const owner = await db.user.findUnique({ where: { id: userId }, select: { id: true } });
+  if (!owner) return null;
+  const data = {
+    plan, interval, status: statusOf(sub), productId: storeProductId(plan, interval),
+    willRenew: !sub.cancel_at_period_end && statusOf(sub) !== 'expired',
+    periodEnd: periodEnd(sub), trialEnd: sub.trial_end ? new Date(sub.trial_end * 1000) : null,
+  };
+  await db.autopostSubscription.upsert({
+    where: { source_externalId: { source: 'STRIPE', externalId: sub.id } },
+    create: { userId, source: 'STRIPE', externalId: sub.id, ...data },
+    update: data,
+  });
+  return userId;
+}
+
+/** Applies one Stripe webhook event once. Returns false for a repeat. */
+export async function handleStripeEvent(event: Stripe.Event, stripe: Stripe = stripeClient()) {
+  if (!isAutopostStripeEvent(event)) return true;
+  const seen = await db.autopostBillingEvent.findUnique({ where: { id: 'stripe:' + event.id } });
+  if (seen) return false;
+  let subscription: Stripe.Subscription | null = null;
+  if (event.type === 'checkout.session.completed') {
+    const session = event.data.object as Stripe.Checkout.Session;
+    if (session.subscription) subscription = await stripe.subscriptions.retrieve(String(session.subscription));
+  } else if (event.type.startsWith('customer.subscription.')) {
+    // Re-read: events can arrive out of order, the current state is the truth.
+    subscription = await stripe.subscriptions.retrieve((event.data.object as Stripe.Subscription).id);
+  }
+  const userId = subscription ? await syncStripeSubscription(subscription) : null;
+  await db.autopostBillingEvent.create({ data: { id: 'stripe:' + event.id, source: 'STRIPE', type: event.type, userId } })
+    .catch(() => undefined);
+  if (userId) {
+    await db.auditLog.create({ data: { userId, action: 'autopost.billing.stripe', target: subscription!.id, metadata: { event: event.type, status: subscription!.status } } })
+      .catch(() => undefined);
+  }
+  return true;
+}

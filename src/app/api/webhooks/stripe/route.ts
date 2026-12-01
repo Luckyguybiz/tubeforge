@@ -6,6 +6,7 @@ import { env } from '@/lib/env';
 import { createLogger } from '@/lib/logger';
 import { removePeerFromServer } from '@/lib/wireguard';
 import { sendEmail } from '@/lib/email';
+import { isAutopostStripeEvent } from '@/lib/autopost/billing/stripe';
 
 const log = createLogger('stripe');
 
@@ -39,6 +40,10 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Webhook signature failed' }, { status: 400 });
   }
+
+  // Auto Post plans have their own webhook (/api/v1/billing/autopost-stripe).
+  // They must never change the TubeForge plan or VPN access.
+  if (isAutopostStripeEvent(event)) return NextResponse.json({ received: true, skipped: 'autopost' });
 
   /**
    * Determine plan from subscription.

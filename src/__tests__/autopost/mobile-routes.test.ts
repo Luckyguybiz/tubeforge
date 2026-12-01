@@ -43,6 +43,7 @@ const db = {
   user: { upsert: vi.fn(), findUnique: vi.fn(), delete: vi.fn() },
   verificationToken: {findUnique: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn()},
   apiKey: { update: vi.fn(), updateMany: vi.fn() },
+  autopostSubscription: { findMany: vi.fn(async () => []) },
   auditLog: { create: vi.fn(async () => ({})) },
   externalUser: { upsert: vi.fn() },
   uploadJob: { count: vi.fn(async () => 0), findFirst: vi.fn() },

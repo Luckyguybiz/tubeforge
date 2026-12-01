@@ -10,6 +10,7 @@
 import { createHash } from 'node:crypto';
 import type { AutopostChannel, ChannelPlatform, Prisma, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
+import { assertPlanRoom } from './billing/entitlement';
 import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
 import { TikTokSettings, type TikTokPostSettings } from './social/api';
@@ -466,6 +467,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
     await lockSchedule(tx, userId);
     const existing = await findVideoReplay(userId, input, tx);
     if (existing) return { post: existing, created: false };
+    await assertPlanRoom(userId, 'queue', 1, tx, now);
     const s = await ensureSettings(channel.id, null, tx);
     const ctx = await slotContext(s, now, [], tx);
     let scheduledAt: Date | null = null;

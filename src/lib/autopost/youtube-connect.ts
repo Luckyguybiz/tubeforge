@@ -13,6 +13,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { db } from '@/server/db';
+import { assertPlanRoom } from './billing/entitlement';
 import { env } from '@/lib/env';
 import { API_ENDPOINTS } from '@/lib/constants';
 import { createLogger } from '@/lib/logger';
@@ -239,6 +240,10 @@ export async function handleConnectCallback(req: Request): Promise<NextResponse>
     if ((existingChannel && existingChannel.userId !== ownerId) || (existingAccount && existingAccount.userId !== ownerId)) {
       log.warn('Channel already linked to another account', { channelId: yt.id });
       return 'channel_taken';
+    }
+    if (!existingChannel) {
+      try { await assertPlanRoom(ownerId, 'channels', 1, tx); }
+      catch { return 'plan_limit'; }
     }
     const refresh = token.refresh_token ?? existingAccount?.refresh_token ?? null;
     if (!refresh) return 'no_refresh_token';

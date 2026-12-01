@@ -57,7 +57,8 @@ export async function POST(req: Request) {
     });
     return ok({ returnTo: appReturn(request.returnTo, { status: 'ok', channelId, count: '1' }), title: channel.title });
   } catch (error) {
-    const reason = error instanceof TelegramChannelTaken ? 'channel_taken' : 'provider_error';
+    const reason = error instanceof TelegramChannelTaken ? 'channel_taken'
+      : error instanceof Error && (error as { code?: string }).code === 'plan_limit' ? 'plan_limit' : 'provider_error';
     return ok({ returnTo: appReturn(request.returnTo, { status: 'error', reason }) }, 409);
   }
 }

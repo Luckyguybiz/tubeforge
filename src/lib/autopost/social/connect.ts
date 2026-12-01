@@ -2,7 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/server/db';
-import { afterReconnect } from '../service';
+import { AutopostError, afterReconnect } from '../service';
+import { assertPlanRoom } from '../billing/entitlement';
 import { accountProvider, channelId, socialConfig, type SocialPlatform } from './config';
 import { exchangeSocialCode, socialAuthorizationUrl } from './oauth-api';
 import { allowedReturn, openToken, sealToken } from './security';
@@ -82,6 +83,7 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
           tx.account.findUnique({ where: { provider_providerAccountId: { provider, providerAccountId: id } }, select: { userId: true } }),
         ]);
         if ((existing && existing.userId !== input.userId) || (account && account.userId !== input.userId)) throw new Error('channel_taken');
+        if (!existing) await assertPlanRoom(input.userId, 'channels', 1, tx);
         const context = `${input.userId}:${platform}:${id}`;
         const tokens = {
           access_token: sealToken(identity.accessToken, `${context}:access`),
@@ -109,6 +111,7 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
   } catch (error) {
     // Provider errors can contain secrets in URLs. Never echo or log raw exceptions.
     return fail(error instanceof Error && error.message === 'channel_taken' ? 'channel_taken'
+      : error instanceof AutopostError && error.code === 'plan_limit' ? 'plan_limit'
       : error instanceof SocialApiError && error.providerCode === 'scope_missing' ? 'social_scope_missing' : 'provider_error');
   }
 }

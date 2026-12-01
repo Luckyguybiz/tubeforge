@@ -90,6 +90,8 @@ model User {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
+  autopostSubscriptions AutopostSubscription[]
+
   @@index([referredBy])
   @@index([plan])
   @@index([createdAt])
@@ -672,4 +674,40 @@ model AutopostChannel {
   connectionLostAt DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
+}
+
+/// Auto Post Scheduler subscription from App Store, Google Play or Stripe.
+/// SQL: prisma/sql/2026-12-01-autopost-billing.sql
+model AutopostSubscription {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SOLO | STUDIO
+  plan       String
+  /// STRIPE | APP_STORE | PLAY_STORE | PROMO
+  source     String
+  externalId String
+  productId  String
+  /// month | year
+  interval   String?
+  /// active | trialing | grace | expired
+  status     String
+  willRenew  Boolean   @default(true)
+  periodEnd  DateTime?
+  trialEnd   DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+
+  @@unique([source, externalId])
+  @@index([userId])
+}
+
+model AutopostBillingEvent {
+  id         String   @id
+  source     String
+  type       String
+  userId     String?
+  receivedAt DateTime @default(now())
+
+  @@index([userId])
 }

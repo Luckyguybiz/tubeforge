@@ -1,4 +1,5 @@
 import { db } from '@/server/db';
+import { assertPlanRoom } from '../billing/entitlement';
 import { afterReconnect } from '../service';
 import { telegramChannelKey, type TelegramChannel } from './telegram';
 import { sealChannel, TELEGRAM_CHANNEL_PROVIDER } from './telegram-store';
@@ -24,6 +25,7 @@ export async function saveTelegramChannel(input: {
       tx.account.findUnique({ where: key, select: { userId: true } }),
     ]);
     if ((existing && existing.userId !== input.userId) || (account && account.userId !== input.userId)) throw new TelegramChannelTaken();
+    if (!existing) await assertPlanRoom(input.userId, 'channels', 1, tx);
     await tx.channel.upsert({ where: { id },
       create: { id, userId: input.userId, title: input.channel.title, thumbnail: null, platform: 'TELEGRAM' },
       update: { title: input.channel.title },

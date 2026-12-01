@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server';
 import { fail, ok, requireUser } from '@/lib/autopost/http';
 import { buildStats } from '@/lib/autopost/stats';
+import { allowedStatsDays } from '@/lib/autopost/billing/entitlement';
 import { rateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
@@ -19,5 +20,5 @@ export async function GET(req: Request) {
   if (!PERIODS.has(days)) return fail(400, 'invalid_period', 'days must be 7, 28 or 90');
   const limit = await rateLimit({ identifier: `autopost:stats:${auth.userId}`, limit: 30, window: 60 });
   if (!limit.success) return fail(429, 'rate_limited', 'Too many requests');
-  return ok(await buildStats(auth.userId, days));
+  return ok(await buildStats(auth.userId, await allowedStatsDays(auth.userId, days)));
 }

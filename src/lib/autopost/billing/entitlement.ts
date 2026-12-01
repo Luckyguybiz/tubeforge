@@ -1,0 +1,87 @@
+/**
+ * What a person may do right now. The best active subscription from any
+ * source wins; without one the person is on Free.
+ *
+ * Limits stop only new things (a new channel, one more video in the queue).
+ * Published, scheduled and paused videos, pause, cancel and disconnect are
+ * never blocked, and nothing is deleted after a downgrade.
+ */
+import type { Prisma } from '@prisma/client';
+import { db } from '@/server/db';
+// service.ts imports this module too; its exports are used only inside functions.
+import { AutopostError, AUTOPOST_REF } from '../service';
+import { PLAN_LIMITS, betterPlan, type AutopostPlan, type BillingSource } from './plans';
+
+type Reader = Pick<Prisma.TransactionClient, 'autopostSubscription' | 'channel' | 'uploadJob'>;
+
+export interface ActiveSubscription {
+  plan: Exclude<AutopostPlan, 'FREE'>;
+  source: BillingSource;
+  status: string;
+  interval: string | null;
+  willRenew: boolean;
+  periodEnd: Date | null;
+  trialEnd: Date | null;
+}
+
+/** Limits are switched on only after the stores sell the plans. */
+export function limitsEnforced() {
+  return process.env.AUTOPOST_LIMITS_ENFORCED === 'true';
+}
+
+export function isActive(row: { status: string; periodEnd: Date | null }, now: Date) {
+  if (row.status === 'expired') return false;
+  return !row.periodEnd || row.periodEnd.getTime() > now.getTime();
+}
+
+export async function activeSubscriptions(userId: string, now = new Date(), client: Reader = db): Promise<ActiveSubscription[]> {
+  const rows = await client.autopostSubscription.findMany({ where: { userId, status: { not: 'expired' } }, orderBy: { updatedAt: 'desc' } });
+  return rows.filter(row => isActive(row, now)).map(row => ({
+    plan: row.plan as ActiveSubscription['plan'], source: row.source as BillingSource, status: row.status,
+    interval: row.interval, willRenew: row.willRenew, periodEnd: row.periodEnd, trialEnd: row.trialEnd,
+  }));
+}
+
+export async function currentPlan(userId: string, now = new Date(), client: Reader = db) {
+  const subs = await activeSubscriptions(userId, now, client);
+  const plan = subs.reduce<AutopostPlan>((best, sub) => betterPlan(best, sub.plan), 'FREE');
+  const main = subs.find(sub => sub.plan === plan) ?? null;
+  return { plan, limits: PLAN_LIMITS[plan], subscription: main, subscriptions: subs };
+}
+
+export async function usage(userId: string, client: Reader = db) {
+  const [channels, queue] = await Promise.all([
+    client.channel.count({ where: { userId, autopost: { isNot: null } } }),
+    client.uploadJob.count({ where: { userId, consumerRef: AUTOPOST_REF, status: { in: ['QUEUED', 'UPLOADING'] } } }),
+  ]);
+  return { channels, queue };
+}
+
+const PLAN_NAME: Record<AutopostPlan, string> = { FREE: 'Free', SOLO: 'Solo', STUDIO: 'Studio' };
+
+/** 402 plan_limit with what ran out, so the app can open the right paywall. */
+export function planLimitError(limit: 'channels' | 'queue', plan: AutopostPlan, allowed: number) {
+  const what = limit === 'channels' ? 'channels' : 'videos in the queue';
+  const error = new AutopostError(402, 'plan_limit', `The ${PLAN_NAME[plan]} plan allows ${allowed} ${what}. Upgrade to add more.`);
+  return Object.assign(error, { limit, plan, allowed });
+}
+
+/**
+ * Throws plan_limit when one more channel or queued video would go over
+ * the plan. `adding` is how many new items the caller is about to create.
+ */
+export async function assertPlanRoom(userId: string, kind: 'channels' | 'queue', adding = 1, client: Reader = db, now = new Date()) {
+  if (!limitsEnforced() || adding <= 0) return;
+  const { plan, limits } = await currentPlan(userId, now, client);
+  const allowed = limits[kind];
+  if (allowed === null) return;
+  const used = (await usage(userId, client))[kind];
+  if (used + adding > allowed) throw planLimitError(kind, plan, allowed);
+}
+
+/** Statistics period the plan allows; longer requests are cut, never refused. */
+export async function allowedStatsDays(userId: string, wanted: number) {
+  if (!limitsEnforced()) return wanted;
+  const { limits } = await currentPlan(userId);
+  return Math.min(wanted, limits.statsDays);
+}
