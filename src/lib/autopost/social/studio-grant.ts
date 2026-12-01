@@ -8,6 +8,10 @@ import { studioGrantConfig, type StudioGrantPlatform } from '@/lib/autopost/soci
 import { exchangeVimeoCode, VIMEO_UPLOAD_SCOPE_MISSING } from '@/lib/autopost/social/vimeo-oauth';
 import { exchangeMastodonCode } from '@/lib/autopost/social/mastodon-oauth';
 import { sealToken } from '@/lib/autopost/social/security';
+import { createLogger } from '@/lib/logger';
+import { failureNote } from './failure-note';
+
+const log = createLogger('autopost-studio-grant');
 
 export async function completeStudioGrant(req: Request, platform: StudioGrantPlatform) {
   const query = new URL(req.url).searchParams;
@@ -49,6 +53,7 @@ export async function completeStudioGrant(req: Request, platform: StudioGrantPla
       }, { isolationLevel: 'ReadCommitted' });
       result.searchParams.set('status', 'authorized');
     } catch (error) {
+      log.warn('Studio grant failed', { platform, reason: failureNote(error) });
       const message = error instanceof Error ? error.message : '';
       result.searchParams.set('reason', message === 'channel_taken' ? 'channel_taken'
         : message === VIMEO_UPLOAD_SCOPE_MISSING ? 'vimeo_upload_pending' : 'provider_error');

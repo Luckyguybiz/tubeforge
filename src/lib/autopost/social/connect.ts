@@ -11,6 +11,10 @@ import { exchangeThreadsCode, threadsAuthorizationUrl } from './threads-oauth';
 import { exchangeLinkedInMemberCode, linkedinMemberAuthorizationUrl } from './linkedin-oauth';
 import { exchangePinterestCode, pinterestAuthorizationUrl } from './pinterest-oauth';
 import { PinterestVideo } from './pinterest-video';
+import { createLogger } from '@/lib/logger';
+import { failureNote } from './failure-note';
+
+const log = createLogger('autopost-social-connect');
 import { allowedReturn, openToken, sealToken } from './security';
 import { SocialApiError } from './api';
 import { consumeStudioState, isStudioState } from '../studio-connection';
@@ -145,7 +149,8 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
     for (const id of connected) await afterReconnect(id).catch(() => undefined);
     return back(input.returnTo, { status: 'ok', channelId: connected[0], count: String(connected.length) });
   } catch (error) {
-    // Provider errors can contain secrets in URLs. Never echo or log raw exceptions.
+    // Provider errors can contain secrets in URLs. Never echo or log raw exceptions; the note keeps only step and status.
+    log.warn('Channel connection failed', { platform, reason: failureNote(error) });
     return fail(error instanceof Error && (error.message === 'channel_taken' || error.message === 'pinterest_no_board') ? error.message
       : error instanceof AutopostError && error.code === 'plan_limit' ? 'plan_limit'
       : error instanceof SocialApiError && error.providerCode === 'scope_missing' ? 'social_scope_missing' : 'provider_error');

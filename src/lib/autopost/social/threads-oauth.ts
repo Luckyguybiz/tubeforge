@@ -22,7 +22,7 @@ async function json(url:URL, init:RequestInit) {
       const failure=await result.json().catch(()=>null);
       if (failure?.error?.code===190) throw new ThreadsTokenRevoked('Threads token is no longer valid');
     }
-    throw new Error('Threads authorization returned HTTP '+result.status);
+    throw new Error('Threads '+url.pathname+' returned HTTP '+result.status);
   }
   return result.json();
 }
