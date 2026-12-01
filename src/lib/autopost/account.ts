@@ -18,6 +18,7 @@ import { forgetAccountEligibility } from './eligibility-server';
 import { appleClient, revokeAppleGrant } from './apple-identity';
 import { revokeGoogleToken } from './youtube-connect';
 import { revokeSocialToken } from './social/revoke';
+import { revokeBlueskyGrant } from './social/bluesky-session';
 
 const log = createLogger('autopost-account');
 
@@ -34,7 +35,7 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   const [accounts, jobs] = await Promise.all([
     db.account.findMany({
       where: { userId: who.userId, provider, providerAccountId: channel.id },
-      select: { id: true, refresh_token: true, access_token: true },
+      select: { id: true, refresh_token: true, access_token: true, id_token: true },
     }),
     db.uploadJob.findMany({
       where: { channelId: channel.id },
@@ -60,7 +61,11 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // A Telegram channel has no per-channel grant to revoke: the shared bot stays until the owner removes it.
   // Facebook Page tokens and the Threads, LinkedIn and Pinterest grants are also used by other Pages or by the studio:
   // they are removed here, not revoked at the provider.
-  if (!['YOUTUBE', 'INSTAGRAM', 'TIKTOK'].includes(channel.platform)) revoked = false;
+  // A Bluesky session serves this one channel only: it is ended at the provider.
+  if (channel.platform === 'BLUESKY') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeBlueskyGrant(who.userId, channel.id, a)) || revoked;
+  } else if (!['YOUTUBE', 'INSTAGRAM', 'TIKTOK'].includes(channel.platform)) revoked = false;
   else for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
     ? await revokeGoogleToken(a.refresh_token ?? a.access_token)
     : await revokeSocialToken(channel.platform === 'TIKTOK' ? 'tiktok' : 'instagram', who.userId, channel.id, a.access_token)) || revoked;

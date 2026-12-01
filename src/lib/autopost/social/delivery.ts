@@ -5,7 +5,7 @@ import { SOCIAL_CAPTION_LIMIT } from './caption';
 
 export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
-  platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest';
+  platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky';
   /** Pinterest board chosen when the post starts, kept so a retry pins to the same board. */
   target?: string;
   startedAt?: string;
@@ -15,6 +15,10 @@ export interface Delivery {
   nextCheckAt?: string;
   options?: TikTokPostSettings;
   publicUsername?: string;
+  /** Bluesky: the processed video stored on the PDS, its display size and the post key saved before createRecord. */
+  media?: { $type: 'blob'; ref: { $link: string }; mimeType: string; size: number };
+  aspectRatio?: { width: number; height: number };
+  recordKey?: string;
 }
 export interface DeliveryInput {
   accountId: string; token: string; caption: string; videoUrl: string; durationSec: number | null;
@@ -29,7 +33,8 @@ export async function advanceDelivery(
     return state;
   };
   if (state.stage === 'published') return state;
-  if (state.platform === 'telegram' || state.platform === 'threads' || state.platform === 'linkedin' || state.platform === 'pinterest') {
+  if (state.platform === 'telegram' || state.platform === 'threads' || state.platform === 'linkedin' || state.platform === 'pinterest'
+    || state.platform === 'bluesky') {
     throw new SocialApiError('rejected', false, false, 'unsupported_platform');
   }
   if (state.stage === 'initializing') throw new SocialApiError('network', false, true, 'unknown_delivery');

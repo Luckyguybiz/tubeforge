@@ -6,6 +6,9 @@ import { ZodError } from 'zod';
  */
 export function failureNote(error: unknown): string {
   if (error instanceof ZodError) return 'unexpected response: ' + error.issues.slice(0, 4).map(i => (i.path.join('.') || 'root') + ' ' + i.code).join(', ');
+  // System network errors name the host (for Bluesky, a host the person chose): keep only the error code.
+  const code = (error as { code?: unknown } | null)?.code;
+  if (error instanceof Error && typeof code === 'string' && /^E[A-Z_]{2,30}$/.test(code)) return 'network ' + code;
   const message = error instanceof Error ? error.message : String(error);
   return message.replace(/[A-Za-z0-9_\-.]{40,}/g, '[redacted]').slice(0, 160);
 }

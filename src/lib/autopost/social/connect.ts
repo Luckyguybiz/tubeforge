@@ -4,8 +4,10 @@ import { z } from 'zod';
 import { db } from '@/server/db';
 import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
-import { accountProvider, channelId, grantChannelId, grantChannelPlatform, socialConfig, studioGrantConfig,
+import { accountProvider, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, socialConfig, studioGrantConfig,
   type ConnectPlatform, type GrantChannelPlatform } from './config';
+import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
+import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
 import { exchangeSocialCode, socialAuthorizationUrl, type SocialIdentity } from './oauth-api';
 import { exchangeThreadsCode, threadsAuthorizationUrl } from './threads-oauth';
 import { exchangeLinkedInMemberCode, linkedinMemberAuthorizationUrl } from './linkedin-oauth';
@@ -20,21 +22,24 @@ import { SocialApiError } from './api';
 import { consumeStudioState, isStudioState } from '../studio-connection';
 
 const State = z.object({
-  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest']), userId: z.string(), apiKeyId: z.string(),
+  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
+  /** Bluesky: authorization server, PKCE verifier and the DPoP key of this sign-in, kept server side (sealed). */
+  bluesky: BlueskyPendingSchema.optional(),
 });
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
   instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
+  bluesky: 'BLUESKY',
 } as const;
 
 /** OAuth client for a network and person; null while the network is closed to them. */
-export function connectClient(platform: ConnectPlatform, userId: string) {
+export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky'>, userId: string) {
   return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
 }
 
-function authorizationUrl(platform: ConnectPlatform, state: string, clientId: string) {
+function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky'>, state: string, clientId: string) {
   if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
   if (platform === 'linkedin') return linkedinMemberAuthorizationUrl(clientId, state);
   if (platform === 'pinterest') return pinterestAuthorizationUrl(clientId, state, false);
@@ -51,17 +56,27 @@ async function exchangeGrantCode(platform: GrantChannelPlatform, client: { clien
   return identity;
 }
 
-export async function startSocialConnection(input: z.infer<typeof State>) {
+/** `account` is the Bluesky handle or DID the person typed; empty starts at the bsky.social sign-in. */
+export async function startSocialConnection(input: Omit<z.infer<typeof State>, 'bluesky'>, account: string | null = null) {
   const data = State.parse(input);
-  const client = connectClient(data.platform, data.userId);
-  if (!client) throw new Error('Social provider is not configured');
   const state = randomBytes(32).toString('hex');
+  let url: string;
+  if (data.platform === 'bluesky') {
+    if (!blueskyEnabled(data.userId)) throw new Error('Social provider is not configured');
+    const started = await startBlueskyAuthorization(account, state);
+    data.bluesky = started.pending;
+    url = started.authorizationUrl;
+  } else {
+    const client = connectClient(data.platform, data.userId);
+    if (!client) throw new Error('Social provider is not configured');
+    url = authorizationUrl(data.platform, state, client.clientId);
+  }
   const digest = hash(state);
   const expires = new Date(Date.now() + 10 * 60_000);
   await db.verificationToken.create({ data: {
     token: digest, expires, identifier: PREFIX + sealToken(JSON.stringify(data), `oauth:${digest}`),
   } });
-  return { authorizationUrl: authorizationUrl(data.platform, state, client.clientId), expiresAt: expires.toISOString() };
+  return { authorizationUrl: url, expiresAt: expires.toISOString() };
 }
 
 function back(url: string, params: Record<string, string>) {
@@ -77,7 +92,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   const query = new URL(req.url).searchParams;
   const state = query.get('state');
   // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes.
-  if (!grantChannelPlatform(platform) && platform !== 'facebook' && isStudioState(state, platform)) {
+  if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && isStudioState(state, platform)) {
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
     return finishSocialConnection(query, { ...studio, apiKeyId: null, platform });
@@ -107,17 +122,30 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
   const code = query.get('code');
   if (!code) return fail('provider_error');
   try {
-    const client = connectClient(platform, input.userId);
-    if (!client) return fail('unavailable');
-    const identities: SocialIdentity[] = grantChannelPlatform(platform)
-      ? [await exchangeGrantCode(platform, client, code)]
-      : await exchangeSocialCode(platform, code);
+    let identities: SocialIdentity[];
+    let clientId: string;
+    let blueskySession: string | null = null;
+    if (platform === 'bluesky') {
+      if (!blueskyEnabled(input.userId) || !input.bluesky) return fail('unavailable');
+      const result = await finishBlueskyAuthorization(input.bluesky, code, query.get('iss'));
+      identities = [result.identity];
+      blueskySession = JSON.stringify(result.session);
+      clientId = BLUESKY_CLIENT_ID;
+    } else {
+      const client = connectClient(platform, input.userId);
+      if (!client) return fail('unavailable');
+      clientId = client.clientId;
+      identities = grantChannelPlatform(platform)
+        ? [await exchangeGrantCode(platform, client, code)]
+        : await exchangeSocialCode(platform, code);
+    }
     if (identities.length === 0) return fail(platform === 'facebook' ? 'facebook_no_page' : 'social_no_channel');
     const connected: string[] = [];
     await db.$transaction(async (tx) => {
       for (const identity of identities) {
-        const id = grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
-        const provider = grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
+        const id = platform === 'bluesky' ? blueskyChannelId(identity.remoteId)
+          : grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
+        const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
         const [existing, account] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { userId: true } }),
           tx.account.findUnique({ where: { provider_providerAccountId: { provider, providerAccountId: id } }, select: { userId: true } }),
@@ -128,8 +156,10 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
         const tokens = {
           access_token: sealToken(identity.accessToken, `${context}:access`),
           refresh_token: identity.refreshToken ? sealToken(identity.refreshToken, `${context}:refresh`) : null,
-          expires_at: identity.expiresAt, scope: identity.scope, token_type: 'Bearer',
-          session_state: client.clientId,
+          expires_at: identity.expiresAt, scope: identity.scope, token_type: blueskySession ? 'DPoP' : 'Bearer',
+          session_state: clientId,
+          // Bluesky tokens are bound to this sign-in's DPoP key and authorization server; they travel together, sealed.
+          ...(blueskySession ? { id_token: sealToken(blueskySession, `${context}:session`) } : {}),
         };
         await tx.channel.upsert({ where: { id },
           create: { id, userId: input.userId, title: identity.title, thumbnail: identity.thumbnail, platform: CHANNEL_PLATFORM[platform] },
@@ -151,7 +181,8 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
   } catch (error) {
     // Provider errors can contain secrets in URLs. Never echo or log raw exceptions; the note keeps only step and status.
     log.warn('Channel connection failed', { platform, reason: failureNote(error) });
-    return fail(error instanceof Error && (error.message === 'channel_taken' || error.message === 'pinterest_no_board') ? error.message
+    return fail(error instanceof Error && (error.message === 'channel_taken' || error.message === 'pinterest_no_board'
+      || error.message === 'bluesky_other_account') ? error.message
       : error instanceof AutopostError && error.code === 'plan_limit' ? 'plan_limit'
       : error instanceof SocialApiError && error.providerCode === 'scope_missing' ? 'social_scope_missing' : 'provider_error');
   }

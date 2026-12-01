@@ -13,7 +13,7 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
   return value === 'threads' || value === 'linkedin' || value === 'pinterest';
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
-export type ConnectPlatform = SocialPlatform | GrantChannelPlatform;
+export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky';
 export type InstagramLogin = 'facebook' | 'instagram';
 export function preferredInstagramLogin(): InstagramLogin {
   return process.env.AUTOPOST_INSTAGRAM_APP_ID || process.env.AUTOPOST_INSTAGRAM_APP_SECRET ? 'instagram' : 'facebook';
@@ -57,6 +57,14 @@ export function studioGrantConfig(platform: StudioGrantPlatform, userId: string)
   if (!userId || !open || !clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
   return { clientId, clientSecret };
 }
+/**
+ * Bluesky uses atproto OAuth: our client is identified by its metadata URL and a private key, not a client secret.
+ * No app review exists, but it stays with testers until AUTOPOST_BLUESKY_PUBLIC=true.
+ */
+export function blueskyEnabled(userId: string): boolean {
+  const open = isSocialTester(userId) || process.env.AUTOPOST_BLUESKY_PUBLIC === 'true';
+  return Boolean(userId) && open && Boolean(process.env.AUTOPOST_BLUESKY_CLIENT_KEYS?.trim()) && (process.env.AUTH_SECRET?.length ?? 0) >= 32;
+}
 export function studioSocialEnabled(platform: Exclude<SocialPlatform, 'facebook'> | StudioGrantPlatform, userId: string): boolean {
   if (platform === 'mastodon' || platform === 'linkedin' || platform === 'pinterest' || platform === 'threads' || platform === 'vimeo') return Boolean(studioGrantConfig(platform,userId));
   return socialEnabled(platform, userId) && (platform !== 'tiktok' || isSocialTester(userId) || process.env.AUTOPOST_TIKTOK_WEB_PUBLIC === 'true');
@@ -75,5 +83,5 @@ export function grantChannelId(platform: GrantChannelPlatform, remoteId: string)
 export function studioBlocksNetwork(network: string, userId: string): boolean {
   if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
-  return socialPlatform(network) || grantChannelPlatform(network);
+  return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky';
 }

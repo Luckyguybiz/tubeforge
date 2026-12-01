@@ -42,7 +42,7 @@ describe('browser post actions', () => {
     expect(mocks.findFirst).not.toHaveBeenCalled();
     mocks.findFirst.mockResolvedValue(null);
     expect((await send(action)).status).toBe(404);
-    expect(mocks.findFirst).toHaveBeenCalledWith({ where: { id: 'job', userId: 'owner', targetPlatform: { in: ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST'] } } });
+    expect(mocks.findFirst).toHaveBeenCalledWith({ where: { id: 'job', userId: 'owner', targetPlatform: { in: ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY'] } } });
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
