@@ -36,9 +36,15 @@ const appUrl = () => new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://tubefor
 export function returnUrls(target: 'app' | 'web') {
   if (target === 'app') {
     const back = appUrl() + '/api/v1/mobile/billing/return';
-    return { success: back + '?status=ok', cancel: back + '?status=cancelled' };
+    return { success: back + '?status=ok', cancel: back + '?status=cancelled', portal: back + '?status=portal' };
   }
-  return { success: appUrl() + '/autopost/studio?billing=ok', cancel: appUrl() + '/autopost/studio?billing=cancelled' };
+  const plans = appUrl() + '/autopost/studio?view=plans';
+  return { success: plans + '&status=success', cancel: plans + '&status=cancelled', portal: plans };
+}
+
+/** One free trial per person: true once any subscription of theirs had one. */
+export async function trialUsed(userId: string) {
+  return (await db.autopostSubscription.count({ where: { userId, OR: [{ trialEnd: { not: null } }, { status: 'trialing' }] } })) > 0;
 }
 
 async function customerFor(stripe: Stripe, userId: string) {
@@ -64,7 +70,7 @@ export async function createCheckout(userId: string, plan: PaidPlan, interval: B
     throw new AutopostError(409, 'already_subscribed', 'You already have a plan. Change it in subscription management.');
   }
   // One free trial per person, on yearly plans only.
-  const hadTrial = await db.autopostSubscription.count({ where: { userId, OR: [{ trialEnd: { not: null } }, { status: 'trialing' }] } });
+  const hadTrial = await trialUsed(userId);
   const stripe = stripeClient();
   const customer = await customerFor(stripe, userId);
   const urls = returnUrls(target);
@@ -88,7 +94,7 @@ export async function createPortal(userId: string, target: 'app' | 'web') {
   const user = await db.user.findUnique({ where: { id: userId }, select: { stripeId: true } });
   const own = await db.autopostSubscription.count({ where: { userId, source: 'STRIPE' } });
   if (!user?.stripeId || !own) throw new AutopostError(404, 'no_web_subscription', 'There is no plan bought on the website');
-  const session = await stripeClient().billingPortal.sessions.create({ customer: user.stripeId, return_url: returnUrls(target).success.replace('status=ok', 'status=portal') });
+  const session = await stripeClient().billingPortal.sessions.create({ customer: user.stripeId, return_url: returnUrls(target).portal });
   return session.url;
 }
 

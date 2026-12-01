@@ -24,6 +24,10 @@ export default async function AutopostStudioPage({ searchParams }: StudioProps) 
   if (!session?.user?.id) {
     const query = new URLSearchParams();
     if (params.view === 'channels') query.set('view', 'channels');
+    if (params.view === 'plans') {
+      query.set('view', 'plans');
+      if (params.status === 'success' || params.status === 'cancelled') query.set('status', params.status);
+    }
     const loginLanguage = language ?? launchLanguage;
     if (loginLanguage) query.set('lang', loginLanguage);
     if (params.view === 'channels' && params.status === 'error') {

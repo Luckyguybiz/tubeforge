@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, CreditCard, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { cn } from '@/lib/utils';
 import { InstallStudio } from '../InstallStudio';
@@ -15,6 +15,7 @@ import { ChannelRail, ChannelsPanel, type StudioNetwork } from './ChannelsPanel'
 import { EmptySchedule } from './EmptySchedule';
 import { Composer } from './Composer';
 import { PostDetails } from './PostDetails';
+import { PlansPanel } from './PlansPanel';
 import { platformLabel, StudioError, studioRequest, type ComposerStart, type StudioData } from './studio-api';
 import type { MobilePost } from '@/lib/autopost/present';
 
@@ -245,6 +246,7 @@ const vimeoUploadPending: Record<Language, string> = {
   de: 'Vimeo hat das Hochladen für diese App noch nicht freigegeben. Verbinde Vimeo nach der Freigabe.',
   fr: 'Vimeo n’a pas encore autorisé les envois pour cette application. Connectez Vimeo après l’autorisation.',
 };
+const plansTitle: Record<Language, string> = { ru: 'Тарифы', en: 'Plans', es: 'Planes', 'pt-br': 'Planos', de: 'Tarife', fr: 'Forfaits' };
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2A5BFF]';
 
 function dayKey(date: Date) {
@@ -319,10 +321,11 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
   const [tab, setTab] = useState<Tab>('schedule');
   const params = useSearchParams();
   const router = useRouter();
-  const surface = params.get('view') === 'channels' ? 'channels' : 'queue';
-  const setSurface = (value: 'queue' | 'channels') => {
+  const view = params.get('view');
+  const surface = view === 'channels' ? 'channels' : view === 'plans' ? 'plans' : 'queue';
+  const setSurface = (value: 'queue' | 'channels' | 'plans') => {
     const query = new URLSearchParams();
-    if (value === 'channels') query.set('view', 'channels');
+    if (value !== 'queue') query.set('view', value);
     if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
     router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
   };
@@ -398,7 +401,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
   const startLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: week.getFullYear() !== endOfWeek.getFullYear() ? 'numeric' : undefined }).format(week);
   const endLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(endOfWeek);
   const weekLabel = (lang === 'ru' ? 'От ' : '') + startLabel + extra[2] + endLabel;
-  const chooseChannels = surface === 'channels' || (!!data && !data.channels.length && !data.posts.length);
+  const chooseChannels = surface !== 'plans' && (surface === 'channels' || (!!data && !data.channels.length && !data.posts.length));
   const returnedChannel = params.get('status') === 'ok' ? byChannel.get(params.get('channelId') ?? '') : null;
   const reason = params.get('status') === 'error' ? params.get('reason') : null;
   const reasonLabel = reason === 'cancelled' ? c.connectionCancelled
@@ -447,10 +450,11 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
             <Image src="/autopost/icon.png" width={34} height={34} alt="" className="rounded-lg" />
             <span>{productName(lang)}{lang !== "ru" && <span className="block text-xs font-medium text-[#526078]">{productDescriptor[lang]}</span>}</span>
           </Link>
-          <nav aria-label={extra[0]} className="col-span-2 row-start-2 mt-3 grid grid-cols-3 gap-1 pb-2 md:mt-10 md:flex md:flex-col md:gap-2">
+          <nav aria-label={extra[0]} className="col-span-2 row-start-2 mt-3 grid grid-cols-2 gap-1 pb-2 md:mt-10 md:flex md:flex-col md:gap-2">
             <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
             <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
             <Link href="/publish/calendar" className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', focus)}><CalendarDays size={17} aria-hidden />{c.calendar}</Link>
+            <button type="button" aria-pressed={surface === 'plans'} onClick={() => setSurface('plans')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'plans' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><CreditCard size={17} aria-hidden />{plansTitle[lang]}</button>
           </nav>
           <div className="col-start-2 row-start-1 flex items-center gap-0.5 md:mt-auto md:flex-col md:items-stretch md:border-t md:border-[#dfe5ef] md:py-4">
             <Link href="/dashboard" aria-label={c.backPlatform} title={c.backPlatform} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm text-[#485a74] hover:bg-white md:justify-start', focus)}><ArrowLeft size={16} aria-hidden /><span className="hidden md:inline">{c.backPlatform}</span></Link>
@@ -460,13 +464,13 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
         </aside>
         <main lang={marketLang(lang)} className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dbe1eb] pb-5">
-            <h1 className="text-3xl font-semibold tracking-tight text-[#15203a] sm:text-4xl">{c[surface]}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight text-[#15203a] sm:text-4xl">{surface === 'plans' ? plansTitle[lang] : c[surface]}</h1>
             <div className="flex flex-wrap items-center gap-2">
               <select aria-label={c.language} value={lang} onChange={(event) => switchLanguage(event.target.value)} className={cn('min-h-11 rounded-lg border border-[#dbe2ef] bg-white px-2 text-sm', focus)}>
                  {studioLanguages.map(code => <option key={code} value={code}>{marketLabels[code]}</option>)}
               </select>
               {data && surface === 'queue' && hasChannel && <button type="button" onClick={() => startVideo()} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white transition-colors hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>}
-              {data && ((surface === 'channels' && data.channels.length > 0) || (!hasChannel && !chooseChannels)) && <button type="button" onClick={() => {
+              {data && ((surface === 'channels' && data.channels.length > 0) || (!hasChannel && !chooseChannels && surface !== 'plans')) && <button type="button" onClick={() => {
                 if (!chooseChannels) { setSurface('channels'); return; }
                 const heading = document.getElementById('studio-add-channels');
                 heading?.focus({ preventScroll: true });
@@ -476,7 +480,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
           </header>
           {notice && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{notice}</p>}
           {error && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-4 text-sm text-rose-800">{c.loadError}<button type="button" onClick={() => void load()} className={cn('font-semibold underline', focus)}>{c.retry}</button></div>}
-          {!data && !error && <div aria-busy="true" className="mt-6 space-y-3"><div className="h-20 rounded-xl bg-white" /><div className="h-44 rounded-xl bg-white" /></div>}
+          {!data && !error && surface !== 'plans' && <div aria-busy="true" className="mt-6 space-y-3"><div className="h-20 rounded-xl bg-white" /><div className="h-44 rounded-xl bg-white" /></div>}
           {chooseChannels && (connectError || reason) && <p role="alert" className="mt-4 rounded-xl bg-[#fff2e7] p-4 text-sm text-[#743e17]">{connectError || reasonLabel}</p>}
           {chooseChannels && returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
           {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} refresh={() => void load()} create={channelId => startVideo({ channelId })} onRulesSaved={channel => {
@@ -484,7 +488,8 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
             setNotice((extra[1] + ' · ') + channel.title);
             void load();
           }} />}
-          {data && !chooseChannels && <div className="studio-surface mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+          {surface === 'plans' && <PlansPanel lang={lang} status={params.get('status')} />}
+          {data && !chooseChannels && surface !== 'plans' && <div className="studio-surface mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
             <section aria-label={c.queue} className="min-w-0 overflow-hidden rounded-xl bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7ebf3] px-4 py-3 sm:px-5">
                 <div className="flex flex-wrap gap-1" aria-label={c.queue}>

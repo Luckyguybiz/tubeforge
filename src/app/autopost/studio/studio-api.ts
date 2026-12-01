@@ -1,4 +1,5 @@
 import type { MobileChannel, MobilePost } from '@/lib/autopost/present';
+import type { billingState } from '@/lib/autopost/billing/present';
 
 export const STUDIO_API = '/api/v1/autopost-web';
 export const platformLabel = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok' } as const;
@@ -10,6 +11,9 @@ export type StudioChannel = Omit<MobileChannel, 'platform'> & { platform: 'youtu
 export type StudioNetworks = Record<StudioChannel['platform'], boolean>;
 export type StudioTelegram = { canConnect: boolean; bot: string | null; identity: { name: string; username: string | null } | null; channels: { id: string; title: string; username: string | null }[] };
 export type StudioData = { telegram?: StudioTelegram; instagramLogin?: 'instagram' | 'facebook'; threads?: { canConnect:boolean; profiles:{id:string;expired:boolean;canPublish:boolean}[] }; pinterest?: { canConnect: boolean; accountIds: string[] }; vimeo?: { canConnect: boolean; accountIds: string[] }; linkedin?: { canConnect: boolean; profiles: { id: string; expired: boolean }[] }; mastodon?: { canConnect: boolean; accountIds: string[] }; networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };
+
+/** GET /billing as the browser receives it. */
+export type StudioBilling = Awaited<ReturnType<typeof billingState>>;
 
 export class StudioError extends Error {
   constructor(readonly code: string, message: string) {
