@@ -5,7 +5,7 @@ import { db } from '@/server/db';
 import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
 import { accountProvider, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, socialConfig, studioGrantConfig,
-  type ConnectPlatform, type GrantChannelPlatform } from './config';
+  tumblrChannelId, tumblrConfig, type ConnectPlatform, type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
 import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
 import { exchangeSocialCode, socialAuthorizationUrl, type SocialIdentity } from './oauth-api';
@@ -13,6 +13,8 @@ import { exchangeThreadsCode, threadsAuthorizationUrl } from './threads-oauth';
 import { exchangeLinkedInMemberCode, linkedinMemberAuthorizationUrl } from './linkedin-oauth';
 import { exchangePinterestCode, pinterestAuthorizationUrl } from './pinterest-oauth';
 import { PinterestVideo } from './pinterest-video';
+import { exchangeTumblrCode, tumblrAuthorizationUrl } from './tumblr-oauth';
+import { TUMBLR_PROVIDER } from './tumblr-delivery';
 import { createLogger } from '@/lib/logger';
 import { failureNote } from './failure-note';
 
@@ -22,7 +24,7 @@ import { SocialApiError } from './api';
 import { consumeStudioState, isStudioState } from '../studio-connection';
 
 const State = z.object({
-  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky']), userId: z.string(), apiKeyId: z.string(),
+  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
   /** Bluesky: authorization server, PKCE verifier and the DPoP key of this sign-in, kept server side (sealed). */
   bluesky: BlueskyPendingSchema.optional(),
@@ -31,11 +33,12 @@ const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
   instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
-  bluesky: 'BLUESKY',
+  bluesky: 'BLUESKY', tumblr: 'TUMBLR',
 } as const;
 
 /** OAuth client for a network and person; null while the network is closed to them. */
 export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky'>, userId: string) {
+  if (platform === 'tumblr') return tumblrConfig(userId);
   return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
 }
 
@@ -43,6 +46,7 @@ function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky'>, state: 
   if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
   if (platform === 'linkedin') return linkedinMemberAuthorizationUrl(clientId, state);
   if (platform === 'pinterest') return pinterestAuthorizationUrl(clientId, state, false);
+  if (platform === 'tumblr') return tumblrAuthorizationUrl(clientId, state);
   return socialAuthorizationUrl(platform, state);
 }
 
@@ -91,8 +95,9 @@ function back(url: string, params: Record<string, string>) {
 export async function completeSocialConnection(req: Request, platform: ConnectPlatform) {
   const query = new URL(req.url).searchParams;
   const state = query.get('state');
-  // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes.
-  if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && isStudioState(state, platform)) {
+  // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; Tumblr has no studio grant.
+  if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && platform !== 'tumblr'
+    && isStudioState(state, platform)) {
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
     return finishSocialConnection(query, { ...studio, apiKeyId: null, platform });
@@ -135,8 +140,8 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
       const client = connectClient(platform, input.userId);
       if (!client) return fail('unavailable');
       clientId = client.clientId;
-      identities = grantChannelPlatform(platform)
-        ? [await exchangeGrantCode(platform, client, code)]
+      identities = platform === 'tumblr' ? [await exchangeTumblrCode(client, code)]
+        : grantChannelPlatform(platform) ? [await exchangeGrantCode(platform, client, code)]
         : await exchangeSocialCode(platform, code);
     }
     if (identities.length === 0) return fail(platform === 'facebook' ? 'facebook_no_page' : 'social_no_channel');
@@ -144,8 +149,9 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
     await db.$transaction(async (tx) => {
       for (const identity of identities) {
         const id = platform === 'bluesky' ? blueskyChannelId(identity.remoteId)
+          : platform === 'tumblr' ? tumblrChannelId(identity.remoteId)
           : grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
-        const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
+        const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : platform === 'tumblr' ? TUMBLR_PROVIDER : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
         const [existing, account] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { userId: true } }),
           tx.account.findUnique({ where: { provider_providerAccountId: { provider, providerAccountId: id } }, select: { userId: true } }),
@@ -182,7 +188,7 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
     // Provider errors can contain secrets in URLs. Never echo or log raw exceptions; the note keeps only step and status.
     log.warn('Channel connection failed', { platform, reason: failureNote(error) });
     return fail(error instanceof Error && (error.message === 'channel_taken' || error.message === 'pinterest_no_board'
-      || error.message === 'bluesky_other_account') ? error.message
+      || error.message === 'bluesky_other_account' || error.message === 'tumblr_no_blog') ? error.message
       : error instanceof AutopostError && error.code === 'plan_limit' ? 'plan_limit'
       : error instanceof SocialApiError && error.providerCode === 'scope_missing' ? 'social_scope_missing' : 'provider_error');
   }

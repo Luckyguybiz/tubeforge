@@ -15,15 +15,17 @@ import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
 import { TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
-import { blueskyTextProblem, characters, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT } from './social/caption';
+import { blueskyTextProblem, characters, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT,
+  TUMBLR_TEXT_BLOCK_LIMIT, tumblrTextProblem } from './social/caption';
 import { BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS } from './social/bluesky-video';
+import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from './social/tumblr-post';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
-export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY'];
+export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR'];
 /** Networks published by the social worker rather than the YouTube uploader. */
-export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY'];
+export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -394,9 +396,17 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   if (platform === 'BLUESKY' && typeof size === 'number' && size > BLUESKY_VIDEO_BYTES) {
     throw new AutopostError(400, 'bluesky_video_too_large', 'Bluesky accepts videos up to 300 MB');
   }
+  // Tumblr limits each paragraph (an NPF text block), not the caption as a whole.
+  if (platform === 'TUMBLR' && tumblrTextProblem(title, description)) {
+    throw new AutopostError(400, 'caption_too_long', 'Each paragraph of the title and description must stay within 4096 characters',
+      { platform: 'tumblr', max: TUMBLR_TEXT_BLOCK_LIMIT });
+  }
+  if (platform === 'TUMBLR' && typeof size === 'number' && size > TUMBLR_VIDEO_BYTES) {
+    throw new AutopostError(400, 'tumblr_video_too_large', 'Tumblr accepts videos up to 500 MB');
+  }
 }
 
-/** Facebook Reels accept 3 to 90 seconds, LinkedIn up to 30 minutes, Pinterest 4 seconds to 15 minutes, Bluesky up to 10 minutes. */
+/** Facebook Reels accept 3 to 90 seconds, LinkedIn up to 30 minutes, Pinterest 4 seconds to 15 minutes, Bluesky and Tumblr up to 10 minutes. */
 function checkNetworkDuration(platform: ChannelPlatform, seconds: number | null) {
   if (seconds === null || !Number.isFinite(seconds)) return;
   const range: Partial<Record<ChannelPlatform, [number, number, string]>> = {
@@ -404,6 +414,7 @@ function checkNetworkDuration(platform: ChannelPlatform, seconds: number | null)
     LINKEDIN: [3, 1800, 'LinkedIn accepts videos from 3 seconds to 30 minutes'],
     PINTEREST: [4, 900, 'Pinterest accepts videos from 4 seconds to 15 minutes'],
     BLUESKY: [0, BLUESKY_VIDEO_SECONDS, 'Bluesky accepts videos up to 10 minutes'],
+    TUMBLR: [0, TUMBLR_VIDEO_SECONDS, 'Tumblr accepts videos up to 10 minutes'],
   };
   const rule = range[platform];
   if (rule && (seconds < rule[0] || seconds > rule[1])) throw new AutopostError(400, 'video_duration', rule[2]);

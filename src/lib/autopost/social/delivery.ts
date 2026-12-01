@@ -5,7 +5,7 @@ import { SOCIAL_CAPTION_LIMIT } from './caption';
 
 export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
-  platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky';
+  platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr';
   /** Pinterest board chosen when the post starts, kept so a retry pins to the same board. */
   target?: string;
   startedAt?: string;
@@ -34,7 +34,7 @@ export async function advanceDelivery(
   };
   if (state.stage === 'published') return state;
   if (state.platform === 'telegram' || state.platform === 'threads' || state.platform === 'linkedin' || state.platform === 'pinterest'
-    || state.platform === 'bluesky') {
+    || state.platform === 'bluesky' || state.platform === 'tumblr') {
     throw new SocialApiError('rejected', false, false, 'unsupported_platform');
   }
   if (state.stage === 'initializing') throw new SocialApiError('network', false, true, 'unknown_delivery');

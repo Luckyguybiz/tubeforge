@@ -13,7 +13,7 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
   return value === 'threads' || value === 'linkedin' || value === 'pinterest';
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
-export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky';
+export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr';
 export type InstagramLogin = 'facebook' | 'instagram';
 export function preferredInstagramLogin(): InstagramLogin {
   return process.env.AUTOPOST_INSTAGRAM_APP_ID || process.env.AUTOPOST_INSTAGRAM_APP_SECRET ? 'instagram' : 'facebook';
@@ -50,12 +50,20 @@ export function mastodonStudioConfig(userId: string) {
 }
 export type StudioGrantPlatform = 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo';
 export function studioGrantConfig(platform: StudioGrantPlatform, userId: string) {
-  const clientId = process.env['AUTOPOST_' + platform.toUpperCase() + '_CLIENT_ID'];
-  const clientSecret = process.env['AUTOPOST_' + platform.toUpperCase() + '_CLIENT_SECRET'];
+  return oauthClient(platform, userId);
+}
+/** OAuth client from AUTOPOST_<NETWORK>_CLIENT_ID and _CLIENT_SECRET; null while the network is closed to this person. */
+function oauthClient(network: StudioGrantPlatform | 'tumblr', userId: string) {
+  const clientId = process.env['AUTOPOST_' + network.toUpperCase() + '_CLIENT_ID'];
+  const clientSecret = process.env['AUTOPOST_' + network.toUpperCase() + '_CLIENT_SECRET'];
   // Testers until the provider approves the app; then AUTOPOST_<NETWORK>_PUBLIC opens it to everyone.
-  const open = isSocialTester(userId) || process.env['AUTOPOST_' + platform.toUpperCase() + '_PUBLIC'] === 'true';
+  const open = isSocialTester(userId) || process.env['AUTOPOST_' + network.toUpperCase() + '_PUBLIC'] === 'true';
   if (!userId || !open || !clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
   return { clientId, clientSecret };
+}
+/** Tumblr is connected from the phone app only: the client is the Tumblr app's OAuth consumer key and secret. */
+export function tumblrConfig(userId: string) {
+  return oauthClient('tumblr', userId);
 }
 /**
  * Bluesky uses atproto OAuth: our client is identified by its metadata URL and a private key, not a client secret.
@@ -79,9 +87,15 @@ export function grantChannelId(platform: GrantChannelPlatform, remoteId: string)
   return { threads: 'threads:', linkedin: 'urn:li:person:', pinterest: 'pinterest:' }[platform] + remoteId;
 }
 
+/** A Tumblr channel is the blog's unique identifier (t:...), which survives renames of the blog. */
+export function tumblrChannelId(blogUuid: string): string {
+  if (!/^t:[A-Za-z0-9_-]{8,64}$/.test(blogUuid)) throw new Error('Invalid Tumblr blog identifier');
+  return 'tumblr:' + blogUuid;
+}
+
 /** True when the web studio must not act on a channel of this network for this person. */
 export function studioBlocksNetwork(network: string, userId: string): boolean {
   if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
-  return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky';
+  return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr';
 }

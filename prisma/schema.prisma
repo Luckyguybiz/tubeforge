@@ -459,6 +459,7 @@ enum ChannelPlatform {
   LINKEDIN
   PINTEREST
   BLUESKY
+  TUMBLR
 }
 
 /// Async upload job — populated when /preview or /api/v1/youtube/upload

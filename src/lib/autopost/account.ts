@@ -62,6 +62,7 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // Facebook Page tokens and the Threads, LinkedIn and Pinterest grants are also used by other Pages or by the studio:
   // they are removed here, not revoked at the provider.
   // A Bluesky session serves this one channel only: it is ended at the provider.
+  // Tumblr documents no token revocation route, so its grant is removed here only.
   if (channel.platform === 'BLUESKY') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeBlueskyGrant(who.userId, channel.id, a)) || revoked;

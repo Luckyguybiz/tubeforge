@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fail, ok, readBody, requireUser } from '@/lib/autopost/http';
 import { isValidTimeZone } from '@/lib/autopost/time';
-import { blueskyEnabled, grantChannelPlatform, socialEnabled, socialPlatform, studioGrantConfig } from './config';
+import { blueskyEnabled, grantChannelPlatform, socialEnabled, socialPlatform, studioGrantConfig, tumblrConfig } from './config';
 import { IdentityError } from './atproto-identity';
 import { createLogger } from '@/lib/logger';
 import { failureNote } from './failure-note';
@@ -44,8 +44,9 @@ export async function startConnectRoute(req: Request, platform: string) {
   const auth = await requireUser(req);
   if (auth instanceof NextResponse) return auth;
   const grant = grantChannelPlatform(platform);
-  if (!grant && !socialPlatform(platform)) return fail(404, 'unsupported', 'Unknown network');
-  const enabled = grant ? studioGrantConfig(platform, auth.userId) !== null : socialEnabled(platform, auth.userId);
+  if (!grant && !socialPlatform(platform) && platform !== 'tumblr') return fail(404, 'unsupported', 'Unknown network');
+  const enabled = platform === 'tumblr' ? tumblrConfig(auth.userId) !== null
+    : grant ? studioGrantConfig(platform, auth.userId) !== null : socialEnabled(platform, auth.userId);
   if (!enabled) return fail(503, 'not_configured', 'This network is not available for this account yet');
   const limit = await rateLimit({ identifier: `social-connect:${auth.userId}`, limit: 10, window: 600 });
   if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
