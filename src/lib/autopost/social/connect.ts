@@ -5,7 +5,7 @@ import { db } from '@/server/db';
 import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
 import { accountProvider, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, socialConfig, studioGrantConfig,
-  tumblrChannelId, tumblrConfig, type ConnectPlatform, type GrantChannelPlatform } from './config';
+  tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, type ConnectPlatform, type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
 import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
 import { exchangeSocialCode, socialAuthorizationUrl, type SocialIdentity } from './oauth-api';
@@ -15,6 +15,8 @@ import { exchangePinterestCode, pinterestAuthorizationUrl } from './pinterest-oa
 import { PinterestVideo } from './pinterest-video';
 import { exchangeTumblrCode, tumblrAuthorizationUrl } from './tumblr-oauth';
 import { TUMBLR_PROVIDER } from './tumblr-delivery';
+import { exchangeVkCode, vkAuthorizationUrl, vkDeviceId, VK_VERIFIER, vkPkce } from './vk-oauth';
+import { VK_PROVIDER } from './vk-delivery';
 import { createLogger } from '@/lib/logger';
 import { failureNote } from './failure-note';
 
@@ -24,25 +26,27 @@ import { SocialApiError } from './api';
 import { consumeStudioState, isStudioState } from '../studio-connection';
 
 const State = z.object({
-  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr']), userId: z.string(), apiKeyId: z.string(),
+  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
   /** Bluesky: authorization server, PKCE verifier and the DPoP key of this sign-in, kept server side (sealed). */
   bluesky: BlueskyPendingSchema.optional(),
+  /** VK ID: the PKCE verifier of this sign-in, kept server side (sealed); VK ID sees only its challenge. */
+  vk: z.object({ verifier: z.string().regex(VK_VERIFIER) }).strict().optional(),
 });
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
   instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
-  bluesky: 'BLUESKY', tumblr: 'TUMBLR',
+  bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK',
 } as const;
 
 /** OAuth client for a network and person; null while the network is closed to them. */
-export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky'>, userId: string) {
+export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk'>, userId: string) {
   if (platform === 'tumblr') return tumblrConfig(userId);
   return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
 }
 
-function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky'>, state: string, clientId: string) {
+function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk'>, state: string, clientId: string) {
   if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
   if (platform === 'linkedin') return linkedinMemberAuthorizationUrl(clientId, state);
   if (platform === 'pinterest') return pinterestAuthorizationUrl(clientId, state, false);
@@ -61,7 +65,7 @@ async function exchangeGrantCode(platform: GrantChannelPlatform, client: { clien
 }
 
 /** `account` is the Bluesky handle or DID the person typed; empty starts at the bsky.social sign-in. */
-export async function startSocialConnection(input: Omit<z.infer<typeof State>, 'bluesky'>, account: string | null = null) {
+export async function startSocialConnection(input: Omit<z.infer<typeof State>, 'bluesky' | 'vk'>, account: string | null = null) {
   const data = State.parse(input);
   const state = randomBytes(32).toString('hex');
   let url: string;
@@ -70,6 +74,12 @@ export async function startSocialConnection(input: Omit<z.infer<typeof State>, '
     const started = await startBlueskyAuthorization(account, state);
     data.bluesky = started.pending;
     url = started.authorizationUrl;
+  } else if (data.platform === 'vk') {
+    const client = vkConfig(data.userId);
+    if (!client) throw new Error('Social provider is not configured');
+    const pkce = vkPkce();
+    data.vk = { verifier: pkce.verifier };
+    url = vkAuthorizationUrl(client.clientId, state, pkce.challenge);
   } else {
     const client = connectClient(data.platform, data.userId);
     if (!client) throw new Error('Social provider is not configured');
@@ -95,9 +105,9 @@ function back(url: string, params: Record<string, string>) {
 export async function completeSocialConnection(req: Request, platform: ConnectPlatform) {
   const query = new URL(req.url).searchParams;
   const state = query.get('state');
-  // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; Tumblr has no studio grant.
+  // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; Tumblr and VK have no studio grant.
   if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && platform !== 'tumblr'
-    && isStudioState(state, platform)) {
+    && platform !== 'vk' && isStudioState(state, platform)) {
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
     return finishSocialConnection(query, { ...studio, apiKeyId: null, platform });
@@ -130,12 +140,24 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
     let identities: SocialIdentity[];
     let clientId: string;
     let blueskySession: string | null = null;
+    let vkDevice: string | null = null;
     if (platform === 'bluesky') {
       if (!blueskyEnabled(input.userId) || !input.bluesky) return fail('unavailable');
       const result = await finishBlueskyAuthorization(input.bluesky, code, query.get('iss'));
       identities = [result.identity];
       blueskySession = JSON.stringify(result.session);
       clientId = BLUESKY_CLIENT_ID;
+    } else if (platform === 'vk') {
+      const client = vkConfig(input.userId);
+      if (!client || !input.vk) return fail('unavailable');
+      // VK ID returns the device_id next to the code; every later token request repeats it.
+      const deviceId = query.get('device_id');
+      const state = query.get('state');
+      if (!vkDeviceId(deviceId) || !state) return fail('provider_error');
+      const identity = await exchangeVkCode(client, { code, verifier: input.vk.verifier, deviceId, state });
+      identities = [identity];
+      vkDevice = identity.deviceId;
+      clientId = client.clientId;
     } else {
       const client = connectClient(platform, input.userId);
       if (!client) return fail('unavailable');
@@ -150,8 +172,10 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
       for (const identity of identities) {
         const id = platform === 'bluesky' ? blueskyChannelId(identity.remoteId)
           : platform === 'tumblr' ? tumblrChannelId(identity.remoteId)
+          : platform === 'vk' ? vkChannelId(identity.remoteId)
           : grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
-        const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : platform === 'tumblr' ? TUMBLR_PROVIDER : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
+        const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : platform === 'tumblr' ? TUMBLR_PROVIDER : platform === 'vk' ? VK_PROVIDER
+          : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
         const [existing, account] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { userId: true } }),
           tx.account.findUnique({ where: { provider_providerAccountId: { provider, providerAccountId: id } }, select: { userId: true } }),
@@ -166,6 +190,8 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
           session_state: clientId,
           // Bluesky tokens are bound to this sign-in's DPoP key and authorization server; they travel together, sealed.
           ...(blueskySession ? { id_token: sealToken(blueskySession, `${context}:session`) } : {}),
+          // VK tokens are renewed with the device_id of the sign-in; it travels sealed with them.
+          ...(vkDevice ? { id_token: sealToken(vkDevice, `${context}:device`) } : {}),
         };
         await tx.channel.upsert({ where: { id },
           create: { id, userId: input.userId, title: identity.title, thumbnail: identity.thumbnail, platform: CHANNEL_PLATFORM[platform] },

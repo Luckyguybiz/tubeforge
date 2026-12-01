@@ -19,13 +19,18 @@ import { blueskyTextProblem, characters, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DE
   TUMBLR_TEXT_BLOCK_LIMIT, tumblrTextProblem } from './social/caption';
 import { BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS } from './social/bluesky-video';
 import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from './social/tumblr-post';
+import { VK_DESCRIPTION_LIMIT, VK_TITLE_LIMIT, vkTextProblem } from './social/vk-video';
+import { DISCORD_CONTENT_LIMIT } from './social/discord-webhook';
+import { discordPlan, DISCORD_TRANSCODE_SECONDS } from './social/discord-video';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
-export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR'];
+export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
+  'VK', 'DISCORD'];
 /** Networks published by the social worker rather than the YouTube uploader. */
-export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR'];
+export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
+  'VK', 'DISCORD'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -404,6 +409,27 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   if (platform === 'TUMBLR' && typeof size === 'number' && size > TUMBLR_VIDEO_BYTES) {
     throw new AutopostError(400, 'tumblr_video_too_large', 'Tumblr accepts videos up to 500 MB');
   }
+  // VK limits the video name and description separately (video.save).
+  const vk = platform === 'VK' ? vkTextProblem(title, description) : null;
+  if (vk === 'title') {
+    throw new AutopostError(400, 'caption_too_long', 'VK video titles are limited to 128 characters', { platform: 'vk', max: VK_TITLE_LIMIT });
+  }
+  if (vk === 'description') {
+    throw new AutopostError(400, 'caption_too_long', 'VK video descriptions are limited to 5000 characters', { platform: 'vk', max: VK_DESCRIPTION_LIMIT });
+  }
+  // A Discord message holds the title and description together.
+  if (platform === 'DISCORD' && characters(caption) > DISCORD_CONTENT_LIMIT) {
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 2000 characters', { platform: 'discord', max: DISCORD_CONTENT_LIMIT });
+  }
+}
+
+/** Discord webhooks take files up to 20 MB; a larger video is re-encoded only when it lasts up to 3 minutes. */
+function checkDiscordFile(platform: ChannelPlatform, size?: number | null, seconds?: number | null) {
+  if (platform !== 'DISCORD' || typeof size !== 'number' || typeof seconds !== 'number') return;
+  if (discordPlan(size, seconds).action === 'too_large') {
+    throw new AutopostError(400, 'discord_file_too_large',
+      `Discord accepts files up to 20 MB. Longer videos must last ${DISCORD_TRANSCODE_SECONDS / 60} minutes or less to be compressed.`);
+  }
 }
 
 /** Facebook Reels accept 3 to 90 seconds, LinkedIn up to 30 minutes, Pinterest 4 seconds to 15 minutes, Bluesky and Tumblr up to 10 minutes. */
@@ -509,6 +535,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   const description = checkDescription(input.description);
   checkNetworkPost(channel.platform, title, description, input.size);
   checkNetworkDuration(channel.platform, input.durationSec ?? null);
+  checkDiscordFile(channel.platform, input.size, input.durationSec);
   let social;
   try { social = await prepareSocialPost(userId, channel, input); }
   catch { throw new AutopostError(400, 'social_settings', 'Review this network publishing settings and try again'); }

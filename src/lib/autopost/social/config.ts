@@ -13,7 +13,7 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
   return value === 'threads' || value === 'linkedin' || value === 'pinterest';
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
-export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr';
+export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk';
 export type InstagramLogin = 'facebook' | 'instagram';
 export function preferredInstagramLogin(): InstagramLogin {
   return process.env.AUTOPOST_INSTAGRAM_APP_ID || process.env.AUTOPOST_INSTAGRAM_APP_SECRET ? 'instagram' : 'facebook';
@@ -66,6 +66,22 @@ export function tumblrConfig(userId: string) {
   return oauthClient('tumblr', userId);
 }
 /**
+ * VK ID (OAuth 2.1 with PKCE). A public web client needs only its id; an app set to the confidential type also sends
+ * its service access key (AUTOPOST_VK_SERVICE_TOKEN) with every token request. VK ID has no client_secret parameter,
+ * so AUTOPOST_VK_CLIENT_SECRET is not read. Testers until AUTOPOST_VK_PUBLIC=true.
+ */
+export function vkConfig(userId: string) {
+  const clientId = process.env.AUTOPOST_VK_CLIENT_ID?.trim();
+  const open = isSocialTester(userId) || process.env.AUTOPOST_VK_PUBLIC === 'true';
+  if (!userId || !open || !clientId || !/^\d{1,20}$/.test(clientId) || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
+  return { clientId, serviceToken: process.env.AUTOPOST_VK_SERVICE_TOKEN?.trim() || null };
+}
+/** Discord channels are connected with a pasted webhook URL: no OAuth app, only the tester gate and the sealing key. */
+export function discordEnabled(userId: string): boolean {
+  const open = isSocialTester(userId) || process.env.AUTOPOST_DISCORD_PUBLIC === 'true';
+  return Boolean(userId) && open && (process.env.AUTH_SECRET?.length ?? 0) >= 32;
+}
+/**
  * Bluesky uses atproto OAuth: our client is identified by its metadata URL and a private key, not a client secret.
  * No app review exists, but it stays with testers until AUTOPOST_BLUESKY_PUBLIC=true.
  */
@@ -93,9 +109,22 @@ export function tumblrChannelId(blogUuid: string): string {
   return 'tumblr:' + blogUuid;
 }
 
+/** A VK channel is the person's own profile: the numeric VK user id. */
+export function vkChannelId(userId: string): string {
+  if (!/^[1-9]\d{0,19}$/.test(userId)) throw new Error('Invalid VK user identifier');
+  return 'vk:' + userId;
+}
+
+/** A Discord channel is the text channel the webhook posts to (a snowflake), so a new webhook for it reconnects it. */
+export function discordChannelId(channelId: string): string {
+  if (!/^\d{15,22}$/.test(channelId)) throw new Error('Invalid Discord channel identifier');
+  return 'discord:' + channelId;
+}
+
 /** True when the web studio must not act on a channel of this network for this person. */
 export function studioBlocksNetwork(network: string, userId: string): boolean {
   if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
-  return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr';
+  return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
+    || network === 'vk' || network === 'discord';
 }

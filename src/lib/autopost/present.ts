@@ -38,7 +38,8 @@ export interface MobileChannel {
   title: string;
   thumbnail: string | null;
   subscribers: number | null;
-  platform: 'youtube' | 'instagram' | 'tiktok' | 'telegram' | 'facebook' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr';
+  platform: 'youtube' | 'instagram' | 'tiktok' | 'telegram' | 'facebook' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr'
+    | 'vk' | 'discord';
   connection: 'ok' | 'lost';
   autopostEnabled: boolean;
   pausedUntil: string | null;
@@ -137,7 +138,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
 
   const [accounts, loginAccounts, byStatus, stock, next, last, recent, quota] = await Promise.all([
     db.account.findMany({
-      where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok', 'autopost_telegram', 'autopost_facebook', 'autopost_threads', 'autopost_linkedin', 'autopost_pinterest', 'autopost_bluesky', 'autopost_tumblr'] }, providerAccountId: { in: ids } },
+      where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok', 'autopost_telegram', 'autopost_facebook', 'autopost_threads', 'autopost_linkedin', 'autopost_pinterest', 'autopost_bluesky', 'autopost_tumblr', 'autopost_vk', 'autopost_discord'] }, providerAccountId: { in: ids } },
       select: { provider: true, providerAccountId: true, refresh_token: true, access_token: true },
     }),
     db.account.count({ where: { userId, provider: 'google', providerAccountId: { notIn: ids }, refresh_token: { not: null } } }),

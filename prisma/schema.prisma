@@ -460,6 +460,8 @@ enum ChannelPlatform {
   PINTEREST
   BLUESKY
   TUMBLR
+  VK
+  DISCORD
 }
 
 /// Async upload job — populated when /preview or /api/v1/youtube/upload

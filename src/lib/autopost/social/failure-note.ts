@@ -10,5 +10,7 @@ export function failureNote(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   if (error instanceof Error && typeof code === 'string' && /^E[A-Z_]{2,30}$/.test(code)) return 'network ' + code;
   const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/[A-Za-z0-9_\-.]{40,}/g, '[redacted]').slice(0, 160);
+  // Whole URLs go: a Discord webhook URL is a credential and a VK upload address carries a signature.
+  return message.replace(/(https?:\/\/|discord(app)?\.com\/api)[^\s"'<>]*/gi, '[url]')
+    .replace(/[A-Za-z0-9_\-.]{40,}/g, '[redacted]').slice(0, 160);
 }

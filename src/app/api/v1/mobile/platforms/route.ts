@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ok, requireUser } from '@/lib/autopost/http';
-import { blueskyEnabled, preferredInstagramLogin, socialEnabled, studioGrantConfig, tumblrConfig } from '@/lib/autopost/social/config';
+import { blueskyEnabled, discordEnabled, preferredInstagramLogin, socialEnabled, studioGrantConfig, tumblrConfig, vkConfig } from '@/lib/autopost/social/config';
 import { telegramStudioConfig } from '@/lib/autopost/social/telegram';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +17,8 @@ export async function GET(req: Request) {
     { platform: 'linkedin', available: studioGrantConfig('linkedin', auth.userId) !== null },
     { platform: 'bluesky', available: blueskyEnabled(auth.userId) },
     { platform: 'tumblr', available: tumblrConfig(auth.userId) !== null },
+    { platform: 'vk', available: vkConfig(auth.userId) !== null },
+    { platform: 'discord', available: discordEnabled(auth.userId) },
     { platform: 'telegram', available: telegramStudioConfig(auth.userId) !== null },
   ] });
 }
