@@ -119,6 +119,21 @@ function LinkedInProfileName({id,active}:{id:string;active:boolean}) {
     : 'LinkedIn · #' + id.slice('urn:li:person:'.length)}</span>;
 }
 
+function ThreadsProfileName({id,active}:{id:string;active:boolean}) {
+  const [profile,setProfile] = useState<{accountId:string;name:string} | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const controller = new AbortController();
+    studioRequest<{accountId:string;name:string}>('/threads/profile?accountId='+encodeURIComponent(id),{signal:controller.signal})
+      .then(result => { if (!controller.signal.aborted && result.accountId === id) setProfile(result); })
+      .catch(() => {});
+    return () => controller.abort();
+  },[id,active]);
+  return <span className="break-words">{active && profile?.accountId === id && profile.name
+    ? 'Threads · ' + profile.name
+    : 'Threads · #' + id.slice('threads:'.length)}</span>;
+}
+
 function ChannelPortrait({ channel }: { channel: StudioChannel }) {
   return <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e8edf6] text-sm font-bold text-[#314566]">
     {channelInitials(channel.title)}
@@ -248,7 +263,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         </button>}
       </div>
       {data.threads.profiles.map(profile=><div key={profile.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-        <span>Threads · #{profile.id.slice(8)}</span><span>{profile.expired ? c.lost : profile.canPublish ? c.connected : c.limited}</span>
+        <ThreadsProfileName id={profile.id} active={!profile.expired && profile.canPublish} /><span>{profile.expired ? c.lost : profile.canPublish ? c.connected : c.limited}</span>
         <button type="button" disabled={!!removing} onClick={()=>void disconnect('threads',profile.id)} className={'min-h-11 text-blue-700 '+focus}>{mastodonCopy[lang].disconnect}</button>
         {data.threads?.canConnect && !profile.expired && profile.canPublish && <MemberVideoComposer platform="threads" accountId={profile.id} lang={lang}/>}
       </div>)}
