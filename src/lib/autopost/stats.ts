@@ -24,6 +24,9 @@ export interface NetworkStats extends Metric {
   followers: number | null;
   previous: Metric & { published: number };
   gap: StatsGap | null;
+  /** Same days as MobileStats.daily, for this network only. */
+  daily: DayStats[];
+  previousDaily: DayStats[];
 }
 export interface DayStats extends Metric { date: string; published: number }
 export interface TopPost extends Metric {
@@ -39,6 +42,8 @@ export interface MobileStats {
   previous: Metric & { published: number };
   networks: NetworkStats[];
   daily: DayStats[];
+  /** Days of the previous period, oldest first, for the dashed comparison line. */
+  previousDaily: DayStats[];
   top: TopPost[];
 }
 
@@ -180,15 +185,27 @@ export async function buildStats(userId: string, days: number, now = new Date(),
   const networks = new Map<StatsNetwork, NetworkStats>();
   const totals = { ...empty(), published: 0, followers: null as number | null };
   const previous = { ...empty(), published: 0 };
-  const daily = new Map<string, DayStats>();
-  for (let i = days - 1; i >= 0; i--) {
-    const date = new Date(now.getTime() - i * day).toISOString().slice(0, 10);
-    daily.set(date, { date, published: 0, ...empty() });
-  }
+  const blankDays = (offset: number) => {
+    const out = new Map<string, DayStats>();
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date(now.getTime() - (i + offset) * day).toISOString().slice(0, 10);
+      out.set(date, { date, published: 0, ...empty() });
+    }
+    return out;
+  };
+  const daily = blankDays(0);
+  const previousDaily = blankDays(days);
+  const networkDaily = new Map<StatsNetwork, { now: Map<string, DayStats>; before: Map<string, DayStats> }>();
+  const daysOf = (platform: StatsNetwork) => {
+    let found = networkDaily.get(platform);
+    if (!found) { found = { now: blankDays(0), before: blankDays(days) }; networkDaily.set(platform, found); }
+    return found;
+  };
   for (const channel of channels) {
     const platform = channel.platform.toLowerCase() as StatsNetwork;
     const entry = networks.get(platform) ?? {
       platform, channels: 0, published: 0, followers: null, ...empty(), previous: { ...empty(), published: 0 }, gap: gaps.get(platform) ?? null,
+      daily: [], previousDaily: [],
     };
     entry.channels += 1;
     const f = followers.get(channel.id);
@@ -204,22 +221,33 @@ export async function buildStats(userId: string, days: number, now = new Date(),
     if (job.completedAt >= from) {
       entry.published += 1; totals.published += 1;
       add(entry, c); add(totals, c);
-      const d = daily.get(job.completedAt.toISOString().slice(0, 10));
-      if (d) { d.published += 1; add(d, c); }
+      const key = job.completedAt.toISOString().slice(0, 10);
+      for (const d of [daily.get(key), daysOf(platform).now.get(key)]) if (d) { d.published += 1; add(d, c); }
       top.push({ postId: job.id, channelId: job.channelId, platform, title: job.title, thumbnailUrl: job.thumbnailUrl, url: urlOf(job), publishedAt: job.completedAt.toISOString(), ...c });
     } else {
       entry.previous.published += 1; previous.published += 1;
       add(entry.previous, c); add(previous, c);
+      const key = job.completedAt.toISOString().slice(0, 10);
+      for (const d of [previousDaily.get(key), daysOf(platform).before.get(key)]) if (d) { d.published += 1; add(d, c); }
     }
   }
   top.sort((a, b) => (b.views ?? -1) - (a.views ?? -1) || (b.likes ?? -1) - (a.likes ?? -1));
+  // The ten best overall plus the five best of every network, so a smaller network still has its own top.
+  const picked = new Set(top.slice(0, 10).map(t => t.postId));
+  for (const platform of networks.keys()) top.filter(t => t.platform === platform).slice(0, 5).forEach(t => picked.add(t.postId));
+  for (const [platform, entry] of networks) {
+    const own = networkDaily.get(platform);
+    entry.daily = own ? [...own.now.values()] : [...blankDays(0).values()];
+    entry.previousDaily = own ? [...own.before.values()] : [...blankDays(days).values()];
+  }
   const order: StatsNetwork[] = ['instagram', 'tiktok', 'youtube', 'telegram'];
   const data: MobileStats = {
     days, from: from.toISOString(), to: to.toISOString(), updatedAt: now.toISOString(),
     totals, previous,
     networks: [...networks.values()].sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform)),
     daily: [...daily.values()],
-    top: top.slice(0, 10),
+    previousDaily: [...previousDaily.values()],
+    top: top.filter(t => picked.has(t.postId)).slice(0, 30),
   };
   cache.set(userId + ':' + days, { at: now.getTime(), data });
   return data;
