@@ -451,6 +451,7 @@ enum ChannelPlatform {
   YOUTUBE
   TIKTOK
   INSTAGRAM
+  TELEGRAM
 }
 
 /// Async upload job — populated when /preview or /api/v1/youtube/upload

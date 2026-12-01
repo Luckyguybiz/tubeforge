@@ -13,6 +13,8 @@ import { telegramBotName, telegramStudioConfig } from '@/lib/autopost/social/tel
 import { openChannel, openIdentity } from '@/lib/autopost/social/telegram-store';
 
 export const dynamic = 'force-dynamic';
+/** Telegram channels are managed in their own studio panel for now. */
+const studioPlatforms = mobileV1Platforms.filter(platform => platform !== 'TELEGRAM');
 
 export async function GET(req: Request) {
   const user = await requireBrowserUser(req);
@@ -40,12 +42,12 @@ export async function GET(req: Request) {
   const [channels, upcoming, history, grants] = await Promise.all([
     listMobileChannels(userId),
     db.uploadJob.findMany({
-      where: { userId, targetPlatform: { in: mobileV1Platforms }, status: { in: ['QUEUED', 'UPLOADING', 'FAILED'] } },
+      where: { userId, targetPlatform: { in: studioPlatforms }, status: { in: ['QUEUED', 'UPLOADING', 'FAILED'] } },
       orderBy: [{ scheduledAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
       take: 300,
     }),
     db.uploadJob.findMany({
-      where: { userId, targetPlatform: { in: mobileV1Platforms }, status: { in: ['COMPLETED', 'CANCELLED'] } },
+      where: { userId, targetPlatform: { in: studioPlatforms }, status: { in: ['COMPLETED', 'CANCELLED'] } },
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
@@ -82,7 +84,7 @@ export async function GET(req: Request) {
     },
     instagramLogin: preferredInstagramLogin(),
     networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId) },
-    channels: channels.map((channel) => ({
+    channels: channels.flatMap(channel => channel.platform === 'telegram' ? [] : [{ ...channel, platform: channel.platform }]).map((channel) => ({
       ...channel,
       available: channel.platform === 'youtube' || studioSocialEnabled(channel.platform, userId),
     })),

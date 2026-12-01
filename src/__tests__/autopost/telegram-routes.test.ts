@@ -7,8 +7,9 @@ import { eligibleRequest } from './eligible-request';
 
 const m = vi.hoisted(() => ({
   findFirst: vi.fn(), findUnique: vi.fn(), upsert: vi.fn(), audit: vi.fn(), create: vi.fn(), read: vi.fn(), consume: vi.fn(),
-  file: vi.fn(), check: vi.fn(), send: vi.fn(),
+  file: vi.fn(), check: vi.fn(), send: vi.fn(), save: vi.fn(),
 }));
+vi.mock('@/lib/autopost/social/telegram-connect', () => ({ saveTelegramChannel: m.save, TelegramChannelTaken: class extends Error {} }));
 vi.mock('@/server/auth', () => ({ auth: async () => ({ user: { id: 'owner' } }) }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => ({ success: true }) }));
 vi.mock('@/server/db', () => {
@@ -26,7 +27,7 @@ vi.mock('@/lib/autopost/social/telegram', async original => {
 });
 
 const origin = 'https://tubeforge.co';
-const accountId = 'telegram:-1001234';
+const accountId = 'tg:-1001234';
 const call = (route: typeof post, path: string, body: unknown) => route(eligibleRequest(origin + '/api/v1/autopost-web/telegram/' + path, { method: 'POST', headers: { origin }, body: JSON.stringify(body) }));
 const prepare = (fileId = 'owned') => call(post, 'posts', { step: 'prepare', accountId, fileId, caption: 'Новый ролик' });
 
@@ -84,19 +85,16 @@ it('stops when the person or the bot lost channel rights', async () => {
   expect(m.create).not.toHaveBeenCalled();
 });
 
-it('requires a Telegram sign-in and refuses a channel owned by another workspace', async () => {
+it('requires a Telegram sign-in before checking a channel', async () => {
   m.findFirst.mockResolvedValueOnce(null);
   expect((await (await call(connect, 'channels', { channel: '@demo_channel' })).json()).error.code).toBe('identity_required');
-  m.findUnique.mockResolvedValueOnce({ userId: 'someone-else' });
-  expect((await (await call(connect, 'channels', { channel: 't.me/demo_channel' })).json()).error.code).toBe('channel_taken');
-  expect(m.check.mock.calls[0][1]).toBe('@demo_channel');
-  expect(m.upsert).not.toHaveBeenCalled();
+  expect(m.check).not.toHaveBeenCalled();
 });
 
-it('saves a checked channel for its owner', async () => {
-  m.findUnique.mockResolvedValueOnce(null);
-  const response = await call(connect, 'channels', { channel: 'demo_channel' });
+it('saves a checked channel for its owner with the browser time zone', async () => {
+  m.save.mockResolvedValueOnce(accountId);
+  const response = await call(connect, 'channels', { channel: 't.me/demo_channel', timezone: 'Asia/Almaty' });
   expect(await response.json()).toEqual({ accountId, title: 'Demo', username: 'demo_channel' });
-  expect(m.upsert.mock.calls[0][0].create).toMatchObject({ userId: 'owner', provider: 'autopost_telegram', providerAccountId: accountId, session_state: '123456' });
-  expect(m.audit).toHaveBeenCalled();
+  expect(m.check.mock.calls[0][1]).toBe('@demo_channel');
+  expect(m.save.mock.calls[0][0]).toMatchObject({ userId: 'owner', ownerId: 42, botId: '123456', timezone: 'Asia/Almaty', via: { studio: true } });
 });

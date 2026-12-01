@@ -8,6 +8,7 @@ import { studioRequest, StudioError, type StudioTelegram } from './studio-api';
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const text = {
   ru: {
+    confirmRemove: 'Отключить канал? Запланированные ролики этого канала будут удалены из очереди.',
     access: 'Тестовый доступ. Публикация видео в ваш канал от имени нашего бота.',
     signIn: 'Войти через Telegram', opening: 'Открываем', signedIn: 'Вы вошли как', signOut: 'Выйти из Telegram',
     step: 'Добавьте бота администратором канала с правом публиковать сообщения, затем укажите канал.',
@@ -22,6 +23,7 @@ const text = {
     },
   },
   en: {
+    confirmRemove: 'Disconnect this channel? Its scheduled videos will be removed from the queue.',
     access: 'Test access. Videos are posted to your channel by our bot.',
     signIn: 'Sign in with Telegram', opening: 'Opening', signedIn: 'Signed in as', signOut: 'Sign out of Telegram',
     step: 'Make the bot a channel administrator that can post messages, then enter the channel.',
@@ -36,6 +38,7 @@ const text = {
     },
   },
   es: {
+    confirmRemove: '¿Desconectar este canal? Sus vídeos programados se quitarán de la cola.',
     access: 'Acceso de prueba. Nuestro bot publica los vídeos en tu canal.',
     signIn: 'Iniciar sesión con Telegram', opening: 'Abriendo', signedIn: 'Sesión iniciada como', signOut: 'Cerrar sesión de Telegram',
     step: 'Haz que el bot sea administrador del canal con permiso para publicar y luego indica el canal.',
@@ -50,6 +53,7 @@ const text = {
     },
   },
   'pt-br': {
+    confirmRemove: 'Desconectar este canal? Os vídeos agendados dele serão removidos da fila.',
     access: 'Acesso de teste. Nosso bot publica os vídeos no seu canal.',
     signIn: 'Entrar com o Telegram', opening: 'Abrindo', signedIn: 'Conectado como', signOut: 'Sair do Telegram',
     step: 'Torne o bot administrador do canal com permissão para publicar e depois informe o canal.',
@@ -64,6 +68,7 @@ const text = {
     },
   },
   de: {
+    confirmRemove: 'Diesen Kanal trennen? Seine geplanten Videos werden aus der Warteschlange entfernt.',
     access: 'Testzugang. Unser Bot veröffentlicht die Videos in deinem Kanal.',
     signIn: 'Mit Telegram anmelden', opening: 'Wird geöffnet', signedIn: 'Angemeldet als', signOut: 'Von Telegram abmelden',
     step: 'Mache den Bot zum Kanaladministrator mit dem Recht, Nachrichten zu posten, und gib dann den Kanal an.',
@@ -78,6 +83,7 @@ const text = {
     },
   },
   fr: {
+    confirmRemove: 'Déconnecter ce canal ? Ses vidéos programmées seront retirées de la file.',
     access: 'Accès de test. Notre bot publie les vidéos dans votre canal.',
     signIn: 'Se connecter avec Telegram', opening: 'Ouverture', signedIn: 'Connecté en tant que', signOut: 'Se déconnecter de Telegram',
     step: 'Nommez le bot administrateur du canal avec le droit de publier, puis indiquez le canal.',
@@ -156,9 +162,9 @@ export function TelegramPanel({ data, lang, refresh }: { data: StudioTelegram; l
     finally { setBusy(null); }
   }
   async function disconnect(accountId: string) {
-    if (busy) return;
+    if (busy || !window.confirm(c.confirmRemove)) return;
     setBusy('remove'); setError(''); setNotice('');
-    try { await post('disconnect', { accountId }); setNotice(c.removed); refresh(); }
+    try { await post('disconnect', { accountId, confirm: true }); setNotice(c.removed); refresh(); }
     catch (cause) { setError(message(c, cause)); }
     finally { setBusy(null); }
   }

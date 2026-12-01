@@ -10,6 +10,7 @@ export async function prepareSocialPost(userId: string, channel: { id: string; p
     if (input.visibility !== 'public') throw new SocialApiError('rejected', false, false, 'instagram_public_only');
     return { platform: 'instagram', stage: 'new' };
   }
+  if (channel.platform === 'TELEGRAM') return { platform: 'telegram', stage: 'new' };
   if (channel.platform !== 'TIKTOK') throw new SocialApiError('rejected', false, false, 'unsupported_platform');
   const token = await socialToken(userId, 'tiktok', channel.id);
   const creator = await new SocialApi().creatorInfo(token);

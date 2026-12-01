@@ -5,7 +5,7 @@ import { SOCIAL_CAPTION_LIMIT } from './caption';
 
 export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
-  platform: SocialPlatform;
+  platform: SocialPlatform | 'telegram';
   startedAt?: string;
   providerId?: string;
   remoteId?: string | null;
@@ -27,6 +27,7 @@ export async function advanceDelivery(
     return state;
   };
   if (state.stage === 'published') return state;
+  if (state.platform === 'telegram') throw new SocialApiError('rejected', false, false, 'unsupported_platform');
   if (state.stage === 'initializing') throw new SocialApiError('network', false, true, 'unknown_delivery');
   if (state.stage !== 'new' && state.startedAt && Date.now() - Date.parse(state.startedAt) > 24 * 3600_000) {
     throw new SocialApiError('rejected', false, true, 'processing_timeout');

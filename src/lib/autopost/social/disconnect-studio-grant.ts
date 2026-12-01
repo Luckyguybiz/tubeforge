@@ -4,7 +4,7 @@ import { db } from '@/server/db';
 import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
 
-const patterns = { threads:/^threads:\d{1,90}$/, linkedin:/^urn:li:person:[\w-]{1,200}$/, pinterest:/^pinterest:\d{1,90}$/, telegram:/^telegram:-100\d{1,16}$/ };
+const patterns = { threads:/^threads:\d{1,90}$/, linkedin:/^urn:li:person:[\w-]{1,200}$/, pinterest:/^pinterest:\d{1,90}$/ };
 
 export async function disconnectStudioGrant(req: Request, platform: keyof typeof patterns) {
   const user = await requireBrowserUser(req);

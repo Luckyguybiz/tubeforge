@@ -30,7 +30,7 @@ export function openIdentity(userId: string, row: { providerAccountId: string; a
 export function openChannel(userId: string, row: { providerAccountId: string; access_token: string | null }) {
   try {
     const value = channel.parse(JSON.parse(openToken(row.access_token ?? '', channelContext(userId, row.providerAccountId))));
-    return row.providerAccountId === 'telegram:' + value.chatId ? value : null;
+    return row.providerAccountId === 'tg:' + value.chatId ? value : null;
   } catch { return null; }
 }
 

@@ -47,7 +47,7 @@ function tx(t: (k: string) => string, key: string, fallback: string): string {
 
 /* ── Status mapping ──────────────────────────────────────────────── */
 type CalStatus = Exclude<MobilePostStatus, "published"> | "queued" | "completed";
-const PLATFORM_NAME = { YOUTUBE: "YouTube", INSTAGRAM: "Instagram", TIKTOK: "TikTok" } as const;
+const PLATFORM_NAME = { YOUTUBE: "YouTube", INSTAGRAM: "Instagram", TIKTOK: "TikTok", TELEGRAM: "Telegram" } as const;
 const STATUS_LABEL: Record<CalStatus, [string, string]> = {
   queued: ["publishJobs.filter.queued", "Queued"],
   ready: ["publishCal.status.ready", "In stock"],

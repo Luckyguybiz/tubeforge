@@ -8,6 +8,36 @@ import { SocialApi, SocialApiError } from './api';
 import { advanceDelivery, type Delivery } from './delivery';
 import { socialGrant } from './tokens';
 import { socialCaption } from './caption';
+import { openAsBlob } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { localPathFromUrl } from '../media';
+import { TelegramBot, telegramBotConfig } from './telegram';
+import { openChannel, TELEGRAM_CHANNEL_PROVIDER } from './telegram-store';
+import { advanceTelegramDelivery } from './telegram-delivery';
+
+const telegramTypes: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+
+async function telegramStep(job: { userId: string; channelId: string; videoUrl: string; title: string; description: string | null },
+  delivery: Delivery, save: (state: Delivery) => Promise<void>) {
+  const config = telegramBotConfig();
+  if (!config) throw new SocialApiError('auth', false, false, 'client_changed');
+  const row = await db.account.findFirst({ where: { userId: job.userId, provider: TELEGRAM_CHANNEL_PROVIDER, providerAccountId: job.channelId },
+    select: { providerAccountId: true, access_token: true, session_state: true } });
+  const channel = row && row.session_state === config.botId ? openChannel(job.userId, row) : null;
+  if (!channel) throw new SocialApiError('auth');
+  return advanceTelegramDelivery(delivery, {
+    channel, botId: Number(config.botId), caption: socialCaption(job.title, job.description),
+    openVideo: async () => {
+      const path = localPathFromUrl(job.videoUrl);
+      if (!path) return null;
+      const ext = path.split('.').pop()?.toLowerCase() ?? 'mp4';
+      try {
+        const { size } = await stat(path);
+        return { size, filename: 'video.' + (telegramTypes[ext] ? ext : 'mp4'), blob: await openAsBlob(path, { type: telegramTypes[ext] ?? 'video/mp4' }) };
+      } catch { return null; }
+    },
+  }, save, new TelegramBot(config.botToken));
+}
 
 const log = createLogger('autopost-social-worker');
 const MAX_STEPS_PER_TICK = 10;
@@ -37,7 +67,7 @@ export async function processSocialQueue() {
   const now = new Date();
   const stale = new Date(now.getTime() - 120_000);
   const eligible: Prisma.UploadJobWhereInput = {
-    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK'] }, consumerRef: AUTOPOST_REF,
+    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM'] }, consumerRef: AUTOPOST_REF,
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
     AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
   };
@@ -48,7 +78,7 @@ export async function processSocialQueue() {
     const checkpoint = (candidate.metadata as Prisma.JsonObject | null)?.social;
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
-    if (!['instagram', 'tiktok'].includes(delivery.platform)) continue;
+    if (!['instagram', 'tiktok', 'telegram'].includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
 
     const lock = randomUUID();
@@ -72,8 +102,11 @@ export async function processSocialQueue() {
     };
     try {
       let result = delivery;
-      if (delivery.stage !== 'published') {
-        const { token, login } = await socialGrant(job.userId, delivery.platform, job.channelId);
+      const platform = delivery.platform;
+      if (delivery.stage !== 'published' && platform === 'telegram') {
+        result = await telegramStep(job, delivery, save);
+      } else if (delivery.stage !== 'published' && platform !== 'telegram') {
+        const { token, login } = await socialGrant(job.userId, platform, job.channelId);
         result = await advanceDelivery(delivery, {
           token, accountId: job.channelId.slice(3), caption: socialCaption(job.title, job.description),
           videoUrl: job.videoUrl, durationSec: metaOf(job).durationSec ?? null,

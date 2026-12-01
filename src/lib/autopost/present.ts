@@ -38,7 +38,7 @@ export interface MobileChannel {
   title: string;
   thumbnail: string | null;
   subscribers: number | null;
-  platform: 'youtube' | 'instagram' | 'tiktok';
+  platform: 'youtube' | 'instagram' | 'tiktok' | 'telegram';
   connection: 'ok' | 'lost';
   autopostEnabled: boolean;
   pausedUntil: string | null;
@@ -78,7 +78,7 @@ export function statusOf(job: Pick<UploadJob, 'status' | 'scheduledAt' | 'consum
 export function socialRetryRevision(job: UploadJob): string | undefined {
   if (job.consumerRef !== AUTOPOST_REF || job.status !== 'FAILED' ||
       !/^Social API rejected(?:$| \()/.test(job.errorMessage ?? '')) return undefined;
-  if (job.targetPlatform !== 'TIKTOK' && job.targetPlatform !== 'INSTAGRAM') return undefined;
+  if (job.targetPlatform !== 'TIKTOK' && job.targetPlatform !== 'INSTAGRAM' && job.targetPlatform !== 'TELEGRAM') return undefined;
   const social = (job.metadata as {social?: Partial<Delivery>} | null)?.social;
   if (social?.platform !== job.targetPlatform.toLowerCase() || social.stage !== 'new' ||
       social.providerId || social.remoteId || social.externalUrl) return undefined;
@@ -137,7 +137,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
 
   const [accounts, loginAccounts, byStatus, stock, next, last, recent, quota] = await Promise.all([
     db.account.findMany({
-      where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok'] }, providerAccountId: { in: ids } },
+      where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok', 'autopost_telegram'] }, providerAccountId: { in: ids } },
       select: { provider: true, providerAccountId: true, refresh_token: true, access_token: true },
     }),
     db.account.count({ where: { userId, provider: 'google', providerAccountId: { notIn: ids }, refresh_token: { not: null } } }),

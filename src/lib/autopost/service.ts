@@ -15,10 +15,11 @@ import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimePro
 import { TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
 import { SOCIAL_CAPTION_LIMIT, socialCaption } from './social/caption';
+import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
-export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK'];
+export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -363,6 +364,16 @@ function checkSocialCaption(title: string, description: string | null) {
   }
 }
 
+/** Bot API limits: the caption is the title and description, the file is sent by the bot itself. */
+function checkTelegramPost(title: string, description: string | null, size?: number | null) {
+  if (Array.from(socialCaption(title, description)).length > TELEGRAM_CAPTION_LIMIT) {
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 1024 characters');
+  }
+  if (typeof size === 'number' && size > TELEGRAM_VIDEO_LIMIT) {
+    throw new AutopostError(400, 'telegram_video_too_large', 'Telegram accepts videos up to 50 MB');
+  }
+}
+
 function timeError(problem: ManualTimeProblem): AutopostError {
   const messages: Record<ManualTimeProblem, string> = {
     past: 'That time has passed',
@@ -441,6 +452,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   const title = checkTitle(input.title);
   const description = checkDescription(input.description);
   if (channel.platform === 'INSTAGRAM' || channel.platform === 'TIKTOK') checkSocialCaption(title, description);
+  if (channel.platform === 'TELEGRAM') checkTelegramPost(title, description, input.size);
   let social;
   try { social = await prepareSocialPost(userId, channel, input); }
   catch { throw new AutopostError(400, 'social_settings', 'Review this network publishing settings and try again'); }
@@ -644,9 +656,12 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
   if (patch.title != null) data.title = checkTitle(patch.title);
   if (patch.description != null) data.description = checkDescription(patch.description) || null;
   const where: Prisma.UploadJobWhereInput = { id: job.id, status: job.status };
-  const social = job.targetPlatform === 'INSTAGRAM' || job.targetPlatform === 'TIKTOK';
+  const social = job.targetPlatform === 'INSTAGRAM' || job.targetPlatform === 'TIKTOK' || job.targetPlatform === 'TELEGRAM';
   if (social) {
-    checkSocialCaption(data.title ?? job.title, data.description === undefined ? job.description : data.description);
+    const title = data.title ?? job.title;
+    const description = data.description === undefined ? job.description : data.description;
+    if (job.targetPlatform === 'TELEGRAM') checkTelegramPost(title, description);
+    else checkSocialCaption(title, description);
     // A concurrent partial edit must not combine two individually valid changes into an oversized caption.
     where.title = job.title;
     where.description = job.description;

@@ -56,7 +56,9 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   });
 
   let revoked = accounts.length === 0;
-  for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
+  // A Telegram channel has no per-channel grant to revoke: the shared bot stays until the owner removes it.
+  if (channel.platform === 'TELEGRAM') revoked = false;
+  else for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
     ? await revokeGoogleToken(a.refresh_token ?? a.access_token)
     : await revokeSocialToken(channel.platform === 'TIKTOK' ? 'tiktok' : 'instagram', who.userId, channel.id, a.access_token)) || revoked;
   if (accounts.length) await db.account.deleteMany({ where: { id: { in: accounts.map((a) => a.id) } } });

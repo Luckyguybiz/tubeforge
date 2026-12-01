@@ -7,7 +7,16 @@ export const TELEGRAM_CAPTION_LIMIT = 1024;
 export const TELEGRAM_LOGIN_MAX_AGE = 600;
 
 const token = z.string().regex(/^\d{1,20}:[A-Za-z0-9_-]{30,64}$/);
-export const telegramChannelId = z.string().regex(/^telegram:-100\d{1,16}$/);
+export const telegramChannelId = z.string().regex(/^tg:-100\d{1,16}$/);
+export const telegramChannelKey = (chatId: number) => 'tg:' + chatId;
+/** Accepts @name, t.me/name or the numeric channel ID. */
+export const telegramChannelReference = z.string().trim().max(200).transform(raw => {
+  const link = raw.match(/^(?:https?:\/\/)?(?:www\.)?(?:t|telegram)\.me\/([A-Za-z][A-Za-z0-9_]{3,31})\/?$/);
+  if (link) return '@' + link[1];
+  if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(raw)) return '@' + raw;
+  return raw;
+}).pipe(z.string().regex(/^(@[A-Za-z][A-Za-z0-9_]{3,31}|-100\d{1,16})$/, 'Enter the channel as @name or a t.me link'));
+
 export const telegramUserAccount = (id: number) => 'tguser:' + id;
 
 function isTester(userId: string) {
@@ -22,6 +31,12 @@ export function telegramStudioConfig(userId: string) {
   return { botToken: parsed.data, botId: parsed.data.split(':')[0] };
 }
 
+/** Scheduled deliveries keep working for channels connected while access was open. */
+export function telegramBotConfig() {
+  const parsed = token.safeParse(process.env.AUTOPOST_TELEGRAM_BOT_TOKEN ?? '');
+  return parsed.success ? { botToken: parsed.data, botId: parsed.data.split(':')[0] } : null;
+}
+
 export type TelegramLogin = { id: number; name: string; username: string | null };
 const loginData = z.object({
   id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
@@ -32,7 +47,7 @@ const loginData = z.object({
 const signedFields = z.record(z.string().regex(/^[a-z_]{1,32}$/), z.union([z.string().max(4096), z.number(), z.boolean()]));
 
 /** Decodes the tgAuthResult fragment and checks Telegram's signature. */
-export function verifyTelegramLogin(encoded: string, botToken: string, now = Date.now()): TelegramLogin {
+export function verifyTelegramLogin(encoded: string, botToken: string, now = Date.now(), maxAge = TELEGRAM_LOGIN_MAX_AGE): TelegramLogin {
   if (!/^[A-Za-z0-9_\-+/=]{20,4096}$/.test(encoded)) throw new Error('Invalid Telegram login');
   let raw: unknown;
   try { raw = JSON.parse(Buffer.from(encoded.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); }
@@ -46,7 +61,7 @@ export function verifyTelegramLogin(encoded: string, botToken: string, now = Dat
   const expected = createHmac('sha256', secret).update(check).digest();
   if (!timingSafeEqual(expected, Buffer.from(data.hash, 'hex'))) throw new Error('Invalid Telegram login');
   const age = Math.floor(now / 1000) - data.auth_date;
-  if (age > TELEGRAM_LOGIN_MAX_AGE || age < -60) throw new Error('Telegram login expired');
+  if (age > maxAge || age < -60) throw new Error('Telegram login expired');
   return { id: data.id, name: [data.first_name, data.last_name].filter(Boolean).join(' '), username: data.username ?? null };
 }
 
@@ -128,6 +143,17 @@ export async function checkTelegramChannel(bot: Pick<TelegramBot, 'chat' | 'memb
   const self = await bot.member(found.id, botId);
   if (self.user.id !== botId || self.status !== 'administrator' || self.can_post_messages !== true) throw new TelegramError('forbidden', true, 'bot_not_admin');
   return { chatId: found.id, title: found.title ?? found.username ?? String(found.id), username: found.username ?? null };
+}
+
+/** One wording for every place that connects a channel. */
+export function telegramCheckFailure(error: unknown): { status: number; code: string; message: string } {
+  if (!(error instanceof TelegramError)) return { status: 502, code: 'provider_error', message: 'Could not check the channel with Telegram' };
+  if (error.kind === 'not_found') return { status: 404, code: 'channel_not_found', message: 'Add the bot to the channel first, then check the channel name' };
+  if (error.message.includes('owner_not_admin')) return { status: 403, code: 'not_channel_admin', message: 'Only an administrator who can post in this channel can connect it' };
+  if (error.message.includes('not_a_channel')) return { status: 400, code: 'not_a_channel', message: 'Only Telegram channels can be connected' };
+  if (error.message.includes('bot_not_admin') || error.kind === 'forbidden') return { status: 409, code: 'bot_not_admin', message: 'Make the bot an administrator with permission to post messages' };
+  if (error.kind === 'rate_limited') return { status: 429, code: 'rate_limited', message: 'Try again later' };
+  return { status: 502, code: 'provider_error', message: 'Could not check the channel with Telegram' };
 }
 
 export function telegramPermalink(username: string | null, messageId: number) {
