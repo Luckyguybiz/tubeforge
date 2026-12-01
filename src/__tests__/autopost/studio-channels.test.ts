@@ -4,6 +4,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/autopost-web/connect/route';
 import { GET as threadsCallback } from '@/app/api/v1/auth/threads/callback/route';
 import { GET as pinterestCallback } from '@/app/api/v1/auth/pinterest/callback/route';
+import { GET as vimeoCallback } from '@/app/api/v1/auth/vimeo/callback/route';
 import { GET as mastodonCallback } from '@/app/api/v1/auth/mastodon/callback/route';
 import { consumeStudioState } from '@/lib/autopost/studio-connection';
 import { handleConnectCallback, signState, connectCallbackUrl } from '@/lib/autopost/youtube-connect';
@@ -109,6 +110,24 @@ describe('channel connection from Auto Post Studio', () => {
     expect(saved.scope.includes('pins:write_secret')).toBe(allowSecret);
     expect(location(await callback()).searchParams.get('reason')).toBe('expired');
     expect(provider).toHaveBeenCalledTimes(2);
+  });
+  it('connects Vimeo only when the token carries upload access', async () => {
+    vi.stubEnv('AUTOPOST_VIMEO_CLIENT_ID','vimeo-id');
+    vi.stubEnv('AUTOPOST_VIMEO_CLIENT_SECRET','fixture');
+    m.account.createMany.mockResolvedValue({count:1});
+    const begin = async () => { const res = await start('vimeo'); expect(res.status).toBe(200); return new URL((await res.json()).authorizationUrl); };
+    const back = (url: URL) => vimeoCallback(new Request(origin+'/api/v1/auth/vimeo/callback?state='+url.searchParams.get('state')+'&code=fixture'));
+    let url = await begin();
+    expect(url.origin + url.pathname).toBe('https://api.vimeo.com/oauth/authorize');
+    expect(url.searchParams.get('scope')).toBe('public private upload');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({access_token:'test',token_type:'bearer',scope:'public private',user:{uri:'/users/7'}})));
+    expect(location(await back(url)).searchParams.get('reason')).toBe('vimeo_upload_pending');
+    expect(m.account.createMany).not.toHaveBeenCalled();
+    url = await begin();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({access_token:'test',token_type:'bearer',scope:'public private upload',user:{uri:'/users/7',name:'Demo'}})));
+    expect(location(await back(url)).searchParams.get('status')).toBe('authorized');
+    expect(m.account.createMany.mock.calls[0][0].data).toMatchObject({userId:'owner',provider:'autopost_vimeo',providerAccountId:'vimeo:7',expires_at:null,scope:'public private upload'});
+    expect(location(await back(url)).searchParams.get('reason')).toBe('expired');
   });
   it('requires Threads credentials and consumes denied consent only for the matching studio session', async () => {
     vi.stubEnv('AUTOPOST_THREADS_CLIENT_ID','');

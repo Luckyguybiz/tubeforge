@@ -5,6 +5,7 @@ import { exchangeLinkedInMemberCode } from '@/lib/autopost/social/linkedin-oauth
 import { exchangeThreadsCode } from './threads-oauth';
 import { exchangePinterestCode } from '@/lib/autopost/social/pinterest-oauth';
 import { studioGrantConfig, type StudioGrantPlatform } from '@/lib/autopost/social/config';
+import { exchangeVimeoCode, VIMEO_UPLOAD_SCOPE_MISSING } from '@/lib/autopost/social/vimeo-oauth';
 import { exchangeMastodonCode } from '@/lib/autopost/social/mastodon-oauth';
 import { sealToken } from '@/lib/autopost/social/security';
 
@@ -26,9 +27,10 @@ export async function completeStudioGrant(req: Request, platform: StudioGrantPla
         linkedin: () => exchangeLinkedInMemberCode(client, code),
         threads: () => exchangeThreadsCode(client, code),
         pinterest: () => exchangePinterestCode(client, code, connection.includeSecretBoards),
+        vimeo: () => exchangeVimeoCode(client, code),
       }[platform]());
       const provider = 'autopost_' + platform;
-      const providerAccountId = ({mastodon:'mastodon.social:', linkedin:'urn:li:person:', pinterest:'pinterest:', threads:'threads:'}[platform]) + profile.remoteId;
+      const providerAccountId = ({mastodon:'mastodon.social:', linkedin:'urn:li:person:', pinterest:'pinterest:', threads:'threads:', vimeo:'vimeo:'}[platform]) + profile.remoteId;
       const context = connection.userId + ':' + platform + ':' + providerAccountId;
       const tokens = {
         access_token: sealToken(profile.accessToken, context + ':access'),
@@ -47,7 +49,9 @@ export async function completeStudioGrant(req: Request, platform: StudioGrantPla
       }, { isolationLevel: 'ReadCommitted' });
       result.searchParams.set('status', 'authorized');
     } catch (error) {
-      result.searchParams.set('reason', error instanceof Error && error.message === 'channel_taken' ? 'channel_taken' : 'provider_error');
+      const message = error instanceof Error ? error.message : '';
+      result.searchParams.set('reason', message === 'channel_taken' ? 'channel_taken'
+        : message === VIMEO_UPLOAD_SCOPE_MISSING ? 'vimeo_upload_pending' : 'provider_error');
     }
   }
   return NextResponse.redirect(result, { status: 302, headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });

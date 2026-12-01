@@ -237,6 +237,14 @@ const tabStatus: Record<Tab, MobilePost['status'][]> = {
   stock: ['ready'],
   history: ['published', 'cancelled'],
 };
+const vimeoUploadPending: Record<Language, string> = {
+  ru: 'Vimeo ещё не одобрил загрузку для приложения. Подключите Vimeo после одобрения.',
+  en: 'Vimeo has not approved uploads for this app yet. Connect Vimeo once it is approved.',
+  es: 'Vimeo todavía no ha aprobado las subidas para esta aplicación. Conecta Vimeo cuando lo apruebe.',
+  'pt-br': 'O Vimeo ainda não aprovou envios para este aplicativo. Conecte o Vimeo depois da aprovação.',
+  de: 'Vimeo hat das Hochladen für diese App noch nicht freigegeben. Verbinde Vimeo nach der Freigabe.',
+  fr: 'Vimeo n’a pas encore autorisé les envois pour cette application. Connectez Vimeo après l’autorisation.',
+};
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2A5BFF]';
 
 function dayKey(date: Date) {
@@ -318,7 +326,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
     router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
   };
-  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | null>(null);
+  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo' | null>(null);
   const openingRef = useRef(false);
   const [connectError, setConnectError] = useState('');
   const [network, setNetwork] = useState('');
@@ -399,6 +407,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     : reason === 'scope_missing' ? c.connectionUploadPermission
     : reason === 'read_scope_missing' ? c.connectionReadPermission
     : reason === 'channel_taken' ? c.connectionTaken
+    : reason === 'vimeo_upload_pending' ? vimeoUploadPending[lang]
     : reason === 'no_channel' || reason === 'social_no_channel' ? c.connectionMissing : c.connectionFailed;
   const startVideo = (initial: ComposerStart = {}) => {
     setNotice('');
@@ -412,7 +421,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads', includeSecretBoards = false) {
+  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo', includeSecretBoards = false) {
     if (openingRef.current) return;
     openingRef.current = true;
     setOpening(platform);

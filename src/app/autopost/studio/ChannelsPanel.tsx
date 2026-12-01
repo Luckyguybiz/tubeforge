@@ -6,6 +6,8 @@ import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { MemberVideoComposer } from './MemberVideoComposer';
 import { PinterestBoards } from './PinterestBoards';
 import { MastodonComposer } from './MastodonComposer';
+import { VimeoComposer } from './VimeoComposer';
+import { VimeoIcon } from './VimeoIcon';
 import { TelegramPanel } from './TelegramPanel';
 import { ChannelSchedule } from './ChannelSchedule';
 import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
@@ -30,6 +32,14 @@ const mastodonCopy = {
   'pt-br': { access: 'Acesso de teste ao mastodon.social.', disconnect: 'Desconectar', error: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.' },
   de: { access: 'Testzugang für mastodon.social.', disconnect: 'Trennen', error: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.' },
   fr: { access: 'Accès de test à mastodon.social.', disconnect: 'Déconnecter', error: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.' },
+};
+const vimeoCopy = {
+  ru: { access: 'Тестовый доступ: публикация видео в ваш аккаунт Vimeo.', confirmRemove: 'Отключить профиль Vimeo от студии? Опубликованные видео останутся в Vimeo.', manage: 'Управлять доступом в Vimeo' },
+  en: { access: 'Test access: publish videos to your Vimeo account.', confirmRemove: 'Disconnect this Vimeo profile from the studio? Published videos stay on Vimeo.', manage: 'Manage access on Vimeo' },
+  es: { access: 'Acceso de prueba: publica vídeos en tu cuenta de Vimeo.', confirmRemove: '¿Desconectar este perfil de Vimeo del estudio? Los vídeos publicados se quedan en Vimeo.', manage: 'Gestionar el acceso en Vimeo' },
+  'pt-br': { access: 'Acesso de teste: publique vídeos na sua conta do Vimeo.', confirmRemove: 'Desconectar este perfil do Vimeo do estúdio? Os vídeos publicados continuam no Vimeo.', manage: 'Gerenciar acesso no Vimeo' },
+  de: { access: 'Testzugang: Videos in deinem Vimeo-Konto veröffentlichen.', confirmRemove: 'Dieses Vimeo-Profil vom Studio trennen? Veröffentlichte Videos bleiben auf Vimeo.', manage: 'Zugriff bei Vimeo verwalten' },
+  fr: { access: 'Accès de test : publiez des vidéos sur votre compte Vimeo.', confirmRemove: 'Déconnecter ce profil Vimeo du studio ? Les vidéos publiées restent sur Vimeo.', manage: 'Gérer l’accès sur Vimeo' },
 };
 const connectedIcon: Record<StudioNetwork, string> = {
   youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]',
@@ -117,8 +127,8 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
 }
 
 export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
-  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | null; refresh: () => void;
-  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads', includeSecretBoards?:boolean) => void; create: (channelId: string) => void;
+  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo' | null; refresh: () => void;
+  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo', includeSecretBoards?:boolean) => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
@@ -132,9 +142,9 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   }[lang] : c.instagram;
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'threads' | null>(null);
-  async function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads', accountId: string) {
-    if (removing) return;
+  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo' | null>(null);
+  async function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo', accountId: string) {
+    if (removing || (platform === 'vimeo' && !window.confirm(vimeoCopy[lang].confirmRemove))) return;
     setRemoving(accountId);
     setRemoveError(null);
     try {
@@ -275,6 +285,27 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         {data.pinterest?.canConnect && <PinterestBoards key={id} accountId={id} lang={lang} />}
       </li>)}</ul>
       {removeError === 'pinterest' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
+    </section>}
+    {data.vimeo && (data.vimeo.canConnect || data.vimeo.accountIds.length > 0) && <section aria-labelledby="studio-vimeo" className="rounded-2xl bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className={'grid size-10 place-items-center rounded-xl ' + (data.vimeo.accountIds.length ? 'bg-[#e5f6fc] text-[#0a6d94]' : 'bg-[#eff1f5] text-[#647084]')}><VimeoIcon size={22} /></span>
+          <h2 id="studio-vimeo" className="!text-xl font-semibold">Vimeo</h2>
+        </div>
+        {data.vimeo.canConnect && <button type="button" disabled={!!opening} onClick={() => connect('vimeo')}
+          className={'min-h-11 px-1 font-semibold text-[#214bbb] disabled:opacity-50 ' + focus}>
+          {opening === 'vimeo' ? c.opening : data.vimeo.accountIds.length ? c.another : c.connect}
+        </button>}
+      </div>
+      <p className="mt-1 text-sm text-[#526078]">{vimeoCopy[lang].access}</p>
+      <ul className="divide-y divide-[#e5eaf1]">{data.vimeo.accountIds.map(id => <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+        <span>Vimeo · #{id.replace(/^vimeo:/, '')}</span>
+        <button type="button" disabled={!!removing} onClick={() => void disconnect('vimeo', id)}
+          aria-label={linkedinRemoval[lang][0] + ' ' + id} className={'min-h-11 text-sm font-semibold text-[#214bbb] ' + focus}>{linkedinRemoval[lang][0]}</button>
+        {data.vimeo?.canConnect && <VimeoComposer key={id} accountId={id} lang={lang} />}
+      </li>)}</ul>
+      {removeError === 'vimeo' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
+      {data.vimeo.accountIds.length > 0 && <a href="https://vimeo.com/settings/apps" target="_blank" rel="noopener noreferrer" className={'text-sm text-[#214bbb] underline ' + focus}>{vimeoCopy[lang].manage}</a>}
     </section>}
     {editing && <ChannelSchedule channel={editing} lang={lang} close={() => setEditing(null)} saved={settings => {
       onRulesSaved({ ...editing, ...settings });

@@ -51,7 +51,7 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
       take: 100,
     }),
-    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin', 'autopost_pinterest', 'autopost_threads', 'autopost_telegram', 'autopost_telegram_user'] } }, select: { provider: true, providerAccountId: true, expires_at: true, scope:true, access_token:true }, orderBy: { providerAccountId: 'asc' } }),
+    db.account.findMany({ where: { userId, provider: { in: ['autopost_mastodon', 'autopost_linkedin', 'autopost_pinterest', 'autopost_threads', 'autopost_vimeo', 'autopost_telegram', 'autopost_telegram_user'] } }, select: { provider: true, providerAccountId: true, expires_at: true, scope:true, access_token:true }, orderBy: { providerAccountId: 'asc' } }),
   ]);
   renewActiveThreadsProfiles(userId,grants);
   const telegramConfig = telegramStudioConfig(userId);
@@ -76,6 +76,8 @@ export async function GET(req: Request) {
     mastodon: { canConnect: studioSocialEnabled('mastodon', userId), accountIds: grants.filter(grant => grant.provider === 'autopost_mastodon').map(grant => grant.providerAccountId) },
     pinterest: { canConnect: studioSocialEnabled('pinterest',userId),
       accountIds: grants.filter(grant=>grant.provider==='autopost_pinterest').map(grant=>grant.providerAccountId) },
+    vimeo: { canConnect: studioSocialEnabled('vimeo', userId),
+      accountIds: grants.filter(grant => grant.provider === 'autopost_vimeo').map(grant => grant.providerAccountId) },
     linkedin: {
       canConnect: studioSocialEnabled('linkedin', userId),
       profiles: grants.filter(grant => grant.provider === 'autopost_linkedin').map(grant => ({
