@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tapOnConfirmPage } from './connect-confirm-helper';
 
 const m = vi.hoisted(() => ({
   user: vi.fn(), limit: vi.fn(), start: vi.fn(), finish: vi.fn(), planRoom: vi.fn(), reconnect: vi.fn(),
@@ -69,7 +70,7 @@ describe('connecting Bluesky from the phone app', () => {
     expect(m.start).toHaveBeenCalledWith('@alice.bsky.social', expect.stringMatching(/^[a-f0-9]{64}$/));
     const state = new URL((await res.json()).authorizationUrl).searchParams.get('test_state')!;
 
-    const back = await callback(new Request(`https://tubeforge.co/api/v1/auth/bluesky/callback?state=${state}&iss=${encodeURIComponent(ISSUER)}&code=c-1`));
+    const back = await tapOnConfirmPage(await callback(new Request(`https://tubeforge.co/api/v1/auth/bluesky/callback?state=${state}&iss=${encodeURIComponent(ISSUER)}&code=c-1`)));
     const location = new URL(back.headers.get('location')!);
     expect(location.href.split('?')[0]).toBe('autopost://channels');
     expect(Object.fromEntries(location.searchParams)).toMatchObject({ status: 'ok', channelId: 'bluesky:' + DID });
@@ -109,7 +110,7 @@ describe('connecting Bluesky from the phone app', () => {
     const res = await start(request({ redirectUri: 'autopost://channels', handle: 'alice.bsky.social' }));
     const state = new URL((await res.json()).authorizationUrl).searchParams.get('test_state')!;
     m.finish.mockRejectedValue(new Error('bluesky_other_account'));
-    const back = await callback(new Request(`https://tubeforge.co/api/v1/auth/bluesky/callback?state=${state}&iss=${encodeURIComponent(ISSUER)}&code=c`));
+    const back = await tapOnConfirmPage(await callback(new Request(`https://tubeforge.co/api/v1/auth/bluesky/callback?state=${state}&iss=${encodeURIComponent(ISSUER)}&code=c`)));
     expect(Object.fromEntries(new URL(back.headers.get('location')!).searchParams)).toEqual({ status: 'error', reason: 'bluesky_other_account' });
     expect(m.account.upsert).not.toHaveBeenCalled();
   });

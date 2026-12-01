@@ -28,6 +28,7 @@ const log = createLogger('autopost-social-connect');
 import { allowedReturn, openToken, sealToken } from './security';
 import { SocialApiError } from './api';
 import { consumeStudioState, isStudioState } from '../studio-connection';
+import { bound, CodeChallenge, confirmPage, parkConnection, redirectTo, unboundConnectMode, type ParkedConnection } from '../connect-binding';
 
 const State = z.object({
   platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x']), userId: z.string(), apiKeyId: z.string(),
@@ -38,7 +39,12 @@ const State = z.object({
   vk: z.object({ verifier: z.string().regex(VK_VERIFIER) }).strict().optional(),
   /** X: the PKCE verifier of this sign-in, kept server side (sealed); X sees only its challenge. */
   x: z.object({ verifier: z.string().regex(X_VERIFIER) }).strict().optional(),
+  /** Bound start: base64url SHA-256 of the app's code verifier (see connect-binding.ts). */
+  challenge: CodeChallenge.optional(),
 });
+type SocialState = z.infer<typeof State>;
+/** What the connection outcome sends back: status=ok|error and its details. */
+export type ConnectOutcome = Record<string, string> & { status: 'ok' | 'error' };
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
@@ -71,7 +77,7 @@ async function exchangeGrantCode(platform: GrantChannelPlatform, client: { clien
 }
 
 /** `account` is the Bluesky handle or DID the person typed; empty starts at the bsky.social sign-in. */
-export async function startSocialConnection(input: Omit<z.infer<typeof State>, 'bluesky' | 'vk' | 'x'>, account: string | null = null) {
+export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x'>, account: string | null = null) {
   const data = State.parse(input);
   const state = randomBytes(32).toString('hex');
   let url: string;
@@ -105,14 +111,7 @@ export async function startSocialConnection(input: Omit<z.infer<typeof State>, '
   return { authorizationUrl: url, expiresAt: expires.toISOString() };
 }
 
-function back(url: string, params: Record<string, string>) {
-  const target = new URL(url);
-  for (const [name, value] of Object.entries(params)) target.searchParams.set(name, value);
-  const response = NextResponse.redirect(target, 302);
-  response.headers.set('Cache-Control', 'no-store');
-  response.headers.set('Referrer-Policy', 'no-referrer');
-  return response;
-}
+const back = redirectTo;
 
 export async function completeSocialConnection(req: Request, platform: ConnectPlatform) {
   const query = new URL(req.url).searchParams;
@@ -120,9 +119,14 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; Tumblr, VK and X have no studio grant.
   if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && platform !== 'tumblr'
     && platform !== 'vk' && platform !== 'x' && isStudioState(state, platform)) {
+    // The studio state is checked against the signed-in browser session, so it is already bound to its initiator.
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
-    return finishSocialConnection(query, { ...studio, apiKeyId: null, platform });
+    const studioInput = { ...studio, apiKeyId: null, platform };
+    if (query.get('error')) return back(studio.returnTo, { status: 'error', reason: 'cancelled' });
+    const studioCode = query.get('code');
+    if (!studioCode) return back(studio.returnTo, { status: 'error', reason: 'provider_error' });
+    return back(studio.returnTo, await connectChannels(studioInput, { code: studioCode, iss: query.get('iss') }));
   }
   if (!state || !/^[a-f0-9]{64}$/.test(state)) return new NextResponse('Invalid connection state', { status: 400 });
   const digest = hash(state);
@@ -130,7 +134,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   if (!row?.identifier.startsWith(PREFIX) || row.expires.getTime() <= Date.now()) {
     return new NextResponse('Connection expired. Start again in the app.', { status: 400 });
   }
-  let input: z.infer<typeof State>;
+  let input: SocialState;
   try { input = State.parse(JSON.parse(openToken(row.identifier.slice(PREFIX.length), `oauth:${digest}`))); }
   catch { return new NextResponse('Invalid connection state', { status: 400 }); }
   if (input.platform !== platform) return new NextResponse('Wrong connection provider', { status: 400 });
@@ -139,15 +143,52 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   const fail = (reason: string) => back(input.returnTo, { status: 'error', reason });
   const key = await db.apiKey.findFirst({ where: { id: input.apiKeyId, userId: input.userId, revokedAt: null }, select: { id: true } });
   if (!key) return fail('signed_out');
-  return finishSocialConnection(query, input);
-}
-
-async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infer<typeof State>, 'apiKeyId'> & { apiKeyId: string | null }) {
-  const { platform } = input;
-  const fail = (reason: string) => back(input.returnTo, { status: 'error', reason });
   if (query.get('error')) return fail('cancelled');
   const code = query.get('code');
   if (!code) return fail('provider_error');
+  const answer = providerAnswer(query, code, platform);
+  if (!input.challenge && unboundConnectMode() === 'allow') return back(input.returnTo, await connectChannels(input, answer));
+  // Nothing is connected from here: the answer waits for the person who started (connect-binding.ts).
+  const parked: ParkedConnection = { flow: 'social', platform, userId: input.userId, apiKeyId: input.apiKeyId,
+    returnTo: input.returnTo, challenge: input.challenge, code, iss: answer.iss, state: input,
+    ...(answer.extra ? { extra: answer.extra } : {}) };
+  const id = await parkConnection(parked);
+  return input.challenge ? bound(input.returnTo, id) : confirmPage(req, parked, id);
+}
+
+/** Finishes a parked phone connection once its initiator is confirmed. */
+export async function resumeSocialConnection(parked: ParkedConnection): Promise<ConnectOutcome> {
+  const input = State.safeParse(parked.state);
+  if (!input.success || input.data.platform !== parked.platform || input.data.userId !== parked.userId
+    || input.data.apiKeyId !== parked.apiKeyId) return { status: 'error', reason: 'expired' };
+  const key = await db.apiKey.findFirst({ where: { id: input.data.apiKeyId, userId: input.data.userId, revokedAt: null }, select: { id: true } });
+  if (!key) return { status: 'error', reason: 'signed_out' };
+  return connectChannels(input.data, { code: parked.code, iss: parked.iss, extra: parked.extra });
+}
+
+/** What the provider sent to the callback and the code exchange needs again. */
+interface ProviderAnswer {
+  code: string;
+  iss: string | null;
+  /** VK ID: device_id and state of the callback, repeated in the token request. */
+  extra?: Record<string, string>;
+}
+
+function providerAnswer(query: URLSearchParams, code: string, platform: ConnectPlatform): ProviderAnswer {
+  const extra: Record<string, string> = {};
+  if (platform === 'vk') {
+    for (const name of ['device_id', 'state']) {
+      const value = query.get(name);
+      if (value) extra[name] = value;
+    }
+  }
+  return { code, iss: query.get('iss'), ...(Object.keys(extra).length ? { extra } : {}) };
+}
+
+async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId: string | null }, answer: ProviderAnswer): Promise<ConnectOutcome> {
+  const { platform } = input;
+  const { code, iss } = answer;
+  const fail = (reason: string): ConnectOutcome => ({ status: 'error', reason });
   try {
     let identities: SocialIdentity[];
     let clientId: string;
@@ -155,7 +196,7 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
     let vkDevice: string | null = null;
     if (platform === 'bluesky') {
       if (!blueskyEnabled(input.userId) || !input.bluesky) return fail('unavailable');
-      const result = await finishBlueskyAuthorization(input.bluesky, code, query.get('iss'));
+      const result = await finishBlueskyAuthorization(input.bluesky, code, iss);
       identities = [result.identity];
       blueskySession = JSON.stringify(result.session);
       clientId = BLUESKY_CLIENT_ID;
@@ -163,8 +204,8 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
       const client = vkConfig(input.userId);
       if (!client || !input.vk) return fail('unavailable');
       // VK ID returns the device_id next to the code; every later token request repeats it.
-      const deviceId = query.get('device_id');
-      const state = query.get('state');
+      const deviceId = answer.extra?.device_id ?? null;
+      const state = answer.extra?.state;
       if (!vkDeviceId(deviceId) || !state) return fail('provider_error');
       const identity = await exchangeVkCode(client, { code, verifier: input.vk.verifier, deviceId, state });
       identities = [identity];
@@ -235,7 +276,7 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
       }
     }, { isolationLevel: 'Serializable' });
     for (const id of connected) await afterReconnect(id).catch(() => undefined);
-    return back(input.returnTo, { status: 'ok', channelId: connected[0], count: String(connected.length) });
+    return { status: 'ok', channelId: connected[0], count: String(connected.length) };
   } catch (error) {
     // Provider errors can contain secrets in URLs. Never echo or log raw exceptions; the note keeps only step and status.
     log.warn('Channel connection failed', { platform, reason: failureNote(error) });

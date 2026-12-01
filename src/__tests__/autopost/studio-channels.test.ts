@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { eligibleRequest } from './eligible-request';
+import { tapOnConfirmPage } from './connect-confirm-helper';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/autopost-web/connect/route';
 import { GET as threadsCallback } from '@/app/api/v1/auth/threads/callback/route';
@@ -208,13 +209,15 @@ describe('channel connection from Auto Post Studio', () => {
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(Response.json({ access_token: 'sample-access', refresh_token: 'sample-refresh', scope: 'https://www.googleapis.com/auth/youtube.upload' }))
       .mockResolvedValueOnce(Response.json({ items: [{ id: 'channel-id', snippet: { title: 'Sample channel' } }] })));
-    const target = location(await handleConnectCallback(callback(state)));
+    // The phone path waits for a tap on the confirmation page (connect-binding.ts); the studio session is bound already.
+    const answer = await handleConnectCallback(callback(state));
+    const target = location(browser ? answer : await tapOnConfirmPage(answer));
     expect(target.searchParams.get('channelId')).toBe('channel-id');
     expect(target.searchParams.get('status')).toBe('ok');
     expect(target.protocol).toBe(browser ? 'https:' : 'autopost:');
     expect(m.channel.upsert.mock.calls[0][0].create.userId).toBe(browser ? 'owner' : 'mobile-owner');
     expect(m.external).toHaveBeenCalledTimes(browser ? 0 : 1);
-    expect(m.key).toHaveBeenCalledTimes(browser ? 0 : 1);
+    expect(m.key).toHaveBeenCalledTimes(browser ? 0 : 2);
   });
   it.each(['instagram', 'tiktok'] as const)('links an eligible %s account to the same workspace', async platform => {
     const state = await oauthState(platform);

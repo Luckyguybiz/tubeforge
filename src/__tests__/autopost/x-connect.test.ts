@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_CHALLENGE, finishInApp } from './connect-confirm-helper';
 
 const m = vi.hoisted(() => ({
   user: vi.fn(), limit: vi.fn(), planRoom: vi.fn(), reconnect: vi.fn(),
@@ -28,7 +29,7 @@ const { GET: platforms } = await import('@/app/api/v1/mobile/platforms/route');
 const { openToken } = await import('@/lib/autopost/social/security');
 
 const SCOPE = 'tweet.read tweet.write users.read media.write offline.access';
-const request = (body: object = { redirectUri: 'autopost://channels', timezone: 'Asia/Almaty' }) =>
+const request = (body: object = { redirectUri: 'autopost://channels', timezone: 'Asia/Almaty', codeChallenge: APP_CHALLENGE }) =>
   new Request('https://tubeforge.co/api/v1/auth/x/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const form = (init: RequestInit) => Object.fromEntries(new URLSearchParams(String(init.body)));
 const x = (scope = SCOPE, user: object = {}) => vi.fn()
@@ -102,7 +103,9 @@ describe('connecting X from the phone app', () => {
     vi.stubGlobal('fetch', fetcher);
     const res = await back(state);
     expect(res.headers.get('location')!.split('?')[0]).toBe('autopost://channels');
-    expect(query(res)).toEqual({ status: 'ok', channelId: 'x:1234567890', count: '1' });
+    // The callback only parks the answer; the app that started claims it with its verifier.
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(await finishInApp(res)).toEqual({ status: 'ok', channelId: 'x:1234567890', count: '1' });
     const sent = form(fetcher.mock.calls[0][1] as RequestInit);
     expect(createHash('sha256').update(sent.code_verifier).digest('base64url')).toBe(challenge);
     expect(sent).toMatchObject({ grant_type: 'authorization_code', code: 'c-1' });
@@ -126,14 +129,14 @@ describe('connecting X from the phone app', () => {
   it('explains a grant without the posting scopes', async () => {
     const url = await started();
     vi.stubGlobal('fetch', x('tweet.read users.read offline.access'));
-    expect(query(await back(url.searchParams.get('state')!))).toEqual({ status: 'error', reason: 'social_scope_missing' });
+    expect(await finishInApp(await back(url.searchParams.get('state')!))).toEqual({ status: 'error', reason: 'social_scope_missing' });
     expect(m.account.upsert).not.toHaveBeenCalled();
   });
 
   it('does not connect a protected account', async () => {
     const url = await started();
     vi.stubGlobal('fetch', x(SCOPE, { protected: true }));
-    expect(query(await back(url.searchParams.get('state')!))).toEqual({ status: 'error', reason: 'social_no_channel' });
+    expect(await finishInApp(await back(url.searchParams.get('state')!))).toEqual({ status: 'error', reason: 'social_no_channel' });
     expect(m.account.upsert).not.toHaveBeenCalled();
   });
 
@@ -143,5 +146,34 @@ describe('connecting X from the phone app', () => {
     vi.stubGlobal('fetch', fetcher);
     expect(query(await back(url.searchParams.get('state')!, '&error=access_denied'))).toEqual({ status: 'error', reason: 'cancelled' });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('starts only bound: its 30 second codes cannot wait for the confirmation page', async () => {
+    const unbound = await start(request({ redirectUri: 'autopost://channels', timezone: 'Asia/Almaty' }));
+    expect(unbound.status).toBe(426);
+    expect((await unbound.json()).error.code).toBe('app_update_required');
+    expect(m.tokens.create).not.toHaveBeenCalled();
+    // The emergency switch keeps the old behaviour, X included.
+    vi.stubEnv('AUTOPOST_UNBOUND_CONNECT', 'allow');
+    expect((await start(request({ redirectUri: 'autopost://channels', timezone: 'Asia/Almaty' }))).status).toBe(200);
+  });
+
+  it('gives the parked answer only to the app that started it', async () => {
+    const url = await started();
+    const fetcher = x();
+    vi.stubGlobal('fetch', fetcher);
+    const res = await back(url.searchParams.get('state')!);
+    const { confirmConnectionRoute, finishConnectionRoute } = await import('@/lib/autopost/connect-resume');
+    const connection = new URL(res.headers.get('location')!).searchParams.get('connection');
+    const claim = (codeVerifier: string) => finishConnectionRoute(new Request('https://tubeforge.co/api/v1/auth/connect/finish', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ connection, codeVerifier }),
+    }));
+    expect((await claim('w'.repeat(64))).status).toBe(403);
+    // A bound connection is never finished from the confirmation page either.
+    const tap = await confirmConnectionRoute(new Request(`https://tubeforge.co/api/v1/auth/connect/confirm?connection=${connection}&decision=connect`,
+      { headers: { 'sec-fetch-site': 'same-origin' } }));
+    expect(tap.status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(m.account.upsert).not.toHaveBeenCalled();
   });
 });

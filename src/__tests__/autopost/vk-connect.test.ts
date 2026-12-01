@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_CHALLENGE, finishInApp, tapOnConfirmPage } from './connect-confirm-helper';
 
 const m = vi.hoisted(() => ({
   user: vi.fn(), limit: vi.fn(), planRoom: vi.fn(), reconnect: vi.fn(),
@@ -25,7 +26,7 @@ const { GET: callback } = await import('@/app/api/v1/auth/vk/callback/route');
 const { GET: platforms } = await import('@/app/api/v1/mobile/platforms/route');
 const { openToken } = await import('@/lib/autopost/social/security');
 
-const request = (body: object = { redirectUri: 'autopost://channels', timezone: 'Asia/Almaty' }) =>
+const request = (body: object = { redirectUri: 'autopost://channels', timezone: 'Asia/Almaty', codeChallenge: APP_CHALLENGE }) =>
   new Request('https://tubeforge.co/api/v1/auth/vk/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const form = (init: RequestInit) => Object.fromEntries(new URLSearchParams(String(init.body)));
 /** VK ID answers the token request with the state it was sent, then the profile. */
@@ -102,7 +103,9 @@ describe('connecting VK from the phone app', () => {
     vi.stubGlobal('fetch', fetcher);
     const res = await back(state);
     expect(res.headers.get('location')!.split('?')[0]).toBe('autopost://channels');
-    expect(query(res)).toEqual({ status: 'ok', channelId: 'vk:1234567', count: '1' });
+    // The callback only parks the answer (with device_id and state); the app that started claims it.
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(await finishInApp(res)).toEqual({ status: 'ok', channelId: 'vk:1234567', count: '1' });
     // The verifier sent to the token endpoint is the one behind the challenge shown to VK ID.
     const sent = form(fetcher.mock.calls[0][1] as RequestInit);
     expect(createHash('sha256').update(sent.code_verifier).digest('base64url')).toBe(challenge);
@@ -126,7 +129,7 @@ describe('connecting VK from the phone app', () => {
   it('explains a grant without the video access', async () => {
     const url = await started();
     vi.stubGlobal('fetch', vk('vkid.personal_info'));
-    expect(query(await back(url.searchParams.get('state')!))).toEqual({ status: 'error', reason: 'social_scope_missing' });
+    expect(await finishInApp(await back(url.searchParams.get('state')!))).toEqual({ status: 'error', reason: 'social_scope_missing' });
     expect(m.account.upsert).not.toHaveBeenCalled();
   });
 
@@ -134,8 +137,19 @@ describe('connecting VK from the phone app', () => {
     const url = await started();
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
-    expect(query(await back(url.searchParams.get('state')!, '&code=c-1'))).toEqual({ status: 'error', reason: 'provider_error' });
+    expect(await finishInApp(await back(url.searchParams.get('state')!, '&code=c-1'))).toEqual({ status: 'error', reason: 'provider_error' });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('keeps device_id and state through the confirmation page for an app without the binding', async () => {
+    const res = await start(request({ redirectUri: 'autopost://channels', timezone: 'Asia/Almaty' }));
+    const state = new URL((await res.json()).authorizationUrl).searchParams.get('state')!;
+    const fetcher = vk();
+    vi.stubGlobal('fetch', fetcher);
+    const page = await back(state);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(query(await tapOnConfirmPage(page))).toEqual({ status: 'ok', channelId: 'vk:1234567', count: '1' });
+    expect(form(fetcher.mock.calls[0][1] as RequestInit)).toMatchObject({ code: 'c-1', device_id: 'dev-1', state });
   });
 
   it('reports a declined consent without calling VK', async () => {

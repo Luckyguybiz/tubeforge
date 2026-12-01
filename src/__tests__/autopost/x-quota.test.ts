@@ -4,6 +4,7 @@
  * re-check in the worker and the usage in both billing responses. The database is an in-memory list of jobs.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_CHALLENGE, finishInApp } from './connect-confirm-helper';
 import type { UploadJob } from '@prisma/client';
 
 vi.hoisted(() => { process.env.AUTOPOST_MEDIA_DIR = '/tmp/autopost-test-media'; });
@@ -132,7 +133,7 @@ const video = (over: Partial<NewVideo> = {}): NewVideo => ({
   visibility: 'public', ext: 'mp4', size: 1000, durationSec: 10, videoUrl: 'https://tubeforge.co/media/v.mp4', thumbnailUrl: null, ...over,
 });
 const startRequest = () => new Request('https://tubeforge.co/api/v1/auth/x/start', { method: 'POST',
-  headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirectUri: 'autopost://channels', timezone: 'UTC' }) });
+  headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirectUri: 'autopost://channels', timezone: 'UTC', codeChallenge: APP_CHALLENGE }) });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -213,7 +214,7 @@ describe('connecting X', () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
     const res = await callback(new Request(`https://tubeforge.co/api/v1/auth/x/callback?state=${url.searchParams.get('state')}&code=c-1`));
-    expect(Object.fromEntries(new URL(res.headers.get('location')!).searchParams)).toEqual({ status: 'error', reason: 'plan_limit' });
+    expect(await finishInApp(res)).toEqual({ status: 'error', reason: 'plan_limit' });
     expect(fetcher).not.toHaveBeenCalled();
   });
 });

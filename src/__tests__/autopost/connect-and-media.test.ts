@@ -30,10 +30,12 @@ describe('connect state', () => {
     expect(verifyState(st, Date.now() + 2 * 3600 * 1000)).toBe('expired');
   });
 
-  it('allows web and app redirects only', async () => {
+  it('allows only the fixed return addresses of the app and the site', async () => {
     const { isAllowedRedirect } = await import('@/lib/autopost/youtube-connect');
-    expect(isAllowedRedirect('autopost://connected')).toBe(true);
-    expect(isAllowedRedirect('https://luckyteam.space/x')).toBe(true);
+    expect(isAllowedRedirect('autopost://channels')).toBe(true);
+    expect(isAllowedRedirect('https://tubeforge.co/autopost')).toBe(true);
+    expect(isAllowedRedirect('autopost://connected')).toBe(false);
+    expect(isAllowedRedirect('https://luckyteam.space/x')).toBe(false);
     expect(isAllowedRedirect('javascript:alert(1)')).toBe(false);
     expect(isAllowedRedirect('otherapp://steal')).toBe(false);
     expect(isAllowedRedirect('not a url')).toBe(false);

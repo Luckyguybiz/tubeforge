@@ -249,7 +249,7 @@ describe('POST /api/v1/auth/youtube/start', () => {
   it('returns a Google URL for the key holder with the app redirect', async () => {
     process.env.CRON_SECRET = 'cron-secret';
     const { POST } = await import('@/app/api/v1/auth/youtube/start/route');
-    const res = await POST(post('/api/v1/auth/youtube/start', { redirectUri: 'autopost://connected', timezone: 'Asia/Almaty' }));
+    const res = await POST(post('/api/v1/auth/youtube/start', { redirectUri: 'autopost://channels', timezone: 'Asia/Almaty' }));
     expect(res.status).toBe(200);
     const body = await res.json();
     const url = new URL(body.authorizationUrl);

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tapOnConfirmPage } from './connect-confirm-helper';
 
 const m = vi.hoisted(() => ({
   user: vi.fn(), limit: vi.fn(), planRoom: vi.fn(), reconnect: vi.fn(),
@@ -91,7 +92,7 @@ describe('connecting Tumblr from the phone app', () => {
     expect(state).toMatch(/^[a-f0-9]{64}$/);
 
     vi.stubGlobal('fetch', tumblr([{ name: 'main-blog', uuid: UUID, primary: true, type: 'public' }]));
-    const back = await callback(new Request(`https://tubeforge.co/api/v1/auth/tumblr/callback?code=c-1&state=${state}`));
+    const back = await tapOnConfirmPage(await callback(new Request(`https://tubeforge.co/api/v1/auth/tumblr/callback?code=c-1&state=${state}`)));
     expect(back.headers.get('location')!.split('?')[0]).toBe('autopost://channels');
     expect(query(back)).toEqual({ status: 'ok', channelId: 'tumblr:' + UUID, count: '1' });
     expect(m.channel.upsert).toHaveBeenCalledWith(expect.objectContaining({
@@ -112,7 +113,7 @@ describe('connecting Tumblr from the phone app', () => {
   it('explains an account without a usable primary blog', async () => {
     const state = await startedState();
     vi.stubGlobal('fetch', tumblr([{ name: 'main-blog', uuid: UUID, primary: true, type: 'private' }]));
-    const back = await callback(new Request(`https://tubeforge.co/api/v1/auth/tumblr/callback?code=c&state=${state}`));
+    const back = await tapOnConfirmPage(await callback(new Request(`https://tubeforge.co/api/v1/auth/tumblr/callback?code=c&state=${state}`)));
     expect(query(back)).toEqual({ status: 'error', reason: 'tumblr_no_blog' });
     expect(m.account.upsert).not.toHaveBeenCalled();
   });
@@ -120,7 +121,7 @@ describe('connecting Tumblr from the phone app', () => {
   it('explains missing permissions when the grant has no refresh token', async () => {
     const state = await startedState();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ access_token: 'at-1', expires_in: 2520, scope: 'basic write' })));
-    const back = await callback(new Request(`https://tubeforge.co/api/v1/auth/tumblr/callback?code=c&state=${state}`));
+    const back = await tapOnConfirmPage(await callback(new Request(`https://tubeforge.co/api/v1/auth/tumblr/callback?code=c&state=${state}`)));
     expect(query(back)).toEqual({ status: 'error', reason: 'social_scope_missing' });
   });
 

@@ -23,8 +23,9 @@ describe('YouTube channel consent requests', () => {
     expect(url.searchParams.get('prompt')?.split(' ')).toEqual(expect.arrayContaining(['consent','select_account']));
     expect(url.searchParams.get('access_type')).toBe('offline');
   });
-  it('keeps incremental consent for existing web API integrations', async () => {
-    const response = await mobileStart(request({ redirectUri: 'https://integrator.example.invalid/channels' }));
+  it('keeps incremental consent for the web return address', async () => {
+    expect((await mobileStart(request({ redirectUri: 'https://integrator.example.invalid/channels' }))).status).toBe(400);
+    const response = await mobileStart(request({ redirectUri: 'https://tubeforge.co/autopost' }));
     const url = new URL((await response.json()).authorizationUrl);
     expect(url.hostname).toBe('accounts.google.com');
     expect(url.searchParams.get('include_granted_scopes')).toBe('true');

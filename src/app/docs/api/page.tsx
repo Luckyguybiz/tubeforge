@@ -145,11 +145,12 @@ curl -X POST https://tubeforge.co/api/v1/youtube/upload \\
           <EndpointBlock
             method="POST"
             path="/api/v1/auth/youtube/start"
-            description="(Phase 3b) Begin OAuth flow for an external end-user. Returns authorizationUrl."
+            description="(Phase 3b) Begin OAuth flow for an external end-user. Returns authorizationUrl. redirectUri is one of the fixed return addresses: autopost://channels or https://tubeforge.co/autopost. Send codeChallenge (base64url SHA-256 of your code verifier), then finish with POST /api/v1/auth/connect/finish."
             body={`{
   "externalUserId": "maker_42",
   "displayName":    "Optional name for admin debug",
-  "redirectUri":    "https://your-app.com/oauth-done"
+  "redirectUri":    "https://tubeforge.co/autopost",
+  "codeChallenge":  "base64url(SHA-256(codeVerifier))"
 }`}
           />
         </Section>

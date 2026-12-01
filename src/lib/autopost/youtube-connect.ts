@@ -12,6 +12,7 @@
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/server/db';
 import { assertPlanRoom } from './billing/entitlement';
 import { env } from '@/lib/env';
@@ -19,6 +20,8 @@ import { API_ENDPOINTS } from '@/lib/constants';
 import { createLogger } from '@/lib/logger';
 import { afterReconnect, ensureSettings } from './service';
 import { consumeStudioState, isStudioState } from './studio-connection';
+import { allowedReturn } from './social/security';
+import { bound, confirmPage, parkConnection, redirectTo, unboundConnectMode, type ParkedConnection } from './connect-binding';
 
 const log = createLogger('youtube-connect');
 
@@ -26,8 +29,6 @@ export const STATE_PREFIX = 'tfy1.';
 const STATE_TTL_SEC = 3600;
 const UPLOAD_SCOPE = 'https://www.googleapis.com/auth/youtube.upload';
 const READONLY_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
-/** Custom schemes a connect flow may return to (mobile apps). */
-const APP_SCHEMES = new Set(['autopost:']);
 
 export interface ConnectState {
   /** ApiKey.id that started the flow. */
@@ -40,6 +41,8 @@ export interface ConnectState {
   cb: string;
   /** Time zone for the channel slots. */
   tz: string | null;
+  /** Bound start: base64url SHA-256 of the app's code verifier (connect-binding.ts). */
+  c?: string;
   n: string;
   iat: number;
 }
@@ -56,14 +59,9 @@ function stateSecret(): string {
   return process.env.CRON_SECRET || env.AUTH_SECRET;
 }
 
-/** https / http URLs and the app schemes are allowed as redirect targets. */
+/** The same fixed return addresses as the other networks: the phone app and the Auto Post site. */
 export function isAllowedRedirect(raw: string): boolean {
-  try {
-    const u = new URL(raw);
-    return u.protocol === 'https:' || u.protocol === 'http:' || APP_SCHEMES.has(u.protocol);
-  } catch {
-    return false;
-  }
+  return allowedReturn(raw);
 }
 
 export function signState(payload: Omit<ConnectState, 'n' | 'iat'>, now = Date.now()): string {
@@ -112,14 +110,10 @@ export function authorizationUrl(state: string, callbackUrl: string, loginHint?:
   return oauth.toString();
 }
 
-function back(redirect: string, params: Record<string, string>): NextResponse {
-  const url = new URL(redirect);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const response = NextResponse.redirect(url.toString(), { status: 302 });
-  response.headers.set('Cache-Control', 'no-store');
-  response.headers.set('Referrer-Policy', 'no-referrer');
-  return response;
-}
+const back = redirectTo;
+type Outcome = Record<string, string> & { status: 'ok' | 'error' };
+/** What linking needs from either state: the API key flow or the studio. */
+interface LinkState { k: string | null; e: string | null; cb: string; tz: string | null }
 
 /** Revokes a Google token. Never throws: the account is cleaned up either way. */
 export async function revokeGoogleToken(token: string | null | undefined): Promise<boolean> {
@@ -148,11 +142,13 @@ async function resolveConnectState(raw: string | null) {
   if (isStudioState(raw, 'youtube')) {
     const studio = await consumeStudioState(raw, 'youtube');
     if (studio instanceof NextResponse) return studio;
-    return { k: null, e: null, r: studio.returnTo, cb: connectCallbackUrl(), tz: studio.timezone, userId: studio.userId };
+    return { k: null, e: null, r: studio.returnTo, cb: connectCallbackUrl(), tz: studio.timezone, c: undefined, userId: studio.userId };
   }
   const verified = verifyState(raw);
   if (verified === null) return new NextResponse('Invalid state', { status: 400 });
   if (verified === 'expired') return new NextResponse('This link has expired. Start connecting the channel again.', { status: 400 });
+  // States signed before the return list was fixed may still name another address.
+  if (!allowedReturn(verified.r)) return new NextResponse('Invalid state', { status: 400 });
   return { ...verified, userId: null };
 }
 
@@ -171,6 +167,30 @@ export async function handleConnectCallback(req: Request): Promise<NextResponse>
   const ownerId = st.userId ?? key?.userId;
   if (!ownerId) return fail('signed_out');
 
+  // Studio states are checked against the signed-in browser session. A key flow waits for its initiator (connect-binding.ts).
+  if (st.k && !(st.c === undefined && unboundConnectMode() === 'allow')) {
+    const parked: ParkedConnection = { flow: 'youtube', platform: 'youtube', userId: ownerId, apiKeyId: st.k, returnTo: st.r,
+      challenge: st.c, code, iss: null, state: { k: st.k, e: st.e, r: st.r, cb: st.cb, tz: st.tz, c: st.c } };
+    const id = await parkConnection(parked);
+    return st.c ? bound(st.r, id) : confirmPage(req, parked, id);
+  }
+  return back(st.r, await linkYouTube(st, ownerId, code));
+}
+
+const ParkedYouTube = z.object({ k: z.string().min(1), e: z.string().nullable(), r: z.string().refine(allowedReturn), cb: z.string().min(1),
+  tz: z.string().nullable(), c: z.string().optional() });
+
+/** Finishes a parked phone connection once its initiator is confirmed. */
+export async function resumeYouTubeConnection(parked: ParkedConnection): Promise<Outcome> {
+  const st = ParkedYouTube.safeParse(parked.state);
+  if (!st.success || st.data.k !== parked.apiKeyId || st.data.r !== parked.returnTo) return { status: 'error', reason: 'expired' };
+  const key = await db.apiKey.findFirst({ where: { id: st.data.k, userId: parked.userId, revokedAt: null }, select: { userId: true } });
+  if (!key) return { status: 'error', reason: 'signed_out' };
+  return linkYouTube(st.data, parked.userId, parked.code);
+}
+
+async function linkYouTube(st: LinkState, ownerId: string, code: string): Promise<Outcome> {
+  const fail = (reason: string): Outcome => ({ status: 'error', reason });
   const tokenRes = await fetch(API_ENDPOINTS.GOOGLE_OAUTH_TOKEN, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -308,7 +328,7 @@ export async function handleConnectCallback(req: Request): Promise<NextResponse>
     })
     .catch(() => undefined);
 
-  const params: Record<string, string> = { status: 'ok', channelId: yt.id };
+  const params: Outcome = { status: 'ok', channelId: yt.id };
   if (st.e) params.externalUserId = st.e;
-  return back(st.r, params);
+  return params;
 }

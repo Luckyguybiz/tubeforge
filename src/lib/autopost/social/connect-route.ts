@@ -13,8 +13,11 @@ import { completeStudioGrant } from './studio-grant';
 import { isStudioState } from '../studio-connection';
 import { rateLimit } from '@/lib/rate-limit';
 import { xConnectRefusal } from '../billing/x-quota';
+import { CodeChallenge, unboundConnectMode, updateRequired } from '../connect-binding';
 
-const Input = z.object({ redirectUri: z.string().refine(allowedReturn), timezone: z.string().refine(isValidTimeZone).default('UTC') }).strict();
+/** codeChallenge binds the connection to this app (connect-binding.ts); apps up to 1.2.6 do not send it. */
+const Input = z.object({ redirectUri: z.string().refine(allowedReturn), timezone: z.string().refine(isValidTimeZone).default('UTC'),
+  codeChallenge: CodeChallenge.optional() }).strict();
 /** Bluesky may start from the person's handle (any PDS); without one it opens the bsky.social sign-in. */
 const BlueskyInput = Input.extend({ handle: z.string().trim().max(260).nullish() }).strict();
 const log = createLogger('autopost-social-connect');
@@ -28,9 +31,10 @@ export async function startBlueskyConnectRoute(req: Request) {
   if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
   const body = await readBody(req, BlueskyInput);
   if (!body.ok) return body.response;
+  if (!body.data.codeChallenge && unboundConnectMode() === 'off') return updateRequired();
   try {
     return ok(await startSocialConnection({ platform: 'bluesky', userId: auth.userId, apiKeyId: auth.apiKeyId,
-      returnTo: body.data.redirectUri, timezone: body.data.timezone }, body.data.handle || null));
+      returnTo: body.data.redirectUri, timezone: body.data.timezone, challenge: body.data.codeChallenge }, body.data.handle || null));
   } catch (error) {
     // Never echo provider answers: they can hold request URIs. The note keeps only the step and status.
     log.warn('Bluesky sign-in could not start', { reason: failureNote(error) });
@@ -61,7 +65,12 @@ export async function startConnectRoute(req: Request, platform: string) {
   if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
   const body = await readBody(req, Input);
   if (!body.ok) return body.response;
-  return ok(await startSocialConnection({ platform, userId: auth.userId, apiKeyId: auth.apiKeyId, returnTo: body.data.redirectUri, timezone: body.data.timezone }));
+  // X codes live 30 seconds, too short for the confirmation page, and apps without the binding have no X: bound only.
+  if (!body.data.codeChallenge && (unboundConnectMode() === 'off' || (platform === 'x' && unboundConnectMode() !== 'allow'))) {
+    return updateRequired();
+  }
+  return ok(await startSocialConnection({ platform, userId: auth.userId, apiKeyId: auth.apiKeyId, returnTo: body.data.redirectUri,
+    timezone: body.data.timezone, challenge: body.data.codeChallenge }));
 }
 
 /** One provider callback serves both the studio grant and the phone channel; the state tells them apart. */
