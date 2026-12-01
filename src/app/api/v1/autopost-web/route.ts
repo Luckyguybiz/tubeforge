@@ -6,7 +6,7 @@ import { fail, ok } from '@/lib/autopost/http';
 import { listMobileChannels, presentPost } from '@/lib/autopost/present';
 import { AutopostError, maintain, mobileV1Platforms, ownedChannel } from '@/lib/autopost/service';
 import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
-import { preferredInstagramLogin, studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
+import { preferredInstagramLogin, studioBlocksNetwork, studioChannelNetwork, studioSocialEnabled } from '@/lib/autopost/social/config';
 import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
 import { socialToken } from '@/lib/autopost/social/tokens';
 import { telegramBotName, telegramStudioConfig } from '@/lib/autopost/social/telegram';
@@ -86,7 +86,9 @@ export async function GET(req: Request) {
     },
     instagramLogin: preferredInstagramLogin(),
     networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId) },
-    channels: channels.flatMap(channel => channel.platform === 'telegram' ? [] : [{ ...channel, platform: channel.platform }]).map((channel) => ({
+    // Telegram, Facebook, Threads, LinkedIn and Pinterest channels are managed in the phone app.
+    channels: channels.flatMap(channel => channel.platform === 'youtube' || studioChannelNetwork(channel.platform)
+      ? [{ ...channel, platform: channel.platform }] : []).map((channel) => ({
       ...channel,
       available: channel.platform === 'youtube' || studioSocialEnabled(channel.platform, userId),
     })),
@@ -103,7 +105,7 @@ export async function POST(req: Request) {
     }
     const channel = await ownedChannel(user.userId, input.channelId);
     const platform = channel.platform.toLowerCase();
-    if (socialPlatform(platform) && !studioSocialEnabled(platform, user.userId)) {
+    if (studioBlocksNetwork(platform, user.userId)) {
       throw new AutopostError(403, 'unavailable', 'This network is not available for this account yet');
     }
     if (platform === 'youtube' && typeof input.madeForKids !== 'boolean') {

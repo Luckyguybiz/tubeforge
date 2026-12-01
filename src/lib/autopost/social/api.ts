@@ -146,6 +146,45 @@ export class SocialApi {
     return identifier((await this.ig(token, accountId, '/media_publish', { creation_id: containerId }, true)).id, true);
   }
 
+  /**
+   * Facebook Page Reel: open an upload session, let Meta fetch the hosted file, then ask to publish.
+   * Returns the video ID; publishing finishes asynchronously and is read with pollFacebookReel.
+   */
+  async startFacebookReel(token: string, pageId: string, videoUrl: string, caption: string): Promise<string> {
+    if (!/^\d{1,40}$/.test(pageId)) throw new SocialApiError('rejected', false, false, 'invalid_page');
+    const session = await this.ig(token, pageId, '/video_reels', { upload_phase: 'start' }, true);
+    const videoId = identifier(session.video_id, true);
+    if (!/^\d{1,40}$/.test(videoId)) throw new SocialApiError('invalid_response', false, true);
+    const version = this.graph.slice(this.graph.lastIndexOf('/') + 1);
+    // Fixed upload host: the session's upload_url is never followed blindly.
+    const upload = await this.request(`https://rupload.facebook.com/video-upload/${version}/${videoId}`, {
+      method: 'POST', headers: { Authorization: `OAuth ${token}`, file_url: videoUrl },
+    }, true);
+    if (upload.success !== true) throw new SocialApiError('rejected', false, false, 'upload_failed');
+    const finish = await this.ig(token, pageId, '/video_reels', {
+      video_id: videoId, upload_phase: 'finish', video_state: 'PUBLISHED', description: caption,
+    }, true);
+    if (finish.success !== true) throw new SocialApiError('invalid_response', false, true);
+    return videoId;
+  }
+
+  async pollFacebookReel(token: string, videoId: string): Promise<{ published: boolean }> {
+    const data = await this.ig(token, videoId, '', { fields: 'status' });
+    const status = data.status && typeof data.status === 'object' ? data.status as Json : null;
+    if (!status) throw new SocialApiError('invalid_response', true);
+    const phase = (name: string) => {
+      const value = status[name];
+      return value && typeof value === 'object' ? value as Json : {};
+    };
+    const video = String(status.video_status ?? '');
+    const failed = ['error', 'upload_failed', 'expired'].includes(video)
+      || [phase('uploading_phase'), phase('processing_phase'), phase('publishing_phase')].some(p => p.status === 'error')
+      || phase('publishing_phase').publish_status === 'error';
+    if (failed) throw new SocialApiError('rejected', false, false, `facebook_${video || 'error'}`.slice(0, 80));
+    const publishing = phase('publishing_phase');
+    return { published: publishing.publish_status === 'published' || publishing.status === 'complete' || publishing.status === 'completed' };
+  }
+
   async instagramPermalink(token: string, mediaId: string): Promise<string | null> {
     const data = await this.ig(token, mediaId, '', { fields: 'permalink' });
     if (typeof data.permalink !== 'string') return null;

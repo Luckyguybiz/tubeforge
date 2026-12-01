@@ -1,5 +1,6 @@
-import { completeStudioGrant } from '@/lib/autopost/social/studio-grant';
+import { grantCallbackRoute } from '@/lib/autopost/social/connect-route';
 
+export const dynamic = 'force-dynamic';
 export function GET(req: Request) {
-  return completeStudioGrant(req, 'linkedin');
+  return grantCallbackRoute(req, 'linkedin');
 }

@@ -5,7 +5,8 @@ export const platformLabel = { youtube: 'YouTube', instagram: 'Instagram', tikto
 export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
 export const isStudioVideo = (file: File) => file.size > 0 && file.size <= MAX_UPLOAD_BYTES && /\.(mp4|mov|webm)$/i.test(file.name);
 export type ComposerStart = { file?: File; channelId?: string; day?: string };
-export type StudioChannel = Omit<MobileChannel, 'platform'> & { platform: Exclude<MobileChannel['platform'], 'telegram'>; available: boolean };
+/** The studio composer shows YouTube, Instagram and TikTok channels; other networks are managed in the phone app or as studio grants. */
+export type StudioChannel = Omit<MobileChannel, 'platform'> & { platform: 'youtube' | 'instagram' | 'tiktok'; available: boolean };
 export type StudioNetworks = Record<StudioChannel['platform'], boolean>;
 export type StudioTelegram = { canConnect: boolean; bot: string | null; identity: { name: string; username: string | null } | null; channels: { id: string; title: string; username: string | null }[] };
 export type StudioData = { telegram?: StudioTelegram; instagramLogin?: 'instagram' | 'facebook'; threads?: { canConnect:boolean; profiles:{id:string;expired:boolean;canPublish:boolean}[] }; pinterest?: { canConnect: boolean; accountIds: string[] }; vimeo?: { canConnect: boolean; accountIds: string[] }; linkedin?: { canConnect: boolean; profiles: { id: string; expired: boolean }[] }; mastodon?: { canConnect: boolean; accountIds: string[] }; networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };

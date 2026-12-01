@@ -4,7 +4,7 @@ import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
 import { presentPost, socialRetryRevision } from '@/lib/autopost/present';
 import { AUTOPOST_REF, AutopostError, cancelVideo, ownedJob, rescheduleVideo, retryVideo } from '@/lib/autopost/service';
-import { studioSocialEnabled, socialPlatform } from '@/lib/autopost/social/config';
+import { studioBlocksNetwork, studioChannelNetwork, studioSocialEnabled } from '@/lib/autopost/social/config';
 
 const timestamp = z.string().datetime({ offset: true });
 const Change = z.discriminatedUnion('action', [
@@ -27,7 +27,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (socialRetryRevision(job) !== change.revision) {
         return fail(409, 'invalid_state', 'This failure is no longer eligible for retry');
       }
-      if (!socialPlatform(platform) || !studioSocialEnabled(platform, user.userId)) {
+      if (!studioChannelNetwork(platform) || !studioSocialEnabled(platform, user.userId)) {
         return fail(403, 'platform_unavailable', 'Publishing to this network is unavailable for this account');
       }
       return ok({ post: presentPost(await retryVideo(job)) });
@@ -37,7 +37,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       throw new AutopostError(409, 'invalid_state', 'This job changed. Open it again to see its current schedule.');
     }
     if (change.action === 'cancel') return ok({ post: presentPost(await cancelVideo(job)) });
-    if (socialPlatform(platform) && !studioSocialEnabled(platform, user.userId)) {
+    if (studioBlocksNetwork(platform, user.userId)) {
       return fail(403, 'platform_unavailable', 'Publishing to this network is unavailable for this account');
     }
     return ok({ post: presentPost(await rescheduleVideo(job, change.at)) });

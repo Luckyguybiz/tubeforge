@@ -1,17 +1,31 @@
-export type SocialPlatform = 'instagram' | 'tiktok';
+export type SocialPlatform = 'instagram' | 'tiktok' | 'facebook';
 export function socialPlatform(value: string): value is SocialPlatform {
+  return value === 'instagram' || value === 'tiktok' || value === 'facebook';
+}
+/** Channel networks the web studio composer publishes to; the rest are managed from the phone app. */
+export type StudioChannelNetwork = 'instagram' | 'tiktok';
+export function studioChannelNetwork(value: string): value is StudioChannelNetwork {
   return value === 'instagram' || value === 'tiktok';
 }
+/** Networks whose app channel reuses the studio OAuth grant: one Account row serves both. */
+export type GrantChannelPlatform = 'threads' | 'linkedin' | 'pinterest';
+export function grantChannelPlatform(value: string): value is GrantChannelPlatform {
+  return value === 'threads' || value === 'linkedin' || value === 'pinterest';
+}
+/** Every network a phone can connect through the OAuth start and callback pair. */
+export type ConnectPlatform = SocialPlatform | GrantChannelPlatform;
 export type InstagramLogin = 'facebook' | 'instagram';
 export function preferredInstagramLogin(): InstagramLogin {
   return process.env.AUTOPOST_INSTAGRAM_APP_ID || process.env.AUTOPOST_INSTAGRAM_APP_SECRET ? 'instagram' : 'facebook';
 }
 export function socialConfig(platform: SocialPlatform, login: InstagramLogin = preferredInstagramLogin()) {
   const direct = platform === 'instagram' && login === 'instagram';
-  const instagramId = direct ? process.env.AUTOPOST_INSTAGRAM_APP_ID : process.env.AUTOPOST_META_APP_ID;
-  const instagramSecret = direct ? process.env.AUTOPOST_INSTAGRAM_APP_SECRET : process.env.AUTOPOST_META_APP_SECRET;
-  const clientId = platform === 'instagram' ? instagramId : process.env.AUTOPOST_TIKTOK_CLIENT_KEY;
-  const clientSecret = platform === 'instagram' ? instagramSecret : process.env.AUTOPOST_TIKTOK_CLIENT_SECRET;
+  // Facebook Page Reels use the same Meta app as Instagram through Facebook Login.
+  const meta = platform === 'facebook' || (platform === 'instagram' && !direct);
+  const clientId = meta ? process.env.AUTOPOST_META_APP_ID
+    : platform === 'instagram' ? process.env.AUTOPOST_INSTAGRAM_APP_ID : process.env.AUTOPOST_TIKTOK_CLIENT_KEY;
+  const clientSecret = meta ? process.env.AUTOPOST_META_APP_SECRET
+    : platform === 'instagram' ? process.env.AUTOPOST_INSTAGRAM_APP_SECRET : process.env.AUTOPOST_TIKTOK_CLIENT_SECRET;
   if (!clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
   return {
     clientId, clientSecret, direct,
@@ -38,14 +52,28 @@ export type StudioGrantPlatform = 'mastodon' | 'linkedin' | 'pinterest' | 'threa
 export function studioGrantConfig(platform: StudioGrantPlatform, userId: string) {
   const clientId = process.env['AUTOPOST_' + platform.toUpperCase() + '_CLIENT_ID'];
   const clientSecret = process.env['AUTOPOST_' + platform.toUpperCase() + '_CLIENT_SECRET'];
-  if (!userId || !isSocialTester(userId) || !clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
+  // Testers until the provider approves the app; then AUTOPOST_<NETWORK>_PUBLIC opens it to everyone.
+  const open = isSocialTester(userId) || process.env['AUTOPOST_' + platform.toUpperCase() + '_PUBLIC'] === 'true';
+  if (!userId || !open || !clientId || !clientSecret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
   return { clientId, clientSecret };
 }
-export function studioSocialEnabled(platform: SocialPlatform | StudioGrantPlatform, userId: string): boolean {
+export function studioSocialEnabled(platform: Exclude<SocialPlatform, 'facebook'> | StudioGrantPlatform, userId: string): boolean {
   if (platform === 'mastodon' || platform === 'linkedin' || platform === 'pinterest' || platform === 'threads' || platform === 'vimeo') return Boolean(studioGrantConfig(platform,userId));
   return socialEnabled(platform, userId) && (platform !== 'tiktok' || isSocialTester(userId) || process.env.AUTOPOST_TIKTOK_WEB_PUBLIC === 'true');
 }
 export function channelId(platform: SocialPlatform, remoteId: string): string {
   if (!/^[A-Za-z0-9_-]{1,90}$/.test(remoteId)) throw new Error('Invalid remote account identifier');
-  return `${platform === 'instagram' ? 'ig' : 'tt'}:${remoteId}`;
+  return `${{ instagram: 'ig', tiktok: 'tt', facebook: 'fb' }[platform]}:${remoteId}`;
+}
+/** Same identifiers the studio grant stores, so the app channel and the studio share one grant. */
+export function grantChannelId(platform: GrantChannelPlatform, remoteId: string): string {
+  if (!/^[A-Za-z0-9_-]{1,90}$/.test(remoteId)) throw new Error('Invalid remote account identifier');
+  return { threads: 'threads:', linkedin: 'urn:li:person:', pinterest: 'pinterest:' }[platform] + remoteId;
+}
+
+/** True when the web studio must not act on a channel of this network for this person. */
+export function studioBlocksNetwork(network: string, userId: string): boolean {
+  if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
+  // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
+  return socialPlatform(network) || grantChannelPlatform(network);
 }

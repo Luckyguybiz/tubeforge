@@ -64,7 +64,8 @@ export function socialAuthorizationUrl(platform: SocialPlatform, state: string):
   url.searchParams.set('redirect_uri', cfg.callback);
   url.searchParams.set('state', state);
   const instagramScopes = cfg.direct ? directScopes.join(',') : 'instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement';
-  url.searchParams.set('scope', platform === 'tiktok' ? 'user.info.basic,video.publish' : instagramScopes);
+  url.searchParams.set('scope', platform === 'tiktok' ? 'user.info.basic,video.publish'
+    : platform === 'facebook' ? FACEBOOK_SCOPES.join(',') : instagramScopes);
   if (platform === 'tiktok') url.searchParams.set('disable_auto_auth', '1');
   else if (cfg.direct) {
     url.searchParams.set('enable_fb_login', 'false');
@@ -94,6 +95,65 @@ export async function getTikTokProfile(accessToken: string, openId: string) {
   const profile = z.object({ data: z.object({ user: z.object({ open_id: z.string(), display_name: z.string(), avatar_url: z.string().optional() }) }) }).parse(raw).data.user;
   if (profile.open_id !== openId) throw new SocialApiError('auth');
   return profile;
+}
+
+/** Facebook Login permissions for publishing Reels to a Page the person manages. */
+export const FACEBOOK_SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'];
+const FacebookPage = z.object({
+  id: z.string().regex(/^\d{1,40}$/), name: z.string().min(1), access_token: z.string().min(1).optional(),
+  tasks: z.array(z.string()).optional(),
+  picture: z.object({ data: z.object({ url: z.string().url().optional() }).optional() }).optional(),
+});
+function facebookIdentity(page: z.infer<typeof FacebookPage>): SocialIdentity | null {
+  // Reels need a Page token of someone allowed to create content on that Page.
+  if (!page.access_token || (page.tasks && !page.tasks.includes('CREATE_CONTENT'))) return null;
+  return { remoteId: page.id, title: page.name, thumbnail: page.picture?.data?.url ?? null,
+    accessToken: page.access_token, refreshToken: null, expiresAt: null, scope: FACEBOOK_SCOPES.join(',') };
+}
+
+async function facebookPages(graph: string, userToken: string, appId: string): Promise<SocialIdentity[]> {
+  const headers = { Authorization: `Bearer ${userToken}` };
+  const fields = 'id,name,access_token,tasks,picture{url}';
+  const identities = new Map<string, SocialIdentity>();
+  let after: string | undefined;
+  for (let page = 0; page < 10; page++) {
+    const url = new URL(`${graph}/me/accounts`);
+    url.searchParams.set('fields', fields);
+    url.searchParams.set('limit', '100');
+    if (after) url.searchParams.set('after', after);
+    const data = z.object({
+      data: z.array(FacebookPage),
+      paging: z.object({ next: z.string().optional(), cursors: z.object({ after: z.string().optional() }).optional() }).optional(),
+    }).parse(await json(url.toString(), { headers }));
+    for (const item of data.data) {
+      const identity = facebookIdentity(item);
+      if (identity && !identities.has(identity.remoteId)) identities.set(identity.remoteId, identity);
+    }
+    if (!data.paging?.next || !data.paging.cursors?.after) break;
+    after = data.paging.cursors.after;
+  }
+  // Business-portfolio Pages appear only as explicit targets of the granted permission.
+  const debugUrl = new URL(`${graph}/debug_token`);
+  debugUrl.searchParams.set('input_token', userToken);
+  const inspection = await json(debugUrl.toString(), { headers }).catch(() => null);
+  if (inspection) {
+    const { data: token } = z.object({ data: z.object({
+      app_id: z.string(), is_valid: z.boolean(),
+      granular_scopes: z.array(z.object({ scope: z.string(), target_ids: z.array(z.string()).optional() })).default([]),
+    }) }).parse(inspection);
+    if (!token.is_valid || token.app_id !== appId) throw new SocialApiError('auth');
+    const targets = token.granular_scopes.find(grant => grant.scope === 'pages_manage_posts')?.target_ids ?? [];
+    for (const pageId of targets.slice(0, 50)) {
+      if (identities.has(pageId) || !/^\d{1,40}$/.test(pageId)) continue;
+      const url = new URL(`${graph}/${pageId}`);
+      url.searchParams.set('fields', fields);
+      const raw = await json(url.toString(), { headers }).catch(() => null);
+      const parsed = raw ? FacebookPage.safeParse(raw) : null;
+      const identity = parsed?.success && parsed.data.id === pageId ? facebookIdentity(parsed.data) : null;
+      if (identity) identities.set(identity.remoteId, identity);
+    }
+  }
+  return [...identities.values()];
 }
 
 export async function exchangeSocialCode(platform: SocialPlatform, code: string): Promise<SocialIdentity[]> {
@@ -136,11 +196,16 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
     await json(`${graph}/oauth/access_token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, ...params }) }));
   const short = await metaToken({ redirect_uri: cfg.callback, code });
+  // Page tokens obtained with a long-lived user token do not expire.
   const long = await metaToken({ grant_type: 'fb_exchange_token', fb_exchange_token: short.access_token });
   const headers = { Authorization: `Bearer ${long.access_token}` };
   const permissions = z.object({ data: z.array(z.object({ permission: z.string(), status: z.string() })) })
     .parse(await json(`${graph}/me/permissions`, { headers }));
   const granted = new Set(permissions.data.filter(p => p.status === 'granted').map(p => p.permission));
+  if (platform === 'facebook') {
+    if (!FACEBOOK_SCOPES.every(p => granted.has(p))) throw new SocialApiError('auth', false, false, 'scope_missing');
+    return facebookPages(graph, long.access_token, cfg.clientId);
+  }
   if (!['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'].every(p => granted.has(p))) {
     throw new SocialApiError('auth', false, false, 'scope_missing');
   }

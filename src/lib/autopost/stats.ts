@@ -12,7 +12,7 @@ import { socialGrant } from './social/tokens';
 
 const log = createLogger('autopost-stats');
 
-export type StatsNetwork = 'youtube' | 'instagram' | 'tiktok' | 'telegram';
+export type StatsNetwork = 'youtube' | 'instagram' | 'tiktok' | 'telegram' | 'facebook' | 'threads' | 'linkedin' | 'pinterest';
 /** Why a network has no numbers yet. */
 export type StatsGap = 'pending_access' | 'not_available' | 'reconnect';
 
@@ -181,6 +181,8 @@ export async function buildStats(userId: string, days: number, now = new Date(),
   // TikTok counters need the video.list permission, Telegram bots cannot read post views.
   gaps.set('tiktok', 'pending_access');
   gaps.set('telegram', 'not_available');
+  // Insights for the newer networks need their own permissions after app review.
+  for (const network of ['facebook', 'threads', 'linkedin', 'pinterest'] as const) gaps.set(network, 'pending_access');
 
   const networks = new Map<StatsNetwork, NetworkStats>();
   const totals = { ...empty(), published: 0, followers: null as number | null };
@@ -240,7 +242,7 @@ export async function buildStats(userId: string, days: number, now = new Date(),
     entry.daily = own ? [...own.now.values()] : [...blankDays(0).values()];
     entry.previousDaily = own ? [...own.before.values()] : [...blankDays(days).values()];
   }
-  const order: StatsNetwork[] = ['instagram', 'tiktok', 'youtube', 'telegram'];
+  const order: StatsNetwork[] = ['instagram', 'tiktok', 'youtube', 'facebook', 'threads', 'pinterest', 'linkedin', 'telegram'];
   const data: MobileStats = {
     days, from: from.toISOString(), to: to.toISOString(), updatedAt: now.toISOString(),
     totals, previous,

@@ -36,3 +36,15 @@ export async function exchangePinterestCode(client:{clientId:string;clientSecret
   return {remoteId:account.id,title:account.username,thumbnail:account.profile_image??null,accessToken:token.access_token,
     refreshToken:token.refresh_token??null,expiresAt:Math.floor(Date.now()/1000)+token.expires_in,scope:[...baseScopes, ...(includeSecretBoards ? privateScopes.filter(s=>granted.has(s)) : [])].join(',')};
 }
+
+/** Pinterest access tokens last 30 days; the refresh token renews them without the person. */
+export async function refreshPinterestToken(client:{clientId:string;clientSecret:string},refreshToken:string) {
+  if (!client.clientId || !client.clientSecret || !refreshToken) throw new Error('Incomplete Pinterest renewal');
+  const response=await fetch('https://api.pinterest.com/v5/oauth/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20_000),
+    headers:{Authorization:'Basic '+Buffer.from(client.clientId+':'+client.clientSecret).toString('base64')},
+    body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refreshToken}),
+  });
+  if (!response.ok) throw new Error('Pinterest token renewal returned HTTP '+response.status);
+  const token=z.object({access_token:z.string().min(1),expires_in:z.number().positive(),refresh_token:z.string().min(1).optional()}).parse(await response.json());
+  return {accessToken:token.access_token,expiresAt:Math.floor(Date.now()/1000)+token.expires_in,refreshToken:token.refresh_token ?? null};
+}

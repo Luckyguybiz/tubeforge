@@ -4,29 +4,60 @@ import { z } from 'zod';
 import { db } from '@/server/db';
 import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
-import { accountProvider, channelId, socialConfig, type SocialPlatform } from './config';
-import { exchangeSocialCode, socialAuthorizationUrl } from './oauth-api';
+import { accountProvider, channelId, grantChannelId, grantChannelPlatform, socialConfig, studioGrantConfig,
+  type ConnectPlatform, type GrantChannelPlatform } from './config';
+import { exchangeSocialCode, socialAuthorizationUrl, type SocialIdentity } from './oauth-api';
+import { exchangeThreadsCode, threadsAuthorizationUrl } from './threads-oauth';
+import { exchangeLinkedInMemberCode, linkedinMemberAuthorizationUrl } from './linkedin-oauth';
+import { exchangePinterestCode, pinterestAuthorizationUrl } from './pinterest-oauth';
+import { PinterestVideo } from './pinterest-video';
 import { allowedReturn, openToken, sealToken } from './security';
 import { SocialApiError } from './api';
 import { consumeStudioState, isStudioState } from '../studio-connection';
 
 const State = z.object({
-  platform: z.enum(['instagram', 'tiktok']), userId: z.string(), apiKeyId: z.string(),
+  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
 });
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const PREFIX = 'autopost-social:';
+const CHANNEL_PLATFORM = {
+  instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
+} as const;
+
+/** OAuth client for a network and person; null while the network is closed to them. */
+export function connectClient(platform: ConnectPlatform, userId: string) {
+  return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
+}
+
+function authorizationUrl(platform: ConnectPlatform, state: string, clientId: string) {
+  if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
+  if (platform === 'linkedin') return linkedinMemberAuthorizationUrl(clientId, state);
+  if (platform === 'pinterest') return pinterestAuthorizationUrl(clientId, state, false);
+  return socialAuthorizationUrl(platform, state);
+}
+
+async function exchangeGrantCode(platform: GrantChannelPlatform, client: { clientId: string; clientSecret: string }, code: string) {
+  if (platform === 'threads') return exchangeThreadsCode(client, code);
+  if (platform === 'linkedin') return exchangeLinkedInMemberCode(client, code);
+  const identity = await exchangePinterestCode(client, code, false);
+  // Video pins need a public board; say so now instead of failing the first scheduled post.
+  const { boards } = await new PinterestVideo(identity.accessToken, identity.scope).boards();
+  if (!boards.some(board => board.privacy === 'PUBLIC')) throw new Error('pinterest_no_board');
+  return identity;
+}
 
 export async function startSocialConnection(input: z.infer<typeof State>) {
   const data = State.parse(input);
-  if (!socialConfig(data.platform)) throw new Error('Social provider is not configured');
+  const client = connectClient(data.platform, data.userId);
+  if (!client) throw new Error('Social provider is not configured');
   const state = randomBytes(32).toString('hex');
   const digest = hash(state);
   const expires = new Date(Date.now() + 10 * 60_000);
   await db.verificationToken.create({ data: {
     token: digest, expires, identifier: PREFIX + sealToken(JSON.stringify(data), `oauth:${digest}`),
   } });
-  return { authorizationUrl: socialAuthorizationUrl(data.platform, state), expiresAt: expires.toISOString() };
+  return { authorizationUrl: authorizationUrl(data.platform, state, client.clientId), expiresAt: expires.toISOString() };
 }
 
 function back(url: string, params: Record<string, string>) {
@@ -38,10 +69,11 @@ function back(url: string, params: Record<string, string>) {
   return response;
 }
 
-export async function completeSocialConnection(req: Request, platform: SocialPlatform) {
+export async function completeSocialConnection(req: Request, platform: ConnectPlatform) {
   const query = new URL(req.url).searchParams;
   const state = query.get('state');
-  if (isStudioState(state, platform)) {
+  // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes.
+  if (!grantChannelPlatform(platform) && platform !== 'facebook' && isStudioState(state, platform)) {
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
     return finishSocialConnection(query, { ...studio, apiKeyId: null, platform });
@@ -71,13 +103,17 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
   const code = query.get('code');
   if (!code) return fail('provider_error');
   try {
-    const identities = await exchangeSocialCode(platform, code);
-    if (identities.length === 0) return fail('social_no_channel');
+    const client = connectClient(platform, input.userId);
+    if (!client) return fail('unavailable');
+    const identities: SocialIdentity[] = grantChannelPlatform(platform)
+      ? [await exchangeGrantCode(platform, client, code)]
+      : await exchangeSocialCode(platform, code);
+    if (identities.length === 0) return fail(platform === 'facebook' ? 'facebook_no_page' : 'social_no_channel');
     const connected: string[] = [];
     await db.$transaction(async (tx) => {
       for (const identity of identities) {
-        const id = channelId(platform, identity.remoteId);
-        const provider = accountProvider(platform);
+        const id = grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
+        const provider = grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
         const [existing, account] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { userId: true } }),
           tx.account.findUnique({ where: { provider_providerAccountId: { provider, providerAccountId: id } }, select: { userId: true } }),
@@ -89,10 +125,10 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
           access_token: sealToken(identity.accessToken, `${context}:access`),
           refresh_token: identity.refreshToken ? sealToken(identity.refreshToken, `${context}:refresh`) : null,
           expires_at: identity.expiresAt, scope: identity.scope, token_type: 'Bearer',
-          session_state: socialConfig(platform)!.clientId,
+          session_state: client.clientId,
         };
         await tx.channel.upsert({ where: { id },
-          create: { id, userId: input.userId, title: identity.title, thumbnail: identity.thumbnail, platform: platform === 'instagram' ? 'INSTAGRAM' : 'TIKTOK' },
+          create: { id, userId: input.userId, title: identity.title, thumbnail: identity.thumbnail, platform: CHANNEL_PLATFORM[platform] },
           update: { title: identity.title, thumbnail: identity.thumbnail },
         });
         await tx.account.upsert({ where: { provider_providerAccountId: { provider, providerAccountId: id } },
@@ -110,7 +146,7 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
     return back(input.returnTo, { status: 'ok', channelId: connected[0], count: String(connected.length) });
   } catch (error) {
     // Provider errors can contain secrets in URLs. Never echo or log raw exceptions.
-    return fail(error instanceof Error && error.message === 'channel_taken' ? 'channel_taken'
+    return fail(error instanceof Error && (error.message === 'channel_taken' || error.message === 'pinterest_no_board') ? error.message
       : error instanceof AutopostError && error.code === 'plan_limit' ? 'plan_limit'
       : error instanceof SocialApiError && error.providerCode === 'scope_missing' ? 'social_scope_missing' : 'provider_error');
   }

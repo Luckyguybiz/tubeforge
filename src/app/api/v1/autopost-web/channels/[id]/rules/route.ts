@@ -4,7 +4,7 @@ import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
 import { rulesSchema } from '@/lib/autopost/rules-schema';
 import { AutopostError, activePauseUntil, ensureSettings, ownedChannel, rulesOf, updateSettings } from '@/lib/autopost/service';
-import { socialPlatform, studioSocialEnabled } from '@/lib/autopost/social/config';
+import { studioBlocksNetwork } from '@/lib/autopost/social/config';
 
 const instant = z.string().datetime().transform(value => new Date(value).toISOString()).nullable();
 const pause = z.object({ until: instant, expected: instant }).strict();
@@ -24,7 +24,7 @@ async function handle(req: Request, ctx: Ctx) {
   try {
     const channel = await ownedChannel(user.userId, id);
     const network = channel.platform.toLowerCase();
-    if (socialPlatform(network) && !studioSocialEnabled(network, user.userId)) {
+    if (studioBlocksNetwork(network, user.userId)) {
       return fail(403, 'platform_unavailable', 'This network is not available in this workspace');
     }
     if (req.method === 'GET') return readback(await ensureSettings(id));

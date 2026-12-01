@@ -58,7 +58,9 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
 
   let revoked = accounts.length === 0;
   // A Telegram channel has no per-channel grant to revoke: the shared bot stays until the owner removes it.
-  if (channel.platform === 'TELEGRAM') revoked = false;
+  // Facebook Page tokens and the Threads, LinkedIn and Pinterest grants are also used by other Pages or by the studio:
+  // they are removed here, not revoked at the provider.
+  if (!['YOUTUBE', 'INSTAGRAM', 'TIKTOK'].includes(channel.platform)) revoked = false;
   else for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
     ? await revokeGoogleToken(a.refresh_token ?? a.access_token)
     : await revokeSocialToken(channel.platform === 'TIKTOK' ? 'tiktok' : 'instagram', who.userId, channel.id, a.access_token)) || revoked;

@@ -5,7 +5,9 @@ import { SOCIAL_CAPTION_LIMIT } from './caption';
 
 export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
-  platform: SocialPlatform | 'telegram';
+  platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest';
+  /** Pinterest board chosen when the post starts, kept so a retry pins to the same board. */
+  target?: string;
   startedAt?: string;
   providerId?: string;
   remoteId?: string | null;
@@ -27,7 +29,9 @@ export async function advanceDelivery(
     return state;
   };
   if (state.stage === 'published') return state;
-  if (state.platform === 'telegram') throw new SocialApiError('rejected', false, false, 'unsupported_platform');
+  if (state.platform === 'telegram' || state.platform === 'threads' || state.platform === 'linkedin' || state.platform === 'pinterest') {
+    throw new SocialApiError('rejected', false, false, 'unsupported_platform');
+  }
   if (state.stage === 'initializing') throw new SocialApiError('network', false, true, 'unknown_delivery');
   if (state.stage !== 'new' && state.startedAt && Date.now() - Date.parse(state.startedAt) > 24 * 3600_000) {
     throw new SocialApiError('rejected', false, true, 'processing_timeout');
@@ -43,7 +47,9 @@ export async function advanceDelivery(
     try {
       const providerId = state.platform === 'instagram'
         ? await api.startInstagram(input.token, input.accountId, input.caption, input.videoUrl)
-        : await api.startTikTok(input.token, input.caption, input.videoUrl, state.options!);
+        : state.platform === 'facebook'
+          ? await api.startFacebookReel(input.token, input.accountId, input.videoUrl, input.caption)
+          : await api.startTikTok(input.token, input.caption, input.videoUrl, state.options!);
       return persist({ stage: 'processing', providerId, nextCheckAt: new Date(Date.now() + 60_000).toISOString() });
     } catch (error) {
       // Only a definite rejection permits starting a new request on retry.
@@ -52,6 +58,12 @@ export async function advanceDelivery(
     }
   }
   if (!state.providerId) throw new SocialApiError('invalid_response', false, true);
+  if (state.platform === 'facebook') {
+    const result = await api.pollFacebookReel(input.token, state.providerId);
+    return persist(result.published
+      ? { stage: 'published', remoteId: state.providerId, externalUrl: `https://www.facebook.com/reel/${state.providerId}` }
+      : { nextCheckAt: new Date(Date.now() + 60_000).toISOString() });
+  }
   if (state.platform === 'tiktok') {
     const result = await api.pollTikTok(input.token, state.providerId);
     return persist(result.published

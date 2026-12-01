@@ -14,6 +14,8 @@ import { localPathFromUrl } from '../media';
 import { TelegramBot, telegramBotConfig } from './telegram';
 import { openChannel, TELEGRAM_CHANNEL_PROVIDER } from './telegram-store';
 import { advanceTelegramDelivery } from './telegram-delivery';
+import { advanceGrantDelivery } from './grant-delivery';
+import { grantChannelPlatform } from './config';
 
 const telegramTypes: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 
@@ -67,7 +69,7 @@ export async function processSocialQueue() {
   const now = new Date();
   const stale = new Date(now.getTime() - 120_000);
   const eligible: Prisma.UploadJobWhereInput = {
-    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM'] }, consumerRef: AUTOPOST_REF,
+    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST'] }, consumerRef: AUTOPOST_REF,
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
     AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
   };
@@ -78,7 +80,7 @@ export async function processSocialQueue() {
     const checkpoint = (candidate.metadata as Prisma.JsonObject | null)?.social;
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
-    if (!['instagram', 'tiktok', 'telegram'].includes(delivery.platform)) continue;
+    if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest'].includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
 
     const lock = randomUUID();
@@ -105,7 +107,9 @@ export async function processSocialQueue() {
       const platform = delivery.platform;
       if (delivery.stage !== 'published' && platform === 'telegram') {
         result = await telegramStep(job, delivery, save);
-      } else if (delivery.stage !== 'published' && platform !== 'telegram') {
+      } else if (delivery.stage !== 'published' && grantChannelPlatform(platform)) {
+        result = await advanceGrantDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform !== 'telegram' && !grantChannelPlatform(platform)) {
         const { token, login } = await socialGrant(job.userId, platform, job.channelId);
         result = await advanceDelivery(delivery, {
           token, accountId: job.channelId.slice(3), caption: socialCaption(job.title, job.description),

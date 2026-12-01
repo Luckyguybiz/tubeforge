@@ -15,12 +15,14 @@ import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
 import { TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
-import { SOCIAL_CAPTION_LIMIT, socialCaption } from './social/caption';
+import { characters, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT } from './social/caption';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
-export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM'];
+export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST'];
+/** Networks published by the social worker rather than the YouTube uploader. */
+export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -365,6 +367,37 @@ function checkSocialCaption(title: string, description: string | null) {
   }
 }
 
+/** Each network's own caption limits, checked before the post is queued. */
+function checkNetworkPost(platform: ChannelPlatform, title: string, description: string | null, size?: number | null) {
+  const caption = socialCaption(title, description);
+  if (platform === 'INSTAGRAM' || platform === 'TIKTOK' || platform === 'FACEBOOK') checkSocialCaption(title, description);
+  if (platform === 'TELEGRAM') checkTelegramPost(title, description, size);
+  if (platform === 'THREADS' && characters(caption) > THREADS_TEXT_LIMIT) {
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 500 characters');
+  }
+  if (platform === 'LINKEDIN' && characters(caption) > LINKEDIN_COMMENTARY_LIMIT) {
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 3000 characters');
+  }
+  if (platform === 'PINTEREST' && characters(title) > PINTEREST_TITLE_LIMIT) {
+    throw new AutopostError(400, 'title_long', 'The title is over 100 characters');
+  }
+  if (platform === 'PINTEREST' && characters(description ?? '') > PINTEREST_DESCRIPTION_LIMIT) {
+    throw new AutopostError(400, 'description_long', 'Pinterest descriptions are limited to 500 characters');
+  }
+}
+
+/** Facebook Reels accept 3 to 90 seconds, LinkedIn up to 30 minutes, Pinterest 4 seconds to 15 minutes. */
+function checkNetworkDuration(platform: ChannelPlatform, seconds: number | null) {
+  if (seconds === null || !Number.isFinite(seconds)) return;
+  const range: Partial<Record<ChannelPlatform, [number, number, string]>> = {
+    FACEBOOK: [3, 90, 'Facebook Reels must be between 3 and 90 seconds long'],
+    LINKEDIN: [3, 1800, 'LinkedIn accepts videos from 3 seconds to 30 minutes'],
+    PINTEREST: [4, 900, 'Pinterest accepts videos from 4 seconds to 15 minutes'],
+  };
+  const rule = range[platform];
+  if (rule && (seconds < rule[0] || seconds > rule[1])) throw new AutopostError(400, 'video_duration', rule[2]);
+}
+
 /** Bot API limits: the caption is the title and description, the file is sent by the bot itself. */
 function checkTelegramPost(title: string, description: string | null, size?: number | null) {
   if (Array.from(socialCaption(title, description)).length > TELEGRAM_CAPTION_LIMIT) {
@@ -452,8 +485,8 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   }
   const title = checkTitle(input.title);
   const description = checkDescription(input.description);
-  if (channel.platform === 'INSTAGRAM' || channel.platform === 'TIKTOK') checkSocialCaption(title, description);
-  if (channel.platform === 'TELEGRAM') checkTelegramPost(title, description, input.size);
+  checkNetworkPost(channel.platform, title, description, input.size);
+  checkNetworkDuration(channel.platform, input.durationSec ?? null);
   let social;
   try { social = await prepareSocialPost(userId, channel, input); }
   catch { throw new AutopostError(400, 'social_settings', 'Review this network publishing settings and try again'); }
@@ -658,12 +691,11 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
   if (patch.title != null) data.title = checkTitle(patch.title);
   if (patch.description != null) data.description = checkDescription(patch.description) || null;
   const where: Prisma.UploadJobWhereInput = { id: job.id, status: job.status };
-  const social = job.targetPlatform === 'INSTAGRAM' || job.targetPlatform === 'TIKTOK' || job.targetPlatform === 'TELEGRAM';
+  const social = socialTargets.includes(job.targetPlatform);
   if (social) {
     const title = data.title ?? job.title;
     const description = data.description === undefined ? job.description : data.description;
-    if (job.targetPlatform === 'TELEGRAM') checkTelegramPost(title, description);
-    else checkSocialCaption(title, description);
+    checkNetworkPost(job.targetPlatform, title, description);
     // A concurrent partial edit must not combine two individually valid changes into an oversized caption.
     where.title = job.title;
     where.description = job.description;
