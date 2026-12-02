@@ -23,6 +23,9 @@ import { advanceXDelivery } from './x-delivery';
 import { advanceMisskeyDelivery } from './misskey-delivery';
 import { advancePixelfedDelivery } from './pixelfed-delivery';
 import { advanceWordpressDelivery } from './wordpress-delivery';
+import { advanceViberDelivery } from './viber-delivery';
+import { advanceGhostDelivery } from './ghost-delivery';
+import { advanceLineDelivery } from './line-delivery';
 import { xDeliveryBlock } from '../billing/x-quota';
 import { grantChannelPlatform } from './config';
 
@@ -79,7 +82,7 @@ export async function processSocialQueue() {
   const stale = new Date(now.getTime() - 120_000);
   const eligible: Prisma.UploadJobWhereInput = {
     targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD', 'X',
-      'MISSKEY', 'PIXELFED', 'WORDPRESS'] },
+      'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE'] },
     consumerRef: AUTOPOST_REF,
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
     AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
@@ -92,7 +95,7 @@ export async function processSocialQueue() {
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
     if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'discord', 'x',
-      'misskey', 'pixelfed', 'wordpress'].includes(delivery.platform)) continue;
+      'misskey', 'pixelfed', 'wordpress', 'viber', 'ghost', 'line'].includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
 
     const lock = randomUUID();
@@ -129,6 +132,12 @@ export async function processSocialQueue() {
         result = await advanceVkDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'discord') {
         result = await advanceDiscordDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'viber') {
+        result = await advanceViberDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'ghost') {
+        result = await advanceGhostDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'line') {
+        result = await advanceLineDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'x') {
         // X bills every request: the plan and the monthly quota are checked before any of them. The post fails
         // without marking the channel broken, and the person retries it after upgrading.
@@ -146,7 +155,7 @@ export async function processSocialQueue() {
         result = await advanceWordpressDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform !== 'telegram' && platform !== 'bluesky' && platform !== 'tumblr'
         && platform !== 'vk' && platform !== 'discord' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed'
-        && platform !== 'wordpress' && !grantChannelPlatform(platform)) {
+        && platform !== 'wordpress' && platform !== 'viber' && platform !== 'ghost' && platform !== 'line' && !grantChannelPlatform(platform)) {
         const { token, login } = await socialGrant(job.userId, platform, job.channelId);
         result = await advanceDelivery(delivery, {
           token, accountId: job.channelId.slice(3), caption: socialCaption(job.title, job.description),

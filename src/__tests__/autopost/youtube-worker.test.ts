@@ -76,7 +76,8 @@ describe('YouTube mobile upload confirmation queue', () => {
     }));
     expect((await tick()).status).toBe(200);
     expect(mock.findFirst).toHaveBeenCalledWith({
-      where: { id: { not: 'job1' }, videoUrl: verificationJob.videoUrl, status: { not: 'COMPLETED' } }, select: { id: true },
+      where: { id: { not: 'job1' }, videoUrl: verificationJob.videoUrl,
+        OR: [{ status: { not: 'COMPLETED' } }, { targetPlatform: { in: ['VIBER', 'LINE'] } }] }, select: { id: true },
     });
     expect(mock.removeMedia).not.toHaveBeenCalled();
     expect(mock.webhook).toHaveBeenCalledTimes(1);

@@ -13,7 +13,7 @@ import { socialGrant } from './social/tokens';
 const log = createLogger('autopost-stats');
 
 export type StatsNetwork = 'youtube' | 'instagram' | 'tiktok' | 'telegram' | 'facebook' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr'
-  | 'vk' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress';
+  | 'vk' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line';
 /** Why a network has no numbers yet. */
 export type StatsGap = 'pending_access' | 'not_available' | 'reconnect';
 
@@ -184,6 +184,8 @@ export async function buildStats(userId: string, days: number, now = new Date(),
   gaps.set('telegram', 'not_available');
   // A webhook can post but cannot read anything back.
   gaps.set('discord', 'not_available');
+  // Viber channel posts and LINE broadcasts return no post id to count views by; the Ghost Admin API has no view counts.
+  for (const network of ['viber', 'ghost', 'line'] as const) gaps.set(network, 'not_available');
   // Insights for the newer networks need their own permissions after app review.
   // X post metrics are billed per post read, so they are not fetched yet.
   // Misskey, Pixelfed and WordPress.com reactions and views are not read yet.
@@ -250,7 +252,7 @@ export async function buildStats(userId: string, days: number, now = new Date(),
     entry.previousDaily = own ? [...own.before.values()] : [...blankDays(days).values()];
   }
   const order: StatsNetwork[] = ['instagram', 'tiktok', 'youtube', 'facebook', 'threads', 'pinterest', 'linkedin', 'bluesky', 'tumblr', 'vk', 'x',
-    'misskey', 'pixelfed', 'wordpress', 'telegram', 'discord'];
+    'misskey', 'pixelfed', 'wordpress', 'telegram', 'discord', 'viber', 'line', 'ghost'];
   const data: MobileStats = {
     days, from: from.toISOString(), to: to.toISOString(), updatedAt: now.toISOString(),
     totals, previous,

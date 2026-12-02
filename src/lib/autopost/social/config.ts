@@ -155,10 +155,45 @@ export function discordChannelId(channelId: string): string {
   return 'discord:' + channelId;
 }
 
+/**
+ * Networks connected by pasting a credential the owner issues themselves (no OAuth app, no review): a Viber channel
+ * token, a Ghost Admin API key and a LINE channel access token. Testers only until AUTOPOST_<NETWORK>_PUBLIC=true;
+ * the sealing key is the only other requirement.
+ */
+export type TokenNetwork = 'viber' | 'ghost' | 'line';
+export function tokenNetwork(value: string): value is TokenNetwork {
+  return value === 'viber' || value === 'ghost' || value === 'line';
+}
+export function tokenNetworkEnabled(network: TokenNetwork, userId: string): boolean {
+  const open = isSocialTester(userId) || process.env[`AUTOPOST_${network.toUpperCase()}_PUBLIC`] === 'true';
+  return Boolean(userId) && open && (process.env.AUTH_SECRET?.length ?? 0) >= 32;
+}
+
+/** A Viber channel is its public account id (pa:<digits>), so a new token for the same channel reconnects it. */
+export function viberChannelId(accountId: string): string {
+  const match = /^pa:(\d{1,40})$/.exec(accountId);
+  if (!match) throw new Error('Invalid Viber channel identifier');
+  return 'viber:' + match[1];
+}
+
+/** A Ghost channel is the site's Admin API address without the scheme: host and optional subdirectory. */
+export function ghostChannelId(base: URL): string {
+  const key = (base.host + base.pathname).toLowerCase().replace(/\/+$/, '');
+  if (!/^[a-z0-9.-]{1,253}(\/[a-z0-9._~-]{1,100}){0,5}$/.test(key)) throw new Error('Invalid Ghost site address');
+  return 'ghost:' + key;
+}
+
+/** A LINE channel is the Official Account's bot user id (U followed by 32 hex digits). */
+export function lineChannelId(botUserId: string): string {
+  if (!/^U[0-9a-f]{32}$/.test(botUserId)) throw new Error('Invalid LINE account identifier');
+  return 'line:' + botUserId;
+}
+
 /** True when the web studio must not act on a channel of this network for this person. */
 export function studioBlocksNetwork(network: string, userId: string): boolean {
   if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
   return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
-    || network === 'vk' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress';
+    || network === 'vk' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress'
+    || tokenNetwork(network);
 }

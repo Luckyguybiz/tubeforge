@@ -26,14 +26,15 @@ import { discordPlan, DISCORD_TRANSCODE_SECONDS } from './social/discord-video';
 import { X_TEXT_LIMIT, X_VIDEO_MIN_SECONDS, X_VIDEO_SECONDS, xTextProblem } from './social/x-post';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
 import { channelLimits } from './social/instance-limits';
+import { tokenFileProblem, tokenTextProblem } from './social/token-limits';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
 export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS'];
+  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE'];
 /** Networks published by the social worker rather than the YouTube uploader. */
 export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS'];
+  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -428,6 +429,9 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   if (platform === 'X' && xTextProblem(title, description)) {
     throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 280 characters as X counts them', { platform: 'x', max: X_TEXT_LIMIT });
   }
+  // Viber and LINE send the caption as its own text message after the video.
+  const text = tokenTextProblem(platform, title, description);
+  if (text) throw new AutopostError(400, text.code, text.message, text.extra);
 }
 
 const LIMIT_NAMES = { misskey: 'Misskey', pixelfed: 'Pixelfed', wordpress: 'WordPress.com' } as const;
@@ -571,6 +575,8 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   await checkChannelPost(userId, channel.id, channel.platform, title, description, input.size);
   checkNetworkDuration(channel.platform, input.durationSec ?? null);
   checkDiscordFile(channel.platform, input.size, input.durationSec);
+  const file = tokenFileProblem(channel.platform, input.ext, input.size, input.durationSec);
+  if (file) throw new AutopostError(400, file.code, file.message, file.extra);
   let social;
   try { social = await prepareSocialPost(userId, channel, input); }
   catch { throw new AutopostError(400, 'social_settings', 'Review this network publishing settings and try again'); }

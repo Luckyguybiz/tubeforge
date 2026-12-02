@@ -76,6 +76,8 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // here only, and the person can also revoke it in the network's own settings.
   // A Discord channel keeps only its webhook URL (sealed); deleting the row forgets it. The webhook itself stays in
   // Discord until a server admin deletes it.
+  // Viber channel tokens, Ghost Admin API keys and LINE channel access tokens were issued by the owner and may serve
+  // other tools: only our sealed copy is deleted. The Viber webhook we set stays until the channel sets another one.
   if (channel.platform === 'BLUESKY') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeBlueskyGrant(who.userId, channel.id, a)) || revoked;

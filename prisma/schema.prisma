@@ -466,6 +466,9 @@ enum ChannelPlatform {
   MISSKEY
   PIXELFED
   WORDPRESS
+  VIBER
+  GHOST
+  LINE
 }
 
 /// Async upload job — populated when /preview or /api/v1/youtube/upload

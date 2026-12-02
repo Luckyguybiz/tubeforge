@@ -30,7 +30,7 @@ describe('web channel schedule', () => {
     m.save.mockResolvedValue(rules);
     const res = await change({ rules: { ...rules, slotTimes: ['9:30','16:00'] }, expected: rules });
     expect(await res.json()).toEqual({ rules, pausedUntil: null });
-    expect(m.findFirst).toHaveBeenCalledWith({ where: { id: 'ch', userId: 'owner', platform: { in: ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS'] } } });
+    expect(m.findFirst).toHaveBeenCalledWith({ where: { id: 'ch', userId: 'owner', platform: { in: ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE'] } } });
     expect(m.save).toHaveBeenCalledWith('owner', 'ch', { rules }, rules);
   });
   it('requires the session, matching origin, owned channel and approved network', async () => {

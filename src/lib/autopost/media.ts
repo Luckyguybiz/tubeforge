@@ -257,6 +257,24 @@ export function localPathFromUrl(url: string): string | null {
   }
 }
 
+/**
+ * The frame of one of our stored videos as a signed https link, for networks that show a preview image from a URL
+ * (Viber, LINE). A frame lost since the upload is made again from the video. Null when the video is not ours or no
+ * frame can be made.
+ */
+export async function publicThumbnail(videoUrl: string): Promise<{ url: string; path: string; size: number } | null> {
+  const video = localPathFromUrl(videoUrl);
+  if (!video) return null;
+  let userId: string;
+  try { userId = decodeURIComponent(new URL(videoUrl).pathname.split('/')[5] ?? ''); } catch { return null; }
+  const fileId = /([A-Za-z0-9_-]{32})\.[a-z0-9]+$/.exec(video)?.[1];
+  if (!fileId || !USER_ID_RE.test(userId) || video !== videoPath(userId, fileId, video.split('.').pop() ?? '')) return null;
+  const out = thumbPath(userId, fileId);
+  let size = await stat(out).then(s => (s.isFile() ? s.size : 0)).catch(() => 0);
+  if (!size && await makeThumb(video, out)) size = await stat(out).then(s => s.size).catch(() => 0);
+  return size ? { url: mediaUrl(userId, fileId, 'thumb'), path: out, size } : null;
+}
+
 /** For the upload worker: a stream of the video when it is one of ours. */
 export async function openLocalMedia(
   url: string,
