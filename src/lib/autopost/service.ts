@@ -31,10 +31,10 @@ import { tokenFileProblem, tokenTextProblem } from './social/token-limits';
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
 export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE'];
+  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER'];
 /** Networks published by the social worker rather than the YouTube uploader. */
 export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE'];
+  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;

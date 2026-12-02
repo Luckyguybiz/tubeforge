@@ -26,6 +26,7 @@ import { revokeSocialToken } from './social/revoke';
 import { revokeBlueskyGrant } from './social/bluesky-session';
 import { revokeVkGrant } from './social/vk-delivery';
 import { revokeXGrant } from './social/x-delivery';
+import { revokeBloggerGrant } from './social/blogger-delivery';
 
 const log = createLogger('autopost-account');
 
@@ -74,6 +75,7 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // An X grant serves this one account (X keeps one grant per person and app): its tokens are revoked at X.
   // Misskey (MiAuth), Pixelfed and WordPress.com offer apps no revocation route for these tokens: the grant is removed
   // here only, and the person can also revoke it in the network's own settings.
+  // A Blogger grant covers every blog of the Google account: it is revoked at Google with the last blog connected with it.
   // A Discord channel keeps only its webhook URL (sealed); deleting the row forgets it. The webhook itself stays in
   // Discord until a server admin deletes it.
   // Viber channel tokens, Ghost Admin API keys and LINE channel access tokens were issued by the owner and may serve
@@ -87,6 +89,9 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   } else if (channel.platform === 'X') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeXGrant(who.userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'BLOGGER') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeBloggerGrant(who.userId, channel.id, a)) || revoked;
   } else if (!['YOUTUBE', 'INSTAGRAM', 'TIKTOK'].includes(channel.platform)) revoked = false;
   else for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
     ? await revokeGoogleToken(a.refresh_token ?? a.access_token)

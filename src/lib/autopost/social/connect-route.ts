@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fail, ok, readBody, requireUser } from '@/lib/autopost/http';
 import { isValidTimeZone } from '@/lib/autopost/time';
-import { blueskyEnabled, grantChannelPlatform, instanceEnabled, socialEnabled, socialPlatform, studioGrantConfig, tumblrConfig, vkConfig,
-  wordpressConfig, xConfig, type InstancePlatform } from './config';
+import { bloggerConfig, blueskyEnabled, grantChannelPlatform, instanceEnabled, socialEnabled, socialPlatform, studioGrantConfig, tumblrConfig,
+  vkConfig, wordpressConfig, xConfig, type InstancePlatform } from './config';
 import { InstanceError } from './instance-net';
 import { IdentityError } from './atproto-identity';
 import { createLogger } from '@/lib/logger';
@@ -85,13 +85,15 @@ export async function startConnectRoute(req: Request, platform: string) {
   const auth = await requireUser(req);
   if (auth instanceof NextResponse) return auth;
   const grant = grantChannelPlatform(platform);
-  if (!grant && !socialPlatform(platform) && platform !== 'tumblr' && platform !== 'vk' && platform !== 'x' && platform !== 'wordpress') {
+  if (!grant && !socialPlatform(platform) && platform !== 'tumblr' && platform !== 'vk' && platform !== 'x' && platform !== 'wordpress'
+    && platform !== 'blogger') {
     return fail(404, 'unsupported', 'Unknown network');
   }
   const enabled = platform === 'tumblr' ? tumblrConfig(auth.userId) !== null
     : platform === 'vk' ? vkConfig(auth.userId) !== null
     : platform === 'x' ? xConfig(auth.userId) !== null
     : platform === 'wordpress' ? wordpressConfig(auth.userId) !== null
+    : platform === 'blogger' ? bloggerConfig(auth.userId) !== null
     : grant ? studioGrantConfig(platform, auth.userId) !== null : socialEnabled(platform, auth.userId);
   if (!enabled) return fail(503, 'not_configured', 'This network is not available for this account yet');
   // X is paid per request, so Free gets the paywall instead of the sign-in (402 plan_limit, limit 'x').

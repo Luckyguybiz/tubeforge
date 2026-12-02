@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ok, requireUser } from '@/lib/autopost/http';
-import { blueskyEnabled, discordEnabled, misskeyEnabled, pixelfedEnabled, preferredInstagramLogin, socialEnabled, studioGrantConfig,
-  tokenNetworkEnabled, tumblrConfig, vkConfig, wordpressConfig, xConfig } from '@/lib/autopost/social/config';
+import { bloggerConfig, blueskyEnabled, discordEnabled, misskeyEnabled, pixelfedEnabled, preferredInstagramLogin, socialEnabled,
+  studioGrantConfig, tokenNetworkEnabled, tumblrConfig, vkConfig, wordpressConfig, xConfig } from '@/lib/autopost/social/config';
 import { telegramStudioConfig } from '@/lib/autopost/social/telegram';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +28,7 @@ export async function GET(req: Request) {
     { platform: 'viber', available: tokenNetworkEnabled('viber', auth.userId) },
     { platform: 'ghost', available: tokenNetworkEnabled('ghost', auth.userId) },
     { platform: 'line', available: tokenNetworkEnabled('line', auth.userId) },
+    { platform: 'blogger', available: bloggerConfig(auth.userId) !== null },
     { platform: 'telegram', available: telegramStudioConfig(auth.userId) !== null },
   ] });
 }

@@ -472,6 +472,7 @@ enum ChannelPlatform {
   VIBER
   GHOST
   LINE
+  BLOGGER
 }
 
 /// Async upload job — populated when /preview or /api/v1/youtube/upload

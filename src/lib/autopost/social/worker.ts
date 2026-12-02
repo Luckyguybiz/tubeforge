@@ -26,6 +26,7 @@ import { advanceWordpressDelivery } from './wordpress-delivery';
 import { advanceViberDelivery } from './viber-delivery';
 import { advanceGhostDelivery } from './ghost-delivery';
 import { advanceLineDelivery } from './line-delivery';
+import { advanceBloggerDelivery } from './blogger-delivery';
 import { xDeliveryBlock } from '../billing/x-quota';
 import { grantChannelPlatform } from './config';
 import { recordPushEvent } from '../push/service';
@@ -83,7 +84,7 @@ export async function processSocialQueue() {
   const stale = new Date(now.getTime() - 120_000);
   const eligible: Prisma.UploadJobWhereInput = {
     targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD', 'X',
-      'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE'] },
+      'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER'] },
     consumerRef: AUTOPOST_REF,
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
     AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
@@ -96,7 +97,7 @@ export async function processSocialQueue() {
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
     if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'discord', 'x',
-      'misskey', 'pixelfed', 'wordpress', 'viber', 'ghost', 'line'].includes(delivery.platform)) continue;
+      'misskey', 'pixelfed', 'wordpress', 'viber', 'ghost', 'line', 'blogger'].includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
 
     const lock = randomUUID();
@@ -154,9 +155,12 @@ export async function processSocialQueue() {
         result = await advancePixelfedDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'wordpress') {
         result = await advanceWordpressDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'blogger') {
+        result = await advanceBloggerDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform !== 'telegram' && platform !== 'bluesky' && platform !== 'tumblr'
         && platform !== 'vk' && platform !== 'discord' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed'
-        && platform !== 'wordpress' && platform !== 'viber' && platform !== 'ghost' && platform !== 'line' && !grantChannelPlatform(platform)) {
+        && platform !== 'wordpress' && platform !== 'viber' && platform !== 'ghost' && platform !== 'line' && platform !== 'blogger'
+        && !grantChannelPlatform(platform)) {
         const { token, login } = await socialGrant(job.userId, platform, job.channelId);
         result = await advanceDelivery(delivery, {
           token, accountId: job.channelId.slice(3), caption: socialCaption(job.title, job.description),

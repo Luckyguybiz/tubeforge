@@ -5,9 +5,9 @@ import { db } from '@/server/db';
 import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
 import { xConnectRefusal } from '../billing/x-quota';
-import { accountProvider, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, misskeyEnabled, pixelfedEnabled, socialConfig,
-  studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig, type ConnectPlatform,
-  type GrantChannelPlatform } from './config';
+import { accountProvider, bloggerChannelId, bloggerConfig, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, misskeyEnabled,
+  pixelfedEnabled, socialConfig, studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig,
+  type ConnectPlatform, type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
 import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
 import { exchangeSocialCode, socialAuthorizationUrl, type SocialIdentity } from './oauth-api';
@@ -20,6 +20,8 @@ import { TUMBLR_PROVIDER } from './tumblr-delivery';
 import { exchangeVkCode, vkAuthorizationUrl, vkDeviceId, VK_VERIFIER, vkPkce } from './vk-oauth';
 import { VK_PROVIDER } from './vk-delivery';
 import { exchangeXCode, xAuthorizationUrl, xPkce, X_VERIFIER } from './x-oauth';
+import { BLOGGER_VERIFIER, bloggerAuthorizationUrl, bloggerPkce, exchangeBloggerCode } from './blogger-oauth';
+import { BLOGGER_PROVIDER } from './blogger-delivery';
 import { X_PROVIDER } from './x-delivery';
 import { newMeter } from './x-post';
 import { assertPublicHost, InstanceError, instanceHost, withInstanceBudget } from './instance-net';
@@ -40,7 +42,7 @@ import { bound, CodeChallenge, confirmPage, parkConnection, redirectTo, unboundC
 
 const State = z.object({
   platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x', 'misskey', 'pixelfed',
-    'wordpress']), userId: z.string(), apiKeyId: z.string(),
+    'wordpress', 'blogger']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
   /** Bluesky: authorization server, PKCE verifier and the DPoP key of this sign-in, kept server side (sealed). */
   bluesky: BlueskyPendingSchema.optional(),
@@ -52,6 +54,8 @@ const State = z.object({
   misskey: MisskeyPendingSchema.optional(),
   /** Pixelfed: the server, our client there, the PKCE verifier (sealed, server side) and the server limits. */
   pixelfed: PixelfedPendingSchema.optional(),
+  /** Blogger: the PKCE verifier of this sign-in, kept server side (sealed); Google sees only its challenge. */
+  blogger: z.object({ verifier: z.string().regex(BLOGGER_VERIFIER) }).strict().optional(),
   /** Bound start: base64url SHA-256 of the app's code verifier (see connect-binding.ts). */
   challenge: CodeChallenge.optional(),
 });
@@ -65,17 +69,18 @@ const INSTANCE_FINISH_MS = 45_000;
 const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
   instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
-  bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK', x: 'X', misskey: 'MISSKEY', pixelfed: 'PIXELFED', wordpress: 'WORDPRESS',
+  bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK', x: 'X', misskey: 'MISSKEY', pixelfed: 'PIXELFED', wordpress: 'WORDPRESS', blogger: 'BLOGGER',
 } as const;
 
 /** OAuth client for a network and person; null while the network is closed to them. */
-export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed'>, userId: string) {
+export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger'>, userId: string) {
   if (platform === 'tumblr') return tumblrConfig(userId);
   if (platform === 'wordpress') return wordpressConfig(userId);
   return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
 }
 
-function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed'>, state: string, clientId: string) {
+function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger'>, state: string,
+  clientId: string) {
   if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
   if (platform === 'linkedin') return linkedinMemberAuthorizationUrl(clientId, state);
   if (platform === 'pinterest') return pinterestAuthorizationUrl(clientId, state, false);
@@ -98,7 +103,8 @@ async function exchangeGrantCode(platform: GrantChannelPlatform, client: { clien
  * `account` is the Bluesky handle or DID the person typed (empty starts at the bsky.social sign-in), or the Misskey or
  * Pixelfed server address.
  */
-export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed'>, account: string | null = null) {
+export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger'>,
+  account: string | null = null) {
   const data = State.parse(input);
   // MiAuth sends back only its session id, so for Misskey the session (a new UUID) is the state.
   const state = data.platform === 'misskey' ? newMisskeySession() : randomBytes(32).toString('hex');
@@ -137,6 +143,12 @@ export async function startSocialConnection(input: Omit<SocialState, 'bluesky' |
     const pkce = xPkce();
     data.x = { verifier: pkce.verifier };
     url = xAuthorizationUrl(client.clientId, state, pkce.challenge);
+  } else if (data.platform === 'blogger') {
+    const client = bloggerConfig(data.userId);
+    if (!client) throw new Error('Social provider is not configured');
+    const pkce = bloggerPkce();
+    data.blogger = { verifier: pkce.verifier };
+    url = bloggerAuthorizationUrl(client.clientId, state, pkce.challenge);
   } else {
     const client = connectClient(data.platform, data.userId);
     if (!client) throw new Error('Social provider is not configured');
@@ -159,7 +171,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; the phone-only networks have no studio grant.
   if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && platform !== 'tumblr'
     && platform !== 'vk' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed' && platform !== 'wordpress'
-    && isStudioState(state, platform)) {
+    && platform !== 'blogger' && isStudioState(state, platform)) {
     // The studio state is checked against the signed-in browser session, so it is already bound to its initiator.
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
@@ -282,6 +294,12 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
       // A protected account would show its posts to approved followers only.
       identities = identity ? [identity] : [];
       clientId = client.clientId;
+    } else if (platform === 'blogger') {
+      const client = bloggerConfig(input.userId);
+      if (!client || !input.blogger) return fail('unavailable');
+      // One consent, every blog of the Google account: each blog becomes a channel sharing the grant.
+      identities = await exchangeBloggerCode(client, { code, verifier: input.blogger.verifier });
+      clientId = client.clientId;
     } else {
       const client = connectClient(platform, input.userId);
       if (!client) return fail('unavailable');
@@ -307,10 +325,12 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
           : platform === 'misskey' ? misskeyChannelId(identity.remoteId, input.misskey!.host)
           : platform === 'pixelfed' ? pixelfedChannelId(identity.remoteId, input.pixelfed!.host)
           : platform === 'wordpress' ? wordpressChannelId(identity.remoteId)
+          : platform === 'blogger' ? bloggerChannelId(identity.remoteId)
           : grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
         const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : platform === 'tumblr' ? TUMBLR_PROVIDER : platform === 'vk' ? VK_PROVIDER
           : platform === 'x' ? X_PROVIDER : platform === 'misskey' ? MISSKEY_PROVIDER : platform === 'pixelfed' ? PIXELFED_PROVIDER
-          : platform === 'wordpress' ? WORDPRESS_PROVIDER : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
+          : platform === 'wordpress' ? WORDPRESS_PROVIDER : platform === 'blogger' ? BLOGGER_PROVIDER
+          : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
         const [existing, account] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { userId: true } }),
           tx.account.findUnique({ where: { provider_providerAccountId: { provider, providerAccountId: id } }, select: { userId: true } }),
@@ -352,7 +372,8 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
     // Provider errors can contain secrets in URLs. Never echo or log raw exceptions; the note keeps only step and status.
     log.warn('Channel connection failed', { platform, reason: failureNote(error) });
     return fail(error instanceof Error && (error.message === 'channel_taken' || error.message === 'pinterest_no_board'
-      || error.message === 'bluesky_other_account' || error.message === 'tumblr_no_blog') ? error.message
+      || error.message === 'bluesky_other_account' || error.message === 'tumblr_no_blog'
+      || error.message === 'blogger_no_blog') ? error.message
       : error instanceof AutopostError && error.code === 'plan_limit' ? 'plan_limit'
       : error instanceof SocialApiError && error.providerCode === 'scope_missing' ? 'social_scope_missing' : 'provider_error');
   }

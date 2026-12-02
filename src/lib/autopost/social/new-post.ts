@@ -13,7 +13,7 @@ export async function prepareSocialPost(userId: string, channel: { id: string; p
   if (channel.platform === 'TELEGRAM') return { platform: 'telegram', stage: 'new' };
   const open = { FACEBOOK: 'facebook', THREADS: 'threads', LINKEDIN: 'linkedin', PINTEREST: 'pinterest', BLUESKY: 'bluesky',
     TUMBLR: 'tumblr', VK: 'vk', DISCORD: 'discord', X: 'x', MISSKEY: 'misskey', PIXELFED: 'pixelfed', WORDPRESS: 'wordpress',
-    VIBER: 'viber', GHOST: 'ghost', LINE: 'line' } as const;
+    VIBER: 'viber', GHOST: 'ghost', LINE: 'line', BLOGGER: 'blogger' } as const;
   if (channel.platform in open) {
     // These APIs publish publicly; a private choice would silently become public, so refuse it.
     if (input.visibility !== 'public') throw new SocialApiError('rejected', false, false, 'public_only');

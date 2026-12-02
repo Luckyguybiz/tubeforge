@@ -13,7 +13,8 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
   return value === 'threads' || value === 'linkedin' || value === 'pinterest';
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
-export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'wordpress';
+export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'wordpress'
+  | 'blogger';
 /** Fediverse networks where the person names their own server. */
 export type InstancePlatform = 'misskey' | 'pixelfed';
 export type InstagramLogin = 'facebook' | 'instagram';
@@ -56,7 +57,7 @@ export function studioGrantConfig(platform: StudioGrantPlatform, userId: string)
   return oauthClient(platform, userId);
 }
 /** OAuth client from AUTOPOST_<NETWORK>_CLIENT_ID and _CLIENT_SECRET; null while the network is closed to this person. */
-function oauthClient(network: StudioGrantPlatform | 'tumblr' | 'x' | 'wordpress', userId: string) {
+function oauthClient(network: StudioGrantPlatform | 'tumblr' | 'x' | 'wordpress' | 'blogger', userId: string) {
   const clientId = process.env['AUTOPOST_' + network.toUpperCase() + '_CLIENT_ID'];
   const clientSecret = process.env['AUTOPOST_' + network.toUpperCase() + '_CLIENT_SECRET'];
   // Testers until the provider approves the app; then AUTOPOST_<NETWORK>_PUBLIC opens it to everyone.
@@ -74,6 +75,14 @@ export function tumblrConfig(userId: string) {
  */
 export function xConfig(userId: string) {
   return oauthClient('x', userId);
+}
+/**
+ * Blogger is connected from the phone app only: AUTOPOST_BLOGGER_CLIENT_ID and AUTOPOST_BLOGGER_CLIENT_SECRET are the web
+ * client of the separate Auto Post Blogger Google Cloud project, never the YouTube client. Testers until
+ * AUTOPOST_BLOGGER_PUBLIC=true.
+ */
+export function bloggerConfig(userId: string) {
+  return oauthClient('blogger', userId);
 }
 /**
  * VK ID (OAuth 2.1 with PKCE). A public web client needs only its id; an app set to the confidential type also sends
@@ -149,6 +158,12 @@ export function xChannelId(userId: string): string {
   return 'x:' + userId;
 }
 
+/** A Blogger channel is one blog: its numeric blog id, which survives renames of the blog and its address. */
+export function bloggerChannelId(blogId: string): string {
+  if (!/^\d{1,24}$/.test(blogId)) throw new Error('Invalid Blogger blog identifier');
+  return 'blogger:' + blogId;
+}
+
 /** A Discord channel is the text channel the webhook posts to (a snowflake), so a new webhook for it reconnects it. */
 export function discordChannelId(channelId: string): string {
   if (!/^\d{15,22}$/.test(channelId)) throw new Error('Invalid Discord channel identifier');
@@ -195,5 +210,5 @@ export function studioBlocksNetwork(network: string, userId: string): boolean {
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
   return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
     || network === 'vk' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress'
-    || tokenNetwork(network);
+    || tokenNetwork(network) || network === 'blogger';
 }

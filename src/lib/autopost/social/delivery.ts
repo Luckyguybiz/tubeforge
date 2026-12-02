@@ -6,7 +6,7 @@ import { SOCIAL_CAPTION_LIMIT } from './caption';
 export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
   platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr' | 'vk' | 'discord' | 'x'
-    | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line';
+    | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger';
   /**
    * Pinterest board chosen when the post starts, kept so a retry pins to the same board. Viber: the super admin member
    * id that sent the video, so the caption comes from the same sender.
@@ -33,6 +33,8 @@ export interface Delivery {
   retryKey?: string;
   /** Ghost: the video already uploaded to the site and its poster frame, kept so a retry creates only the post. */
   uploaded?: { url: string; thumbnail: string | null };
+  /** Blogger: since when the post waits for the same video to go public on another network. */
+  waitingSince?: string;
 }
 export interface DeliveryInput {
   accountId: string; token: string; caption: string; videoUrl: string; durationSec: number | null;
@@ -50,7 +52,7 @@ export async function advanceDelivery(
   if (state.platform === 'telegram' || state.platform === 'threads' || state.platform === 'linkedin' || state.platform === 'pinterest'
     || state.platform === 'bluesky' || state.platform === 'tumblr' || state.platform === 'vk' || state.platform === 'discord'
     || state.platform === 'x' || state.platform === 'misskey' || state.platform === 'pixelfed' || state.platform === 'wordpress'
-    || state.platform === 'viber' || state.platform === 'ghost' || state.platform === 'line') {
+    || state.platform === 'viber' || state.platform === 'ghost' || state.platform === 'line' || state.platform === 'blogger') {
     throw new SocialApiError('rejected', false, false, 'unsupported_platform');
   }
   if (state.stage === 'initializing') throw new SocialApiError('network', false, true, 'unknown_delivery');
