@@ -25,14 +25,15 @@ import { DISCORD_CONTENT_LIMIT } from './social/discord-webhook';
 import { discordPlan, DISCORD_TRANSCODE_SECONDS } from './social/discord-video';
 import { X_TEXT_LIMIT, X_VIDEO_MIN_SECONDS, X_VIDEO_SECONDS, xTextProblem } from './social/x-post';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
+import { channelLimits } from './social/instance-limits';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
 export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD', 'X'];
+  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS'];
 /** Networks published by the social worker rather than the YouTube uploader. */
 export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD', 'X'];
+  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -429,6 +430,29 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   }
 }
 
+const LIMIT_NAMES = { misskey: 'Misskey', pixelfed: 'Pixelfed', wordpress: 'WordPress.com' } as const;
+
+/**
+ * Misskey and Pixelfed servers announce their own text and upload limits, a WordPress.com site its upload limit; the
+ * channel keeps the values it was connected with.
+ */
+async function checkChannelPost(userId: string, channelId: string, platform: ChannelPlatform, title: string, description: string | null,
+  size?: number | null) {
+  const limits = await channelLimits(userId, channelId, platform);
+  if (!limits) return;
+  const name = LIMIT_NAMES[limits.network];
+  if (limits.textMax !== null && characters(socialCaption(title, description)) > limits.textMax) {
+    throw new AutopostError(400, 'caption_too_long', `The title and description together exceed ${limits.textMax} characters on this ${name} server`,
+      { platform: limits.network, max: limits.textMax });
+  }
+  if (limits.fileBytes !== null && typeof size === 'number' && size > limits.fileBytes) {
+    const mb = Math.floor(limits.fileBytes / 1_000_000);
+    throw new AutopostError(400, `${limits.network}_video_too_large`,
+      limits.network === 'wordpress' ? `This WordPress.com site accepts files up to ${mb} MB` : `This ${name} server accepts videos up to ${mb} MB`,
+      { platform: limits.network, maxBytes: limits.fileBytes });
+  }
+}
+
 /** Discord webhooks take files up to 20 MB; a larger video is re-encoded only when it lasts up to 3 minutes. */
 function checkDiscordFile(platform: ChannelPlatform, size?: number | null, seconds?: number | null) {
   if (platform !== 'DISCORD' || typeof size !== 'number' || typeof seconds !== 'number') return;
@@ -544,6 +568,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   const title = checkTitle(input.title);
   const description = checkDescription(input.description);
   checkNetworkPost(channel.platform, title, description, input.size);
+  await checkChannelPost(userId, channel.id, channel.platform, title, description, input.size);
   checkNetworkDuration(channel.platform, input.durationSec ?? null);
   checkDiscordFile(channel.platform, input.size, input.durationSec);
   let social;
@@ -762,6 +787,7 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
     const title = data.title ?? job.title;
     const description = data.description === undefined ? job.description : data.description;
     checkNetworkPost(job.targetPlatform, title, description);
+    await checkChannelPost(job.userId, job.channelId, job.targetPlatform, title, description);
     // A link makes an X post cost 5 units instead of 1, so a waiting post that grows must still fit its month.
     if (job.targetPlatform === 'X' && job.status === 'QUEUED' && xPostUnits(title, description) > xPostUnits(job.title, job.description)) {
       await assertXRoom(job.userId, { title, description, scheduledAt: job.scheduledAt }, { exceptId: job.id });

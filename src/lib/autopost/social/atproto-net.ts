@@ -34,7 +34,8 @@ export class AtprotoHttpError extends Error {
 }
 
 type Lookup = (hostname: string, options: { all?: boolean; family?: number }, callback: (...args: unknown[]) => void) => void;
-const safeLookup: Lookup = (hostname, options, callback) => {
+/** DNS lookup for node:https that refuses any host with a non-public address (also used by instance-net.ts). */
+export const safeLookup: Lookup = (hostname, options, callback) => {
   lookup(hostname, { ...(options as LookupAllOptions), all: true }, (error, addresses: LookupAddress[]) => {
     if (error) return callback(error);
     if (!addresses.length || addresses.some(a => !publicAddress(a.address, a.family))) {

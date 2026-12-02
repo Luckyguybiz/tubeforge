@@ -13,7 +13,9 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
   return value === 'threads' || value === 'linkedin' || value === 'pinterest';
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
-export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'x';
+export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'wordpress';
+/** Fediverse networks where the person names their own server. */
+export type InstancePlatform = 'misskey' | 'pixelfed';
 export type InstagramLogin = 'facebook' | 'instagram';
 export function preferredInstagramLogin(): InstagramLogin {
   return process.env.AUTOPOST_INSTAGRAM_APP_ID || process.env.AUTOPOST_INSTAGRAM_APP_SECRET ? 'instagram' : 'facebook';
@@ -54,7 +56,7 @@ export function studioGrantConfig(platform: StudioGrantPlatform, userId: string)
   return oauthClient(platform, userId);
 }
 /** OAuth client from AUTOPOST_<NETWORK>_CLIENT_ID and _CLIENT_SECRET; null while the network is closed to this person. */
-function oauthClient(network: StudioGrantPlatform | 'tumblr' | 'x', userId: string) {
+function oauthClient(network: StudioGrantPlatform | 'tumblr' | 'x' | 'wordpress', userId: string) {
   const clientId = process.env['AUTOPOST_' + network.toUpperCase() + '_CLIENT_ID'];
   const clientSecret = process.env['AUTOPOST_' + network.toUpperCase() + '_CLIENT_SECRET'];
   // Testers until the provider approves the app; then AUTOPOST_<NETWORK>_PUBLIC opens it to everyone.
@@ -84,6 +86,24 @@ export function vkConfig(userId: string) {
   if (!userId || !open || !clientId || !/^\d{1,20}$/.test(clientId) || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
   return { clientId, serviceToken: process.env.AUTOPOST_VK_SERVICE_TOKEN?.trim() || null };
 }
+/**
+ * WordPress.com is connected from the phone app only: AUTOPOST_WORDPRESS_CLIENT_ID and AUTOPOST_WORDPRESS_CLIENT_SECRET
+ * are the OAuth2 client (redirect https://tubeforge.co/api/v1/auth/wordpress/callback). Testers until
+ * AUTOPOST_WORDPRESS_PUBLIC=true.
+ */
+export function wordpressConfig(userId: string) {
+  return oauthClient('wordpress', userId);
+}
+/**
+ * Misskey (MiAuth) and Pixelfed (an OAuth client registered on each server) need no keys of ours, only the tester gate
+ * or AUTOPOST_MISSKEY_PUBLIC / AUTOPOST_PIXELFED_PUBLIC, and the sealing key.
+ */
+export function instanceEnabled(platform: InstancePlatform, userId: string): boolean {
+  const open = isSocialTester(userId) || process.env['AUTOPOST_' + platform.toUpperCase() + '_PUBLIC'] === 'true';
+  return Boolean(userId) && open && (process.env.AUTH_SECRET?.length ?? 0) >= 32;
+}
+export function misskeyEnabled(userId: string): boolean { return instanceEnabled('misskey', userId); }
+export function pixelfedEnabled(userId: string): boolean { return instanceEnabled('pixelfed', userId); }
 /** Discord channels are connected with a pasted webhook URL: no OAuth app, only the tester gate and the sealing key. */
 export function discordEnabled(userId: string): boolean {
   const open = isSocialTester(userId) || process.env.AUTOPOST_DISCORD_PUBLIC === 'true';
@@ -140,5 +160,5 @@ export function studioBlocksNetwork(network: string, userId: string): boolean {
   if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
   return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
-    || network === 'vk' || network === 'discord' || network === 'x';
+    || network === 'vk' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress';
 }

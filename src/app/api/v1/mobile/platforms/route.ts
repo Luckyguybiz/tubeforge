@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ok, requireUser } from '@/lib/autopost/http';
-import { blueskyEnabled, discordEnabled, preferredInstagramLogin, socialEnabled, studioGrantConfig, tumblrConfig, vkConfig,
-  xConfig } from '@/lib/autopost/social/config';
+import { blueskyEnabled, discordEnabled, misskeyEnabled, pixelfedEnabled, preferredInstagramLogin, socialEnabled, studioGrantConfig,
+  tumblrConfig, vkConfig, wordpressConfig, xConfig } from '@/lib/autopost/social/config';
 import { telegramStudioConfig } from '@/lib/autopost/social/telegram';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +21,10 @@ export async function GET(req: Request) {
     { platform: 'vk', available: vkConfig(auth.userId) !== null },
     { platform: 'discord', available: discordEnabled(auth.userId) },
     { platform: 'x', available: xConfig(auth.userId) !== null },
+    // Misskey and Pixelfed start from the server the person types (instance in the start request).
+    { platform: 'misskey', available: misskeyEnabled(auth.userId), needs: 'instance' },
+    { platform: 'pixelfed', available: pixelfedEnabled(auth.userId), needs: 'instance' },
+    { platform: 'wordpress', available: wordpressConfig(auth.userId) !== null },
     { platform: 'telegram', available: telegramStudioConfig(auth.userId) !== null },
   ] });
 }

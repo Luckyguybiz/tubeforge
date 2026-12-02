@@ -5,8 +5,9 @@ import { db } from '@/server/db';
 import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
 import { xConnectRefusal } from '../billing/x-quota';
-import { accountProvider, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, socialConfig, studioGrantConfig,
-  tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, xChannelId, xConfig, type ConnectPlatform, type GrantChannelPlatform } from './config';
+import { accountProvider, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, misskeyEnabled, pixelfedEnabled, socialConfig,
+  studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig, type ConnectPlatform,
+  type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
 import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
 import { exchangeSocialCode, socialAuthorizationUrl, type SocialIdentity } from './oauth-api';
@@ -21,6 +22,13 @@ import { VK_PROVIDER } from './vk-delivery';
 import { exchangeXCode, xAuthorizationUrl, xPkce, X_VERIFIER } from './x-oauth';
 import { X_PROVIDER } from './x-delivery';
 import { newMeter } from './x-post';
+import { assertPublicHost, InstanceError, instanceHost, withInstanceBudget } from './instance-net';
+import { sealProfile } from './instance-profile';
+import { finishMisskeyAuthorization, MISSKEY_PROVIDER, MISSKEY_SESSION, misskeyAuthorizationUrl, misskeyChannelId,
+  MisskeyPendingSchema, misskeyServer, newMisskeySession } from './misskey-auth';
+import { exchangePixelfedCode, PIXELFED_PROVIDER, pixelfedAuthorizationUrl, pixelfedChannelId, pixelfedClient, PixelfedPendingSchema,
+  pixelfedPkce, pixelfedServer } from './pixelfed-auth';
+import { exchangeWordpressCode, WORDPRESS_PROVIDER, wordpressAuthorizationUrl, wordpressChannelId } from './wordpress-oauth';
 import { createLogger } from '@/lib/logger';
 import { failureNote } from './failure-note';
 
@@ -31,7 +39,8 @@ import { consumeStudioState, isStudioState } from '../studio-connection';
 import { bound, CodeChallenge, confirmPage, parkConnection, redirectTo, unboundConnectMode, type ParkedConnection } from '../connect-binding';
 
 const State = z.object({
-  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x']), userId: z.string(), apiKeyId: z.string(),
+  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x', 'misskey', 'pixelfed',
+    'wordpress']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
   /** Bluesky: authorization server, PKCE verifier and the DPoP key of this sign-in, kept server side (sealed). */
   bluesky: BlueskyPendingSchema.optional(),
@@ -39,6 +48,10 @@ const State = z.object({
   vk: z.object({ verifier: z.string().regex(VK_VERIFIER) }).strict().optional(),
   /** X: the PKCE verifier of this sign-in, kept server side (sealed); X sees only its challenge. */
   x: z.object({ verifier: z.string().regex(X_VERIFIER) }).strict().optional(),
+  /** Misskey: the server and its limits; the MiAuth session is the connection state itself. */
+  misskey: MisskeyPendingSchema.optional(),
+  /** Pixelfed: the server, our client there, the PKCE verifier (sealed, server side) and the server limits. */
+  pixelfed: PixelfedPendingSchema.optional(),
   /** Bound start: base64url SHA-256 of the app's code verifier (see connect-binding.ts). */
   challenge: CodeChallenge.optional(),
 });
@@ -46,23 +59,28 @@ type SocialState = z.infer<typeof State>;
 /** What the connection outcome sends back: status=ok|error and its details. */
 export type ConnectOutcome = Record<string, string> & { status: 'ok' | 'error' };
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+/** Wall-clock budgets of a Misskey or Pixelfed sign-in: the start, and the token and account reads that finish it. */
+const INSTANCE_START_MS = 45_000;
+const INSTANCE_FINISH_MS = 45_000;
 const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
   instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
-  bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK', x: 'X',
+  bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK', x: 'X', misskey: 'MISSKEY', pixelfed: 'PIXELFED', wordpress: 'WORDPRESS',
 } as const;
 
 /** OAuth client for a network and person; null while the network is closed to them. */
-export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x'>, userId: string) {
+export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed'>, userId: string) {
   if (platform === 'tumblr') return tumblrConfig(userId);
+  if (platform === 'wordpress') return wordpressConfig(userId);
   return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
 }
 
-function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x'>, state: string, clientId: string) {
+function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed'>, state: string, clientId: string) {
   if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
   if (platform === 'linkedin') return linkedinMemberAuthorizationUrl(clientId, state);
   if (platform === 'pinterest') return pinterestAuthorizationUrl(clientId, state, false);
   if (platform === 'tumblr') return tumblrAuthorizationUrl(clientId, state);
+  if (platform === 'wordpress') return wordpressAuthorizationUrl(clientId, state);
   return socialAuthorizationUrl(platform, state);
 }
 
@@ -76,12 +94,33 @@ async function exchangeGrantCode(platform: GrantChannelPlatform, client: { clien
   return identity;
 }
 
-/** `account` is the Bluesky handle or DID the person typed; empty starts at the bsky.social sign-in. */
-export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x'>, account: string | null = null) {
+/**
+ * `account` is the Bluesky handle or DID the person typed (empty starts at the bsky.social sign-in), or the Misskey or
+ * Pixelfed server address.
+ */
+export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed'>, account: string | null = null) {
   const data = State.parse(input);
-  const state = randomBytes(32).toString('hex');
+  // MiAuth sends back only its session id, so for Misskey the session (a new UUID) is the state.
+  const state = data.platform === 'misskey' ? newMisskeySession() : randomBytes(32).toString('hex');
   let url: string;
-  if (data.platform === 'bluesky') {
+  if (data.platform === 'misskey' || data.platform === 'pixelfed') {
+    if (!(data.platform === 'misskey' ? misskeyEnabled : pixelfedEnabled)(data.userId)) throw new Error('Social provider is not configured');
+    const host = instanceHost(account);
+    if (!host) throw new InstanceError('instance_invalid');
+    // The whole start (lookup, server check, app registration) shares one budget, whatever the server does.
+    url = await withInstanceBudget(INSTANCE_START_MS, async () => {
+      await assertPublicHost(host);
+      if (data.platform === 'misskey') {
+        data.misskey = await misskeyServer(host);
+        return misskeyAuthorizationUrl(host, state);
+      }
+      const limits = await pixelfedServer(host);
+      const client = await pixelfedClient(host);
+      const pkce = pixelfedPkce();
+      data.pixelfed = { host, clientId: client.clientId, verifier: pkce.verifier, ...limits };
+      return pixelfedAuthorizationUrl(host, client.clientId, state, pkce.challenge);
+    });
+  } else if (data.platform === 'bluesky') {
     if (!blueskyEnabled(data.userId)) throw new Error('Social provider is not configured');
     const started = await startBlueskyAuthorization(account, state);
     data.bluesky = started.pending;
@@ -115,10 +154,12 @@ const back = redirectTo;
 
 export async function completeSocialConnection(req: Request, platform: ConnectPlatform) {
   const query = new URL(req.url).searchParams;
-  const state = query.get('state');
-  // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; Tumblr, VK and X have no studio grant.
+  // MiAuth returns ?session=<id>: the session is both the state and what the token check needs.
+  const state = platform === 'misskey' ? query.get('session') : query.get('state');
+  // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; the phone-only networks have no studio grant.
   if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && platform !== 'tumblr'
-    && platform !== 'vk' && platform !== 'x' && isStudioState(state, platform)) {
+    && platform !== 'vk' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed' && platform !== 'wordpress'
+    && isStudioState(state, platform)) {
     // The studio state is checked against the signed-in browser session, so it is already bound to its initiator.
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
@@ -128,7 +169,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
     if (!studioCode) return back(studio.returnTo, { status: 'error', reason: 'provider_error' });
     return back(studio.returnTo, await connectChannels(studioInput, { code: studioCode, iss: query.get('iss') }));
   }
-  if (!state || !/^[a-f0-9]{64}$/.test(state)) return new NextResponse('Invalid connection state', { status: 400 });
+  if (!state || !(platform === 'misskey' ? MISSKEY_SESSION : /^[a-f0-9]{64}$/).test(state)) return new NextResponse('Invalid connection state', { status: 400 });
   const digest = hash(state);
   const row = await db.verificationToken.findUnique({ where: { token: digest } });
   if (!row?.identifier.startsWith(PREFIX) || row.expires.getTime() <= Date.now()) {
@@ -144,7 +185,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   const key = await db.apiKey.findFirst({ where: { id: input.apiKeyId, userId: input.userId, revokedAt: null }, select: { id: true } });
   if (!key) return fail('signed_out');
   if (query.get('error')) return fail('cancelled');
-  const code = query.get('code');
+  const code = platform === 'misskey' ? state : query.get('code');
   if (!code) return fail('provider_error');
   const answer = providerAnswer(query, code, platform);
   if (!input.challenge && unboundConnectMode() === 'allow') return back(input.returnTo, await connectChannels(input, answer));
@@ -194,7 +235,24 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
     let clientId: string;
     let blueskySession: string | null = null;
     let vkDevice: string | null = null;
-    if (platform === 'bluesky') {
+    /** Misskey, Pixelfed and WordPress.com: the server or blog and its limits, sealed with the tokens. */
+    let profile: object | null = null;
+    if (platform === 'misskey') {
+      if (!misskeyEnabled(input.userId) || !input.misskey) return fail('unavailable');
+      const pending = input.misskey;
+      const identity = await withInstanceBudget(INSTANCE_FINISH_MS, () => finishMisskeyAuthorization(pending, code));
+      identities = identity ? [identity] : [];
+      profile = identity?.profile ?? null;
+      // The server stands in for a client id: the token belongs to it.
+      clientId = input.misskey.host;
+    } else if (platform === 'pixelfed') {
+      if (!pixelfedEnabled(input.userId) || !input.pixelfed) return fail('unavailable');
+      const pending = input.pixelfed;
+      const identity = await withInstanceBudget(INSTANCE_FINISH_MS, () => exchangePixelfedCode(pending, code));
+      identities = identity ? [identity] : [];
+      profile = identity?.profile ?? null;
+      clientId = input.pixelfed.clientId;
+    } else if (platform === 'bluesky') {
       if (!blueskyEnabled(input.userId) || !input.bluesky) return fail('unavailable');
       const result = await finishBlueskyAuthorization(input.bluesky, code, iss);
       identities = [result.identity];
@@ -228,9 +286,15 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
       const client = connectClient(platform, input.userId);
       if (!client) return fail('unavailable');
       clientId = client.clientId;
-      identities = platform === 'tumblr' ? [await exchangeTumblrCode(client, code)]
-        : grantChannelPlatform(platform) ? [await exchangeGrantCode(platform, client, code)]
-        : await exchangeSocialCode(platform, code);
+      if (platform === 'wordpress') {
+        const identity = await exchangeWordpressCode(client, code);
+        identities = identity ? [identity] : [];
+        profile = identity?.profile ?? null;
+      } else {
+        identities = platform === 'tumblr' ? [await exchangeTumblrCode(client, code)]
+          : grantChannelPlatform(platform) ? [await exchangeGrantCode(platform, client, code)]
+          : await exchangeSocialCode(platform, code);
+      }
     }
     if (identities.length === 0) return fail(platform === 'facebook' ? 'facebook_no_page' : 'social_no_channel');
     const connected: string[] = [];
@@ -240,9 +304,13 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
           : platform === 'tumblr' ? tumblrChannelId(identity.remoteId)
           : platform === 'vk' ? vkChannelId(identity.remoteId)
           : platform === 'x' ? xChannelId(identity.remoteId)
+          : platform === 'misskey' ? misskeyChannelId(identity.remoteId, input.misskey!.host)
+          : platform === 'pixelfed' ? pixelfedChannelId(identity.remoteId, input.pixelfed!.host)
+          : platform === 'wordpress' ? wordpressChannelId(identity.remoteId)
           : grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
         const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : platform === 'tumblr' ? TUMBLR_PROVIDER : platform === 'vk' ? VK_PROVIDER
-          : platform === 'x' ? X_PROVIDER : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
+          : platform === 'x' ? X_PROVIDER : platform === 'misskey' ? MISSKEY_PROVIDER : platform === 'pixelfed' ? PIXELFED_PROVIDER
+          : platform === 'wordpress' ? WORDPRESS_PROVIDER : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
         const [existing, account] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { userId: true } }),
           tx.account.findUnique({ where: { provider_providerAccountId: { provider, providerAccountId: id } }, select: { userId: true } }),
@@ -259,6 +327,9 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
           ...(blueskySession ? { id_token: sealToken(blueskySession, `${context}:session`) } : {}),
           // VK tokens are renewed with the device_id of the sign-in; it travels sealed with them.
           ...(vkDevice ? { id_token: sealToken(vkDevice, `${context}:device`) } : {}),
+          // Misskey, Pixelfed and WordPress.com: the server or blog and the limits it announced (instance-profile.ts).
+          ...(profile && (platform === 'misskey' || platform === 'pixelfed' || platform === 'wordpress')
+            ? { id_token: sealProfile(input.userId, platform, id, profile) } : {}),
         };
         await tx.channel.upsert({ where: { id },
           create: { id, userId: input.userId, title: identity.title, thumbnail: identity.thumbnail, platform: CHANNEL_PLATFORM[platform] },

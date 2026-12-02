@@ -72,6 +72,8 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // Tumblr documents no token revocation route, so its grant is removed here only.
   // A VK grant serves this one profile: its permissions are withdrawn at VK ID.
   // An X grant serves this one account (X keeps one grant per person and app): its tokens are revoked at X.
+  // Misskey (MiAuth), Pixelfed and WordPress.com offer apps no revocation route for these tokens: the grant is removed
+  // here only, and the person can also revoke it in the network's own settings.
   // A Discord channel keeps only its webhook URL (sealed); deleting the row forgets it. The webhook itself stays in
   // Discord until a server admin deletes it.
   if (channel.platform === 'BLUESKY') {

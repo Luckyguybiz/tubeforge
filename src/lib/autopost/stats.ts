@@ -13,7 +13,7 @@ import { socialGrant } from './social/tokens';
 const log = createLogger('autopost-stats');
 
 export type StatsNetwork = 'youtube' | 'instagram' | 'tiktok' | 'telegram' | 'facebook' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr'
-  | 'vk' | 'discord' | 'x';
+  | 'vk' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress';
 /** Why a network has no numbers yet. */
 export type StatsGap = 'pending_access' | 'not_available' | 'reconnect';
 
@@ -186,7 +186,10 @@ export async function buildStats(userId: string, days: number, now = new Date(),
   gaps.set('discord', 'not_available');
   // Insights for the newer networks need their own permissions after app review.
   // X post metrics are billed per post read, so they are not fetched yet.
-  for (const network of ['facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x'] as const) gaps.set(network, 'pending_access');
+  // Misskey, Pixelfed and WordPress.com reactions and views are not read yet.
+  for (const network of ['facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x', 'misskey', 'pixelfed', 'wordpress'] as const) {
+    gaps.set(network, 'pending_access');
+  }
 
   const networks = new Map<StatsNetwork, NetworkStats>();
   const totals = { ...empty(), published: 0, followers: null as number | null };
@@ -247,7 +250,7 @@ export async function buildStats(userId: string, days: number, now = new Date(),
     entry.previousDaily = own ? [...own.before.values()] : [...blankDays(days).values()];
   }
   const order: StatsNetwork[] = ['instagram', 'tiktok', 'youtube', 'facebook', 'threads', 'pinterest', 'linkedin', 'bluesky', 'tumblr', 'vk', 'x',
-    'telegram', 'discord'];
+    'misskey', 'pixelfed', 'wordpress', 'telegram', 'discord'];
   const data: MobileStats = {
     days, from: from.toISOString(), to: to.toISOString(), updatedAt: now.toISOString(),
     totals, previous,
