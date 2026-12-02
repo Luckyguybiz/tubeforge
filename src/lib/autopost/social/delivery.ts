@@ -6,7 +6,8 @@ import { SOCIAL_CAPTION_LIMIT } from './caption';
 export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
   platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr' | 'vk' | 'discord' | 'x'
-    | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger';
+    | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger'
+    | 'nostr' | 'peertube' | 'lemmy';
   /**
    * Pinterest board chosen when the post starts, kept so a retry pins to the same board. Viber: the super admin member
    * id that sent the video, so the caption comes from the same sender.
@@ -35,6 +36,9 @@ export interface Delivery {
   uploaded?: { url: string; thumbnail: string | null };
   /** Blogger: since when the post waits for the same video to go public on another network. */
   waitingSince?: string;
+  /** Nostr: the stored file's type and size (for the note's imeta) and the note signed by the person's signer. */
+  fileInfo?: { type: string; size: number };
+  signedEvent?: { id: string; pubkey: string; created_at: number; kind: number; tags: string[][]; content: string; sig: string };
 }
 export interface DeliveryInput {
   accountId: string; token: string; caption: string; videoUrl: string; durationSec: number | null;
@@ -52,7 +56,8 @@ export async function advanceDelivery(
   if (state.platform === 'telegram' || state.platform === 'threads' || state.platform === 'linkedin' || state.platform === 'pinterest'
     || state.platform === 'bluesky' || state.platform === 'tumblr' || state.platform === 'vk' || state.platform === 'discord'
     || state.platform === 'x' || state.platform === 'misskey' || state.platform === 'pixelfed' || state.platform === 'wordpress'
-    || state.platform === 'viber' || state.platform === 'ghost' || state.platform === 'line' || state.platform === 'blogger') {
+    || state.platform === 'viber' || state.platform === 'ghost' || state.platform === 'line' || state.platform === 'blogger'
+    || state.platform === 'nostr' || state.platform === 'peertube' || state.platform === 'lemmy') {
     throw new SocialApiError('rejected', false, false, 'unsupported_platform');
   }
   if (state.stage === 'initializing') throw new SocialApiError('network', false, true, 'unknown_delivery');

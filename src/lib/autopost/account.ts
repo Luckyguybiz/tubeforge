@@ -28,6 +28,8 @@ import { revokeBlueskyGrant } from './social/bluesky-session';
 import { revokeVkGrant } from './social/vk-delivery';
 import { revokeXGrant } from './social/x-delivery';
 import { revokeBloggerGrant } from './social/blogger-delivery';
+import { revokePeertubeGrant } from './social/peertube-delivery';
+import { revokeLemmyGrant } from './social/lemmy-delivery';
 
 const log = createLogger('autopost-account');
 
@@ -81,6 +83,9 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // Discord until a server admin deletes it.
   // Viber channel tokens, Ghost Admin API keys and LINE channel access tokens were issued by the owner and may serve
   // other tools: only our sealed copy is deleted. The Viber webhook we set stays until the channel sets another one.
+  // PeerTube and Lemmy sessions are ended on their server (revoke-token, logout). A Nostr channel keeps only our client
+  // key of the remote-signing session: deleting it ends what we can sign; the signer app lists the session until the
+  // person removes it there.
   if (channel.platform === 'BLUESKY') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeBlueskyGrant(who.userId, channel.id, a)) || revoked;
@@ -93,6 +98,10 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   } else if (channel.platform === 'BLOGGER') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeBloggerGrant(who.userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'PEERTUBE' || channel.platform === 'LEMMY') {
+    revoked = false;
+    const revoke = channel.platform === 'PEERTUBE' ? revokePeertubeGrant : revokeLemmyGrant;
+    for (const a of accounts) revoked = (await revoke(who.userId, channel.id, a)) || revoked;
   } else if (!['YOUTUBE', 'INSTAGRAM', 'TIKTOK'].includes(channel.platform)) revoked = false;
   else for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
     ? await revokeGoogleToken(a.refresh_token ?? a.access_token)

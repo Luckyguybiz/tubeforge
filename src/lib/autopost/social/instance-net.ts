@@ -70,7 +70,8 @@ export async function assertPublicHost(host: string): Promise<void> {
 export interface InstanceResponse { status: number; headers: Record<string, string>; body: Buffer }
 
 export interface InstanceRequest {
-  method?: 'GET' | 'POST';
+  /** PUT carries PeerTube upload chunks and Blossom uploads. */
+  method?: 'GET' | 'POST' | 'PUT';
   headers?: Record<string, string>;
   /** A JSON or form string, or a Blob streamed from disk (multipart uploads). */
   body?: string | Blob;

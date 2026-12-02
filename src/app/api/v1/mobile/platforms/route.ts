@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ok, requireUser } from '@/lib/autopost/http';
 import { bloggerConfig, blueskyEnabled, discordEnabled, misskeyEnabled, pixelfedEnabled, preferredInstagramLogin, socialEnabled,
-  studioGrantConfig, tokenNetworkEnabled, tumblrConfig, vkConfig, wordpressConfig, xConfig } from '@/lib/autopost/social/config';
+  openNetworkEnabled, studioGrantConfig, tokenNetworkEnabled, tumblrConfig, vkConfig, wordpressConfig, xConfig } from '@/lib/autopost/social/config';
 import { telegramStudioConfig } from '@/lib/autopost/social/telegram';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +29,10 @@ export async function GET(req: Request) {
     { platform: 'ghost', available: tokenNetworkEnabled('ghost', auth.userId) },
     { platform: 'line', available: tokenNetworkEnabled('line', auth.userId) },
     { platform: 'blogger', available: bloggerConfig(auth.userId) !== null },
+    // Nostr connects through a remote signer app, PeerTube and Lemmy with a one-time sign-in on the person's server.
+    { platform: 'nostr', available: openNetworkEnabled('nostr', auth.userId) },
+    { platform: 'peertube', available: openNetworkEnabled('peertube', auth.userId) },
+    { platform: 'lemmy', available: openNetworkEnabled('lemmy', auth.userId) },
     { platform: 'telegram', available: telegramStudioConfig(auth.userId) !== null },
   ] });
 }

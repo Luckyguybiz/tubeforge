@@ -1,7 +1,8 @@
 /**
  * Saving a channel connected with a pasted credential (Viber channel token, Ghost Admin API key, LINE channel access
- * token), the same way the Discord webhook route does: one serializable transaction, the credential sealed in the
- * Account row, a channel of another person refused, the plan checked for a new channel, and an audit entry.
+ * token) or one issued to us without an OAuth app (Nostr remote signer, PeerTube and Lemmy sessions), the same way the
+ * Discord webhook route does: one serializable transaction, the credential sealed in the Account row, a channel of
+ * another person refused, the plan checked for a new channel, and an audit entry.
  */
 import { NextResponse } from 'next/server';
 import { db } from '@/server/db';
@@ -21,9 +22,9 @@ class ChannelTaken extends Error {
 export interface TokenChannel {
   userId: string;
   apiKeyId: string | null;
-  /** Our channel id (viber:..., ghost:..., line:...). */
+  /** Our channel id (viber:..., ghost:..., line:..., nostr:..., peertube:..., lemmy:...). */
   id: string;
-  platform: 'VIBER' | 'GHOST' | 'LINE';
+  platform: 'VIBER' | 'GHOST' | 'LINE' | 'NOSTR' | 'PEERTUBE' | 'LEMMY';
   /** Network name in user-facing messages. */
   network: string;
   title: string;
@@ -31,6 +32,8 @@ export interface TokenChannel {
   /** The sealed credential; never logged. */
   accessToken: string;
   tokenType: string;
+  /** Unix seconds when the stored session runs out (PeerTube: its refresh token), so it can be renewed in time. */
+  expiresAt?: number | null;
   timezone: string;
   /** Log-safe audit details (no credential). */
   audit: Record<string, string>;
@@ -56,8 +59,8 @@ export async function saveTokenChannel(input: TokenChannel): Promise<NextRespons
       // A new credential for the same channel replaces the stored one.
       await tx.account.upsert({ where: key,
         create: { userId: input.userId, type: 'oauth', provider, providerAccountId: input.id, access_token: input.accessToken,
-          token_type: input.tokenType },
-        update: { access_token: input.accessToken, token_type: input.tokenType },
+          token_type: input.tokenType, ...(input.expiresAt !== undefined ? { expires_at: input.expiresAt } : {}) },
+        update: { access_token: input.accessToken, token_type: input.tokenType, ...(input.expiresAt !== undefined ? { expires_at: input.expiresAt } : {}) },
       });
       await tx.autopostChannel.upsert({ where: { channelId: input.id },
         create: { channelId: input.id, timezone: input.timezone }, update: { connectionLostAt: null },

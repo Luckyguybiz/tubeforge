@@ -204,11 +204,49 @@ export function lineChannelId(botUserId: string): string {
   return 'line:' + botUserId;
 }
 
+/**
+ * Open networks that need no API application or review of ours: Nostr (a remote signer holds the key, NIP-46), PeerTube
+ * and Lemmy (a one-time sign-in on the person's server; the password is never stored). Testers only until
+ * AUTOPOST_NOSTR_PUBLIC, AUTOPOST_PEERTUBE_PUBLIC or AUTOPOST_LEMMY_PUBLIC is true; the sealing key is the only other
+ * requirement.
+ */
+export type OpenNetwork = 'nostr' | 'peertube' | 'lemmy';
+export function openNetwork(value: string): value is OpenNetwork {
+  return value === 'nostr' || value === 'peertube' || value === 'lemmy';
+}
+export function openNetworkEnabled(network: OpenNetwork, userId: string): boolean {
+  const open = isSocialTester(userId) || process.env[`AUTOPOST_${network.toUpperCase()}_PUBLIC`] === 'true';
+  return Boolean(userId) && open && (process.env.AUTH_SECRET?.length ?? 0) >= 32;
+}
+
+/** A Nostr channel is the person's public key (64 hex digits), whichever signer app holds it. */
+export function nostrChannelId(pubkey: string): string {
+  if (!/^[0-9a-f]{64}$/.test(pubkey)) throw new Error('Invalid Nostr public key');
+  return 'nostr:' + pubkey;
+}
+
+/** A PeerTube channel is one video channel on its server: peertube:<channel id>@<host>, within 100 characters. */
+export function peertubeChannelId(videoChannelId: number, host: string): string {
+  const id = `peertube:${videoChannelId}@${host}`;
+  if (!Number.isSafeInteger(videoChannelId) || videoChannelId < 1 || id.length > 100) throw new Error('Invalid PeerTube channel identifier');
+  return id;
+}
+
+/**
+ * A Lemmy channel is one account posting to one community: lemmy:<person id>@<host>/<community id>. The same account
+ * can be connected once per community.
+ */
+export function lemmyChannelId(personId: number, host: string, communityId: number): string {
+  const id = `lemmy:${personId}@${host}/${communityId}`;
+  if (![personId, communityId].every(n => Number.isSafeInteger(n) && n > 0) || id.length > 100) throw new Error('Invalid Lemmy channel identifier');
+  return id;
+}
+
 /** True when the web studio must not act on a channel of this network for this person. */
 export function studioBlocksNetwork(network: string, userId: string): boolean {
   if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
   return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
     || network === 'vk' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress'
-    || tokenNetwork(network) || network === 'blogger';
+    || tokenNetwork(network) || network === 'blogger' || openNetwork(network);
 }

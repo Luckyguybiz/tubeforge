@@ -27,6 +27,9 @@ import { advanceViberDelivery } from './viber-delivery';
 import { advanceGhostDelivery } from './ghost-delivery';
 import { advanceLineDelivery } from './line-delivery';
 import { advanceBloggerDelivery } from './blogger-delivery';
+import { advanceNostrDelivery } from './nostr-delivery';
+import { advancePeertubeDelivery, renewPeertubeSessions } from './peertube-delivery';
+import { advanceLemmyDelivery } from './lemmy-delivery';
 import { xDeliveryBlock } from '../billing/x-quota';
 import { grantChannelPlatform } from './config';
 import { recordPushEvent } from '../push/service';
@@ -81,10 +84,12 @@ async function* listSocialCandidates(eligible: Prisma.UploadJobWhereInput, deadl
 /** Runs one durable step per job. A lost mutation response is never blindly resent. */
 export async function processSocialQueue() {
   const now = new Date();
+  // Sessions that would run out before the next post are renewed first; a failure here never stops the queue.
+  await renewPeertubeSessions(now.getTime()).catch(() => undefined);
   const stale = new Date(now.getTime() - 120_000);
   const eligible: Prisma.UploadJobWhereInput = {
     targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD', 'X',
-      'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER'] },
+      'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER', 'NOSTR', 'PEERTUBE', 'LEMMY'] },
     consumerRef: AUTOPOST_REF,
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
     AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
@@ -97,7 +102,7 @@ export async function processSocialQueue() {
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
     if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'discord', 'x',
-      'misskey', 'pixelfed', 'wordpress', 'viber', 'ghost', 'line', 'blogger'].includes(delivery.platform)) continue;
+      'misskey', 'pixelfed', 'wordpress', 'viber', 'ghost', 'line', 'blogger', 'nostr', 'peertube', 'lemmy'].includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
 
     const lock = randomUUID();
@@ -157,9 +162,16 @@ export async function processSocialQueue() {
         result = await advanceWordpressDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'blogger') {
         result = await advanceBloggerDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'nostr') {
+        result = await advanceNostrDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'peertube') {
+        result = await advancePeertubeDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'lemmy') {
+        result = await advanceLemmyDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform !== 'telegram' && platform !== 'bluesky' && platform !== 'tumblr'
         && platform !== 'vk' && platform !== 'discord' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed'
         && platform !== 'wordpress' && platform !== 'viber' && platform !== 'ghost' && platform !== 'line' && platform !== 'blogger'
+        && platform !== 'nostr' && platform !== 'peertube' && platform !== 'lemmy'
         && !grantChannelPlatform(platform)) {
         const { token, login } = await socialGrant(job.userId, platform, job.channelId);
         result = await advanceDelivery(delivery, {

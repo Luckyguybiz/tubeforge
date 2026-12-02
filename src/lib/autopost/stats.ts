@@ -13,7 +13,8 @@ import { socialGrant } from './social/tokens';
 const log = createLogger('autopost-stats');
 
 export type StatsNetwork = 'youtube' | 'instagram' | 'tiktok' | 'telegram' | 'facebook' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr'
-  | 'vk' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger';
+  | 'vk' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger'
+  | 'nostr' | 'peertube' | 'lemmy';
 /** Why a network has no numbers yet. */
 export type StatsGap = 'pending_access' | 'not_available' | 'reconnect';
 
@@ -188,9 +189,9 @@ export async function buildStats(userId: string, days: number, now = new Date(),
   for (const network of ['viber', 'ghost', 'line'] as const) gaps.set(network, 'not_available');
   // Insights for the newer networks need their own permissions after app review.
   // X post metrics are billed per post read, so they are not fetched yet.
-  // Misskey, Pixelfed and WordPress.com reactions and views are not read yet.
+  // Misskey, Pixelfed and WordPress.com reactions and views are not read yet; nor are Nostr, PeerTube and Lemmy ones.
   for (const network of ['facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x', 'misskey', 'pixelfed', 'wordpress',
-    'blogger'] as const) {
+    'blogger', 'nostr', 'peertube', 'lemmy'] as const) {
     gaps.set(network, 'pending_access');
   }
 
@@ -253,7 +254,8 @@ export async function buildStats(userId: string, days: number, now = new Date(),
     entry.previousDaily = own ? [...own.before.values()] : [...blankDays(days).values()];
   }
   const order: StatsNetwork[] = ['instagram', 'tiktok', 'youtube', 'facebook', 'threads', 'pinterest', 'linkedin', 'bluesky', 'tumblr', 'vk', 'x',
-    'misskey', 'pixelfed', 'wordpress', 'blogger', 'telegram', 'discord', 'viber', 'line', 'ghost'];
+    'misskey', 'pixelfed', 'wordpress', 'blogger', 'peertube', 'lemmy', 'nostr', 'telegram', 'discord', 'viber',
+    'line', 'ghost'];
   const data: MobileStats = {
     days, from: from.toISOString(), to: to.toISOString(), updatedAt: now.toISOString(),
     totals, previous,
