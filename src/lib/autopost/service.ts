@@ -22,15 +22,16 @@ import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from './social/tumblr-post';
 import { VK_DESCRIPTION_LIMIT, VK_TITLE_LIMIT, vkTextProblem } from './social/vk-video';
 import { DISCORD_CONTENT_LIMIT } from './social/discord-webhook';
 import { discordPlan, DISCORD_TRANSCODE_SECONDS } from './social/discord-video';
+import { X_TEXT_LIMIT, X_VIDEO_MIN_SECONDS, X_VIDEO_SECONDS, xTextProblem } from './social/x-post';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
 export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD'];
+  'VK', 'DISCORD', 'X'];
 /** Networks published by the social worker rather than the YouTube uploader. */
 export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD'];
+  'VK', 'DISCORD', 'X'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -421,6 +422,10 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   if (platform === 'DISCORD' && characters(caption) > DISCORD_CONTENT_LIMIT) {
     throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 2000 characters', { platform: 'discord', max: DISCORD_CONTENT_LIMIT });
   }
+  // X weighs the post text: links count 23, emoji and CJK characters count 2.
+  if (platform === 'X' && xTextProblem(title, description)) {
+    throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 280 characters as X counts them', { platform: 'x', max: X_TEXT_LIMIT });
+  }
 }
 
 /** Discord webhooks take files up to 20 MB; a larger video is re-encoded only when it lasts up to 3 minutes. */
@@ -432,7 +437,10 @@ function checkDiscordFile(platform: ChannelPlatform, size?: number | null, secon
   }
 }
 
-/** Facebook Reels accept 3 to 90 seconds, LinkedIn up to 30 minutes, Pinterest 4 seconds to 15 minutes, Bluesky and Tumblr up to 10 minutes. */
+/**
+ * Facebook Reels accept 3 to 90 seconds, LinkedIn up to 30 minutes, Pinterest 4 seconds to 15 minutes, Bluesky and Tumblr up to
+ * 10 minutes, X 0.5 seconds to 20 minutes (accounts without X Premium).
+ */
 function checkNetworkDuration(platform: ChannelPlatform, seconds: number | null) {
   if (seconds === null || !Number.isFinite(seconds)) return;
   const range: Partial<Record<ChannelPlatform, [number, number, string]>> = {
@@ -441,6 +449,7 @@ function checkNetworkDuration(platform: ChannelPlatform, seconds: number | null)
     PINTEREST: [4, 900, 'Pinterest accepts videos from 4 seconds to 15 minutes'],
     BLUESKY: [0, BLUESKY_VIDEO_SECONDS, 'Bluesky accepts videos up to 10 minutes'],
     TUMBLR: [0, TUMBLR_VIDEO_SECONDS, 'Tumblr accepts videos up to 10 minutes'],
+    X: [X_VIDEO_MIN_SECONDS, X_VIDEO_SECONDS, 'X accepts videos from 0.5 seconds to 20 minutes'],
   };
   const rule = range[platform];
   if (rule && (seconds < rule[0] || seconds > rule[1])) throw new AutopostError(400, 'video_duration', rule[2]);

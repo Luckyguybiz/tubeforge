@@ -13,7 +13,7 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
   return value === 'threads' || value === 'linkedin' || value === 'pinterest';
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
-export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk';
+export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'x';
 export type InstagramLogin = 'facebook' | 'instagram';
 export function preferredInstagramLogin(): InstagramLogin {
   return process.env.AUTOPOST_INSTAGRAM_APP_ID || process.env.AUTOPOST_INSTAGRAM_APP_SECRET ? 'instagram' : 'facebook';
@@ -53,7 +53,7 @@ export function studioGrantConfig(platform: StudioGrantPlatform, userId: string)
   return oauthClient(platform, userId);
 }
 /** OAuth client from AUTOPOST_<NETWORK>_CLIENT_ID and _CLIENT_SECRET; null while the network is closed to this person. */
-function oauthClient(network: StudioGrantPlatform | 'tumblr', userId: string) {
+function oauthClient(network: StudioGrantPlatform | 'tumblr' | 'x', userId: string) {
   const clientId = process.env['AUTOPOST_' + network.toUpperCase() + '_CLIENT_ID'];
   const clientSecret = process.env['AUTOPOST_' + network.toUpperCase() + '_CLIENT_SECRET'];
   // Testers until the provider approves the app; then AUTOPOST_<NETWORK>_PUBLIC opens it to everyone.
@@ -64,6 +64,13 @@ function oauthClient(network: StudioGrantPlatform | 'tumblr', userId: string) {
 /** Tumblr is connected from the phone app only: the client is the Tumblr app's OAuth consumer key and secret. */
 export function tumblrConfig(userId: string) {
   return oauthClient('tumblr', userId);
+}
+/**
+ * X is connected from the phone app only: AUTOPOST_X_CLIENT_ID and AUTOPOST_X_CLIENT_SECRET are the OAuth 2.0 client of
+ * a confidential (web) app. Testers until AUTOPOST_X_PUBLIC=true; every post is paid from the app's X API credits.
+ */
+export function xConfig(userId: string) {
+  return oauthClient('x', userId);
 }
 /**
  * VK ID (OAuth 2.1 with PKCE). A public web client needs only its id; an app set to the confidential type also sends
@@ -115,6 +122,12 @@ export function vkChannelId(userId: string): string {
   return 'vk:' + userId;
 }
 
+/** An X channel is the person's account: the numeric X user id. */
+export function xChannelId(userId: string): string {
+  if (!/^[1-9]\d{0,18}$/.test(userId)) throw new Error('Invalid X user identifier');
+  return 'x:' + userId;
+}
+
 /** A Discord channel is the text channel the webhook posts to (a snowflake), so a new webhook for it reconnects it. */
 export function discordChannelId(channelId: string): string {
   if (!/^\d{15,22}$/.test(channelId)) throw new Error('Invalid Discord channel identifier');
@@ -126,5 +139,5 @@ export function studioBlocksNetwork(network: string, userId: string): boolean {
   if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
   return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
-    || network === 'vk' || network === 'discord';
+    || network === 'vk' || network === 'discord' || network === 'x';
 }

@@ -20,6 +20,7 @@ import { revokeGoogleToken } from './youtube-connect';
 import { revokeSocialToken } from './social/revoke';
 import { revokeBlueskyGrant } from './social/bluesky-session';
 import { revokeVkGrant } from './social/vk-delivery';
+import { revokeXGrant } from './social/x-delivery';
 
 const log = createLogger('autopost-account');
 
@@ -65,6 +66,7 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // A Bluesky session serves this one channel only: it is ended at the provider.
   // Tumblr documents no token revocation route, so its grant is removed here only.
   // A VK grant serves this one profile: its permissions are withdrawn at VK ID.
+  // An X grant serves this one account (X keeps one grant per person and app): its tokens are revoked at X.
   // A Discord channel keeps only its webhook URL (sealed); deleting the row forgets it. The webhook itself stays in
   // Discord until a server admin deletes it.
   if (channel.platform === 'BLUESKY') {
@@ -73,6 +75,9 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   } else if (channel.platform === 'VK') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeVkGrant(who.userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'X') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeXGrant(who.userId, channel.id, a)) || revoked;
   } else if (!['YOUTUBE', 'INSTAGRAM', 'TIKTOK'].includes(channel.platform)) revoked = false;
   else for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
     ? await revokeGoogleToken(a.refresh_token ?? a.access_token)

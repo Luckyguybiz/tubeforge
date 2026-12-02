@@ -462,6 +462,7 @@ enum ChannelPlatform {
   TUMBLR
   VK
   DISCORD
+  X
 }
 
 /// Async upload job — populated when /preview or /api/v1/youtube/upload

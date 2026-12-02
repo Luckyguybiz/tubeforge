@@ -19,6 +19,7 @@ import { advanceBlueskyDelivery } from './bluesky-delivery';
 import { advanceTumblrDelivery } from './tumblr-delivery';
 import { advanceVkDelivery } from './vk-delivery';
 import { advanceDiscordDelivery } from './discord-delivery';
+import { advanceXDelivery } from './x-delivery';
 import { grantChannelPlatform } from './config';
 
 const telegramTypes: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
@@ -73,7 +74,7 @@ export async function processSocialQueue() {
   const now = new Date();
   const stale = new Date(now.getTime() - 120_000);
   const eligible: Prisma.UploadJobWhereInput = {
-    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD'] },
+    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD', 'X'] },
     consumerRef: AUTOPOST_REF,
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
     AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
@@ -85,7 +86,7 @@ export async function processSocialQueue() {
     const checkpoint = (candidate.metadata as Prisma.JsonObject | null)?.social;
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
-    if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'discord']
+    if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'discord', 'x']
       .includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
 
@@ -123,8 +124,10 @@ export async function processSocialQueue() {
         result = await advanceVkDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'discord') {
         result = await advanceDiscordDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'x') {
+        result = await advanceXDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform !== 'telegram' && platform !== 'bluesky' && platform !== 'tumblr'
-        && platform !== 'vk' && platform !== 'discord' && !grantChannelPlatform(platform)) {
+        && platform !== 'vk' && platform !== 'discord' && platform !== 'x' && !grantChannelPlatform(platform)) {
         const { token, login } = await socialGrant(job.userId, platform, job.channelId);
         result = await advanceDelivery(delivery, {
           token, accountId: job.channelId.slice(3), caption: socialCaption(job.title, job.description),
@@ -147,7 +150,10 @@ export async function processSocialQueue() {
       const uncertain = delivery?.stage === 'initializing' || delivery?.stage === 'publishing';
       const known = error instanceof SocialApiError ? error : new SocialApiError('network', !uncertain, uncertain, uncertain ? 'unknown_delivery' : 'read_failed');
       const retry = known.retryable && !known.uncertain && job.retryCount < 3;
-      if (retry && delivery) await save({ ...delivery, nextCheckAt: new Date(Date.now() + 60_000 * 2 ** job.retryCount).toISOString() }).catch(() => undefined);
+      // A provider that names its reset time (X: x-rate-limit-reset) is not asked again before it, within a day.
+      const resetAt = Number((known as { retryAt?: unknown }).retryAt);
+      const wait = Math.max(60_000 * 2 ** job.retryCount, Number.isFinite(resetAt) ? Math.min(resetAt - Date.now(), 86_400_000) : 0);
+      if (retry && delivery) await save({ ...delivery, nextCheckAt: new Date(Date.now() + wait).toISOString() }).catch(() => undefined);
       await db.uploadJob.updateMany({ where: { id: job.id, lockedBy: lock }, data: {
         status: retry ? 'UPLOADING' : 'FAILED', errorMessage: known.uncertain ? 'unknown_delivery: verify the post on the platform before retrying' : known.message,
         retryCount: { increment: 1 }, lockedBy: null, lockedAt: null,
