@@ -1,6 +1,6 @@
 /**
  * X is a paid-plan feature with a monthly quota, because X bills the app for every request (PlanLimits.xUnitsPerMonth).
- * A post to X costs 1 unit, or 5 when its text holds a link (the same detection the X weighted counter uses).
+ * A post to X costs 1 unit, or 10 when its text holds a link (the same detection the X weighted counter uses).
  * The quota counts per calendar month in UTC.
  *
  * Unlike the store limits these checks are a cost guard: they apply whether or not AUTOPOST_LIMITS_ENFORCED is on.
@@ -21,7 +21,7 @@ import { xHasLink, xPostText } from '../social/x-post';
 import { currentPlan, planLimitError } from './entitlement';
 
 export const X_POST_UNITS = 1;
-export const X_LINK_POST_UNITS = 5;
+export const X_LINK_POST_UNITS = 10;
 
 type Reader = Pick<Prisma.TransactionClient, 'autopostSubscription' | 'channel' | 'uploadJob'>;
 

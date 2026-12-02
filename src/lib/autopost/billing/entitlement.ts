@@ -64,7 +64,8 @@ export type PlanLimitName = 'channels' | 'queue' | 'x' | 'x_posts';
 function planLimitMessage(limit: PlanLimitName, plan: AutopostPlan, allowed: number) {
   if (limit === 'x') return 'X is included in the Solo and Studio plans. Upgrade to connect X.';
   if (limit === 'x_posts' && allowed <= 0) return 'X is included in the Solo and Studio plans. Upgrade to post to X.';
-  if (limit === 'x_posts') return `The ${PLAN_NAME[plan]} plan allows ${allowed} X posts a month, and a post with a link counts as 5. Upgrade to post more.`;
+  // X is one network of the plan: its quota reads as a fair use limit of the network, not as a reason to upgrade.
+  if (limit === 'x_posts') return 'This post does not fit the monthly fair use limit for X posts, where a post with a link counts as 10. The limit renews at the start of each month (UTC).';
   const what = limit === 'channels' ? 'channels' : 'videos in the queue';
   return `The ${PLAN_NAME[plan]} plan allows ${allowed} ${what}. Upgrade to add more.`;
 }

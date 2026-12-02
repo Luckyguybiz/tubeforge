@@ -8,8 +8,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const limits = {
   FREE: { channels: 3, queue: 10, batch: 5, statsDays: 7, members: 1, xUnitsPerMonth: 0 },
-  SOLO: { channels: 10, queue: 300, batch: 100, statsDays: 90, members: 1, xUnitsPerMonth: 30 },
-  STUDIO: { channels: 30, queue: null, batch: 500, statsDays: 730, members: 3, xUnitsPerMonth: 100 },
+  SOLO: { channels: 10, queue: 300, batch: 100, statsDays: 90, members: 1, xUnitsPerMonth: 150 },
+  STUDIO: { channels: 30, queue: null, batch: 500, statsDays: 730, members: 3, xUnitsPerMonth: 600 },
 };
 const prices = (plan: string, month: number, year: number) => ({
   month: { cents: month, productId: `autopost.${plan}.month` }, year: { cents: year, productId: `autopost.${plan}.year` },
@@ -39,10 +39,9 @@ it('shows server prices, the yearly saving and the free week, and asks for the c
   expect(screen.getByText('Save 36%')).toBeVisible();
   expect(screen.getAllByText('7 days free')).toHaveLength(2);
   expect(screen.getByText('Then $99.99 per year. Cancel any time.')).toBeVisible();
-  // X is paid per post: none on Free, a monthly number of posts on the paid plans.
-  const xRows = screen.getAllByText('X posts per month').map(label => label.nextElementSibling?.textContent);
-  expect(xRows).toEqual(['Not included', '30', '100']);
-  expect(screen.getByText('On X, a post with a link counts as 5 posts.')).toBeVisible();
+  // X is one network of the plan: no X row and no X number anywhere, one fair use note under the plans.
+  expect(screen.queryByText(/X posts|\b150\b|\b600\b/)).toBeNull();
+  expect(screen.getByText('Fair use limits apply to some networks, such as X.')).toBeVisible();
   // Usage above the Free limit is shown calmly while limits are off.
   expect(screen.getByRole('progressbar', { name: 'Channels' })).toHaveAttribute('aria-valuetext', '5 of 3');
   expect(screen.getByText(/Limits are not switched on yet/)).toBeVisible();

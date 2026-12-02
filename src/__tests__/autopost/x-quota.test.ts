@@ -154,10 +154,10 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe('X units', () => {
-  it('costs 1 for a plain post and 5 when the text holds a link, as the X counter sees links', () => {
+  it('costs 1 for a plain post and 10 when the text holds a link, as the X counter sees links', () => {
     expect(xPostUnits('Morning routine', 'Day one')).toBe(1);
-    expect(xPostUnits('Morning routine', 'More at https://tubeforge.co/p/1')).toBe(5);
-    expect(xPostUnits('Watch tubeforge.co today', null)).toBe(5);
+    expect(xPostUnits('Morning routine', 'More at https://tubeforge.co/p/1')).toBe(10);
+    expect(xPostUnits('Watch tubeforge.co today', null)).toBe(10);
     expect(xPostUnits('Email me@example.com', null)).toBe(1);
     expect(xPostUnits('3.5 hours', '')).toBe(1);
   });
@@ -181,7 +181,7 @@ describe('X units', () => {
     job({ status: 'CANCELLED', completedAt: new Date('2026-12-02T00:00:00Z') });
     job({ targetPlatform: 'THREADS', completedAt: new Date('2026-12-02T00:00:00Z') });
     job({ userId: 'u2', completedAt: new Date('2026-12-02T00:00:00Z') });
-    expect(await xUnitsInMonth('u1', NOW)).toBe(1 + 5 + 1 + 1);
+    expect(await xUnitsInMonth('u1', NOW)).toBe(1 + 10 + 1 + 1);
     // Unplaced posts count only in the current month.
     expect(await xUnitsInMonth('u1', new Date('2027-01-15T00:00:00Z'))).toBe(1);
     expect(await xUnitsInMonth('u1', new Date('2026-11-15T00:00:00Z'))).toBe(1);
@@ -222,24 +222,24 @@ describe('connecting X', () => {
 describe('scheduling X posts', () => {
   it('refuses a post that would take the month over the quota, with limits switched off', async () => {
     onPlan('SOLO');
-    plain(29);
+    plain(149);
     await expect(assertPlanRoom('u1', 'queue', 1000)).resolves.toBeUndefined();
     const { created } = await createVideo('u1', null, video(), NOW);
     expect(created).toBe(true);
     const over = createVideo('u1', null, video({ title: 'One more' }), NOW);
     await expect(over).rejects.toMatchObject({ status: 402, code: 'plan_limit',
-      extra: { limit: 'x_posts', plan: 'SOLO', allowed: 30 } });
-    await expect(over).rejects.toThrow('The Solo plan allows 30 X posts a month, and a post with a link counts as 5. Upgrade to post more.');
+      extra: { limit: 'x_posts', plan: 'SOLO', allowed: 150 } });
+    await expect(over).rejects.toThrow('This post does not fit the monthly fair use limit for X posts, where a post with a link counts as 10. The limit renews at the start of each month (UTC).');
     vi.stubEnv('AUTOPOST_LIMITS_ENFORCED', 'false');
     await expect(createVideo('u1', null, video({ title: 'Again' }), NOW)).rejects.toMatchObject({ code: 'plan_limit' });
   });
 
-  it('weighs a link post as 5 and counts a later month on its own', async () => {
+  it('weighs a link post as 10 and counts a later month on its own', async () => {
     onPlan('SOLO');
-    plain(26);
+    plain(141);
     await expect(createVideo('u1', null, video({ description: 'https://tubeforge.co' }), NOW)).rejects.toMatchObject({ code: 'plan_limit' });
     expect((await createVideo('u1', null, video({ description: 'https://tubeforge.co', publishAt: '2027-01-05T10:00:00.000Z' }), NOW)).created).toBe(true);
-    expect(await xUnitsInMonth('u1', new Date('2027-01-05T00:00:00Z'))).toBe(5);
+    expect(await xUnitsInMonth('u1', new Date('2027-01-05T00:00:00Z'))).toBe(10);
     await expect(createVideo('u1', null, video(), NOW)).resolves.toMatchObject({ created: true });
   });
 
@@ -252,7 +252,7 @@ describe('scheduling X posts', () => {
 
   it('checks a moved, retried or edited post against its new month and cost', async () => {
     onPlan('SOLO');
-    plain(29);
+    plain(149);
     const january = { status: 'QUEUED', completedAt: null, scheduledAt: new Date('2027-01-10T10:00:00Z') };
     const link = job({ ...january, description: 'https://a.co' });
     await expect(rescheduleVideo(link as unknown as UploadJob, '2026-12-20T10:00:00.000Z', NOW)).rejects.toMatchObject({ code: 'plan_limit' });
@@ -261,7 +261,7 @@ describe('scheduling X posts', () => {
     await expect(rescheduleVideo(moved as unknown as UploadJob, '2026-12-20T10:00:00.000Z', NOW)).resolves.toMatchObject({ id: moved.id });
     expect(moved.scheduledAt).toEqual(new Date('2026-12-20T10:00:00Z'));
 
-    // December is now full (30 units): a waiting post may still be edited, but not turned into a link post.
+    // December is now full (150 units): a waiting post may still be edited, but not turned into a link post.
     const waiting = job({ status: 'QUEUED', completedAt: null, scheduledAt: new Date('2026-12-21T10:00:00Z') });
     m.jobs.splice(m.jobs.indexOf(moved), 1);
     await expect(editVideo(waiting as unknown as UploadJob, { description: 'More at https://tubeforge.co' })).rejects.toMatchObject({ code: 'plan_limit' });
@@ -290,7 +290,7 @@ describe('delivering X posts', () => {
 
   it('holds a post after a downgrade once the month is spent, and lets a paid plan with room through', async () => {
     onPlan('SOLO');
-    plain(30);
+    plain(150);
     const held = due();
     await processSocialQueue();
     expect(m.advanceX).not.toHaveBeenCalled();
@@ -307,7 +307,7 @@ describe('delivering X posts', () => {
 
   it('counts running deliveries but not later scheduled posts, and does not stop a delivery under way', async () => {
     onPlan('SOLO');
-    plain(29);
+    plain(149);
     job({ status: 'QUEUED', completedAt: null, scheduledAt: new Date('2026-12-20T10:00:00Z') });
     const post = { id: 'mine', userId: 'u1', title: 'Morning routine', description: null };
     expect(await xDeliveryBlock(post, 'new')).toBeNull();
@@ -330,9 +330,9 @@ describe('X usage in the billing state', () => {
     job({ status: 'QUEUED', completedAt: null, scheduledAt: new Date('2027-01-02T10:00:00Z') });
     const res = await mobileBilling(new Request('https://tubeforge.co/api/v1/mobile/billing', { headers: { 'x-forge-key': 'k' } }));
     const body = await res.json();
-    expect(body.x).toEqual({ used: 8, allowed: 100, month: '2026-12' });
-    expect(body.limits.xUnitsPerMonth).toBe(100);
+    expect(body.x).toEqual({ used: 13, allowed: 600, month: '2026-12' });
+    expect(body.limits.xUnitsPerMonth).toBe(600);
     expect(body.plans.map((p: { plan: string; limits: { xUnitsPerMonth: number } }) => [p.plan, p.limits.xUnitsPerMonth]))
-      .toEqual([['FREE', 0], ['SOLO', 30], ['STUDIO', 100]]);
+      .toEqual([['FREE', 0], ['SOLO', 150], ['STUDIO', 600]]);
   });
 });

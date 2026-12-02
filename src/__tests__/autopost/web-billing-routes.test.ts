@@ -163,13 +163,13 @@ describe('studio billing state', () => {
     const response = await state(eligibleRequest(base));
     const body = await response.json();
     expect(body).toMatchObject({ plan: 'FREE', usage: { channels: 2, queue: 4 }, trialDays: 7, trialAvailable: true, currency: 'USD', webCheckout: true, subscription: null });
-    expect(body.x).toEqual({ used: 6, allowed: 0, month: new Date().toISOString().slice(0, 7) });
+    expect(body.x).toEqual({ used: 11, allowed: 0, month: new Date().toISOString().slice(0, 7) });
     expect(body.plans.map((p: { plan: string; prices: { month: { cents: number }; year: { cents: number } } | null }) => [p.plan, p.prices?.month.cents ?? 0, p.prices?.year.cents ?? 0]))
       .toEqual([['FREE', 0, 0], ['SOLO', 1299, 9999], ['STUDIO', 2999, 23999]]);
     m.trials = 1;
     m.subs = [sub({ source: 'APP_STORE', plan: 'STUDIO' })];
     const store = await (await state(eligibleRequest(base))).json();
     expect(store).toMatchObject({ plan: 'STUDIO', trialAvailable: false, subscription: { source: 'APP_STORE', status: 'active', interval: 'year' },
-      x: { used: 6, allowed: 100 }, limits: { xUnitsPerMonth: 100 } });
+      x: { used: 11, allowed: 600 }, limits: { xUnitsPerMonth: 600 } });
   });
 });

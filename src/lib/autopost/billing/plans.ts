@@ -20,18 +20,20 @@ export interface PlanLimits {
   /** People in the workspace. */
   members: number;
   /**
-   * X posts per calendar month (UTC), in units: a post costs 1, or 5 when its text holds a link (see billing/x-quota.ts).
-   * X bills the app per request: post create $0.015, $0.200 with a URL in the text, media upload requests up to
-   * $0.005 each. Worst case about $0.05 per plain post and $0.24 per link post, so Solo costs at most $1.50 a month
-   * against $7.08 to $11.04 net, Studio at most $5 against $17.00 to $25.49 net. Free has no X.
+   * X posts per calendar month (UTC), in units: a post costs 1, or 10 when its text holds a link (see billing/x-quota.ts).
+   * Official X pay-per-use prices (docs.x.com/x-api/getting-started/pricing, checked December 2026): post create
+   * $0.015, post create with a URL $0.200; a media upload price is not published. At $0.015 per post Solo costs about
+   * $2.25 a month in the worst case and Studio about $9, more only if media calls are billed. A link post costs $0.20
+   * for its 10 units, so a month of only link posts costs at most $3 on Solo and $12 on Studio. Free has no X.
+   * The apps never show these numbers: X is one network of the plan, with a fair use note on the plans screen.
    */
   xUnitsPerMonth: number;
 }
 
 export const PLAN_LIMITS: Record<AutopostPlan, PlanLimits> = {
   FREE: { channels: 3, queue: 10, batch: 5, statsDays: 7, members: 1, xUnitsPerMonth: 0 },
-  SOLO: { channels: 10, queue: 300, batch: 100, statsDays: 90, members: 1, xUnitsPerMonth: 30 },
-  STUDIO: { channels: 30, queue: null, batch: 500, statsDays: 730, members: 3, xUnitsPerMonth: 100 },
+  SOLO: { channels: 10, queue: 300, batch: 100, statsDays: 90, members: 1, xUnitsPerMonth: 150 },
+  STUDIO: { channels: 30, queue: null, batch: 500, statsDays: 730, members: 3, xUnitsPerMonth: 600 },
 };
 
 export const PLAN_RANK: Record<AutopostPlan, number> = { FREE: 0, SOLO: 1, STUDIO: 2 };
