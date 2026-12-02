@@ -8,6 +8,9 @@ vi.mock('@/lib/env', () => ({ env: { AUTH_SECRET: 's', AUTH_GOOGLE_ID: 'c', AUTH
 const db = {
   uploadJob: { updateMany: vi.fn(async () => ({ count: 1 })), findUniqueOrThrow: vi.fn(async () => ({ id: 'job1' })), findMany: vi.fn(async () => []) },
   autopostSubscription: { findMany: vi.fn(async () => [{ plan: 'SOLO', source: 'STRIPE', status: 'active', periodEnd: null }]) },
+  // A post that grows (the link) is checked and written under the owner's schedule lock.
+  $queryRaw: vi.fn(async () => [{ locked: 1 }]),
+  $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(db)),
 };
 vi.mock('@/server/db', () => ({ db }));
 

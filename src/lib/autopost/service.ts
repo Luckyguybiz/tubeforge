@@ -699,6 +699,14 @@ function isApp(job: UploadJob) {
   return job.consumerRef === AUTOPOST_REF;
 }
 
+/**
+ * A failed or cancelled app post does not count toward the plan queue (usage counts QUEUED and UPLOADING), so putting
+ * it back into the queue needs room like a new post. Call inside the transaction that holds lockSchedule.
+ */
+async function assertQueueRoom(job: UploadJob, tx: Prisma.TransactionClient, now: Date) {
+  if (isApp(job)) await assertPlanRoom(job.userId, 'queue', 1, tx, now);
+}
+
 function assertCanSendAgain(job: UploadJob) {
   if (job.errorMessage?.startsWith('unknown_delivery:') || (isApp(job) && job.targetPlatform === 'YOUTUBE' && job.youtubeVideoId)) {
     throw new AutopostError(409, 'unknown_delivery', 'Check the platform before creating another post; this video may already be published');
@@ -712,6 +720,7 @@ export async function retryVideo(job: UploadJob, now = new Date()): Promise<Uplo
     await lockSchedule(tx, job.userId);
     const settings = await ensureSettings(job.channelId, null, tx);
     if (settings.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
+    await assertQueueRoom(job, tx, now);
     const [queued] = await tx.uploadJob.updateManyAndReturn({
       where: { id: job.id, status: 'FAILED', startedAt: job.startedAt, errorMessage: job.errorMessage, youtubeVideoId: job.youtubeVideoId },
       data: { status: 'QUEUED', retryCount: 0, errorMessage: null, startedAt: null, completedAt: null, uploadProgress: 0, scheduledAt: null },
@@ -731,6 +740,8 @@ export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now =
   }
   return db.$transaction(async tx => {
     await lockSchedule(tx, job.userId);
+    // Moving a failed post puts it back into the queue; a waiting one already counts.
+    if (job.status === 'FAILED') await assertQueueRoom(job, tx, now);
     const s = await ensureSettings(job.channelId, null, tx);
     const ctx = await slotContext(s, now, [job.id], tx);
     let scheduledAt: Date;
@@ -783,10 +794,15 @@ export async function restoreVideo(job: UploadJob, fileExists: boolean, now = ne
   assertCanSendAgain(job);
   if (job.status !== 'CANCELLED' || !isApp(job)) throw new AutopostError(409, 'invalid_state', 'Only a cancelled video can be restored');
   if (!fileExists) throw new AutopostError(409, 'file_missing', 'The video file is gone, upload it again');
-  if (job.targetPlatform === 'X') await assertXRoom(job.userId, { ...job, scheduledAt: null }, { now, exceptId: job.id });
-  await db.uploadJob.update({
-    where: { id: job.id },
-    data: { status: 'QUEUED', scheduledAt: null, completedAt: null, errorMessage: null, retryCount: 0, startedAt: null },
+  await db.$transaction(async tx => {
+    await lockSchedule(tx, job.userId);
+    await assertQueueRoom(job, tx, now);
+    if (job.targetPlatform === 'X') await assertXRoom(job.userId, { ...job, scheduledAt: null }, { client: tx, now, exceptId: job.id });
+    const restored = await tx.uploadJob.updateMany({
+      where: { id: job.id, status: 'CANCELLED' },
+      data: { status: 'QUEUED', scheduledAt: null, completedAt: null, errorMessage: null, retryCount: 0, startedAt: null },
+    });
+    if (!restored.count) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
   });
   const s = await ensureSettings(job.channelId);
   await fillStock(s, now);
@@ -807,13 +823,19 @@ function assertCanPublishNow(s: AutopostChannel, ctx: SlotContext, now: Date) {
 export async function publishVideoNow(job: UploadJob, now = new Date()): Promise<UploadJob> {
   assertCanSendAgain(job);
   if (job.status !== 'QUEUED') throw new AutopostError(409, 'invalid_state', 'Only a waiting video can go out now');
-  const s = await ensureSettings(job.channelId);
-  const ctx = await slotContext(s, now, [job.id]);
-  assertCanPublishNow(s, ctx, now);
-  if (job.targetPlatform === 'X') await assertXRoom(job.userId, { ...job, scheduledAt: now }, { now, exceptId: job.id });
-  return db.uploadJob.update({
-    where: { id: job.id },
-    data: { scheduledAt: now, metadata: withMeta(job, { slotReason: 'now' }) },
+  // Under the owner's schedule lock, like a new post: two concurrent requests cannot both pass the daily cap or the X quota.
+  return db.$transaction(async tx => {
+    await lockSchedule(tx, job.userId);
+    const s = await ensureSettings(job.channelId, null, tx);
+    const ctx = await slotContext(s, now, [job.id], tx);
+    assertCanPublishNow(s, ctx, now);
+    if (job.targetPlatform === 'X') await assertXRoom(job.userId, { ...job, scheduledAt: now }, { client: tx, now, exceptId: job.id });
+    const moved = await tx.uploadJob.updateMany({
+      where: { id: job.id, status: 'QUEUED', scheduledAt: job.scheduledAt },
+      data: { scheduledAt: now, metadata: withMeta(job, { slotReason: 'now' }) },
+    });
+    if (!moved.count) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
+    return tx.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
   });
 }
 
@@ -826,6 +848,7 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
   if (patch.description != null) data.description = checkDescription(patch.description) || null;
   const where: Prisma.UploadJobWhereInput = { id: job.id, status: job.status };
   const social = socialTargets.includes(job.targetPlatform);
+  let xGrowth: { title: string; description: string | null } | null = null;
   if (social) {
     const title = data.title ?? job.title;
     const description = data.description === undefined ? job.description : data.description;
@@ -833,13 +856,21 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
     await checkChannelPost(job.userId, job.channelId, job.targetPlatform, title, description);
     // A link makes an X post cost 5 units instead of 1, so a waiting post that grows must still fit its month.
     if (job.targetPlatform === 'X' && job.status === 'QUEUED' && xPostUnits(title, description) > xPostUnits(job.title, job.description)) {
-      await assertXRoom(job.userId, { title, description, scheduledAt: job.scheduledAt }, { exceptId: job.id });
+      xGrowth = { title, description };
     }
     // A concurrent partial edit must not combine two individually valid changes into an oversized caption.
     where.title = job.title;
     where.description = job.description;
   }
-  const res = await db.uploadJob.updateMany({ where, data });
+  const growth = xGrowth;
+  // The quota check and the write share the owner's schedule lock, so two growing posts cannot both take the last room.
+  const res = growth
+    ? await db.$transaction(async tx => {
+      await lockSchedule(tx, job.userId);
+      await assertXRoom(job.userId, { ...growth, scheduledAt: job.scheduledAt }, { client: tx, exceptId: job.id });
+      return tx.uploadJob.updateMany({ where: { ...where, scheduledAt: job.scheduledAt }, data });
+    })
+    : await db.uploadJob.updateMany({ where, data });
   if (res.count === 0 && social) throw new AutopostError(409, 'invalid_state', 'The post has changed. Refresh it before editing.');
   if (res.count === 0) throw new AutopostError(409, 'invalid_state', 'The upload has already started');
   return db.uploadJob.findUniqueOrThrow({ where: { id: job.id } });
