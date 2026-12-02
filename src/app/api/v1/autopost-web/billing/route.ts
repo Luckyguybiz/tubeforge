@@ -10,6 +10,7 @@ import { fail, ok, readBody } from '@/lib/autopost/http';
 import { AutopostError } from '@/lib/autopost/service';
 import { billingState } from '@/lib/autopost/billing/present';
 import { createCheckout, createPortal } from '@/lib/autopost/billing/stripe';
+import { isPlayDistribution, playCheckoutRefusal } from '@/lib/autopost/billing/distribution';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,10 +23,12 @@ const Body = z.discriminatedUnion('action', [
 export async function GET(req: Request) {
   const user = await requireBrowserUser(req);
   if (user instanceof NextResponse) return user;
-  return ok(await billingState(user.userId));
+  return ok(await billingState(user.userId, undefined, { play: isPlayDistribution(req) }));
 }
 
 export async function POST(req: Request) {
+  // Both actions make a Stripe link: none for the Google Play build.
+  if (isPlayDistribution(req)) return playCheckoutRefusal();
   const user = await requireBrowserUser(req);
   if (user instanceof NextResponse) return user;
   const body = await readBody(req, Body);

@@ -3,13 +3,18 @@
  * deleting the whole account. Each one: audit row first, Google access
  * revoked, then data removed; account deletion also emails the owner.
  *
- * Money is never touched here. An account with a paid plan, a Stripe
- * customer, payouts or referral earnings is not deleted through the app:
- * the request is refused with a code the app explains.
+ * Money is never moved here. An account with a TubeForge plan, payouts or
+ * referral earnings is not deleted through the app: the request is refused
+ * with a code the app explains. An Auto Post plan bought on the website is
+ * cancelled at Stripe right away (no refund, no proration) before anything
+ * is deleted; if that fails, the account stays. App Store and Google Play
+ * plans cannot be cancelled by us: the account is deleted and the response
+ * names the store, so the app can tell the person to cancel it there.
  */
 import { createHash } from 'node:crypto';
 import { db } from '@/server/db';
 import { activeSubscriptions } from './billing/entitlement';
+import { cancelWebSubscriptionsForDeletion } from './billing/stripe';
 import { sendEmail } from '@/lib/email';
 import { createLogger } from '@/lib/logger';
 import { removeMediaByUrl, removeUserMedia } from './media';
@@ -91,7 +96,16 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   return { revoked, jobsRemoved: jobs.length };
 }
 
-export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' | 'fr' | 'pt-BR'): Promise<{ channels: number; jobs: number }> {
+export interface DeletedAccount {
+  channels: number;
+  jobs: number;
+  /** True when a plan bought on the website was cancelled by this deletion. */
+  webSubscriptionCancelled: boolean;
+  /** A store plan that will still renew: the person has to cancel it in that store. */
+  storeSubscription: 'APP_STORE' | 'PLAY_STORE' | null;
+}
+
+export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' | 'fr' | 'pt-BR'): Promise<DeletedAccount> {
   const user = await db.user.findUnique({
     where: { id: who.userId },
     select: {
@@ -106,10 +120,6 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
   if (!user) throw new AutopostError(404, 'not_found', 'Account not found');
   if (user.plan !== 'FREE') {
     throw new AutopostError(409, 'billing_active', 'The account has a TubeForge subscription. Cancel it on tubeforge.co first.');
-  }
-  const webPlan = (await activeSubscriptions(user.id)).find(sub => sub.source === 'STRIPE' && sub.willRenew);
-  if (webPlan) {
-    throw new AutopostError(409, 'billing_active', 'The account has an Auto Post plan bought on the website. Cancel it in subscription management first.');
   }
   if (user._count.payouts > 0 || user.referralEarnings > 0) {
     throw new AutopostError(409, 'payouts_exist', 'The account has payouts. Write to support to delete it.');
@@ -133,6 +143,11 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
     }
   }
 
+  const storePlan = (await activeSubscriptions(user.id)).find(sub => (sub.source === 'APP_STORE' || sub.source === 'PLAY_STORE') && sub.willRenew);
+  const storeSubscription = storePlan ? (storePlan.source as 'APP_STORE' | 'PLAY_STORE') : null;
+  // Website plans end before anything is deleted. Throws subscription_cancel_failed, and then nothing below runs.
+  const webCancelled = await cancelWebSubscriptionsForDeletion(user.id);
+
   // Soft state first: no key of this account works from here on.
   await db.apiKey.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } });
 
@@ -147,6 +162,8 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
         channels: user._count.channels,
         jobs: user._count.uploadJobs,
         apiKeyId: who.apiKeyId,
+        webSubscriptionsCancelled: webCancelled,
+        storeSubscription,
       },
       ipAddress: who.ip,
       userAgent: who.userAgent?.slice(0, 200) ?? null,
@@ -174,6 +191,6 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
       data: { locale, channels: user._count.channels },
     }).catch(() => undefined);
   }
-  log.info('Account deleted from the app', { channels: user._count.channels, jobs: user._count.uploadJobs });
-  return { channels: user._count.channels, jobs: user._count.uploadJobs };
+  log.info('Account deleted from the app', { channels: user._count.channels, jobs: user._count.uploadJobs, webCancelled, storeSubscription });
+  return { channels: user._count.channels, jobs: user._count.uploadJobs, webSubscriptionCancelled: webCancelled > 0, storeSubscription };
 }

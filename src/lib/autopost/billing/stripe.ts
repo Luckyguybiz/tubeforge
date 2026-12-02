@@ -42,9 +42,18 @@ export function returnUrls(target: 'app' | 'web') {
   return { success: plans + '&status=success', cancel: plans + '&status=cancelled', portal: plans };
 }
 
-/** One free trial per person: true once any subscription of theirs had one. */
+/** One free trial per person: true once any subscription of theirs had one, from Stripe or a store. */
 export async function trialUsed(userId: string) {
   return (await db.autopostSubscription.count({ where: { userId, OR: [{ trialEnd: { not: null } }, { status: 'trialing' }] } })) > 0;
+}
+
+/**
+ * Stripe's own record of Auto Post trials of this customer. Covers a trial whose webhook has not
+ * reached us yet, so a second checkout opened meanwhile cannot start a second free week.
+ */
+async function stripeTrialUsed(stripe: Stripe, customer: string) {
+  const subs = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 });
+  return subs.data.some(sub => sub.metadata?.product === AUTOPOST_PRODUCT && (sub.trial_end || sub.trial_start || sub.status === 'trialing'));
 }
 
 async function customerFor(stripe: Stripe, userId: string) {
@@ -69,10 +78,10 @@ export async function createCheckout(userId: string, plan: PaidPlan, interval: B
   if (active.length) {
     throw new AutopostError(409, 'already_subscribed', 'You already have a plan. Change it in subscription management.');
   }
-  // One free trial per person, on yearly plans only.
-  const hadTrial = await trialUsed(userId);
   const stripe = stripeClient();
   const customer = await customerFor(stripe, userId);
+  // One free trial per person, on yearly plans only: none after any Stripe or store trial.
+  const trial = interval === 'year' && !(await trialUsed(userId)) && !(await stripeTrialUsed(stripe, customer));
   const urls = returnUrls(target);
   const metadata = { product: AUTOPOST_PRODUCT, userId, plan, interval };
   const session = await stripe.checkout.sessions.create({
@@ -82,7 +91,7 @@ export async function createCheckout(userId: string, plan: PaidPlan, interval: B
     line_items: [{ price, quantity: 1 }],
     allow_promotion_codes: true,
     metadata,
-    subscription_data: { metadata, ...(interval === 'year' && !hadTrial ? { trial_period_days: TRIAL_DAYS } : {}) },
+    subscription_data: { metadata, ...(trial ? { trial_period_days: TRIAL_DAYS } : {}) },
     success_url: urls.success,
     cancel_url: urls.cancel,
   });
@@ -96,6 +105,65 @@ export async function createPortal(userId: string, target: 'app' | 'web') {
   if (!user?.stripeId || !own) throw new AutopostError(404, 'no_web_subscription', 'There is no plan bought on the website');
   const session = await stripeClient().billingPortal.sessions.create({ customer: user.stripeId, return_url: returnUrls(target).portal });
   return session.url;
+}
+
+/** Stripe error code without instanceof (class identity is not reliable in the server bundle). */
+function stripeErrorCode(e: unknown) {
+  return typeof e === 'object' && e !== null && 'code' in e ? String((e as { code: unknown }).code) : null;
+}
+
+/**
+ * Account deletion: ends every Auto Post subscription bought on the website right away, without a refund
+ * and without proration. Each one is synced to its row and audited like a webhook state change.
+ * Safe to repeat: a subscription Stripe already ended is only synced. Any failure throws
+ * subscription_cancel_failed, and the caller must then keep the account.
+ * Money is not moved here: no refund, no credit, no balance change.
+ */
+export async function cancelWebSubscriptionsForDeletion(userId: string): Promise<number> {
+  const rows = await db.autopostSubscription.findMany({
+    where: { userId, source: 'STRIPE', status: { not: 'expired' } },
+    select: { externalId: true },
+  });
+  if (!rows.length) return 0;
+  const failed = () => new AutopostError(503, 'subscription_cancel_failed',
+    'We could not cancel your plan bought on the website, so the account was not deleted. Please try again later.');
+  let stripe: Stripe;
+  try {
+    stripe = stripeClient();
+  } catch {
+    throw failed();
+  }
+  let cancelled = 0;
+  for (const { externalId } of rows) {
+    try {
+      let sub: Stripe.Subscription;
+      try {
+        sub = await stripe.subscriptions.retrieve(externalId);
+      } catch (e) {
+        // A subscription Stripe does not know cannot charge anyone.
+        if (stripeErrorCode(e) !== 'resource_missing') throw e;
+        log.warn('Auto Post subscription missing in Stripe at account deletion', { subId: externalId });
+        await db.autopostSubscription.updateMany({ where: { userId, source: 'STRIPE', externalId }, data: { status: 'expired', willRenew: false } });
+        continue;
+      }
+      const ended = sub.status === 'canceled' || sub.status === 'incomplete_expired';
+      if (!ended) {
+        sub = await stripe.subscriptions.cancel(sub.id, {
+          invoice_now: false,
+          prorate: false,
+          cancellation_details: { comment: 'Account deleted in Auto Post Scheduler' },
+        }, { idempotencyKey: 'autopost-account-delete-' + sub.id });
+        cancelled += 1;
+      }
+      await syncStripeSubscription(sub);
+      await db.auditLog.create({ data: { userId, action: 'autopost.billing.stripe', target: sub.id,
+        metadata: { event: 'account.delete', status: sub.status, cancelledNow: !ended } } });
+    } catch (e) {
+      log.error('Auto Post subscription cancel failed at account deletion', { subId: externalId, code: stripeErrorCode(e) });
+      throw failed();
+    }
+  }
+  return cancelled;
 }
 
 type StripeObject = { metadata?: Record<string, string> | null; subscription_details?: { metadata?: Record<string, string> | null } | null;

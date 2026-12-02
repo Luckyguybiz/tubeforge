@@ -9,6 +9,7 @@ import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
 import { AutopostError } from '@/lib/autopost/service';
 import { createCheckout } from '@/lib/autopost/billing/stripe';
+import { isPlayDistribution, playCheckoutRefusal } from '@/lib/autopost/billing/distribution';
 import type { PaidPlan } from '@/lib/autopost/billing/plans';
 
 export const runtime = 'nodejs';
@@ -17,6 +18,8 @@ export const dynamic = 'force-dynamic';
 const CheckoutBody = z.object({ plan: z.enum(['solo', 'studio']), period: z.enum(['month', 'year']) }).strict();
 
 export async function POST(req: Request) {
+  // Google Play Payments policy: no website checkout for the Play build.
+  if (isPlayDistribution(req)) return playCheckoutRefusal();
   // Same-origin check and browser session; a foreign page cannot start a purchase.
   const user = await requireBrowserUser(req);
   if (user instanceof NextResponse) return user;

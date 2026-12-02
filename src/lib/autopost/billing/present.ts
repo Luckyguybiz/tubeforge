@@ -4,7 +4,12 @@ import { PLAN_LIMITS, PLAN_PRICES, TRIAL_DAYS, storeProductId, type PaidPlan } f
 import { trialUsed, webBillingAvailable } from './stripe';
 import { xMonth, xUnitsInMonth } from './x-quota';
 
-export async function billingState(userId: string, now = new Date()) {
+export interface BillingStateOptions {
+  /** Request from the Google Play build: no website checkout is offered (Play Payments policy). */
+  play?: boolean;
+}
+
+export async function billingState(userId: string, now = new Date(), options: BillingStateOptions = {}) {
   const [{ plan, limits, subscription }, used, hadTrial, xUsed] = await Promise.all([
     currentPlan(userId, now), usage(userId), trialUsed(userId), xUnitsInMonth(userId, now, now),
   ]);
@@ -25,10 +30,11 @@ export async function billingState(userId: string, now = new Date()) {
       trialEnd: subscription.trialEnd?.toISOString() ?? null,
     },
     trialDays: TRIAL_DAYS,
-    /** The free week is given once, on a yearly plan. */
+    /** The free week is given once per person, on a yearly plan: false after any Stripe or store trial. */
     trialAvailable: !hadTrial,
     currency: 'USD' as const,
-    webCheckout: webBillingAvailable(),
+    /** Website checkout and the Stripe portal can be offered. Always false for the Google Play build. */
+    webCheckout: !options.play && webBillingAvailable(),
     plans: [
       { plan: 'FREE' as const, limits: PLAN_LIMITS.FREE, prices: null },
       ...paid.map(p => ({

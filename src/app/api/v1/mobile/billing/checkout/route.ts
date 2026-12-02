@@ -1,6 +1,7 @@
 /**
  * POST /api/v1/mobile/billing/checkout { plan, interval }: Stripe Checkout
  * link for buying on the website. Store purchases go through RevenueCat.
+ * The Google Play build (X-Autopost-Distribution: play) gets 403 checkout_unavailable.
  */
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -8,6 +9,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { fail, ok, readBody, requireUser } from '@/lib/autopost/http';
 import { AutopostError } from '@/lib/autopost/service';
 import { createCheckout } from '@/lib/autopost/billing/stripe';
+import { isPlayDistribution, playCheckoutRefusal } from '@/lib/autopost/billing/distribution';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,6 +17,8 @@ export const dynamic = 'force-dynamic';
 const CheckoutBody = z.object({ plan: z.enum(['SOLO', 'STUDIO']), interval: z.enum(['month', 'year']) }).strict();
 
 export async function POST(req: Request) {
+  // Google Play Payments policy: the Play build never gets a website checkout link.
+  if (isPlayDistribution(req)) return playCheckoutRefusal();
   const auth = await requireUser(req);
   if (auth instanceof NextResponse) return auth;
   const body = await readBody(req, CheckoutBody);

@@ -9,6 +9,7 @@ import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
 import { AutopostError } from '@/lib/autopost/service';
 import { createPortal } from '@/lib/autopost/billing/stripe';
+import { isPlayDistribution, playCheckoutRefusal } from '@/lib/autopost/billing/distribution';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,7 @@ export const dynamic = 'force-dynamic';
 const PortalBody = z.object({}).strict();
 
 export async function POST(req: Request) {
+  if (isPlayDistribution(req)) return playCheckoutRefusal();
   const user = await requireBrowserUser(req);
   if (user instanceof NextResponse) return user;
   const body = await readBody(req, PortalBody);

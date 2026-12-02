@@ -4,6 +4,10 @@
  * Deletes the account of the signed-in person (App Store 5.1.1(v), Google
  * Play account deletion). The explicit confirm field is the force gate: the
  * app sends it only after the person confirms on the deletion screen.
+ *
+ * 200 { deleted: true, channels, jobs, webSubscriptionCancelled, storeSubscription }.
+ * storeSubscription 'APP_STORE' | 'PLAY_STORE' means a store plan still renews and
+ * must be cancelled in that store. 503 subscription_cancel_failed keeps the account.
  */
 import { NextResponse } from 'next/server';
 import { z } from 'zod';

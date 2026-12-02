@@ -15,6 +15,8 @@ vi.mock('stripe', () => ({ default: class {
   checkout = { sessions: { create: m.checkout } };
   billingPortal = { sessions: { create: m.portal } };
   customers = { create: m.customer };
+  // No earlier Auto Post trial at Stripe.
+  subscriptions = { list: vi.fn(async () => ({ data: [] })) };
 } }));
 vi.mock('@/server/db', () => ({ db: {
   autopostSubscription: {
