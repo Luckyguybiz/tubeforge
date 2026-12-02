@@ -31,6 +31,7 @@ import { advanceNostrDelivery } from './nostr-delivery';
 import { advancePeertubeDelivery, renewPeertubeSessions } from './peertube-delivery';
 import { advanceLemmyDelivery } from './lemmy-delivery';
 import { advanceMastodonInstanceDelivery } from './mastodon-instance-delivery';
+import { advanceSmugmugDelivery } from './smugmug-delivery';
 import { xDeliveryBlock } from '../billing/x-quota';
 import { grantChannelPlatform } from './config';
 import { recordPushEvent } from '../push/service';
@@ -90,7 +91,7 @@ export async function processSocialQueue() {
   const stale = new Date(now.getTime() - 120_000);
   const eligible: Prisma.UploadJobWhereInput = {
     targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD', 'X',
-      'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER', 'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON'] },
+      'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER', 'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON', 'SMUGMUG'] },
     consumerRef: AUTOPOST_REF,
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
     AND: [{ OR: [{ lockedAt: null }, { lockedAt: { lt: stale } }] }],
@@ -103,7 +104,7 @@ export async function processSocialQueue() {
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
     if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'discord', 'x',
-      'misskey', 'pixelfed', 'wordpress', 'viber', 'ghost', 'line', 'blogger', 'nostr', 'peertube', 'lemmy', 'mastodon'].includes(delivery.platform)) continue;
+      'misskey', 'pixelfed', 'wordpress', 'viber', 'ghost', 'line', 'blogger', 'nostr', 'peertube', 'lemmy', 'mastodon', 'smugmug'].includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
 
     const lock = randomUUID();
@@ -171,10 +172,12 @@ export async function processSocialQueue() {
         result = await advanceLemmyDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'mastodon') {
         result = await advanceMastodonInstanceDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'smugmug') {
+        result = await advanceSmugmugDelivery(delivery, { ...job, durationSec: metaOf(job).durationSec ?? null }, save);
       } else if (delivery.stage !== 'published' && platform !== 'telegram' && platform !== 'bluesky' && platform !== 'tumblr'
         && platform !== 'vk' && platform !== 'discord' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed'
         && platform !== 'wordpress' && platform !== 'viber' && platform !== 'ghost' && platform !== 'line' && platform !== 'blogger'
-        && platform !== 'nostr' && platform !== 'peertube' && platform !== 'lemmy' && platform !== 'mastodon'
+        && platform !== 'nostr' && platform !== 'peertube' && platform !== 'lemmy' && platform !== 'mastodon' && platform !== 'smugmug'
         && !grantChannelPlatform(platform)) {
         const { token, login } = await socialGrant(job.userId, platform, job.channelId);
         result = await advanceDelivery(delivery, {

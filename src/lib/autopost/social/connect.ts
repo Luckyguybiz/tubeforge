@@ -6,7 +6,7 @@ import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
 import { xConnectRefusal } from '../billing/x-quota';
 import { accountProvider, bloggerChannelId, bloggerConfig, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, mastodonAppEnabled,
-  misskeyEnabled, pixelfedEnabled, socialConfig, studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig,
+  misskeyEnabled, pixelfedEnabled, smugmugChannelId, smugmugConfig, socialConfig, studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig,
   type ConnectPlatform, type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
 import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
@@ -33,6 +33,8 @@ import { exchangePixelfedCode, PIXELFED_PROVIDER, pixelfedAuthorizationUrl, pixe
 import { exchangeMastodonInstanceCode, MASTODON_PROVIDER, mastodonChannelId, mastodonClient, mastodonInstanceAuthorizationUrl,
   MastodonPendingSchema, mastodonPkce, mastodonServer } from './mastodon-instance';
 import { exchangeWordpressCode, WORDPRESS_PROVIDER, wordpressAuthorizationUrl, wordpressChannelId } from './wordpress-oauth';
+import { exchangeSmugmugVerifier, SMUGMUG_PROVIDER, SMUGMUG_REQUEST_TOKEN, smugmugAuthorizationUrl, smugmugKeyId, SmugmugPendingSchema,
+  smugmugRequestToken } from './smugmug-api';
 import { createLogger } from '@/lib/logger';
 import { failureNote } from './failure-note';
 
@@ -44,7 +46,7 @@ import { bound, CodeChallenge, confirmPage, parkConnection, redirectTo, unboundC
 
 const State = z.object({
   platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x', 'misskey', 'pixelfed',
-    'wordpress', 'blogger', 'mastodon']), userId: z.string(), apiKeyId: z.string(),
+    'wordpress', 'blogger', 'mastodon', 'smugmug']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
   /** Bluesky: authorization server, PKCE verifier and the DPoP key of this sign-in, kept server side (sealed). */
   bluesky: BlueskyPendingSchema.optional(),
@@ -60,6 +62,8 @@ const State = z.object({
   mastodon: MastodonPendingSchema.optional(),
   /** Blogger: the PKCE verifier of this sign-in, kept server side (sealed); Google sees only its challenge. */
   blogger: z.object({ verifier: z.string().regex(BLOGGER_VERIFIER) }).strict().optional(),
+  /** SmugMug: the OAuth 1.0a request token and its secret (sealed, server side); the request token is the state. */
+  smugmug: SmugmugPendingSchema.optional(),
   /** Bound start: base64url SHA-256 of the app's code verifier (see connect-binding.ts). */
   challenge: CodeChallenge.optional(),
 });
@@ -74,17 +78,19 @@ const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
   instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
   bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK', x: 'X', misskey: 'MISSKEY', pixelfed: 'PIXELFED', wordpress: 'WORDPRESS', blogger: 'BLOGGER',
-  mastodon: 'MASTODON',
+  mastodon: 'MASTODON', smugmug: 'SMUGMUG',
 } as const;
 
 /** OAuth client for a network and person; null while the network is closed to them. */
-export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon'>, userId: string) {
+export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon' | 'smugmug'>,
+  userId: string) {
   if (platform === 'tumblr') return tumblrConfig(userId);
   if (platform === 'wordpress') return wordpressConfig(userId);
   return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
 }
 
-function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon'>, state: string,
+function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon' | 'smugmug'>,
+  state: string,
   clientId: string) {
   if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
   if (platform === 'linkedin') return linkedinMemberAuthorizationUrl(clientId, state);
@@ -108,13 +114,20 @@ async function exchangeGrantCode(platform: GrantChannelPlatform, client: { clien
  * `account` is the Bluesky handle or DID the person typed (empty starts at the bsky.social sign-in), or the Misskey,
  * Pixelfed or Mastodon server address.
  */
-export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon'>,
-  account: string | null = null) {
+export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon'
+  | 'smugmug'>, account: string | null = null) {
   const data = State.parse(input);
-  // MiAuth sends back only its session id, so for Misskey the session (a new UUID) is the state.
-  const state = data.platform === 'misskey' ? newMisskeySession() : randomBytes(32).toString('hex');
+  // MiAuth sends back only its session id, so for Misskey the session (a new UUID) is the state. SmugMug (OAuth 1.0a)
+  // sends back only oauth_token and oauth_verifier, so its request token is the state.
+  let state = data.platform === 'misskey' ? newMisskeySession() : randomBytes(32).toString('hex');
   let url: string;
-  if (data.platform === 'misskey' || data.platform === 'pixelfed' || data.platform === 'mastodon') {
+  if (data.platform === 'smugmug') {
+    const client = smugmugConfig(data.userId);
+    if (!client) throw new Error('Social provider is not configured');
+    data.smugmug = await smugmugRequestToken(client);
+    state = data.smugmug.token;
+    url = smugmugAuthorizationUrl(state);
+  } else if (data.platform === 'misskey' || data.platform === 'pixelfed' || data.platform === 'mastodon') {
     const enabled = { misskey: misskeyEnabled, pixelfed: pixelfedEnabled, mastodon: mastodonAppEnabled }[data.platform];
     if (!enabled(data.userId)) throw new Error('Social provider is not configured');
     const host = instanceHost(account);
@@ -179,12 +192,13 @@ const back = redirectTo;
 
 export async function completeSocialConnection(req: Request, platform: ConnectPlatform) {
   const query = new URL(req.url).searchParams;
-  // MiAuth returns ?session=<id>: the session is both the state and what the token check needs.
-  const state = platform === 'misskey' ? query.get('session') : query.get('state');
+  // MiAuth returns ?session=<id>: the session is both the state and what the token check needs. SmugMug returns the
+  // request token as oauth_token.
+  const state = platform === 'misskey' ? query.get('session') : platform === 'smugmug' ? query.get('oauth_token') : query.get('state');
   // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; the phone-only networks have no studio grant.
   if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && platform !== 'tumblr'
     && platform !== 'vk' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed' && platform !== 'wordpress'
-    && platform !== 'blogger' && platform !== 'mastodon' && isStudioState(state, platform)) {
+    && platform !== 'blogger' && platform !== 'mastodon' && platform !== 'smugmug' && isStudioState(state, platform)) {
     // The studio state is checked against the signed-in browser session, so it is already bound to its initiator.
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
@@ -194,7 +208,8 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
     if (!studioCode) return back(studio.returnTo, { status: 'error', reason: 'provider_error' });
     return back(studio.returnTo, await connectChannels(studioInput, { code: studioCode, iss: query.get('iss') }));
   }
-  if (!state || !(platform === 'misskey' ? MISSKEY_SESSION : /^[a-f0-9]{64}$/).test(state)) return new NextResponse('Invalid connection state', { status: 400 });
+  const stateShape = platform === 'misskey' ? MISSKEY_SESSION : platform === 'smugmug' ? SMUGMUG_REQUEST_TOKEN : /^[a-f0-9]{64}$/;
+  if (!state || !stateShape.test(state)) return new NextResponse('Invalid connection state', { status: 400 });
   const digest = hash(state);
   const row = await db.verificationToken.findUnique({ where: { token: digest } });
   if (!row?.identifier.startsWith(PREFIX) || row.expires.getTime() <= Date.now()) {
@@ -210,7 +225,9 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   const key = await db.apiKey.findFirst({ where: { id: input.apiKeyId, userId: input.userId, revokedAt: null }, select: { id: true } });
   if (!key) return fail('signed_out');
   if (query.get('error')) return fail('cancelled');
-  const code = platform === 'misskey' ? state : query.get('code');
+  // SmugMug has no error parameter: a sign-in without the verifier was not approved.
+  if (platform === 'smugmug' && !query.get('oauth_verifier')) return fail('cancelled');
+  const code = platform === 'misskey' ? state : platform === 'smugmug' ? query.get('oauth_verifier') : query.get('code');
   if (!code) return fail('provider_error');
   const answer = providerAnswer(query, code, platform);
   if (!input.challenge && unboundConnectMode() === 'allow') return back(input.returnTo, await connectChannels(input, answer));
@@ -260,9 +277,17 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
     let clientId: string;
     let blueskySession: string | null = null;
     let vkDevice: string | null = null;
-    /** Misskey, Pixelfed, Mastodon and WordPress.com: the server or blog and its limits, sealed with the tokens. */
+    /** Misskey, Pixelfed, Mastodon and WordPress.com: the server or blog and its limits; SmugMug: the album. Sealed with the tokens. */
     let profile: object | null = null;
-    if (platform === 'misskey') {
+    if (platform === 'smugmug') {
+      const client = smugmugConfig(input.userId);
+      if (!client || !input.smugmug) return fail('unavailable');
+      const identity = await exchangeSmugmugVerifier(client, input.smugmug, code);
+      identities = [identity];
+      profile = identity.profile;
+      // A fingerprint of the API key stands in for a client id: the token belongs to that key.
+      clientId = smugmugKeyId(client);
+    } else if (platform === 'misskey') {
       if (!misskeyEnabled(input.userId) || !input.misskey) return fail('unavailable');
       const pending = input.misskey;
       const identity = await withInstanceBudget(INSTANCE_FINISH_MS, () => finishMisskeyAuthorization(pending, code));
@@ -347,10 +372,12 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
           : platform === 'mastodon' ? mastodonChannelId(identity.remoteId, input.mastodon!.host)
           : platform === 'wordpress' ? wordpressChannelId(identity.remoteId)
           : platform === 'blogger' ? bloggerChannelId(identity.remoteId)
+          : platform === 'smugmug' ? smugmugChannelId(identity.remoteId)
           : grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
         const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : platform === 'tumblr' ? TUMBLR_PROVIDER : platform === 'vk' ? VK_PROVIDER
           : platform === 'x' ? X_PROVIDER : platform === 'misskey' ? MISSKEY_PROVIDER : platform === 'pixelfed' ? PIXELFED_PROVIDER
           : platform === 'wordpress' ? WORDPRESS_PROVIDER : platform === 'blogger' ? BLOGGER_PROVIDER : platform === 'mastodon' ? MASTODON_PROVIDER
+          : platform === 'smugmug' ? SMUGMUG_PROVIDER
           : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
         const [existing, account] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { userId: true } }),
@@ -362,14 +389,16 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
         const tokens = {
           access_token: sealToken(identity.accessToken, `${context}:access`),
           refresh_token: identity.refreshToken ? sealToken(identity.refreshToken, `${context}:refresh`) : null,
-          expires_at: identity.expiresAt, scope: identity.scope, token_type: blueskySession ? 'DPoP' : 'Bearer',
+          expires_at: identity.expiresAt, scope: identity.scope,
+          // SmugMug signs every request with OAuth 1.0a: refresh_token holds the access token secret, not a refresh token.
+          token_type: blueskySession ? 'DPoP' : platform === 'smugmug' ? 'OAuth1' : 'Bearer',
           session_state: clientId,
           // Bluesky tokens are bound to this sign-in's DPoP key and authorization server; they travel together, sealed.
           ...(blueskySession ? { id_token: sealToken(blueskySession, `${context}:session`) } : {}),
           // VK tokens are renewed with the device_id of the sign-in; it travels sealed with them.
           ...(vkDevice ? { id_token: sealToken(vkDevice, `${context}:device`) } : {}),
           // Misskey, Pixelfed, Mastodon and WordPress.com: the server or blog and the limits it announced (instance-profile.ts).
-          ...(profile && (platform === 'misskey' || platform === 'pixelfed' || platform === 'mastodon' || platform === 'wordpress')
+          ...(profile && (platform === 'misskey' || platform === 'pixelfed' || platform === 'mastodon' || platform === 'wordpress' || platform === 'smugmug')
             ? { id_token: sealProfile(input.userId, platform, id, profile) } : {}),
         };
         await tx.channel.upsert({ where: { id },
@@ -396,6 +425,8 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
       || error.message === 'bluesky_other_account' || error.message === 'tumblr_no_blog'
       || error.message === 'blogger_no_blog') ? error.message
       : error instanceof AutopostError && error.code === 'plan_limit' ? 'plan_limit'
+      : error instanceof SocialApiError && (error.providerCode === 'smugmug_album_refused' || error.providerCode === 'smugmug_no_album')
+        ? error.providerCode
       : error instanceof SocialApiError && error.providerCode === 'scope_missing' ? 'social_scope_missing' : 'provider_error');
   }
 }

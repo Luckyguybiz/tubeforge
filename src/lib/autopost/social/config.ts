@@ -14,7 +14,7 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
 export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'wordpress'
-  | 'blogger' | 'mastodon';
+  | 'blogger' | 'mastodon' | 'smugmug';
 /** Fediverse networks where the person names their own server. */
 export type InstancePlatform = 'misskey' | 'pixelfed' | 'mastodon';
 export type InstagramLogin = 'facebook' | 'instagram';
@@ -85,6 +85,18 @@ export function bloggerConfig(userId: string) {
   return oauthClient('blogger', userId);
 }
 /**
+ * SmugMug is connected from the phone app only, with OAuth 1.0a: AUTOPOST_SMUGMUG_API_KEY and AUTOPOST_SMUGMUG_API_SECRET
+ * are the consumer key and secret of the SmugMug API application (callback
+ * https://tubeforge.co/api/v1/auth/smugmug/callback). Testers until AUTOPOST_SMUGMUG_PUBLIC=true.
+ */
+export function smugmugConfig(userId: string) {
+  const key = process.env.AUTOPOST_SMUGMUG_API_KEY?.trim();
+  const secret = process.env.AUTOPOST_SMUGMUG_API_SECRET?.trim();
+  const open = isSocialTester(userId) || process.env.AUTOPOST_SMUGMUG_PUBLIC === 'true';
+  if (!userId || !open || !key || !secret || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
+  return { key, secret };
+}
+/**
  * VK ID (OAuth 2.1 with PKCE). A public web client needs only its id; an app set to the confidential type also sends
  * its service access key (AUTOPOST_VK_SERVICE_TOKEN) with every token request. VK ID has no client_secret parameter,
  * so AUTOPOST_VK_CLIENT_SECRET is not read. Testers until AUTOPOST_VK_PUBLIC=true.
@@ -148,6 +160,12 @@ export function grantChannelId(platform: GrantChannelPlatform, remoteId: string)
 export function tumblrChannelId(blogUuid: string): string {
   if (!/^t:[A-Za-z0-9_-]{8,64}$/.test(blogUuid)) throw new Error('Invalid Tumblr blog identifier');
   return 'tumblr:' + blogUuid;
+}
+
+/** A SmugMug channel is the account: its nickname, as /api/v2!authuser names it. */
+export function smugmugChannelId(nickName: string): string {
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,59}$/.test(nickName)) throw new Error('Invalid SmugMug nickname');
+  return 'smugmug:' + nickName;
 }
 
 /** A VK channel is the person's own profile: the numeric VK user id. */
@@ -252,5 +270,5 @@ export function studioBlocksNetwork(network: string, userId: string): boolean {
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
   return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
     || network === 'vk' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress'
-    || tokenNetwork(network) || network === 'blogger' || openNetwork(network) || network === 'mastodon';
+    || tokenNetwork(network) || network === 'blogger' || openNetwork(network) || network === 'mastodon' || network === 'smugmug';
 }

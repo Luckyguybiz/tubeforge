@@ -128,7 +128,7 @@ export const CONFIRM_PATH = '/api/v1/auth/connect/confirm';
 
 const NETWORK_NAMES: Record<string, string> = {
   youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', threads: 'Threads',
-  linkedin: 'LinkedIn', pinterest: 'Pinterest', bluesky: 'Bluesky', tumblr: 'Tumblr', blogger: 'Blogger',
+  linkedin: 'LinkedIn', pinterest: 'Pinterest', bluesky: 'Bluesky', tumblr: 'Tumblr', blogger: 'Blogger', smugmug: 'SmugMug',
 };
 
 const escape = (text: string) => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);

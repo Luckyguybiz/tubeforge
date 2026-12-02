@@ -89,6 +89,8 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // person removes it there.
   // A Mastodon channel's token is revoked on its server (POST /oauth/revoke) with our client there. The studio's
   // mastodon.social grants are other rows (mastodon.social:<id>) and stay.
+  // SmugMug documents no route for an app to revoke its OAuth 1.0a token: the grant is removed here only, and the person
+  // can also revoke it in the SmugMug account settings. The album and the uploaded files stay on SmugMug.
   if (channel.platform === 'BLUESKY') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeBlueskyGrant(who.userId, channel.id, a)) || revoked;

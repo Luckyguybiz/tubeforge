@@ -28,16 +28,17 @@ import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram'
 import { channelLimits } from './social/instance-limits';
 import { typeAllowed, VIDEO_TYPES } from './social/instance-profile';
 import { tokenFileProblem, tokenTextProblem } from './social/token-limits';
+import { smugmugFileProblem, smugmugTextProblem } from './social/smugmug-limits';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
 export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
   'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER',
-  'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON'];
+  'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON', 'SMUGMUG'];
 /** Networks published by the social worker rather than the YouTube uploader. */
 export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
   'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER',
-  'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON'];
+  'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON', 'SMUGMUG'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -435,6 +436,9 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   // Viber and LINE send the caption as its own text message after the video.
   const text = tokenTextProblem(platform, title, description);
   if (text) throw new AutopostError(400, text.code, text.message, text.extra);
+  // SmugMug takes the description as the caption of the image, in a request header.
+  const smugmugText = smugmugTextProblem(platform, description);
+  if (smugmugText) throw new AutopostError(400, smugmugText.code, smugmugText.message, smugmugText.extra);
   // PeerTube video names and Lemmy post titles need at least 3 characters; longer ones are cut when posted.
   if ((platform === 'PEERTUBE' || platform === 'LEMMY') && characters(title.trim()) < 3) {
     throw new AutopostError(400, 'title_short', `${platform === 'PEERTUBE' ? 'PeerTube' : 'Lemmy'} needs a title of at least 3 characters`,
@@ -600,7 +604,8 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   await checkChannelPost(userId, channel.id, channel.platform, title, description, input.size, input.ext);
   checkNetworkDuration(channel.platform, input.durationSec ?? null);
   checkDiscordFile(channel.platform, input.size, input.durationSec);
-  const file = tokenFileProblem(channel.platform, input.ext, input.size, input.durationSec);
+  const file = tokenFileProblem(channel.platform, input.ext, input.size, input.durationSec)
+    ?? smugmugFileProblem(channel.platform, input.ext, input.size, input.durationSec);
   if (file) throw new AutopostError(400, file.code, file.message, file.extra);
   let social;
   try { social = await prepareSocialPost(userId, channel, input); }

@@ -10,7 +10,7 @@ import { localPathFromUrl } from '../media';
 import { SocialApiError } from './api';
 import { openToken, sealToken } from './security';
 
-export type ProfileNetwork = 'misskey' | 'pixelfed' | 'mastodon' | 'wordpress';
+export type ProfileNetwork = 'misskey' | 'pixelfed' | 'mastodon' | 'wordpress' | 'smugmug';
 
 const context = (userId: string, network: ProfileNetwork, channelId: string) => `${userId}:${network}:${channelId}:profile`;
 

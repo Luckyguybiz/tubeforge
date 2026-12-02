@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fail, ok, readBody, requireUser } from '@/lib/autopost/http';
 import { isValidTimeZone } from '@/lib/autopost/time';
-import { bloggerConfig, blueskyEnabled, grantChannelPlatform, instanceEnabled, socialEnabled, socialPlatform, studioGrantConfig, tumblrConfig,
+import { bloggerConfig, blueskyEnabled, grantChannelPlatform, instanceEnabled, smugmugConfig, socialEnabled, socialPlatform, studioGrantConfig, tumblrConfig,
   vkConfig, wordpressConfig, xConfig, type InstancePlatform } from './config';
 import { InstanceError } from './instance-net';
 import { IdentityError } from './atproto-identity';
@@ -87,7 +87,7 @@ export async function startConnectRoute(req: Request, platform: string) {
   if (auth instanceof NextResponse) return auth;
   const grant = grantChannelPlatform(platform);
   if (!grant && !socialPlatform(platform) && platform !== 'tumblr' && platform !== 'vk' && platform !== 'x' && platform !== 'wordpress'
-    && platform !== 'blogger') {
+    && platform !== 'blogger' && platform !== 'smugmug') {
     return fail(404, 'unsupported', 'Unknown network');
   }
   const enabled = platform === 'tumblr' ? tumblrConfig(auth.userId) !== null
@@ -95,6 +95,7 @@ export async function startConnectRoute(req: Request, platform: string) {
     : platform === 'x' ? xConfig(auth.userId) !== null
     : platform === 'wordpress' ? wordpressConfig(auth.userId) !== null
     : platform === 'blogger' ? bloggerConfig(auth.userId) !== null
+    : platform === 'smugmug' ? smugmugConfig(auth.userId) !== null
     : grant ? studioGrantConfig(platform, auth.userId) !== null : socialEnabled(platform, auth.userId);
   if (!enabled) return fail(503, 'not_configured', 'This network is not available for this account yet');
   // X is paid per request, so Free gets the paywall instead of the sign-in (402 plan_limit, limit 'x').
@@ -105,13 +106,21 @@ export async function startConnectRoute(req: Request, platform: string) {
   const body = await readBody(req, Input);
   if (!body.ok) return body.response;
   // X codes live 30 seconds, too short for the confirmation page, and apps without the binding have no X: bound only.
-  // WordPress.com is newer than the binding, so no app starts it unbound either.
+  // WordPress.com and SmugMug are newer than the binding, so no app starts them unbound either.
   if (!body.data.codeChallenge && (unboundConnectMode() === 'off'
-    || ((platform === 'x' || platform === 'wordpress') && unboundConnectMode() !== 'allow'))) {
+    || ((platform === 'x' || platform === 'wordpress' || platform === 'smugmug') && unboundConnectMode() !== 'allow'))) {
     return updateRequired();
   }
-  return ok(await startSocialConnection({ platform, userId: auth.userId, apiKeyId: auth.apiKeyId, returnTo: body.data.redirectUri,
-    timezone: body.data.timezone, challenge: body.data.codeChallenge }));
+  const input: Parameters<typeof startSocialConnection>[0] = { platform, userId: auth.userId, apiKeyId: auth.apiKeyId, returnTo: body.data.redirectUri,
+    timezone: body.data.timezone, challenge: body.data.codeChallenge };
+  if (platform !== 'smugmug') return ok(await startSocialConnection(input));
+  // SmugMug hands out the request token at the start, so its answer can fail here.
+  try {
+    return ok(await startSocialConnection(input));
+  } catch (error) {
+    log.warn('SmugMug sign-in could not start', { reason: failureNote(error) });
+    return fail(502, 'provider_error', 'SmugMug did not answer. Try again in a minute.');
+  }
 }
 
 /** One provider callback serves both the studio grant and the phone channel; the state tells them apart. */
