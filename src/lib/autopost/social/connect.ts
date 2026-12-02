@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { db } from '@/server/db';
 import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
+import { xConnectRefusal } from '../billing/x-quota';
 import { accountProvider, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, socialConfig, studioGrantConfig,
   tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, xChannelId, xConfig, type ConnectPlatform, type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
@@ -172,6 +173,8 @@ async function finishSocialConnection(query: URLSearchParams, input: Omit<z.infe
     } else if (platform === 'x') {
       const client = xConfig(input.userId);
       if (!client || !input.x) return fail('unavailable');
+      // The plan may have ended since the sign-in started; on Free no X request is made.
+      if (await xConnectRefusal(input.userId)) return fail('plan_limit');
       // The code is valid for 30 seconds, so it is exchanged right away. Naming the channel reads one billable user.
       const meter = newMeter();
       let identity;

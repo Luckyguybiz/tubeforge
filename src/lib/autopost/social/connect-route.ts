@@ -12,6 +12,7 @@ import { completeSocialConnection, startSocialConnection } from './connect';
 import { completeStudioGrant } from './studio-grant';
 import { isStudioState } from '../studio-connection';
 import { rateLimit } from '@/lib/rate-limit';
+import { xConnectRefusal } from '../billing/x-quota';
 
 const Input = z.object({ redirectUri: z.string().refine(allowedReturn), timezone: z.string().refine(isValidTimeZone).default('UTC') }).strict();
 /** Bluesky may start from the person's handle (any PDS); without one it opens the bsky.social sign-in. */
@@ -53,6 +54,9 @@ export async function startConnectRoute(req: Request, platform: string) {
     : platform === 'x' ? xConfig(auth.userId) !== null
     : grant ? studioGrantConfig(platform, auth.userId) !== null : socialEnabled(platform, auth.userId);
   if (!enabled) return fail(503, 'not_configured', 'This network is not available for this account yet');
+  // X is paid per request, so Free gets the paywall instead of the sign-in (402 plan_limit, limit 'x').
+  const refusal = platform === 'x' ? await xConnectRefusal(auth.userId) : null;
+  if (refusal) return fail(refusal.status, refusal.code, refusal.message, refusal.extra);
   const limit = await rateLimit({ identifier: `social-connect:${auth.userId}`, limit: 10, window: 600 });
   if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
   const body = await readBody(req, Input);

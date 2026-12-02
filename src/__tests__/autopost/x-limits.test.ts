@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UploadJob } from '@prisma/client';
 
 vi.mock('@/lib/env', () => ({ env: { AUTH_SECRET: 's', AUTH_GOOGLE_ID: 'c', AUTH_GOOGLE_SECRET: 'g' } }));
-const db = { uploadJob: { updateMany: vi.fn(async () => ({ count: 1 })), findUniqueOrThrow: vi.fn(async () => ({ id: 'job1' })) } };
+// A Solo plan with no X posts this month, so the X quota (x-quota.test.ts) never stands in the way here.
+const db = {
+  uploadJob: { updateMany: vi.fn(async () => ({ count: 1 })), findUniqueOrThrow: vi.fn(async () => ({ id: 'job1' })), findMany: vi.fn(async () => []) },
+  autopostSubscription: { findMany: vi.fn(async () => [{ plan: 'SOLO', source: 'STRIPE', status: 'active', periodEnd: null }]) },
+};
 vi.mock('@/server/db', () => ({ db }));
 
 const { editVideo } = await import('@/lib/autopost/service');

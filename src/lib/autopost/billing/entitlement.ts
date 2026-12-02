@@ -59,10 +59,22 @@ export async function usage(userId: string, client: Reader = db) {
 
 const PLAN_NAME: Record<AutopostPlan, string> = { FREE: 'Free', SOLO: 'Solo', STUDIO: 'Studio' };
 
-/** 402 plan_limit with what ran out, so the app can open the right paywall. */
-export function planLimitError(limit: 'channels' | 'queue', plan: AutopostPlan, allowed: number) {
+export type PlanLimitName = 'channels' | 'queue' | 'x' | 'x_posts';
+
+function planLimitMessage(limit: PlanLimitName, plan: AutopostPlan, allowed: number) {
+  if (limit === 'x') return 'X is included in the Solo and Studio plans. Upgrade to connect X.';
+  if (limit === 'x_posts' && allowed <= 0) return 'X is included in the Solo and Studio plans. Upgrade to post to X.';
+  if (limit === 'x_posts') return `The ${PLAN_NAME[plan]} plan allows ${allowed} X posts a month, and a post with a link counts as 5. Upgrade to post more.`;
   const what = limit === 'channels' ? 'channels' : 'videos in the queue';
-  const error = new AutopostError(402, 'plan_limit', `The ${PLAN_NAME[plan]} plan allows ${allowed} ${what}. Upgrade to add more.`);
+  return `The ${PLAN_NAME[plan]} plan allows ${allowed} ${what}. Upgrade to add more.`;
+}
+
+/**
+ * 402 plan_limit with what ran out, so the app can open the right paywall. The routes send `extra`, so the error
+ * body carries { code: 'plan_limit', message, limit, plan, allowed }.
+ */
+export function planLimitError(limit: PlanLimitName, plan: AutopostPlan, allowed: number) {
+  const error = new AutopostError(402, 'plan_limit', planLimitMessage(limit, plan, allowed), { limit, plan, allowed });
   return Object.assign(error, { limit, plan, allowed });
 }
 

@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import type { AutopostChannel, ChannelPlatform, Prisma, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
 import { assertPlanRoom } from './billing/entitlement';
+import { assertXRoom, xPostUnits } from './billing/x-quota';
 import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
 import { TikTokSettings, type TikTokPostSettings } from './social/api';
@@ -582,6 +583,8 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
       scheduledAt = at;
       slotReason = 'manual';
     }
+    // X is paid per post: the post must fit the plan's X quota for its month (402 plan_limit, limit 'x_posts').
+    if (channel.platform === 'X') await assertXRoom(userId, { title, description: description || null, scheduledAt }, { client: tx, now });
 
     const job = await tx.uploadJob.create({
       data: {
@@ -647,7 +650,9 @@ export async function retryVideo(job: UploadJob, now = new Date()): Promise<Uplo
     });
     if (!queued) throw new AutopostError(409, 'invalid_state', 'The video has already changed');
     await placeInOrder(settings, [queued], now, tx);
-    return tx.uploadJob.findUniqueOrThrow({ where: { id: queued.id } });
+    const placed = await tx.uploadJob.findUniqueOrThrow({ where: { id: queued.id } });
+    if (placed.targetPlatform === 'X') await assertXRoom(job.userId, placed, { client: tx, now, exceptId: placed.id });
+    return placed;
   });
 }
 
@@ -676,6 +681,7 @@ export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now =
       scheduledAt = when;
       slotReason = 'manual';
     }
+    if (job.targetPlatform === 'X') await assertXRoom(job.userId, { ...job, scheduledAt }, { client: tx, now, exceptId: job.id });
     const updated = await tx.uploadJob.updateMany({
       where: { id: job.id, status: job.status, scheduledAt: job.scheduledAt, youtubeVideoId: job.youtubeVideoId },
       data: {
@@ -709,6 +715,7 @@ export async function restoreVideo(job: UploadJob, fileExists: boolean, now = ne
   assertCanSendAgain(job);
   if (job.status !== 'CANCELLED' || !isApp(job)) throw new AutopostError(409, 'invalid_state', 'Only a cancelled video can be restored');
   if (!fileExists) throw new AutopostError(409, 'file_missing', 'The video file is gone, upload it again');
+  if (job.targetPlatform === 'X') await assertXRoom(job.userId, { ...job, scheduledAt: null }, { now, exceptId: job.id });
   await db.uploadJob.update({
     where: { id: job.id },
     data: { status: 'QUEUED', scheduledAt: null, completedAt: null, errorMessage: null, retryCount: 0, startedAt: null },
@@ -735,6 +742,7 @@ export async function publishVideoNow(job: UploadJob, now = new Date()): Promise
   const s = await ensureSettings(job.channelId);
   const ctx = await slotContext(s, now, [job.id]);
   assertCanPublishNow(s, ctx, now);
+  if (job.targetPlatform === 'X') await assertXRoom(job.userId, { ...job, scheduledAt: now }, { now, exceptId: job.id });
   return db.uploadJob.update({
     where: { id: job.id },
     data: { scheduledAt: now, metadata: withMeta(job, { slotReason: 'now' }) },
@@ -754,6 +762,10 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
     const title = data.title ?? job.title;
     const description = data.description === undefined ? job.description : data.description;
     checkNetworkPost(job.targetPlatform, title, description);
+    // A link makes an X post cost 5 units instead of 1, so a waiting post that grows must still fit its month.
+    if (job.targetPlatform === 'X' && job.status === 'QUEUED' && xPostUnits(title, description) > xPostUnits(job.title, job.description)) {
+      await assertXRoom(job.userId, { title, description, scheduledAt: job.scheduledAt }, { exceptId: job.id });
+    }
     // A concurrent partial edit must not combine two individually valid changes into an oversized caption.
     where.title = job.title;
     where.description = job.description;

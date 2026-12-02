@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { marketLang, type StudioLanguage } from '../market-locales';
 import { StudioError, studioRequest, type StudioBilling } from './studio-api';
@@ -28,6 +28,7 @@ const copy = {
     save: 'Экономия {percent}', freeDays: '{days} бесплатно', tryFree: 'Попробовать {days} бесплатно', pick: 'Выбрать {plan}',
     then: 'Затем {price} в год. Отменить можно в любой момент.', yours: 'Ваш тариф',
     batch: 'Роликов за одну загрузку', stats: 'Статистика', members: 'Участники',
+    xPosts: 'Постов в X за месяц', notIncluded: 'Не входит', xNote: 'В X пост со ссылкой считается за 5 постов.',
     soon: 'Оплата на сайте скоро откроется.', stripe: 'Оплата проходит на защищённой странице Stripe.',
     success: 'Готово. Тариф обновится в течение минуты.', successDone: 'Готово. Тариф {plan} подключён.', cancelled: 'Оплата отменена. Деньги не списаны.',
     busy: 'Слишком много попыток. Попробуйте через несколько минут.', failed: 'Не получилось открыть оплату. Попробуйте ещё раз чуть позже.',
@@ -52,6 +53,7 @@ const copy = {
     save: 'Save {percent}', freeDays: '{days} free', tryFree: 'Try {days} free', pick: 'Choose {plan}',
     then: 'Then {price} per year. Cancel any time.', yours: 'Your plan',
     batch: 'Videos per upload', stats: 'Statistics', members: 'People',
+    xPosts: 'X posts per month', notIncluded: 'Not included', xNote: 'On X, a post with a link counts as 5 posts.',
     soon: 'Payment on the website opens soon.', stripe: 'Payment is handled on a secure Stripe page.',
     success: 'All set. Your plan will update within a minute.', successDone: 'All set. The {plan} plan is active.', cancelled: 'Payment cancelled. You were not charged.',
     busy: 'Too many attempts. Try again in a few minutes.', failed: 'Could not open the payment page. Try again a little later.',
@@ -76,6 +78,7 @@ const copy = {
     save: 'Ahorra un {percent}', freeDays: '{days} gratis', tryFree: 'Probar {days} gratis', pick: 'Elegir {plan}',
     then: 'Después, {price} al año. Cancela cuando quieras.', yours: 'Tu plan',
     batch: 'Vídeos por subida', stats: 'Estadísticas', members: 'Personas',
+    xPosts: 'Publicaciones en X al mes', notIncluded: 'No incluido', xNote: 'En X, una publicación con un enlace cuenta como 5.',
     soon: 'El pago en la web estará disponible pronto.', stripe: 'El pago se realiza en una página segura de Stripe.',
     success: 'Listo. Tu plan se actualizará en un minuto.', successDone: 'Listo. El plan {plan} está activo.', cancelled: 'Pago cancelado. No se te ha cobrado nada.',
     busy: 'Demasiados intentos. Vuelve a intentarlo en unos minutos.', failed: 'No se pudo abrir la página de pago. Inténtalo de nuevo un poco más tarde.',
@@ -100,6 +103,7 @@ const copy = {
     save: 'Economize {percent}', freeDays: '{days} grátis', tryFree: 'Testar {days} grátis', pick: 'Escolher {plan}',
     then: 'Depois, {price} por ano. Cancele quando quiser.', yours: 'Seu plano',
     batch: 'Vídeos por envio', stats: 'Estatísticas', members: 'Pessoas',
+    xPosts: 'Posts no X por mês', notIncluded: 'Não incluído', xNote: 'No X, um post com link conta como 5 posts.',
     soon: 'O pagamento pelo site será liberado em breve.', stripe: 'O pagamento é feito em uma página segura da Stripe.',
     success: 'Tudo certo. Seu plano será atualizado em um minuto.', successDone: 'Tudo certo. O plano {plan} está ativo.', cancelled: 'Pagamento cancelado. Nada foi cobrado.',
     busy: 'Muitas tentativas. Tente novamente em alguns minutos.', failed: 'Não foi possível abrir a página de pagamento. Tente de novo daqui a pouco.',
@@ -124,6 +128,7 @@ const copy = {
     save: '{percent} sparen', freeDays: '{days} kostenlos', tryFree: '{days} kostenlos testen', pick: '{plan} wählen',
     then: 'Danach {price} pro Jahr. Jederzeit kündbar.', yours: 'Dein Tarif',
     batch: 'Videos pro Upload', stats: 'Statistiken', members: 'Personen',
+    xPosts: 'X-Beiträge pro Monat', notIncluded: 'Nicht enthalten', xNote: 'Auf X zählt ein Beitrag mit Link als 5 Beiträge.',
     soon: 'Die Zahlung auf der Website ist bald verfügbar.', stripe: 'Die Zahlung läuft über eine sichere Seite von Stripe.',
     success: 'Fertig. Dein Tarif wird innerhalb einer Minute aktualisiert.', successDone: 'Fertig. Der Tarif {plan} ist aktiv.', cancelled: 'Zahlung abgebrochen. Es wurde nichts abgebucht.',
     busy: 'Zu viele Versuche. Versuche es in ein paar Minuten erneut.', failed: 'Die Zahlungsseite konnte nicht geöffnet werden. Versuche es etwas später erneut.',
@@ -148,6 +153,7 @@ const copy = {
     save: 'Économisez {percent}', freeDays: '{days} gratuits', tryFree: 'Essayer {days} gratuitement', pick: 'Choisir {plan}',
     then: 'Ensuite, {price} par an. Résiliable à tout moment.', yours: 'Votre forfait',
     batch: 'Vidéos par envoi', stats: 'Statistiques', members: 'Personnes',
+    xPosts: 'Publications sur X par mois', notIncluded: 'Non inclus', xNote: 'Sur X, une publication avec un lien compte pour 5.',
     soon: 'Le paiement sur le site sera bientôt disponible.', stripe: 'Le paiement s’effectue sur une page sécurisée de Stripe.',
     success: 'C’est fait. Votre forfait sera mis à jour d’ici une minute.', successDone: 'C’est fait. Le forfait {plan} est actif.', cancelled: 'Paiement annulé. Rien n’a été débité.',
     busy: 'Trop de tentatives. Réessayez dans quelques minutes.', failed: 'Impossible d’ouvrir la page de paiement. Réessayez un peu plus tard.',
@@ -274,13 +280,18 @@ export function PlansPanel({ lang, status }: { lang: StudioLanguage; status?: st
   const canBuy = !sub && billing.webCheckout;
   const manageButton = (key: string, className: string) => <button type="button" disabled={busy !== null} onClick={() => void open(key, '/billing/portal')} className={cn('inline-flex min-h-11 items-center justify-center rounded-lg border border-[#cfd8ea] bg-white px-4 text-sm font-semibold text-[#214bbb] hover:bg-[#edf2ff] disabled:opacity-60', className, focus)}>{busy === key ? c.opening + '…' : c.manage}</button>;
 
-  const features = (plan: PlanCard) => [
-    [c.channels, count(plan.limits.channels)],
-    [c.queue, plan.limits.queue === null ? c.unlimited : count(plan.limits.queue)],
-    [c.batch, count(plan.limits.batch)],
-    [c.stats, plan.limits.statsDays >= 365 ? amount(Math.round(plan.limits.statsDays / 365), 'year') : amount(plan.limits.statsDays, 'day')],
-    [c.members, count(plan.limits.members)],
-  ];
+  const features = (plan: PlanCard): { label: string; value: string; included?: boolean }[] => {
+    // X is paid per post, so Free has none and the paid plans have a monthly number of posts.
+    const xPosts = plan.limits.xUnitsPerMonth ?? 0;
+    return [
+      { label: c.channels, value: count(plan.limits.channels) },
+      { label: c.queue, value: plan.limits.queue === null ? c.unlimited : count(plan.limits.queue) },
+      { label: c.batch, value: count(plan.limits.batch) },
+      { label: c.stats, value: plan.limits.statsDays >= 365 ? amount(Math.round(plan.limits.statsDays / 365), 'year') : amount(plan.limits.statsDays, 'day') },
+      { label: c.members, value: count(plan.limits.members) },
+      { label: c.xPosts, value: xPosts > 0 ? count(xPosts) : c.notIncluded, included: xPosts > 0 },
+    ];
+  };
 
   return <div className="mt-6 space-y-5">
     {banner}
@@ -333,10 +344,11 @@ export function PlansPanel({ lang, status }: { lang: StudioLanguage; status?: st
               {plan.prices && period === 'year' && <>{money(Math.round(plan.prices.year.cents / 12))} {c.perMonth}{saving >= 0.01 && <> · <span className="font-semibold text-emerald-800">{fill(c.save, { percent: new Intl.NumberFormat(locale, { style: 'percent' }).format(saving) })}</span></>}</>}
             </p>
             <dl className="mt-4 space-y-2 border-t border-[#e7ebf3] pt-4 text-sm">
-              {features(plan).map(([label, value]) => <div key={label} className="flex items-baseline gap-2">
-                <Check size={15} aria-hidden className="shrink-0 translate-y-0.5 text-[#2854ec]" />
+              {features(plan).map(({ label, value, included = true }) => <div key={label} className="flex items-baseline gap-2">
+                {included ? <Check size={15} aria-hidden className="shrink-0 translate-y-0.5 text-[#2854ec]" />
+                  : <Minus size={15} aria-hidden className="shrink-0 translate-y-0.5 text-[#8a96ab]" />}
                 <dt className="min-w-0 flex-1 text-[#40506b]">{label}</dt>
-                <dd className="font-semibold tabular-nums">{value}</dd>
+                <dd className={cn('tabular-nums', included ? 'font-semibold' : 'font-medium text-[#526078]')}>{value}</dd>
               </div>)}
             </dl>
             {plan.prices && <div className="mt-auto pt-5">
@@ -351,7 +363,8 @@ export function PlansPanel({ lang, status }: { lang: StudioLanguage; status?: st
           </li>;
         })}
       </ul>
-      {!sub && <p className="mt-4 text-sm text-[#526078]">{billing.webCheckout ? c.stripe : c.soon}</p>}
+      <p className="mt-4 text-sm text-[#526078]">{c.xNote}</p>
+      {!sub && <p className="mt-2 text-sm text-[#526078]">{billing.webCheckout ? c.stripe : c.soon}</p>}
     </section>
   </div>;
 }

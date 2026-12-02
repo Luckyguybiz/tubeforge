@@ -19,12 +19,19 @@ export interface PlanLimits {
   statsDays: number;
   /** People in the workspace. */
   members: number;
+  /**
+   * X posts per calendar month (UTC), in units: a post costs 1, or 5 when its text holds a link (see billing/x-quota.ts).
+   * X bills the app per request: post create $0.015, $0.200 with a URL in the text, media upload requests up to
+   * $0.005 each. Worst case about $0.05 per plain post and $0.24 per link post, so Solo costs at most $1.50 a month
+   * against $7.08 to $11.04 net, Studio at most $5 against $17.00 to $25.49 net. Free has no X.
+   */
+  xUnitsPerMonth: number;
 }
 
 export const PLAN_LIMITS: Record<AutopostPlan, PlanLimits> = {
-  FREE: { channels: 3, queue: 10, batch: 5, statsDays: 7, members: 1 },
-  SOLO: { channels: 10, queue: 300, batch: 100, statsDays: 90, members: 1 },
-  STUDIO: { channels: 30, queue: null, batch: 500, statsDays: 730, members: 3 },
+  FREE: { channels: 3, queue: 10, batch: 5, statsDays: 7, members: 1, xUnitsPerMonth: 0 },
+  SOLO: { channels: 10, queue: 300, batch: 100, statsDays: 90, members: 1, xUnitsPerMonth: 30 },
+  STUDIO: { channels: 30, queue: null, batch: 500, statsDays: 730, members: 3, xUnitsPerMonth: 100 },
 };
 
 export const PLAN_RANK: Record<AutopostPlan, number> = { FREE: 0, SOLO: 1, STUDIO: 2 };

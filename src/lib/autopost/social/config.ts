@@ -34,7 +34,8 @@ export function socialConfig(platform: SocialPlatform, login: InstagramLogin = p
   };
 }
 export function accountProvider(platform: SocialPlatform): string { return `autopost_${platform}`; }
-function isSocialTester(userId: string): boolean {
+/** People in AUTOPOST_SOCIAL_TEST_USER_IDS: they see networks before their public launch and have no X quota. */
+export function isSocialTester(userId: string): boolean {
   return (process.env.AUTOPOST_SOCIAL_TEST_USER_IDS ?? '').split(',').some(id => id.trim() === userId);
 }
 export function socialEnabled(platform: SocialPlatform, userId: string): boolean {

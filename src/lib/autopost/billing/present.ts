@@ -2,14 +2,22 @@
 import { currentPlan, limitsEnforced, usage } from './entitlement';
 import { PLAN_LIMITS, PLAN_PRICES, TRIAL_DAYS, storeProductId, type PaidPlan } from './plans';
 import { trialUsed, webBillingAvailable } from './stripe';
+import { xMonth, xUnitsInMonth } from './x-quota';
 
 export async function billingState(userId: string, now = new Date()) {
-  const [{ plan, limits, subscription }, used, hadTrial] = await Promise.all([currentPlan(userId, now), usage(userId), trialUsed(userId)]);
+  const [{ plan, limits, subscription }, used, hadTrial, xUsed] = await Promise.all([
+    currentPlan(userId, now), usage(userId), trialUsed(userId), xUnitsInMonth(userId, now, now),
+  ]);
   const paid: PaidPlan[] = ['SOLO', 'STUDIO'];
   return {
     plan,
     limits,
     usage: used,
+    /**
+     * X posts this calendar month (UTC, month 'YYYY-MM'), in units: a post costs 1, or 5 with a link. Enforced always,
+     * whatever `enforced` says, because X bills every post.
+     */
+    x: { used: xUsed, allowed: limits.xUnitsPerMonth, month: xMonth(now).key },
     enforced: limitsEnforced(),
     subscription: subscription && {
       source: subscription.source, status: subscription.status, interval: subscription.interval,

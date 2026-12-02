@@ -20,6 +20,7 @@ import { advanceTumblrDelivery } from './tumblr-delivery';
 import { advanceVkDelivery } from './vk-delivery';
 import { advanceDiscordDelivery } from './discord-delivery';
 import { advanceXDelivery } from './x-delivery';
+import { xDeliveryBlock } from '../billing/x-quota';
 import { grantChannelPlatform } from './config';
 
 const telegramTypes: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
@@ -125,6 +126,13 @@ export async function processSocialQueue() {
       } else if (delivery.stage !== 'published' && platform === 'discord') {
         result = await advanceDiscordDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'x') {
+        // X bills every request: the plan and the monthly quota are checked before any of them. The post fails
+        // without marking the channel broken, and the person retries it after upgrading.
+        const blocked = await xDeliveryBlock(job, delivery.stage);
+        if (blocked) {
+          log.info('X delivery held by the plan', { jobId: job.id, reason: blocked });
+          throw new SocialApiError('quota', false, false, blocked);
+        }
         result = await advanceXDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform !== 'telegram' && platform !== 'bluesky' && platform !== 'tumblr'
         && platform !== 'vk' && platform !== 'discord' && platform !== 'x' && !grantChannelPlatform(platform)) {

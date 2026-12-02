@@ -6,11 +6,13 @@ const m = vi.hoisted(() => ({
   user: vi.fn(), limit: vi.fn(), planRoom: vi.fn(), reconnect: vi.fn(),
   tokens: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() }, key: vi.fn(),
   channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn() },
-  autopost: vi.fn(), audit: vi.fn(),
+  autopost: vi.fn(), audit: vi.fn(), xRefusal: vi.fn(),
 }));
 vi.mock('@/lib/api-auth', () => ({ authenticateApiRequest: m.user }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: m.limit }));
 vi.mock('@/lib/autopost/billing/entitlement', () => ({ assertPlanRoom: m.planRoom }));
+// The plan gate for X has its own tests (x-quota.test.ts); here every person may connect X.
+vi.mock('@/lib/autopost/billing/x-quota', () => ({ xConnectRefusal: m.xRefusal }));
 vi.mock('@/lib/autopost/service', () => ({
   afterReconnect: m.reconnect,
   AutopostError: class extends Error { constructor(readonly status: number, readonly code: string, message: string) { super(message); } },
@@ -58,6 +60,7 @@ beforeEach(() => {
   m.channel.findUnique.mockResolvedValue(null);
   m.account.findUnique.mockResolvedValue(null);
   m.reconnect.mockResolvedValue(undefined);
+  m.xRefusal.mockResolvedValue(null);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
