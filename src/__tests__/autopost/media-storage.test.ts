@@ -345,7 +345,9 @@ describe('Autopost video storage', () => {
               access_token: sealToken('fixture-token', owner.id + ':tiktok:' + channelId + ':access') } });
             const refused = await submit({ tikTokOptions: { ...settings, privacyLevel: 'PUBLIC_TO_EVERYONE' } });
             expect(refused.status).toBe(400);
-            expect((await refused.json()).error.code).toBe('social_settings');
+            // Before the TikTok Direct Post audit only Only me is accepted, with a reason the person can act on.
+            expect(await refused.json()).toMatchObject({ error: { code: 'tiktok_private_only',
+              message: 'Until TikTok finishes its review, videos can only be posted as private' } });
             expect(await db.uploadJob.count({ where: { userId: owner.id } })).toBe(2);
           }
           const created = await submit(options);

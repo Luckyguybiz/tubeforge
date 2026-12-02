@@ -15,6 +15,17 @@ export const CreatorInfo = z.object({
 });
 export type TikTokCreator = z.infer<typeof CreatorInfo>;
 
+/**
+ * AUTOPOST_TIKTOK_AUDITED=true once TikTok has approved the Direct Post audit. Until then TikTok accepts only
+ * SELF_ONLY posts from this client (Content Posting API, content sharing guidelines): the creator options offer
+ * only SELF_ONLY, and any other level is refused before it reaches TikTok.
+ */
+export const tikTokAudited = () => process.env.AUTOPOST_TIKTOK_AUDITED === 'true';
+export const TIKTOK_PRIVATE_ONLY = 'tiktok_private_only';
+export const TIKTOK_PRIVATE_ONLY_MESSAGE = 'Until TikTok finishes its review, videos can only be posted as private';
+/** TikTok's 403 for a non-private post from an unaudited client. Final: retrying cannot change the answer. */
+export const TIKTOK_UNAUDITED = 'unaudited_client_can_only_post_to_private_accounts';
+
 export class SocialApiError extends Error {
   constructor(
     readonly code: 'auth' | 'quota' | 'rejected' | 'network' | 'invalid_response',
@@ -29,6 +40,8 @@ export class SocialApiError extends Error {
 
 export function validateTikTokPost(creator: TikTokCreator, input: unknown, duration: number | null): TikTokPostSettings {
   const s = TikTokSettings.parse(input);
+  // Never turn another choice into a private post silently: the person has to choose Only me.
+  if (!tikTokAudited() && s.privacyLevel !== 'SELF_ONLY') throw new SocialApiError('rejected', false, false, TIKTOK_PRIVATE_ONLY);
   if (!creator.privacy_level_options.includes(s.privacyLevel)) throw new SocialApiError('rejected', false, false, 'privacy_changed');
   if (duration == null || !Number.isFinite(duration) || duration <= 0 || duration > creator.max_video_post_duration_sec) {
     throw new SocialApiError('rejected', false, false, 'duration');
@@ -79,6 +92,8 @@ export class SocialApi {
     } catch { throw new SocialApiError('invalid_response', !mutating, mutating); }
     const error = raw.error && typeof raw.error === 'object' ? raw.error as Json : null;
     const code = String(error?.code ?? '');
+    // The app maps this exact code; it is a final refusal whatever the HTTP status.
+    if (code === TIKTOK_UNAUDITED) throw new SocialApiError('rejected', false, false, TIKTOK_UNAUDITED);
     if (!res.ok || (error && code !== 'ok')) {
       const auth = res.status === 401 || code === '190' || /access_token|scope_not_authorized/.test(code);
       const quota = res.status === 429 || /rate_limit|quota|spam_risk_too_many/.test(code) || ['4', '17', '32', '613'].includes(code);
@@ -96,8 +111,11 @@ export class SocialApi {
     try { return record(raw.data); } catch { throw new SocialApiError('invalid_response', !mutating, mutating); }
   }
 
+  /** The phone and browser choices come from here, so an unaudited client offers only SELF_ONLY. */
   async creatorInfo(token: string): Promise<TikTokCreator> {
-    return CreatorInfo.parse(await this.tik('post/publish/creator_info/query', token));
+    const creator = CreatorInfo.parse(await this.tik('post/publish/creator_info/query', token));
+    if (tikTokAudited()) return creator;
+    return { ...creator, privacy_level_options: creator.privacy_level_options.filter(level => level === 'SELF_ONLY') };
   }
 
   async startTikTok(token: string, caption: string, videoUrl: string, s: TikTokPostSettings): Promise<string> {

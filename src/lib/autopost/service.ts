@@ -14,7 +14,7 @@ import { assertPlanRoom } from './billing/entitlement';
 import { assertXRoom, xPostUnits } from './billing/x-quota';
 import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
-import { TikTokSettings, type TikTokPostSettings } from './social/api';
+import { TIKTOK_PRIVATE_ONLY, TIKTOK_PRIVATE_ONLY_MESSAGE, TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
 import { blueskyTextProblem, characters, graphemes, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT,
   TUMBLR_TEXT_BLOCK_LIMIT, tumblrTextProblem } from './social/caption';
@@ -609,7 +609,13 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   if (file) throw new AutopostError(400, file.code, file.message, file.extra);
   let social;
   try { social = await prepareSocialPost(userId, channel, input); }
-  catch { throw new AutopostError(400, 'social_settings', 'Review this network publishing settings and try again'); }
+  catch (error) {
+    // Checked by field: instanceof is not reliable in the standalone bundle.
+    if ((error as { providerCode?: unknown } | null)?.providerCode === TIKTOK_PRIVATE_ONLY) {
+      throw new AutopostError(400, TIKTOK_PRIVATE_ONLY, TIKTOK_PRIVATE_ONLY_MESSAGE);
+    }
+    throw new AutopostError(400, 'social_settings', 'Review this network publishing settings and try again');
+  }
   const tikTokVisibility: Record<string, string> = { SELF_ONLY: 'private', PUBLIC_TO_EVERYONE: 'public', MUTUAL_FOLLOW_FRIENDS: 'friends', FOLLOWER_OF_CREATOR: 'followers' };
   const privacyStatus = social?.platform === 'tiktok' ? tikTokVisibility[social.options!.privacyLevel] : input.visibility;
   if (!privacyStatus) throw new AutopostError(400, 'social_settings', 'This privacy option is not supported yet');

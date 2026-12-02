@@ -65,6 +65,7 @@ const copy = {
     invalidFile: 'Выберите видео MP4, MOV или WebM размером до 2 ГБ.',
     invalidTime: 'Выберите время в будущем.',
     tooClose: 'Выберите время не раньше чем через 15 минут.',
+    privateOnly: "Пока TikTok не завершил проверку, видео можно публиковать только как приватные. Сделайте аккаунт TikTok закрытым и выберите видимость «Только я».",
     alreadyCreated: 'Для этого файла уже есть публикация с другими настройками. Проверьте её в очереди. Чтобы создать отдельную публикацию, выберите файл заново.',
     conflict: 'Время занято или недоступно по правилам канала. Выберите другое.',
     reconnection: 'Подключите канал заново и повторите попытку.',
@@ -124,6 +125,7 @@ const copy = {
     invalidFile: 'Choose an MP4, MOV or WebM video up to 2 GB.',
     invalidTime: 'Pick a future date and time.',
     tooClose: 'Choose a time at least 15 minutes away.',
+    privateOnly: "Until TikTok finishes its review, videos can only be posted as private. Make the TikTok account private and choose Only me.",
     alreadyCreated: 'This upload already has a post with different settings. Check it in the queue. To create a separate post, select the file again.',
     conflict: 'This slot conflicts with the channel schedule. Pick a different time.',
     reconnection: 'Reconnect the channel and try again.',
@@ -183,6 +185,7 @@ const copy = {
     invalidFile: "Elige un vídeo MP4, MOV o WebM de hasta 2 GB.",
     invalidTime: "Elige una fecha y una hora futuras.",
     tooClose: "Elige una hora con al menos 15 minutos de margen.",
+    privateOnly: "Hasta que TikTok termine su revisión, los vídeos solo se pueden publicar como privados. Configura la cuenta de TikTok como privada y elige Solo yo.",
     alreadyCreated: "Este vídeo ya tiene una publicación con otros ajustes. Revísala en la cola. Para crear otra, vuelve a elegir el archivo.",
     conflict: "El horario entra en conflicto con el calendario del canal. Elige otro.",
     reconnection: "Vuelve a conectar el canal e inténtalo de nuevo.",
@@ -242,6 +245,7 @@ const copy = {
     invalidFile: "Escolha um vídeo MP4, MOV ou WebM de até 2 GB.",
     invalidTime: "Escolha uma data e um horário futuros.",
     tooClose: "Escolha um horário com pelo menos 15 minutos de antecedência.",
+    privateOnly: "Até o TikTok concluir a revisão, os vídeos só podem ser publicados como privados. Torne a conta do TikTok privada e selecione Somente eu.",
     alreadyCreated: "Este vídeo já tem uma publicação com outros ajustes. Confira a fila. Para criar outra, escolha o arquivo de novo.",
     conflict: "O horário entra em conflito com a agenda do canal. Escolha outro.",
     reconnection: "Reconecte o canal e tente novamente.",
@@ -301,6 +305,7 @@ const copy = {
     invalidFile: "Wähle ein MP4-, MOV- oder WebM-Video mit bis zu 2 GB.",
     invalidTime: "Wähle Datum und Uhrzeit in der Zukunft.",
     tooClose: "Wähle einen Termin mit mindestens 15 Minuten Vorlauf.",
+    privateOnly: "Bis TikTok die Prüfung abgeschlossen hat, können Videos nur privat veröffentlicht werden. Stelle das TikTok-Konto auf privat und wähle „Nur ich“.",
     alreadyCreated: "Für diesen Upload gibt es bereits einen Beitrag mit anderen Einstellungen. Prüfe die Warteschlange. Für einen zweiten Beitrag wähle die Datei erneut.",
     conflict: "Dieser Termin kollidiert mit dem Kanalzeitplan. Wähle eine andere Uhrzeit.",
     reconnection: "Verbinde den Kanal erneut und versuche es noch einmal.",
@@ -360,6 +365,7 @@ const copy = {
     invalidFile: "Choisissez une vidéo MP4, MOV ou WebM de 2 Go maximum.",
     invalidTime: "Choisissez une date et une heure à venir.",
     tooClose: "Choisissez un horaire dans au moins 15 minutes.",
+    privateOnly: "Tant que TikTok n’a pas terminé sa vérification, les vidéos ne peuvent être publiées qu’en privé. Passez le compte TikTok en privé et choisissez Moi uniquement.",
     alreadyCreated: "Cet envoi possède déjà une publication avec d’autres réglages. Vérifiez la file. Pour en créer une autre, sélectionnez à nouveau le fichier.",
     conflict: "Ce créneau est incompatible avec le calendrier de la chaîne. Choisissez un autre horaire.",
     reconnection: "Reconnectez la chaîne et réessayez.",
@@ -560,6 +566,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
       else if (code === 'channel_lost') message = c.reconnection;
       else if (code === 'post_already_created') message = c.alreadyCreated;
       else if (code === 'too_soon') message = c.tooClose;
+      else if (code === 'tiktok_private_only') message = c.privateOnly;
       else if (['cap', 'gap', 'paused', 'past', 'horizon'].includes(code)) message = c.conflict;
       else if (lang === 'en' && failure instanceof StudioError) message = failure.message;
       setError(message);

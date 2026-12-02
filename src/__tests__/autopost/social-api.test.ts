@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SocialApi, validateTikTokPost } from '@/lib/autopost/social/api';
 
 const creator = {
@@ -11,6 +11,8 @@ const settings = {
   privacyLevel: 'SELF_ONLY', allowComments: false, allowDuet: false, allowStitch: false,
   brandOrganic: false, brandedContent: false, consent: true as const,
 };
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('TikTok publishing', () => {
   it('rejects visibility not offered by the creator and disabled interactions', () => {
@@ -24,6 +26,8 @@ describe('TikTok publishing', () => {
   it.each([
     ['SELF_ONLY', false], ['FOLLOWER_OF_CREATOR', false], ['MUTUAL_FOLLOW_FRIENDS', true], ['PUBLIC_TO_EVERYONE', true],
   ] as const)('checks paid partnership visibility for %s', (privacyLevel, allowed) => {
+    // After the Direct Post audit every level is available (before it, only SELF_ONLY: tiktok-audit.test.ts).
+    vi.stubEnv('AUTOPOST_TIKTOK_AUDITED', 'true');
     const validate = () => validateTikTokPost({ ...creator, privacy_level_options: [privacyLevel] },
       { ...settings, privacyLevel, brandedContent: true }, 6);
     if (allowed) expect(validate).not.toThrow();
