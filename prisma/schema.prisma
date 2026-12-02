@@ -91,6 +91,9 @@ model User {
   updatedAt        DateTime     @updatedAt
 
   autopostSubscriptions AutopostSubscription[]
+  autopostPushTokens    AutopostPushToken[]
+  autopostPushEvents    AutopostPushEvent[]
+  autopostNotificationSettings AutopostNotificationSettings?
 
   @@index([referredBy])
   @@index([plan])
@@ -741,4 +744,84 @@ model AutopostBillingEvent {
   receivedAt DateTime @default(now())
 
   @@index([userId])
+}
+
+/// Expo push token of a phone with Auto Post Scheduler. One row per token; a token that moves to
+/// another account follows it. Switched off (disabledAt) on sign-out or when Expo reports
+/// DeviceNotRegistered. SQL: prisma/sql/2026-12-04-autopost-push.sql
+model AutopostPushToken {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Device key (ApiKey.id) that registered the token: its revocation switches the token off.
+  apiKeyId       String?
+  /// ios | android
+  platform       String
+  token          String    @unique
+  /// ru | en | es | de | fr | pt-BR
+  locale         String    @default("en")
+  timezone       String    @default("UTC")
+  createdAt      DateTime  @default(now())
+  lastSeenAt     DateTime  @default(now())
+  disabledAt     DateTime?
+  /// signed_out | DeviceNotRegistered | replaced
+  disabledReason String?
+  tickets        AutopostPushTicket[]
+
+  @@index([userId])
+  @@index([apiKeyId])
+}
+
+/// What a person wants to hear about on the phone. No row: defaults (failures and stock on).
+model AutopostNotificationSettings {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  published  Boolean  @default(false)
+  failed     Boolean  @default(true)
+  stockLow   Boolean  @default(true)
+  /// Quiet hours 'HH:mm' in `timezone`; both null when off. May cross midnight.
+  quietStart String?
+  quietEnd   String?
+  timezone   String   @default("UTC")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+}
+
+/// Outbox of phone notifications. The worker records events; each tick sends what waited the
+/// coalescing window as one notification per kind.
+model AutopostPushEvent {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// published | failed | stock_low | stock_empty
+  kind      String
+  /// published:<job> | failed:<job>:<attempt> | stock:<channel>:<local day>
+  dedupeKey String    @unique
+  postId    String?
+  channelId String?
+  /// Post title, or channel title for stock warnings.
+  title     String?
+  /// Error code of a failed post (classifyError), never the provider text.
+  reason    String?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+  batchId   String?
+  sentAt    DateTime?
+  /// sending | sent | failed | muted | no_device | expired
+  outcome   String?
+
+  @@index([sentAt, createdAt])
+  @@index([userId, sentAt])
+  @@index([batchId])
+}
+
+/// Expo push ticket waiting for its receipt (about 15 minutes, kept by Expo for a day).
+model AutopostPushTicket {
+  /// Expo receipt id.
+  id        String            @id
+  tokenId   String
+  token     AutopostPushToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  createdAt DateTime          @default(now())
+
+  @@index([createdAt])
 }

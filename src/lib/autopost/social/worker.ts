@@ -28,6 +28,7 @@ import { advanceGhostDelivery } from './ghost-delivery';
 import { advanceLineDelivery } from './line-delivery';
 import { xDeliveryBlock } from '../billing/x-quota';
 import { grantChannelPlatform } from './config';
+import { recordPushEvent } from '../push/service';
 
 const telegramTypes: Record<string, string> = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 
@@ -168,6 +169,7 @@ export async function processSocialQueue() {
       } });
       if (result.stage === 'published' && updated.count) {
         await releaseCompletedMedia(job).catch(() => undefined);
+        void recordPushEvent(job, 'published');
       }
     } catch (error) {
       if (delivery.stage === 'published') {
@@ -182,10 +184,12 @@ export async function processSocialQueue() {
       const resetAt = Number((known as { retryAt?: unknown }).retryAt);
       const wait = Math.max(60_000 * 2 ** job.retryCount, Number.isFinite(resetAt) ? Math.min(resetAt - Date.now(), 86_400_000) : 0);
       if (retry && delivery) await save({ ...delivery, nextCheckAt: new Date(Date.now() + wait).toISOString() }).catch(() => undefined);
-      await db.uploadJob.updateMany({ where: { id: job.id, lockedBy: lock }, data: {
-        status: retry ? 'UPLOADING' : 'FAILED', errorMessage: known.uncertain ? 'unknown_delivery: verify the post on the platform before retrying' : known.message,
+      const errorMessage = known.uncertain ? 'unknown_delivery: verify the post on the platform before retrying' : known.message;
+      const written = await db.uploadJob.updateMany({ where: { id: job.id, lockedBy: lock }, data: {
+        status: retry ? 'UPLOADING' : 'FAILED', errorMessage,
         retryCount: { increment: 1 }, lockedBy: null, lockedAt: null,
       } });
+      if (!retry && written?.count) void recordPushEvent(job, 'failed', errorMessage);
       if (known.code === 'auth') await db.autopostChannel.updateMany({ where: { channelId: job.channelId }, data: { connectionLostAt: new Date() } });
     }
   }

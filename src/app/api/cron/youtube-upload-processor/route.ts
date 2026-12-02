@@ -15,6 +15,7 @@ import { AUTOPOST_REF, classifyError, deferForQuota, isDailyQuotaError, metaOf }
 import { youtubeUploadStatus } from '@/lib/autopost/youtube-options';
 import { readYouTubePublication } from '@/lib/autopost/youtube-publication';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
+import { recordPushEvent, runPushTick } from '@/lib/autopost/push/service';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes — chunked upload may take a while
@@ -530,6 +531,7 @@ async function completeYouTubeJob(job: UploadJob, workerId: string, videoId: str
       })
     : await complete(db);
   if (!updated.count) return;
+  void recordPushEvent(job, 'published');
   if (job.consumerRef === AUTOPOST_REF && !clip) await releaseCompletedMedia(job).catch(() => undefined);
   void deliverWebhooks(job.userId, 'job.completed', {
     jobId: job.id, youtubeVideoId: videoId, channelId: job.channelId, title: job.title,
@@ -584,6 +586,7 @@ async function verifyAcceptedYouTubeJobs(workerId: string) {
         : { lockedBy: null },
     });
     if (update.count && errorMessage) {
+      void recordPushEvent(job, 'failed', errorMessage);
       void deliverWebhooks(job.userId, 'job.failed', { jobId: job.id, channelId: job.channelId, error: errorMessage });
     }
   }));
@@ -614,6 +617,8 @@ async function handleRequest(request: Request) {
   const startedAt = Date.now();
   const socialWork = processSocialQueue().catch(() => ({ processed: 0, failed: true }));
   const verification = verifyAcceptedYouTubeJobs(workerId).catch(() => ({ checked: 0, failed: true }));
+  // Phone notifications of the app: send what waited the coalescing window, receipts, stock check.
+  const push = runPushTick().catch(() => ({ failed: true }));
 
   // Recheck the schedule atomically: the owner can move a listed job back to stock.
   const eligible: Prisma.UploadJobWhereInput = {
@@ -650,7 +655,7 @@ async function handleRequest(request: Request) {
 
   if (claimed.length === 0) {
     return NextResponse.json({
-      processed: 0, social: await socialWork, youtubeVerification: await verification, workerId, durationMs: Date.now() - startedAt,
+      processed: 0, social: await socialWork, youtubeVerification: await verification, push: await push, workerId, durationMs: Date.now() - startedAt,
     });
   }
 
@@ -716,6 +721,7 @@ async function handleRequest(request: Request) {
             error: result.error,
             channelId: job.channelId,
           });
+          void recordPushEvent(job, 'failed', result.error);
         }
         return { id: job.id, status: isRetriable ? ('requeued' as const) : ('failed' as const), error: result.error };
       }
@@ -759,6 +765,9 @@ async function handleRequest(request: Request) {
                 lockedAt: null,
               },
             })
+            .then((changed) => {
+              if (changed.count) void recordPushEvent(failedJob, 'failed', 'unknown_delivery: Worker stopped before confirming the upload result');
+            })
             .catch(() => {
               /* lock release best-effort */
             });
@@ -773,6 +782,7 @@ async function handleRequest(request: Request) {
     processed: claimed.length,
     social: await socialWork,
     youtubeVerification: await verification,
+    push: await push,
     workerId,
     durationMs: Date.now() - startedAt,
     ...summary,
