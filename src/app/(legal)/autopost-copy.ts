@@ -21,7 +21,7 @@ const contacts = [
 export const autopostPrivacy = {
   en: {
     title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 24 November 2026',
+    revision: 'Revised 2 December 2026',
     sections: [
       {
         heading: 'Data we use',
@@ -68,7 +68,7 @@ export const autopostPrivacy = {
       {
         heading: 'Age, changes and contact',
         paragraphs: [
-          'The demo is open at any age without an account. Online publishing requires an eligible account. Where a child cannot manage a channel under local or platform rules, an adult publishes using the adult’s own account. For online access we check the declared age band and, when needed, the region without retaining them in the confirmation. We update the revision date when this policy changes. You can contact us to ask about your data or request a copy, correction or deletion.',
+          'The demo is open at any age without an account. We do not ask your age in the service. Under the terms, online publishing is for people who are at least 13 and not below the minimum age in their country and on the chosen platform. Where a child cannot manage a channel under local or platform rules, an adult publishes using the adult’s own account. Contact us with questions about a child’s account. We update the revision date when this policy changes. You can contact us to ask about your data or request a copy, correction or deletion.',
         ],
         links: contacts,
       },
@@ -76,7 +76,7 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 24 ноября 2026',
+    revision: 'Редакция от 2 декабря 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
@@ -123,7 +123,7 @@ export const autopostPrivacy = {
       {
         heading: 'Возраст, изменения и связь с нами',
         paragraphs: [
-          'Демо доступно без регистрации в любом возрасте. Для онлайн-публикаций требуется разрешённый аккаунт. Если ребёнок не может управлять каналом по местным правилам и правилам площадки, взрослый публикует из своего аккаунта. Мы проверяем заявленную возрастную группу и, при необходимости, регион, не сохраняя эти данные в подтверждении доступа. При изменении политики мы обновляем дату редакции. Вы можете обратиться с вопросом о данных или запросить их копию, исправление или удаление.',
+          'Демо доступно без регистрации в любом возрасте. Возраст в сервисе мы не спрашиваем. По условиям использования онлайн-публикации доступны с 13 лет и не раньше минимального возраста, установленного в вашей стране и на площадке. Если ребёнок не может управлять каналом по местным правилам и правилам площадки, взрослый публикует из своего аккаунта. По вопросам об аккаунте ребёнка напишите нам. При изменении политики мы обновляем дату редакции. Вы можете обратиться с вопросом о данных или запросить их копию, исправление или удаление.',
         ],
         links: contacts,
       },

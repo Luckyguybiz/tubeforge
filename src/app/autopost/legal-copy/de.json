@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Datenschutzerklärung",
     "shortTitle": "Datenschutz",
-    "revision": "Stand: 24. November 2026",
+    "revision": "Stand: 2. Dezember 2026",
     "lead": [
       "Auto Post Scheduler veröffentlicht deine Videos nach Zeitplan auf verbundenen Kanälen. Hier erfährst du, welche Daten dafür nötig sind, wo sie gespeichert werden und wie du sie löschen kannst.",
       "Der Dienst wird von TubeForge betrieben. „Wir“ bezeichnet im Folgenden TubeForge."
@@ -208,7 +208,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Die Demo ist ohne Registrierung in jedem Alter zugänglich. Für den Onlinezugang prüfen wir die angegebene Altersgruppe und bei Bedarf das Land oder die Region. Wir fragen nicht nach dem Geburtsdatum und speichern weder Alter noch Region im Zugangsnachweis. Darf ein Kind einen Kanal nach den Plattformregeln nicht selbst verwalten, übernimmt ein Erwachsener die Veröffentlichung mit seinem eigenen berechtigten Konto. Bei Fragen zu einem Kinderkonto kannst du uns schreiben."
+            "text": "Die Demo ist ohne Registrierung in jedem Alter zugänglich. Wir fragen im Dienst weder nach dem Alter noch nach dem Geburtsdatum. Laut den Nutzungsbedingungen sind Online-Veröffentlichungen ab 13 Jahren möglich und nicht unter dem Mindestalter in deinem Land und auf der Plattform. Darf ein Kind einen Kanal nach den Plattformregeln nicht selbst verwalten, übernimmt ein Erwachsener die Veröffentlichung mit seinem eigenen Konto. Bei Fragen zu einem Kinderkonto kannst du uns schreiben."
           }
         ]
       },

@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Política de privacidad",
     "shortTitle": "Privacidad",
-    "revision": "Revisión del 24 de noviembre de 2026",
+    "revision": "Revisión del 2 de diciembre de 2026",
     "lead": [
       "Auto Post Scheduler publica tus vídeos en los canales conectados según el calendario. Aquí se explica qué datos son necesarios, dónde se guardan y cómo eliminarlos.",
       "TubeForge gestiona el servicio. En este documento, «nosotros» se refiere a TubeForge."
@@ -208,7 +208,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "La demo se puede usar sin registro a cualquier edad. Para el acceso en línea comprobamos la franja de edad declarada y, cuando es necesario, el país o región. No pedimos tu fecha de nacimiento ni conservamos tu edad o región en la confirmación. Si un menor no puede gestionar un canal según las reglas de la plataforma, un adulto gestiona las publicaciones desde su propia cuenta autorizada. Escríbenos si tienes dudas sobre la cuenta de un menor."
+            "text": "La demo se puede usar sin registro a cualquier edad. No pedimos tu edad ni tu fecha de nacimiento en el servicio. Según las condiciones de uso, la publicación en línea está disponible desde los 13 años y nunca por debajo de la edad mínima de tu país y de la plataforma. Si un menor no puede gestionar un canal según las reglas de la plataforma, un adulto gestiona las publicaciones desde su propia cuenta. Escríbenos si tienes dudas sobre la cuenta de un menor."
           }
         ]
       },

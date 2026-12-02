@@ -7,6 +7,14 @@ export const AGE_COOKIE = 'tf-publishing-access';
 export const AGE_TTL = 12 * 60 * 60;
 const SLOT = 'autopost-online-age-v1';
 
+/**
+ * AUTOPOST_AGE_GATE=true brings back the age question before a new account (web, Apple and email code).
+ * Off by default: the minimum age (13 and the regional minimum) is part of the Terms of Use, and a new
+ * account is created at sign-in. A receipt sent by an older app is still checked and remembered;
+ * /api/v1/autopost-access keeps working for those apps and for links in earlier emails.
+ */
+export const ageGateEnabled = () => process.env.AUTOPOST_AGE_GATE === 'true';
+
 function signature(value: string) {
   const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
   if (!secret) throw new Error('Authentication signing key is unavailable');

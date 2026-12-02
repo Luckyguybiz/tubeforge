@@ -5,7 +5,7 @@ import { generateApiKey } from '@/lib/api-keys';
 import { rateLimit } from '@/lib/rate-limit';
 import { AppleRegistrationRequired, resolveAppleUser } from '@/lib/autopost/apple-account';
 import { appleClient } from '@/lib/autopost/apple-identity';
-import { isEligibleReceipt } from '@/lib/autopost/eligibility-server';
+import { ageGateEnabled, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
 import { clientIp, fail, ok, readBody } from '@/lib/autopost/http';
 
 export const runtime = 'nodejs';
@@ -26,10 +26,12 @@ export async function POST(req: Request) {
   const limit = await rateLimit({ identifier: 'mobile:apple:' + body.step + ':' + clientIp(req), limit: 20, window: 600 });
   if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
   if (body.step === 'start') {
-    if (body.access !== undefined && !isEligibleReceipt(body.access)) return fail(403, 'age_confirmation_required', 'Confirm online access first');
+    // Without the age gate a missing or stale receipt only means nothing is remembered; a new account is still created.
+    const declared = body.access !== undefined && isEligibleReceipt(body.access);
+    if (body.access !== undefined && !declared && ageGateEnabled()) return fail(403, 'age_confirmation_required', 'Confirm online access first');
     const nonce = randomBytes(32).toString('hex');
     await db.verificationToken.deleteMany({ where: { identifier: { in: [slot, slot+':returning'] }, expires: { lt: new Date() } } });
-    await db.verificationToken.create({ data: { identifier: body.access ? slot : slot+':returning', token: digest(nonce), expires: new Date(Date.now()+5*60000) } });
+    await db.verificationToken.create({ data: { identifier: declared ? slot : slot+':returning', token: digest(nonce), expires: new Date(Date.now()+5*60000) } });
     return ok({ nonce });
   }
   const token = digest(body.nonce);
@@ -39,7 +41,8 @@ export async function POST(req: Request) {
   if (consumed.count !== 1) return fail(400, 'apple_restart', 'Start Apple sign-in again');
   let user;
   try {
-    user = await resolveAppleUser(client, body.nonce, body.identity, body.code, true, challenge.identifier === slot);
+    const declared = challenge.identifier === slot;
+    user = await resolveAppleUser(client, body.nonce, body.identity, body.code, true, declared || !ageGateEnabled(), declared);
   } catch (err) {
     if (err instanceof AppleRegistrationRequired) return fail(403, 'apple_registration_required', 'Confirm online access to create an account');
     return fail(401, 'apple_auth_failed', 'Apple sign-in could not be completed');

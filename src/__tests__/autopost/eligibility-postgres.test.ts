@@ -3,7 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
 import { POST } from '@/app/api/v1/autopost-access/route';
+import { POST as verify } from '@/app/api/v1/mobile/auth/verify/route';
 import { accountIsEligible, canUseLegacyCode, forgetAccountEligibility, legacyAgeLink, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
+import { issueCode } from '@/lib/email-code';
+import { requireBrowserUser } from '@/lib/autopost/browser-auth';
+
+const session = vi.hoisted(() => vi.fn());
+vi.mock('@/server/auth', () => ({ auth: session }));
+vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => ({ success: true }) }));
 
 describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('legacy signup bridge on PostgreSQL', () => {
   beforeAll(async()=>{
@@ -12,6 +19,36 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('legacy signup bridge o
     vi.stubEnv('AUTH_SECRET', 'local-age-receipt-fixture');
   });
   afterAll(async()=>{vi.unstubAllEnvs();await db.$disconnect()});
+  const signIn = async (email: string) => verify(new Request('http://localhost/api/v1/mobile/auth/verify', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, code: await issueCode(email) }) }));
+  const studio = () => requireBrowserUser(new Request('https://tubeforge.co/api/v1/autopost-web/connect', {
+    method: 'POST', headers: { origin: 'https://tubeforge.co' } }));
+  it('creates a new account from an email code and lets it use the studio when the gate is off', async () => {
+    vi.stubEnv('AUTOPOST_AGE_GATE', 'false');
+    const email = randomUUID() + '@example.invalid';
+    const response = await signIn(email);
+    expect(response.status).toBe(200);
+    const { user, apiKey } = await response.json();
+    expect(apiKey).toMatch(/^tf_/);
+    expect(await db.user.count({ where: { email } })).toBe(1);
+    expect(await accountIsEligible(user.id)).toBe(false);
+    session.mockResolvedValue({ user: { id: user.id } });
+    expect(await studio()).toEqual({ userId: user.id });
+  });
+  it('keeps the age step for a new email account and the studio when the gate is on', async () => {
+    vi.stubEnv('AUTOPOST_AGE_GATE', 'true');
+    const email = randomUUID() + '@example.invalid';
+    const response = await signIn(email);
+    expect(response.status).toBe(403);
+    expect((await response.json()).error.code).toBe('age_confirmation_required');
+    expect(await db.user.count({ where: { email } })).toBe(0);
+    const owner = await db.user.create({ data: { email } });
+    session.mockResolvedValue({ user: { id: owner.id } });
+    expect(await studio()).toHaveProperty('status', 403);
+    await rememberAccountEligibility(owner.id);
+    expect(await studio()).toEqual({ userId: owner.id });
+    vi.stubEnv('AUTOPOST_AGE_GATE', 'false');
+  });
   it('remembers a publishing declaration for the correct account and clears it on removal',async()=>{
     const owner=randomUUID(), other=randomUUID();
     expect(await accountIsEligible(owner)).toBe(false);

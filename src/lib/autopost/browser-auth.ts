@@ -1,4 +1,4 @@
-import { accountIsEligible, browserReceipt } from './eligibility-server';
+import { accountIsEligible, ageGateEnabled, browserReceipt } from './eligibility-server';
 import { auth } from '@/server/auth';
 import { fail } from './http';
 
@@ -13,6 +13,6 @@ export async function requireBrowserUser(req: Request) {
   }
   const session = await auth();
   if (!session?.user?.id) return fail(401, 'unauthorized', 'Sign in again to continue');
-  if (!browserReceipt(req) && !(await accountIsEligible(session.user.id))) return fail(403, 'age_confirmation_required', 'Confirm online access on the TubeForge website');
+  if (ageGateEnabled() && !browserReceipt(req) && !(await accountIsEligible(session.user.id))) return fail(403, 'age_confirmation_required', 'Confirm online access on the TubeForge website');
   return { userId: session.user.id };
 }

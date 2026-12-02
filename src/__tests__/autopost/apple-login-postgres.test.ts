@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db } from '@/server/db';
-import { onlineReceipt } from '@/lib/autopost/eligibility-server';
+import { accountIsEligible, onlineReceipt } from '@/lib/autopost/eligibility-server';
 import { POST as native } from '@/app/api/v1/mobile/auth/apple/route';
 import { POST as android } from '@/app/api/v1/mobile/auth/apple/browser/route';
 import { appleBrowserCallback } from '@/lib/autopost/apple-browser';
@@ -24,6 +24,7 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Apple login on tempora
   afterAll(async()=>{vi.unstubAllEnvs();await db.$disconnect();});
   const post=(body:unknown)=>new Request('http://localhost/api/v1/mobile/auth/apple',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   it('keeps the same owner across native and browser login with an Apple relay address',async()=>{
+    vi.stubEnv('AUTOPOST_AGE_GATE','true');
     const sub=randomUUID(), email=sub+'@privaterelay.appleid.com';
     vi.mocked(appleIdentity).mockResolvedValue({sub,email});
     vi.mocked(exchangeAppleCode).mockResolvedValue({idToken:'fixture-id',refreshToken:'fixture-refresh'});
@@ -53,7 +54,8 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Apple login on tempora
     expect((await android(post(redeem))).status).toBe(401);
     expect(await db.user.count({where:{email}})).toBe(1);
   });
-  it('allows ordinary sign-in but asks for registration before creating a new Apple account',async()=>{
+  it('allows ordinary sign-in but asks for registration before creating a new Apple account when the gate is on',async()=>{
+    vi.stubEnv('AUTOPOST_AGE_GATE','true');
     const sub=randomUUID(),email=sub+'@example.invalid';
     vi.mocked(appleIdentity).mockResolvedValue({sub,email});
     vi.mocked(exchangeAppleCode).mockResolvedValue({idToken:'fixture-id',refreshToken:'fixture-refresh'});
@@ -63,6 +65,76 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Apple login on tempora
     const finish=await native(post({step:'finish',nonce,identity:'example',code:'local'}));
     expect(finish.status).toBe(403);
     expect((await finish.json()).error.code).toBe('apple_registration_required');
+    expect(await db.user.count({where:{email}})).toBe(0);
+  });
+  it('creates a new account on the phone without an age receipt when the gate is off',async()=>{
+    vi.stubEnv('AUTOPOST_AGE_GATE','false');
+    const sub=randomUUID(),email=sub+'@example.invalid';
+    vi.mocked(appleIdentity).mockResolvedValue({sub,email});
+    vi.mocked(exchangeAppleCode).mockResolvedValue({idToken:'fixture-id',refreshToken:'fixture-refresh'});
+    const challenge=await native(post({step:'start'}));
+    expect(challenge.status).toBe(200);
+    const {nonce}=await challenge.json();
+    const finish=await native(post({step:'finish',nonce,identity:'example',code:'local'}));
+    expect(finish.status).toBe(200);
+    const account=await finish.json();
+    expect(account.user.email).toBe(email);
+    expect(account.apiKey).toMatch(/^tf_/);
+    expect(await db.user.count({where:{email}})).toBe(1);
+    expect(await db.account.count({where:{userId:account.user.id,provider:{in:['apple','autopost_apple_ios']}}})).toBe(2);
+    // No declaration was made, so none is stored; a returning sign-in keeps the same account.
+    expect(await accountIsEligible(account.user.id)).toBe(false);
+    const again=await (await native(post({step:'start'}))).json();
+    const second=await native(post({step:'finish',nonce:again.nonce,identity:'example',code:'local'}));
+    expect((await second.json()).user.id).toBe(account.user.id);
+    // The device key of the new account reaches the app API.
+    expect(await db.apiKey.count({where:{userId:account.user.id,revokedAt:null}})).toBe(2);
+  });
+  it('accepts a receipt from an older app and ignores a stale one when the gate is off',async()=>{
+    vi.stubEnv('AUTOPOST_AGE_GATE','false');
+    vi.mocked(exchangeAppleCode).mockResolvedValue({idToken:'fixture-id',refreshToken:'fixture-refresh'});
+    const signUp=async(access:string)=>{
+      const sub=randomUUID();
+      vi.mocked(appleIdentity).mockResolvedValue({sub,email:sub+'@example.invalid'});
+      const start=await native(post({step:'start',access}));
+      expect(start.status).toBe(200);
+      const finish=await native(post({step:'finish',nonce:(await start.json()).nonce,identity:'example',code:'local'}));
+      expect(finish.status).toBe(200);
+      return (await finish.json()).user.id as string;
+    };
+    expect(await accountIsEligible(await signUp(onlineReceipt()))).toBe(true);
+    expect(await accountIsEligible(await signUp(''))).toBe(false);
+  });
+  it('creates a new account through the browser flow without an age receipt when the gate is off',async()=>{
+    vi.stubEnv('AUTOPOST_AGE_GATE','false');
+    const sub=randomUUID(),email=sub+'@example.invalid';
+    vi.mocked(appleIdentity).mockResolvedValue({sub,email});
+    vi.mocked(exchangeAppleCode).mockResolvedValue({idToken:'fixture-id',refreshToken:'fixture-refresh'});
+    const verifier='34'.repeat(32);
+    const challenge=createHash('sha256').update(verifier).digest('hex');
+    const start=await android(post({step:'start',challenge,access:'stale'}));
+    expect(start.status).toBe(200);
+    const authUrl=new URL((await start.json()).url);
+    const cb=await appleBrowserCallback(new URLSearchParams({state:authUrl.searchParams.get('state')!,code:'local-web',id_token:'fixture-web-id'}));
+    const ret=new URL(cb.headers.get('location')!);
+    expect(ret.searchParams.get('error')).toBeNull();
+    const redeemed=await android(post({step:'finish',grant:ret.searchParams.get('grant'),verifier}));
+    expect(redeemed.status).toBe(200);
+    const result=await redeemed.json();
+    expect(result.user.email).toBe(email);
+    expect(result.apiKey).toMatch(/^tf_/);
+    expect(await accountIsEligible(result.user.id)).toBe(false);
+  });
+  it('sends a new browser Apple identity back to registration when the gate is on',async()=>{
+    vi.stubEnv('AUTOPOST_AGE_GATE','true');
+    const sub=randomUUID(),email=sub+'@example.invalid';
+    vi.mocked(appleIdentity).mockResolvedValue({sub,email});
+    vi.mocked(exchangeAppleCode).mockResolvedValue({idToken:'fixture-id',refreshToken:'fixture-refresh'});
+    const challenge=createHash('sha256').update('56'.repeat(32)).digest('hex');
+    expect((await android(post({step:'start',challenge,access:'stale'}))).status).toBe(403);
+    const authUrl=new URL((await (await android(post({step:'start',challenge}))).json()).url);
+    const cb=await appleBrowserCallback(new URLSearchParams({state:authUrl.searchParams.get('state')!,code:'local-web',id_token:'fixture-web-id'}));
+    expect(new URL(cb.headers.get('location')!).searchParams.get('error')).toBe('apple_registration_required');
     expect(await db.user.count({where:{email}})).toBe(0);
   });
   it('preserves the existing email account when no Apple link exists',async()=>{

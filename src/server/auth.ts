@@ -12,7 +12,7 @@ authLog.info('Auth URL:', { AUTH_URL: process.env.AUTH_URL ?? 'not set' });
 import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Apple from 'next-auth/providers/apple';
-import { APPLE_ENROLLMENT_COOKIE, browserReceipt, isEligibleReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
+import { APPLE_ENROLLMENT_COOKIE, ageGateEnabled, browserReceipt, isEligibleReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
 import { webAppleCredentials } from '@/lib/autopost/apple-identity';
 import Credentials from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
@@ -169,6 +169,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
   callbacks: {
     async signIn({ account }) {
       if (account?.provider !== 'apple') return true;
+      // Without the age gate a new Apple identity gets an account right away.
+      if (!ageGateEnabled()) return true;
       const existing = await db.account.findUnique({
         where: { provider_providerAccountId: { provider:'apple', providerAccountId:account.providerAccountId } },
         select: { id:true },

@@ -4,7 +4,7 @@
  * device key, sign-out, account deletion guards, YouTube connect start,
  * channel rules validation and video creation input.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextResponse } from 'next/server';
 import type { UploadJob } from '@prisma/client';
 
@@ -68,6 +68,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_APP_URL = 'https://tubeforge.co';
   process.env.AUTH_SECRET = 'test-secret';
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe('accepted YouTube uploads in the mobile app', () => {
   const job = { id: 'job_1', status: 'UPLOADING', targetPlatform: 'YOUTUBE',
@@ -118,6 +119,20 @@ describe('POST /api/v1/mobile/auth/code', () => {
     expect(issueCode).not.toHaveBeenCalled();
   });
 
+  it('sends only the code to a new address when the age gate is off, and the age link when it is on', async () => {
+    db.user.findUnique.mockResolvedValue(null);
+    const { POST } = await import('@/app/api/v1/mobile/auth/code/route');
+    expect((await POST(post('/api/v1/mobile/auth/code', { email: 'new@example.invalid', locale: 'en' }))).status).toBe(200);
+    expect(sendWithReceipt).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.not.objectContaining({ confirmationUrl: expect.anything() }) }));
+    // A stale receipt from an older app is not a reason to refuse the code while the gate is off.
+    expect((await POST(post('/api/v1/mobile/auth/code', { email: 'new@example.invalid', access: 'expired' }))).status).toBe(200);
+    vi.stubEnv('AUTOPOST_AGE_GATE', 'true');
+    expect((await POST(post('/api/v1/mobile/auth/code', { email: 'new@example.invalid', access: 'expired' }))).status).toBe(403);
+    expect((await POST(post('/api/v1/mobile/auth/code', { email: 'new@example.invalid', locale: 'en' }))).status).toBe(200);
+    expect(sendWithReceipt).toHaveBeenLastCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ confirmationUrl: expect.stringContaining('/autopost/access?ticket=') }) }));
+  });
+
   it('does not email the store review account', async () => {
     process.env.AUTOPOST_REVIEW_EMAIL = 'review@tubeforge.co';
     process.env.AUTOPOST_REVIEW_CODE = '424242';
@@ -142,7 +157,8 @@ describe('POST /api/v1/mobile/auth/verify', () => {
     expect(db.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: 'autopost.sign_in' }) }));
   });
 
-  it('does not create a legacy account with a valid email code but without age confirmation', async () => {
+  it('does not create a legacy account with a valid email code but without age confirmation when the gate is on', async () => {
+    vi.stubEnv('AUTOPOST_AGE_GATE', 'true');
     const { POST } = await import('@/app/api/v1/mobile/auth/verify/route');
     db.user.findUnique.mockResolvedValue(null);
     db.verificationToken.findUnique.mockResolvedValue(null);
@@ -151,6 +167,26 @@ describe('POST /api/v1/mobile/auth/verify', () => {
     expect(result.status).toBe(403);
     expect(db.user.upsert).not.toHaveBeenCalled();
     expect(generateApiKey).not.toHaveBeenCalled();
+  });
+
+  it('creates a new account from a valid code without age confirmation when the gate is off', async () => {
+    const { POST } = await import('@/app/api/v1/mobile/auth/verify/route');
+    db.user.findUnique.mockResolvedValue(null);
+    consumeCode.mockResolvedValue({ ok: true });
+    db.user.upsert.mockResolvedValue({ id: 'new-user', email: 'new@example.invalid', name: null });
+    const created = await POST(post('/api/v1/mobile/auth/verify', { email: 'new@example.invalid', code: '123456' }));
+    expect(created.status).toBe(200);
+    expect(await created.json()).toEqual({ apiKey: 'tf_devicekey', user: { id: 'new-user', email: 'new@example.invalid', name: null } });
+    expect(db.user.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { email: 'new@example.invalid' } }));
+    expect(db.verificationToken.findUnique).not.toHaveBeenCalled();
+    expect(db.verificationToken.upsert).not.toHaveBeenCalled();
+    // A stale receipt is ignored; a valid one from an older app is still remembered for the account.
+    expect((await POST(post('/api/v1/mobile/auth/verify', { email: 'new@example.invalid', code: '123456', access: 'stale' }))).status).toBe(200);
+    expect(db.verificationToken.upsert).not.toHaveBeenCalled();
+    const { onlineReceipt } = await import('@/lib/autopost/eligibility-server');
+    expect((await POST(post('/api/v1/mobile/auth/verify', { email: 'new@example.invalid', code: '123456', access: onlineReceipt() }))).status).toBe(200);
+    expect(db.verificationToken.upsert).toHaveBeenCalledTimes(1);
+    expect(db.verificationToken.upsert.mock.calls[0][0]).toMatchObject({ create: { identifier: 'autopost-publishing-eligibility-v1' } });
   });
 
   it('tells a wrong code from an expired one and never issues a key', async () => {

@@ -1,5 +1,5 @@
 import { db } from '@/server/db';
-import { browserReceipt } from '@/lib/autopost/eligibility-server';
+import { ageGateEnabled, browserReceipt } from '@/lib/autopost/eligibility-server';
 /**
  * POST /api/auth/email/send
  * Issues a fresh 6-digit code for the supplied email and delivers it.
@@ -89,15 +89,17 @@ export async function POST(req: NextRequest) {
   try {
     const autopost = parsed.journey === 'autopost';
     const confirmed = autopost && browserReceipt(req);
+    // Without the age gate every address gets the code, so a failed delivery can be reported without telling whether an account exists.
+    const open = autopost && !ageGateEnabled();
     const ttlMinutes = Math.floor(CODE_TTL_MS / 60000);
-    if (autopost && !confirmed) {
+    if (autopost && !confirmed && !open) {
       const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
       if (!existing) return NextResponse.json({ ok: true, ttlMinutes });
     }
     const code = await issueCode(email);
     if (autopost) {
       const accepted = await sendEmailWithReceipt({ to: email, template: 'autopost-sign-in-code', data: { code, locale, ttlMinutes } });
-      if (!accepted && confirmed) return NextResponse.json({ ok: false, error: 'email_unavailable' }, { status: 503 });
+      if (!accepted && (confirmed || open)) return NextResponse.json({ ok: false, error: 'email_unavailable' }, { status: 503 });
       // Returning-user requests without an eligibility receipt always receive the same acknowledgement.
       return NextResponse.json({ ok: true, ttlMinutes });
     }

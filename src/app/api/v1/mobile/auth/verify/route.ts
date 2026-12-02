@@ -17,7 +17,7 @@ import { checkReviewCode, isReviewEmail } from '@/lib/autopost/review';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-import { canUseLegacyCode, isEligibleReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
+import { ageGateEnabled, canUseLegacyCode, isEligibleReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
 
 const log = createLogger('mobile-auth-verify');
 
@@ -37,7 +37,10 @@ export async function POST(req: Request) {
   const limit = await rateLimit({ identifier: `auth:email:verify:email:${email}`, limit: 5, window: 15 * 60 });
   if (!limit.success) return fail(429, 'rate_limited', 'Too many attempts', { retryAt: limit.reset });
 
-  if (body.data.access !== undefined && !isEligibleReceipt(body.data.access)) {
+  // Without the age gate a new email gets an account; a valid receipt from an older app is still remembered.
+  const gate = ageGateEnabled();
+  const declared = body.data.access !== undefined && isEligibleReceipt(body.data.access);
+  if (gate && body.data.access !== undefined && !declared) {
     return fail(403,'age_confirmation_required','Confirm online access in the app');
   }
   if (isReviewEmail(email)) {
@@ -51,7 +54,7 @@ export async function POST(req: Request) {
     }
   }
 
-  if (body.data.access === undefined && !(await canUseLegacyCode(email))) {
+  if (gate && body.data.access === undefined && !(await canUseLegacyCode(email))) {
     return fail(403,'age_confirmation_required','Confirm online access using the link in your email, then request a new code');
   }
   const user = await db.user.upsert({
@@ -61,7 +64,7 @@ export async function POST(req: Request) {
     select: { id: true, email: true, name: true },
   });
 
-  if (body.data.access) await rememberAccountEligibility(user.id);
+  if (declared) await rememberAccountEligibility(user.id);
   const device = body.data.device?.replace(/\s+/g, ' ') || 'Phone';
   const { fullKey, entry } = await generateApiKey(user.id, `TubeForge · ${device}`);
 

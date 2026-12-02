@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Politique de confidentialité",
     "shortTitle": "Confidentialité",
-    "revision": "Mise à jour le 24 novembre 2026",
+    "revision": "Mise à jour le 2 décembre 2026",
     "lead": [
       "Auto Post Scheduler publie vos vidéos selon le calendrier des chaînes connectées. Cette page explique quelles données sont nécessaires, où elles sont conservées et comment les supprimer.",
       "Le service est exploité par TubeForge. Dans ce document, « nous » désigne TubeForge."
@@ -208,7 +208,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "La démo est accessible sans inscription à tout âge. Pour l’accès en ligne, nous vérifions la tranche d’âge déclarée et, si nécessaire, le pays ou la région. Nous ne demandons pas de date de naissance et ne conservons ni l’âge ni la région dans la confirmation d’accès. Si un enfant ne peut pas gérer sa chaîne selon les règles de la plateforme, un adulte gère les publications depuis son propre compte autorisé. Contactez-nous pour toute question sur le compte d’un enfant."
+            "text": "La démo est accessible sans inscription à tout âge. Nous ne demandons ni l’âge ni la date de naissance dans le service. Selon les conditions d’utilisation, la publication en ligne est possible à partir de 13 ans et jamais avant l’âge minimal fixé dans votre pays et sur la plateforme. Si un enfant ne peut pas gérer sa chaîne selon les règles de la plateforme, un adulte gère les publications depuis son propre compte. Contactez-nous pour toute question sur le compte d’un enfant."
           }
         ]
       },

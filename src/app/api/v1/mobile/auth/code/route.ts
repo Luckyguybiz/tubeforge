@@ -18,7 +18,7 @@ import { isReviewEmail } from '@/lib/autopost/review';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-import { isEligibleReceipt, legacyAgeLink } from '@/lib/autopost/eligibility-server';
+import { ageGateEnabled, isEligibleReceipt, legacyAgeLink } from '@/lib/autopost/eligibility-server';
 import labels from '@/lib/autopost/online-age-copy.json';
 
 const log = createLogger('mobile-auth-code');
@@ -36,7 +36,8 @@ export async function POST(req: Request) {
   const locale = body.data.locale?.toLowerCase() ?? 'en';
   const ttlMinutes = Math.floor(CODE_TTL_MS / 60_000);
 
-  if (body.data.access !== undefined && !isEligibleReceipt(body.data.access)) return fail(403,'age_confirmation_required','Confirm online access in the app');
+  const gate = ageGateEnabled();
+  if (gate && body.data.access !== undefined && !isEligibleReceipt(body.data.access)) return fail(403,'age_confirmation_required','Confirm online access in the app');
   if (isReviewEmail(email)) return ok({ ok: true, ttlMinutes });
 
   const perEmail = await rateLimit({ identifier: `auth:email:send:email:${email}`, limit: 3, window: 15 * 60 });
@@ -47,7 +48,8 @@ export async function POST(req: Request) {
   try {
     const code = await issueCode(email);
     const copy = labels[locale === 'pt-br' ? 'pt-BR' : locale as keyof typeof labels] ?? labels.en;
-    const needsLegacyLink = !body.data.access && !(await db.user.findUnique({ where:{email}, select:{id:true} }));
+    // Without the age gate the email carries only the code: no link to the age question.
+    const needsLegacyLink = gate && !body.data.access && !(await db.user.findUnique({ where:{email}, select:{id:true} }));
     const legacy: Record<string,string> = !needsLegacyLink ? {} : { confirmationUrl: legacyAgeLink(email,locale), confirmationLabel: copy.confirmLink };
     const accepted = await sendEmailWithReceipt({ to: email, template: 'autopost-sign-in-code', data: { code, locale, ttlMinutes, ...legacy } });
     if (!accepted) return fail(503, 'email_unavailable', 'The sign-in email could not be sent. Try again later.');

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/server/db';
 import { appleCallback, appleClient } from './apple-identity';
 import { AppleRegistrationRequired, resolveAppleUser } from './apple-account';
+import { ageGateEnabled } from './eligibility-server';
 import { generateApiKey } from '@/lib/api-keys';
 
 export const appleStatePrefix = 'apsapple.';
@@ -45,7 +46,8 @@ export async function appleBrowserCallback(form: URLSearchParams) {
   try {
     const suffix = row.identifier.slice(startSlot.length);
     const returning = suffix.startsWith('returning:');
-    const user = await resolveAppleUser(client,digest('nonce:'+state),identity,code,false,!returning);
+    // Without the age gate a new Apple identity always gets an account; a receipt from an older app is still remembered.
+    const user = await resolveAppleUser(client,digest('nonce:'+state),identity,code,false,!returning || !ageGateEnabled(),!returning);
     if (!user) return backToApp({ error:'use_email_login' });
     const grant = randomBytes(32).toString('hex');
     const challenge = returning ? suffix.slice('returning:'.length) : suffix;

@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { beforeEach, expect, it, vi } from 'vitest';
-const ctx = vi.hoisted(() => ({ auth: vi.fn(), account: vi.fn(), receipt: vi.fn(), saved: vi.fn() }));
+const ctx = vi.hoisted(() => ({ auth: vi.fn(), account: vi.fn(), receipt: vi.fn(), saved: vi.fn(), gate: vi.fn() }));
 vi.mock('@/server/auth', () => ({ auth: ctx.auth }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
-vi.mock('@/lib/autopost/eligibility-server', () => ({ AGE_COOKIE: 'age', isEligibleReceipt: ctx.receipt, accountIsEligible: ctx.saved }));
+vi.mock('@/lib/autopost/eligibility-server', () => ({ AGE_COOKIE: 'age', isEligibleReceipt: ctx.receipt, accountIsEligible: ctx.saved, ageGateEnabled: ctx.gate }));
 vi.mock('@/lib/autopost/android-test', () => ({ readAndroidTestRequest: ctx.account }));
 vi.mock('@/app/autopost/access/OnlineAccess', () => ({ OnlineAccess: () => null }));
 vi.mock('@/app/autopost/android-test/AndroidTestRequest', () => ({ AndroidTestRequest: () => null }));
@@ -16,6 +16,15 @@ beforeEach(() => {
   vi.resetAllMocks();
   ctx.auth.mockResolvedValue({ user: { id: 'verified-author' } });
   ctx.account.mockResolvedValue({ email: 'a@example.invalid', tag: 'test', requested: false });
+  ctx.gate.mockReturnValue(true);
+});
+
+it('opens the invitation for a new account without the age question when the gate is off', async () => {
+  ctx.gate.mockReturnValue(false);
+  expect((await page()).type).toBe(AndroidTestRequest);
+  expect(ctx.receipt).not.toHaveBeenCalled();
+  expect(ctx.saved).not.toHaveBeenCalled();
+  expect(ctx.account).toHaveBeenCalledWith('verified-author');
 });
 
 it('honours a saved account declaration after its short browser receipt expires', async () => {
@@ -23,7 +32,7 @@ it('honours a saved account declaration after its short browser receipt expires'
   expect((await page()).type).toBe(AndroidTestRequest);
   expect(ctx.account).toHaveBeenCalledWith('verified-author');
 });
-it('requires an age check for an account with neither declaration', async () => {
+it('requires an age check for an account with neither declaration when the gate is on', async () => {
   expect((await page()).type).toBe(OnlineAccess);
   expect(ctx.account).not.toHaveBeenCalled();
 });

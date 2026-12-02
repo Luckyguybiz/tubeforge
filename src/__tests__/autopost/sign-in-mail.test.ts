@@ -70,7 +70,8 @@ describe('mail delivered to the provider', () => {
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ ok: false, error: 'email_unavailable' });
   });
-  it('keeps the legacy browser acknowledgement neutral when delivery is skipped or rejected', async () => {
+  it('keeps the legacy browser acknowledgement neutral when delivery is skipped or rejected with the gate on', async () => {
+    vi.stubEnv('AUTOPOST_AGE_GATE', 'true');
     const read = async () => {
       const res = await browserCode(request('/api/auth/email/send', { email: 'creator@example.invalid', locale: 'fr', journey: 'autopost' }));
       expect(res.status).toBe(200);
@@ -82,5 +83,26 @@ describe('mail delivered to the provider', () => {
     accepted = false;
     expect(await read()).toEqual(skipped);
     expect(envelopes).toHaveLength(1);
+  });
+  it('sends the browser code to a new address without an age receipt when the gate is off', async () => {
+    const res = await browserCode(request('/api/auth/email/send', { email: 'new@example.invalid', locale: 'en', journey: 'autopost' }));
+    expect(res.status).toBe(200);
+    expect(envelopes).toHaveLength(1);
+    expect(envelopes[0].text).toContain('012345');
+    expect(findUser).not.toHaveBeenCalled();
+    accepted = false;
+    const failed = await browserCode(request('/api/auth/email/send', { email: 'new@example.invalid', locale: 'en', journey: 'autopost' }));
+    expect(failed.status).toBe(503);
+    expect(await failed.json()).toEqual({ ok: false, error: 'email_unavailable' });
+  });
+  it('mails a new phone user only the code when the gate is off, and the age link when it is on', async () => {
+    const plain = await mobileCode(request('/api/v1/mobile/auth/code', { email: 'new@example.invalid', locale: 'en' }));
+    expect(plain.status).toBe(200);
+    expect(envelopes[0].text).toContain('012345');
+    for (const part of [envelopes[0].html, envelopes[0].text]) expect(part).not.toContain('ticket=');
+    vi.stubEnv('AUTOPOST_AGE_GATE', 'true');
+    await mobileCode(request('/api/v1/mobile/auth/code', { email: 'new@example.invalid', locale: 'en' }));
+    expect(envelopes[1].text).toContain('/autopost/access?ticket=');
+    expect(envelopes[1].html).toContain('ticket=');
   });
 });

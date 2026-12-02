@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { AGE_COOKIE, accountIsEligible, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
+import { AGE_COOKIE, accountIsEligible, ageGateEnabled, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
 import { OnlineAccess } from '../access/OnlineAccess';
 import { cache } from 'react';
 import type { Metadata } from 'next';
@@ -51,7 +51,7 @@ export default async function AndroidTestPage({ searchParams }: Props) {
   const selected = language(params.lang);
   const initial = selected ? { locale: selected, labels: await invitationCopy(selected) } : undefined;
   if (!session?.user?.id) return <AndroidTestRequest account={null} initial={initial} />;
-  if (!isEligibleReceipt((await cookies()).get(AGE_COOKIE)?.value) && !(await accountIsEligible(session.user.id))) {
+  if (ageGateEnabled() && !isEligibleReceipt((await cookies()).get(AGE_COOKIE)?.value) && !(await accountIsEligible(session.user.id))) {
     return <OnlineAccess locale={selected ?? 'en'} />;
   }
   const account = await readAndroidTestRequest(session.user.id).catch(() => undefined);
