@@ -1,5 +1,5 @@
 /**
- * What a Misskey, Pixelfed or WordPress.com channel needs besides its token: the server (or blog) and the limits it
+ * What a Misskey, Pixelfed, Mastodon or WordPress.com channel needs besides its token: the server (or blog) and the limits it
  * announced when the channel was connected. It is sealed in the channel's Account row (id_token), next to the tokens.
  */
 import { openAsBlob } from 'node:fs';
@@ -10,7 +10,7 @@ import { localPathFromUrl } from '../media';
 import { SocialApiError } from './api';
 import { openToken, sealToken } from './security';
 
-export type ProfileNetwork = 'misskey' | 'pixelfed' | 'wordpress';
+export type ProfileNetwork = 'misskey' | 'pixelfed' | 'mastodon' | 'wordpress';
 
 const context = (userId: string, network: ProfileNetwork, channelId: string) => `${userId}:${network}:${channelId}:profile`;
 

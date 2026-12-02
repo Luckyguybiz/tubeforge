@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ok, requireUser } from '@/lib/autopost/http';
-import { bloggerConfig, blueskyEnabled, discordEnabled, misskeyEnabled, pixelfedEnabled, preferredInstagramLogin, socialEnabled,
+import { bloggerConfig, blueskyEnabled, discordEnabled, mastodonAppEnabled, misskeyEnabled, pixelfedEnabled, preferredInstagramLogin, socialEnabled,
   openNetworkEnabled, studioGrantConfig, tokenNetworkEnabled, tumblrConfig, vkConfig, wordpressConfig, xConfig } from '@/lib/autopost/social/config';
 import { telegramStudioConfig } from '@/lib/autopost/social/telegram';
 
@@ -21,7 +21,9 @@ export async function GET(req: Request) {
     { platform: 'vk', available: vkConfig(auth.userId) !== null },
     { platform: 'discord', available: discordEnabled(auth.userId) },
     { platform: 'x', available: xConfig(auth.userId) !== null },
-    // Misskey and Pixelfed start from the server the person types (instance in the start request).
+    // Mastodon, Misskey and Pixelfed start from the server the person types (instance in the start request).
+    // Mastodon here is any server; AUTOPOST_MASTODON_MOBILE_PUBLIC opens it, not the studio's AUTOPOST_MASTODON_PUBLIC.
+    { platform: 'mastodon', available: mastodonAppEnabled(auth.userId), needs: 'instance' },
     { platform: 'misskey', available: misskeyEnabled(auth.userId), needs: 'instance' },
     { platform: 'pixelfed', available: pixelfedEnabled(auth.userId), needs: 'instance' },
     { platform: 'wordpress', available: wordpressConfig(auth.userId) !== null },

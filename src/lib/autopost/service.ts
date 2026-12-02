@@ -16,7 +16,7 @@ import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
 import { TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
-import { blueskyTextProblem, characters, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT,
+import { blueskyTextProblem, characters, graphemes, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT,
   TUMBLR_TEXT_BLOCK_LIMIT, tumblrTextProblem } from './social/caption';
 import { BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS } from './social/bluesky-video';
 import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from './social/tumblr-post';
@@ -26,17 +26,18 @@ import { discordPlan, DISCORD_TRANSCODE_SECONDS } from './social/discord-video';
 import { X_TEXT_LIMIT, X_VIDEO_MIN_SECONDS, X_VIDEO_SECONDS, xTextProblem } from './social/x-post';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
 import { channelLimits } from './social/instance-limits';
+import { typeAllowed, VIDEO_TYPES } from './social/instance-profile';
 import { tokenFileProblem, tokenTextProblem } from './social/token-limits';
 
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
 export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
   'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER',
-  'NOSTR', 'PEERTUBE', 'LEMMY'];
+  'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON'];
 /** Networks published by the social worker rather than the YouTube uploader. */
 export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
   'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER',
-  'NOSTR', 'PEERTUBE', 'LEMMY'];
+  'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
 export const MAX_POSTS_PER_DAY = 10;
@@ -441,18 +442,19 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   }
 }
 
-const LIMIT_NAMES = { misskey: 'Misskey', pixelfed: 'Pixelfed', wordpress: 'WordPress.com' } as const;
+const LIMIT_NAMES = { misskey: 'Misskey', pixelfed: 'Pixelfed', mastodon: 'Mastodon', wordpress: 'WordPress.com' } as const;
 
 /**
- * Misskey and Pixelfed servers announce their own text and upload limits, a WordPress.com site its upload limit; the
- * channel keeps the values it was connected with.
+ * Misskey, Pixelfed and Mastodon servers announce their own text and upload limits, a WordPress.com site its upload
+ * limit; the channel keeps the values it was connected with. A Mastodon server also names the video types it takes.
  */
 async function checkChannelPost(userId: string, channelId: string, platform: ChannelPlatform, title: string, description: string | null,
-  size?: number | null) {
+  size?: number | null, ext?: string) {
   const limits = await channelLimits(userId, channelId, platform);
   if (!limits) return;
   const name = LIMIT_NAMES[limits.network];
-  if (limits.textMax !== null && characters(socialCaption(title, description)) > limits.textMax) {
+  const caption = socialCaption(title, description);
+  if (limits.textMax !== null && (limits.graphemes ? graphemes(caption) : characters(caption)) > limits.textMax) {
     throw new AutopostError(400, 'caption_too_long', `The title and description together exceed ${limits.textMax} characters on this ${name} server`,
       { platform: limits.network, max: limits.textMax });
   }
@@ -461,6 +463,10 @@ async function checkChannelPost(userId: string, channelId: string, platform: Cha
     throw new AutopostError(400, `${limits.network}_video_too_large`,
       limits.network === 'wordpress' ? `This WordPress.com site accepts files up to ${mb} MB` : `This ${name} server accepts videos up to ${mb} MB`,
       { platform: limits.network, maxBytes: limits.fileBytes });
+  }
+  const type = ext ? VIDEO_TYPES[ext.toLowerCase()] : undefined;
+  if (limits.network === 'mastodon' && ext && !(type && typeAllowed(type, limits.types))) {
+    throw new AutopostError(400, 'mastodon_video_format', 'This Mastodon server does not accept this video format', { platform: 'mastodon' });
   }
 }
 
@@ -591,7 +597,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   const title = checkTitle(input.title);
   const description = checkDescription(input.description);
   checkNetworkPost(channel.platform, title, description, input.size);
-  await checkChannelPost(userId, channel.id, channel.platform, title, description, input.size);
+  await checkChannelPost(userId, channel.id, channel.platform, title, description, input.size, input.ext);
   checkNetworkDuration(channel.platform, input.durationSec ?? null);
   checkDiscordFile(channel.platform, input.size, input.durationSec);
   const file = tokenFileProblem(channel.platform, input.ext, input.size, input.durationSec);

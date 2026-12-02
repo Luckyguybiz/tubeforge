@@ -9,12 +9,13 @@ import { db } from '@/server/db';
 import { createLogger } from '@/lib/logger';
 import { AUTOPOST_REF, mobileV1Platforms } from './service';
 import { socialGrant } from './social/tokens';
+import { mastodonCounts } from './social/mastodon-instance-delivery';
 
 const log = createLogger('autopost-stats');
 
 export type StatsNetwork = 'youtube' | 'instagram' | 'tiktok' | 'telegram' | 'facebook' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr'
   | 'vk' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger'
-  | 'nostr' | 'peertube' | 'lemmy';
+  | 'nostr' | 'peertube' | 'lemmy' | 'mastodon';
 /** Why a network has no numbers yet. */
 export type StatsGap = 'pending_access' | 'not_available' | 'reconnect';
 
@@ -194,6 +195,14 @@ export async function buildStats(userId: string, days: number, now = new Date(),
     'blogger', 'nostr', 'peertube', 'lemmy'] as const) {
     gaps.set(network, 'pending_access');
   }
+  // Mastodon answers favourites, replies and followers to the channel's own token; it has no view counts.
+  for (const channel of channels.filter(c => c.platform === 'MASTODON').slice(0, 10)) {
+    const own = jobs.filter(job => job.channelId === channel.id && remoteId(job));
+    const result = await mastodonCounts(userId, channel.id, own.map(job => remoteId(job)!));
+    for (const job of own) { const c = result.media.get(remoteId(job)!); if (c) counts.set(job.id, c); }
+    if (result.followers !== null) followers.set(channel.id, result.followers);
+    if (result.reconnect) gaps.set('mastodon', 'reconnect');
+  }
 
   const networks = new Map<StatsNetwork, NetworkStats>();
   const totals = { ...empty(), published: 0, followers: null as number | null };
@@ -254,7 +263,7 @@ export async function buildStats(userId: string, days: number, now = new Date(),
     entry.previousDaily = own ? [...own.before.values()] : [...blankDays(days).values()];
   }
   const order: StatsNetwork[] = ['instagram', 'tiktok', 'youtube', 'facebook', 'threads', 'pinterest', 'linkedin', 'bluesky', 'tumblr', 'vk', 'x',
-    'misskey', 'pixelfed', 'wordpress', 'blogger', 'peertube', 'lemmy', 'nostr', 'telegram', 'discord', 'viber',
+    'mastodon', 'misskey', 'pixelfed', 'wordpress', 'blogger', 'peertube', 'lemmy', 'nostr', 'telegram', 'discord', 'viber',
     'line', 'ghost'];
   const data: MobileStats = {
     days, from: from.toISOString(), to: to.toISOString(), updatedAt: now.toISOString(),

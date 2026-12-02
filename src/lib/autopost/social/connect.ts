@@ -5,8 +5,8 @@ import { db } from '@/server/db';
 import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
 import { xConnectRefusal } from '../billing/x-quota';
-import { accountProvider, bloggerChannelId, bloggerConfig, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, misskeyEnabled,
-  pixelfedEnabled, socialConfig, studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig,
+import { accountProvider, bloggerChannelId, bloggerConfig, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, mastodonAppEnabled,
+  misskeyEnabled, pixelfedEnabled, socialConfig, studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig,
   type ConnectPlatform, type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
 import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
@@ -30,6 +30,8 @@ import { finishMisskeyAuthorization, MISSKEY_PROVIDER, MISSKEY_SESSION, misskeyA
   MisskeyPendingSchema, misskeyServer, newMisskeySession } from './misskey-auth';
 import { exchangePixelfedCode, PIXELFED_PROVIDER, pixelfedAuthorizationUrl, pixelfedChannelId, pixelfedClient, PixelfedPendingSchema,
   pixelfedPkce, pixelfedServer } from './pixelfed-auth';
+import { exchangeMastodonInstanceCode, MASTODON_PROVIDER, mastodonChannelId, mastodonClient, mastodonInstanceAuthorizationUrl,
+  MastodonPendingSchema, mastodonPkce, mastodonServer } from './mastodon-instance';
 import { exchangeWordpressCode, WORDPRESS_PROVIDER, wordpressAuthorizationUrl, wordpressChannelId } from './wordpress-oauth';
 import { createLogger } from '@/lib/logger';
 import { failureNote } from './failure-note';
@@ -42,7 +44,7 @@ import { bound, CodeChallenge, confirmPage, parkConnection, redirectTo, unboundC
 
 const State = z.object({
   platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x', 'misskey', 'pixelfed',
-    'wordpress', 'blogger']), userId: z.string(), apiKeyId: z.string(),
+    'wordpress', 'blogger', 'mastodon']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
   /** Bluesky: authorization server, PKCE verifier and the DPoP key of this sign-in, kept server side (sealed). */
   bluesky: BlueskyPendingSchema.optional(),
@@ -54,6 +56,8 @@ const State = z.object({
   misskey: MisskeyPendingSchema.optional(),
   /** Pixelfed: the server, our client there, the PKCE verifier (sealed, server side) and the server limits. */
   pixelfed: PixelfedPendingSchema.optional(),
+  /** Mastodon: the server, our client there, the PKCE verifier (sealed, server side) and the server limits. */
+  mastodon: MastodonPendingSchema.optional(),
   /** Blogger: the PKCE verifier of this sign-in, kept server side (sealed); Google sees only its challenge. */
   blogger: z.object({ verifier: z.string().regex(BLOGGER_VERIFIER) }).strict().optional(),
   /** Bound start: base64url SHA-256 of the app's code verifier (see connect-binding.ts). */
@@ -63,23 +67,24 @@ type SocialState = z.infer<typeof State>;
 /** What the connection outcome sends back: status=ok|error and its details. */
 export type ConnectOutcome = Record<string, string> & { status: 'ok' | 'error' };
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
-/** Wall-clock budgets of a Misskey or Pixelfed sign-in: the start, and the token and account reads that finish it. */
+/** Wall-clock budgets of a Misskey, Pixelfed or Mastodon sign-in: the start, and the token and account reads that finish it. */
 const INSTANCE_START_MS = 45_000;
 const INSTANCE_FINISH_MS = 45_000;
 const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
   instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
   bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK', x: 'X', misskey: 'MISSKEY', pixelfed: 'PIXELFED', wordpress: 'WORDPRESS', blogger: 'BLOGGER',
+  mastodon: 'MASTODON',
 } as const;
 
 /** OAuth client for a network and person; null while the network is closed to them. */
-export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger'>, userId: string) {
+export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon'>, userId: string) {
   if (platform === 'tumblr') return tumblrConfig(userId);
   if (platform === 'wordpress') return wordpressConfig(userId);
   return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
 }
 
-function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger'>, state: string,
+function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon'>, state: string,
   clientId: string) {
   if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
   if (platform === 'linkedin') return linkedinMemberAuthorizationUrl(clientId, state);
@@ -100,17 +105,18 @@ async function exchangeGrantCode(platform: GrantChannelPlatform, client: { clien
 }
 
 /**
- * `account` is the Bluesky handle or DID the person typed (empty starts at the bsky.social sign-in), or the Misskey or
- * Pixelfed server address.
+ * `account` is the Bluesky handle or DID the person typed (empty starts at the bsky.social sign-in), or the Misskey,
+ * Pixelfed or Mastodon server address.
  */
-export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger'>,
+export async function startSocialConnection(input: Omit<SocialState, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon'>,
   account: string | null = null) {
   const data = State.parse(input);
   // MiAuth sends back only its session id, so for Misskey the session (a new UUID) is the state.
   const state = data.platform === 'misskey' ? newMisskeySession() : randomBytes(32).toString('hex');
   let url: string;
-  if (data.platform === 'misskey' || data.platform === 'pixelfed') {
-    if (!(data.platform === 'misskey' ? misskeyEnabled : pixelfedEnabled)(data.userId)) throw new Error('Social provider is not configured');
+  if (data.platform === 'misskey' || data.platform === 'pixelfed' || data.platform === 'mastodon') {
+    const enabled = { misskey: misskeyEnabled, pixelfed: pixelfedEnabled, mastodon: mastodonAppEnabled }[data.platform];
+    if (!enabled(data.userId)) throw new Error('Social provider is not configured');
     const host = instanceHost(account);
     if (!host) throw new InstanceError('instance_invalid');
     // The whole start (lookup, server check, app registration) shares one budget, whatever the server does.
@@ -119,6 +125,13 @@ export async function startSocialConnection(input: Omit<SocialState, 'bluesky' |
       if (data.platform === 'misskey') {
         data.misskey = await misskeyServer(host);
         return misskeyAuthorizationUrl(host, state);
+      }
+      if (data.platform === 'mastodon') {
+        const server = await mastodonServer(host);
+        const client = await mastodonClient(host);
+        const pkce = mastodonPkce();
+        data.mastodon = { host, clientId: client.clientId, verifier: pkce.verifier, ...server };
+        return mastodonInstanceAuthorizationUrl(host, client.clientId, state, pkce.challenge);
       }
       const limits = await pixelfedServer(host);
       const client = await pixelfedClient(host);
@@ -171,7 +184,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; the phone-only networks have no studio grant.
   if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && platform !== 'tumblr'
     && platform !== 'vk' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed' && platform !== 'wordpress'
-    && platform !== 'blogger' && isStudioState(state, platform)) {
+    && platform !== 'blogger' && platform !== 'mastodon' && isStudioState(state, platform)) {
     // The studio state is checked against the signed-in browser session, so it is already bound to its initiator.
     const studio = await consumeStudioState(state, platform);
     if (studio instanceof NextResponse) return studio;
@@ -247,7 +260,7 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
     let clientId: string;
     let blueskySession: string | null = null;
     let vkDevice: string | null = null;
-    /** Misskey, Pixelfed and WordPress.com: the server or blog and its limits, sealed with the tokens. */
+    /** Misskey, Pixelfed, Mastodon and WordPress.com: the server or blog and its limits, sealed with the tokens. */
     let profile: object | null = null;
     if (platform === 'misskey') {
       if (!misskeyEnabled(input.userId) || !input.misskey) return fail('unavailable');
@@ -264,6 +277,13 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
       identities = identity ? [identity] : [];
       profile = identity?.profile ?? null;
       clientId = input.pixelfed.clientId;
+    } else if (platform === 'mastodon') {
+      if (!mastodonAppEnabled(input.userId) || !input.mastodon) return fail('unavailable');
+      const pending = input.mastodon;
+      const identity = await withInstanceBudget(INSTANCE_FINISH_MS, () => exchangeMastodonInstanceCode(pending, code));
+      identities = [identity];
+      profile = identity.profile;
+      clientId = input.mastodon.clientId;
     } else if (platform === 'bluesky') {
       if (!blueskyEnabled(input.userId) || !input.bluesky) return fail('unavailable');
       const result = await finishBlueskyAuthorization(input.bluesky, code, iss);
@@ -324,12 +344,13 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
           : platform === 'x' ? xChannelId(identity.remoteId)
           : platform === 'misskey' ? misskeyChannelId(identity.remoteId, input.misskey!.host)
           : platform === 'pixelfed' ? pixelfedChannelId(identity.remoteId, input.pixelfed!.host)
+          : platform === 'mastodon' ? mastodonChannelId(identity.remoteId, input.mastodon!.host)
           : platform === 'wordpress' ? wordpressChannelId(identity.remoteId)
           : platform === 'blogger' ? bloggerChannelId(identity.remoteId)
           : grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
         const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : platform === 'tumblr' ? TUMBLR_PROVIDER : platform === 'vk' ? VK_PROVIDER
           : platform === 'x' ? X_PROVIDER : platform === 'misskey' ? MISSKEY_PROVIDER : platform === 'pixelfed' ? PIXELFED_PROVIDER
-          : platform === 'wordpress' ? WORDPRESS_PROVIDER : platform === 'blogger' ? BLOGGER_PROVIDER
+          : platform === 'wordpress' ? WORDPRESS_PROVIDER : platform === 'blogger' ? BLOGGER_PROVIDER : platform === 'mastodon' ? MASTODON_PROVIDER
           : grantChannelPlatform(platform) ? 'autopost_' + platform : accountProvider(platform);
         const [existing, account] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { userId: true } }),
@@ -347,8 +368,8 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
           ...(blueskySession ? { id_token: sealToken(blueskySession, `${context}:session`) } : {}),
           // VK tokens are renewed with the device_id of the sign-in; it travels sealed with them.
           ...(vkDevice ? { id_token: sealToken(vkDevice, `${context}:device`) } : {}),
-          // Misskey, Pixelfed and WordPress.com: the server or blog and the limits it announced (instance-profile.ts).
-          ...(profile && (platform === 'misskey' || platform === 'pixelfed' || platform === 'wordpress')
+          // Misskey, Pixelfed, Mastodon and WordPress.com: the server or blog and the limits it announced (instance-profile.ts).
+          ...(profile && (platform === 'misskey' || platform === 'pixelfed' || platform === 'mastodon' || platform === 'wordpress')
             ? { id_token: sealProfile(input.userId, platform, id, profile) } : {}),
         };
         await tx.channel.upsert({ where: { id },

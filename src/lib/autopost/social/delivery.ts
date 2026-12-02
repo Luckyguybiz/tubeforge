@@ -7,7 +7,7 @@ export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
   platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr' | 'vk' | 'discord' | 'x'
     | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger'
-    | 'nostr' | 'peertube' | 'lemmy';
+    | 'nostr' | 'peertube' | 'lemmy' | 'mastodon';
   /**
    * Pinterest board chosen when the post starts, kept so a retry pins to the same board. Viber: the super admin member
    * id that sent the video, so the caption comes from the same sender.
@@ -57,7 +57,7 @@ export async function advanceDelivery(
     || state.platform === 'bluesky' || state.platform === 'tumblr' || state.platform === 'vk' || state.platform === 'discord'
     || state.platform === 'x' || state.platform === 'misskey' || state.platform === 'pixelfed' || state.platform === 'wordpress'
     || state.platform === 'viber' || state.platform === 'ghost' || state.platform === 'line' || state.platform === 'blogger'
-    || state.platform === 'nostr' || state.platform === 'peertube' || state.platform === 'lemmy') {
+    || state.platform === 'nostr' || state.platform === 'peertube' || state.platform === 'lemmy' || state.platform === 'mastodon') {
     throw new SocialApiError('rejected', false, false, 'unsupported_platform');
   }
   if (state.stage === 'initializing') throw new SocialApiError('network', false, true, 'unknown_delivery');

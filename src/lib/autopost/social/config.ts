@@ -14,9 +14,9 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
 export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'wordpress'
-  | 'blogger';
+  | 'blogger' | 'mastodon';
 /** Fediverse networks where the person names their own server. */
-export type InstancePlatform = 'misskey' | 'pixelfed';
+export type InstancePlatform = 'misskey' | 'pixelfed' | 'mastodon';
 export type InstagramLogin = 'facebook' | 'instagram';
 export function preferredInstagramLogin(): InstagramLogin {
   return process.env.AUTOPOST_INSTAGRAM_APP_ID || process.env.AUTOPOST_INSTAGRAM_APP_SECRET ? 'instagram' : 'facebook';
@@ -104,15 +104,19 @@ export function wordpressConfig(userId: string) {
   return oauthClient('wordpress', userId);
 }
 /**
- * Misskey (MiAuth) and Pixelfed (an OAuth client registered on each server) need no keys of ours, only the tester gate
- * or AUTOPOST_MISSKEY_PUBLIC / AUTOPOST_PIXELFED_PUBLIC, and the sealing key.
+ * Misskey (MiAuth), Pixelfed and Mastodon (an OAuth client registered on each server) need no keys of ours, only the
+ * tester gate or AUTOPOST_MISSKEY_PUBLIC / AUTOPOST_PIXELFED_PUBLIC / AUTOPOST_MASTODON_MOBILE_PUBLIC, and the sealing key.
+ * Mastodon in the phone app has its own flag: AUTOPOST_MASTODON_PUBLIC already opens the web studio (mastodon.social).
  */
 export function instanceEnabled(platform: InstancePlatform, userId: string): boolean {
-  const open = isSocialTester(userId) || process.env['AUTOPOST_' + platform.toUpperCase() + '_PUBLIC'] === 'true';
+  const flag = platform === 'mastodon' ? 'AUTOPOST_MASTODON_MOBILE_PUBLIC' : 'AUTOPOST_' + platform.toUpperCase() + '_PUBLIC';
+  const open = isSocialTester(userId) || process.env[flag] === 'true';
   return Boolean(userId) && open && (process.env.AUTH_SECRET?.length ?? 0) >= 32;
 }
 export function misskeyEnabled(userId: string): boolean { return instanceEnabled('misskey', userId); }
 export function pixelfedEnabled(userId: string): boolean { return instanceEnabled('pixelfed', userId); }
+/** Mastodon channels of the phone app, on any server; the studio's mastodon.social grant is mastodonStudioConfig. */
+export function mastodonAppEnabled(userId: string): boolean { return instanceEnabled('mastodon', userId); }
 /** Discord channels are connected with a pasted webhook URL: no OAuth app, only the tester gate and the sealing key. */
 export function discordEnabled(userId: string): boolean {
   const open = isSocialTester(userId) || process.env.AUTOPOST_DISCORD_PUBLIC === 'true';
@@ -248,5 +252,5 @@ export function studioBlocksNetwork(network: string, userId: string): boolean {
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
   return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
     || network === 'vk' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress'
-    || tokenNetwork(network) || network === 'blogger' || openNetwork(network);
+    || tokenNetwork(network) || network === 'blogger' || openNetwork(network) || network === 'mastodon';
 }

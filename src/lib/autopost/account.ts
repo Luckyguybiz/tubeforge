@@ -30,6 +30,7 @@ import { revokeXGrant } from './social/x-delivery';
 import { revokeBloggerGrant } from './social/blogger-delivery';
 import { revokePeertubeGrant } from './social/peertube-delivery';
 import { revokeLemmyGrant } from './social/lemmy-delivery';
+import { revokeMastodonGrant } from './social/mastodon-instance-delivery';
 
 const log = createLogger('autopost-account');
 
@@ -86,6 +87,8 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   // PeerTube and Lemmy sessions are ended on their server (revoke-token, logout). A Nostr channel keeps only our client
   // key of the remote-signing session: deleting it ends what we can sign; the signer app lists the session until the
   // person removes it there.
+  // A Mastodon channel's token is revoked on its server (POST /oauth/revoke) with our client there. The studio's
+  // mastodon.social grants are other rows (mastodon.social:<id>) and stay.
   if (channel.platform === 'BLUESKY') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeBlueskyGrant(who.userId, channel.id, a)) || revoked;
@@ -98,6 +101,9 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
   } else if (channel.platform === 'BLOGGER') {
     revoked = false;
     for (const a of accounts) revoked = (await revokeBloggerGrant(who.userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'MASTODON') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeMastodonGrant(who.userId, channel.id, a)) || revoked;
   } else if (channel.platform === 'PEERTUBE' || channel.platform === 'LEMMY') {
     revoked = false;
     const revoke = channel.platform === 'PEERTUBE' ? revokePeertubeGrant : revokeLemmyGrant;

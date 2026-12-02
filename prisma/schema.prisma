@@ -476,6 +476,7 @@ enum ChannelPlatform {
   NOSTR
   PEERTUBE
   LEMMY
+  MASTODON
 }
 
 /// Async upload job — populated when /preview or /api/v1/youtube/upload
@@ -698,11 +699,11 @@ model AutopostChannel {
   updatedAt        DateTime  @updatedAt
 }
 
-/// OAuth client Auto Post registered on a fediverse server (Pixelfed: POST /api/v1/apps), one per network and host.
+/// OAuth client Auto Post registered on a fediverse server (Pixelfed, Mastodon: POST /api/v1/apps), one per network and host.
 /// The secret is sealed (social/security.ts). SQL: prisma/sql/2026-12-03-autopost-fediverse-wordpress.sql
 model AutopostInstanceApp {
   id           String   @id @default(cuid())
-  /// pixelfed
+  /// pixelfed or mastodon
   network      String
   /// Lower case ASCII host name, e.g. pixelfed.social
   host         String

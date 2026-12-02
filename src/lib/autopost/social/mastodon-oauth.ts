@@ -7,6 +7,14 @@ const redirect = 'https://tubeforge.co/api/v1/auth/mastodon/callback';
 const scopes = ['profile', 'write:media', 'write:statuses'];
 type Client = { clientId: string; clientSecret: string };
 
+/**
+ * The studio's grants are mastodon.social accounts (mastodon.social:<id>). Phone channels share the provider
+ * autopost_mastodon on any server (mastodon:<id>@<host>) and are never shown or used by the studio.
+ */
+export function isStudioMastodonAccount(providerAccountId: string): boolean {
+  return /^mastodon\.social:\d{1,90}$/.test(providerAccountId);
+}
+
 // Caller generates and consumes a random, expiring state bound to its signed-in user.
 function verifier(client: Client, state: string) {
   if (!client.clientId || !client.clientSecret || !state) throw new Error('Incomplete OAuth context');

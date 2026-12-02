@@ -47,7 +47,7 @@ function tx(t: (k: string) => string, key: string, fallback: string): string {
 
 /* ── Status mapping ──────────────────────────────────────────────── */
 type CalStatus = Exclude<MobilePostStatus, "published"> | "queued" | "completed";
-const PLATFORM_NAME = { YOUTUBE: "YouTube", INSTAGRAM: "Instagram", TIKTOK: "TikTok", TELEGRAM: "Telegram", FACEBOOK: "Facebook", THREADS: "Threads", LINKEDIN: "LinkedIn", PINTEREST: "Pinterest", BLUESKY: "Bluesky", TUMBLR: "Tumblr", VK: "VK", DISCORD: "Discord", X: "X", MISSKEY: "Misskey", PIXELFED: "Pixelfed", WORDPRESS: "WordPress.com", VIBER: "Viber", GHOST: "Ghost", LINE: "LINE", BLOGGER: "Blogger", NOSTR: "Nostr", PEERTUBE: "PeerTube", LEMMY: "Lemmy" } as const;
+const PLATFORM_NAME = { YOUTUBE: "YouTube", INSTAGRAM: "Instagram", TIKTOK: "TikTok", TELEGRAM: "Telegram", FACEBOOK: "Facebook", THREADS: "Threads", LINKEDIN: "LinkedIn", PINTEREST: "Pinterest", BLUESKY: "Bluesky", TUMBLR: "Tumblr", VK: "VK", DISCORD: "Discord", X: "X", MISSKEY: "Misskey", PIXELFED: "Pixelfed", WORDPRESS: "WordPress.com", VIBER: "Viber", GHOST: "Ghost", LINE: "LINE", BLOGGER: "Blogger", NOSTR: "Nostr", PEERTUBE: "PeerTube", LEMMY: "Lemmy", MASTODON: "Mastodon" } as const;
 const STATUS_LABEL: Record<CalStatus, [string, string]> = {
   queued: ["publishJobs.filter.queued", "Queued"],
   ready: ["publishCal.status.ready", "In stock"],

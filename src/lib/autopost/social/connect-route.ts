@@ -21,10 +21,11 @@ const Input = z.object({ redirectUri: z.string().refine(allowedReturn), timezone
   codeChallenge: CodeChallenge.optional() }).strict();
 /** Bluesky may start from the person's handle (any PDS); without one it opens the bsky.social sign-in. */
 const BlueskyInput = Input.extend({ handle: z.string().trim().max(260).nullish() }).strict();
-/** Misskey and Pixelfed start from the server the person types: misskey.io, https://pixelfed.social and so on. */
+/** Misskey, Pixelfed and Mastodon start from the server the person types: misskey.io, https://pixelfed.social and so on. */
 const InstanceInput = Input.extend({ instance: z.string().trim().min(1).max(300) }).strict();
 const INSTANCE_NAMES: Record<InstancePlatform, { name: string; example: string }> = {
   misskey: { name: 'Misskey', example: 'misskey.io' }, pixelfed: { name: 'Pixelfed', example: 'pixelfed.social' },
+  mastodon: { name: 'Mastodon', example: 'mastodon.social' },
 };
 const log = createLogger('autopost-social-connect');
 
@@ -52,7 +53,7 @@ export async function startBlueskyConnectRoute(req: Request) {
 }
 
 /**
- * Phone app: start connecting a Misskey or Pixelfed account on the server the person names. No released app knows these
+ * Phone app: start connecting a Misskey, Pixelfed or Mastodon account on the server the person names. No released app knows these
  * networks, so they start bound only (codeChallenge), unless AUTOPOST_UNBOUND_CONNECT=allow.
  */
 export async function startInstanceConnectRoute(req: Request, platform: InstancePlatform) {

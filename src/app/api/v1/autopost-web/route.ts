@@ -7,6 +7,7 @@ import { listMobileChannels, presentPost } from '@/lib/autopost/present';
 import { AutopostError, maintain, mobileV1Platforms, ownedChannel } from '@/lib/autopost/service';
 import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
 import { preferredInstagramLogin, studioBlocksNetwork, studioChannelNetwork, studioSocialEnabled } from '@/lib/autopost/social/config';
+import { isStudioMastodonAccount } from '@/lib/autopost/social/mastodon-oauth';
 import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
 import { socialToken } from '@/lib/autopost/social/tokens';
 import { telegramBotName, telegramStudioConfig } from '@/lib/autopost/social/telegram';
@@ -73,7 +74,9 @@ export async function GET(req: Request) {
         id:grant.providerAccountId, expired:grant.expires_at!==null && grant.expires_at<=Date.now()/1000,
       })),
     },
-    mastodon: { canConnect: studioSocialEnabled('mastodon', userId), accountIds: grants.filter(grant => grant.provider === 'autopost_mastodon').map(grant => grant.providerAccountId) },
+    // Phone channels on any server share the provider (mastodon:<id>@<host>); the studio lists its mastodon.social grants only.
+    mastodon: { canConnect: studioSocialEnabled('mastodon', userId), accountIds: grants.filter(grant => grant.provider === 'autopost_mastodon'
+      && isStudioMastodonAccount(grant.providerAccountId)).map(grant => grant.providerAccountId) },
     pinterest: { canConnect: studioSocialEnabled('pinterest',userId),
       accountIds: grants.filter(grant=>grant.provider==='autopost_pinterest').map(grant=>grant.providerAccountId) },
     vimeo: { canConnect: studioSocialEnabled('vimeo', userId),
