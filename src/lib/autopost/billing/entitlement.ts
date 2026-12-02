@@ -59,13 +59,14 @@ export async function usage(userId: string, client: Reader = db) {
 
 const PLAN_NAME: Record<AutopostPlan, string> = { FREE: 'Free', SOLO: 'Solo', STUDIO: 'Studio' };
 
-export type PlanLimitName = 'channels' | 'queue' | 'x' | 'x_posts';
+export type PlanLimitName = 'channels' | 'queue' | 'batch' | 'x' | 'x_posts';
 
 function planLimitMessage(limit: PlanLimitName, plan: AutopostPlan, allowed: number) {
   if (limit === 'x') return 'X is included in the Solo and Studio plans. Upgrade to connect X.';
   if (limit === 'x_posts' && allowed <= 0) return 'X is included in the Solo and Studio plans. Upgrade to post to X.';
   // X is one network of the plan: its quota reads as a fair use limit of the network, not as a reason to upgrade.
   if (limit === 'x_posts') return 'This post does not fit the monthly fair use limit for X posts, where a post with a link counts as 10. The limit renews at the start of each month (UTC).';
+  if (limit === 'batch') return `The ${PLAN_NAME[plan]} plan allows ${allowed} posts in one batch. Upgrade to add more.`;
   const what = limit === 'channels' ? 'channels' : 'videos in the queue';
   return `The ${PLAN_NAME[plan]} plan allows ${allowed} ${what}. Upgrade to add more.`;
 }
@@ -90,6 +91,16 @@ export async function assertPlanRoom(userId: string, kind: 'channels' | 'queue',
   if (allowed === null) return;
   const used = (await usage(userId, client))[kind];
   if (used + adding > allowed) throw planLimitError(kind, plan, allowed);
+}
+
+/**
+ * How many posts one batch request may hold (plan `batch`), or null while limits are off. The batch counts the posts
+ * it returns, including replays of posts an earlier try of the same call created, so a retry gets the same answer.
+ */
+export async function batchAllowance(userId: string, client: Reader = db, now = new Date()) {
+  if (!limitsEnforced()) return null;
+  const { plan, limits } = await currentPlan(userId, now, client);
+  return { plan, allowed: limits.batch };
 }
 
 /** Statistics period the plan allows; longer requests are cut, never refused. */

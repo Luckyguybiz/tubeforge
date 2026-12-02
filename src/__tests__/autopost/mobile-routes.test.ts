@@ -287,7 +287,7 @@ describe('POST /api/v1/mobile/posts input', () => {
     expect(db.uploadJob.findFirst).not.toHaveBeenCalled();
   });
 
-  it('recovers a legacy post without its source and refuses a different target for the same upload', async () => {
+  it('recovers a legacy post without its source and refuses different settings for the same upload and channel', async () => {
     const fileId = 'C'.repeat(32);
     const saved = {
       id: 'first-post', channelId: 'UC1', userId: 'user_1', consumerRef: 'autopost-app', targetPlatform: 'YOUTUBE',
@@ -300,7 +300,10 @@ describe('POST /api/v1/mobile/posts input', () => {
     const replay = await POST(post('/api/v1/mobile/posts', body));
     expect(replay.status).toBe(200);
     expect((await replay.json()).post.id).toBe(saved.id);
-    for (const change of [{ channelId: 'UC2' }, { visibility: 'public' }, { madeForKids: true }, { title: 'Changed' }]) {
+    expect(db.uploadJob.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: 'user_1', consumerRef: 'autopost-app', idempotencyKey: fileId, channelId: 'UC1' },
+    }));
+    for (const change of [{ visibility: 'public' }, { madeForKids: true }, { title: 'Changed' }]) {
       db.uploadJob.findFirst.mockResolvedValueOnce(saved);
       const conflict = await POST(post('/api/v1/mobile/posts', { ...body, ...change }));
       expect(conflict.status).toBe(409);

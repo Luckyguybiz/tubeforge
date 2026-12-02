@@ -6,7 +6,9 @@
  * POST /api/v1/mobile/posts  { channelId, title, description?, fileId, publishAt, visibility }
  *      Creates a video from a file sent to /uploads. publishAt = "auto" puts
  *      it into the nearest free slot (or the stock if there is none).
- *      Idempotent per fileId: a repeated call returns the same video.
+ *      Idempotent per fileId and channel: a repeated call returns the same
+ *      video, the same file for another channel is a new post. Several
+ *      channels at once: POST /api/v1/mobile/posts/batch.
  */
 import { NextResponse } from 'next/server';
 import type { Prisma, UploadJobStatus } from '@prisma/client';

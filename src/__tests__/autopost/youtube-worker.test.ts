@@ -14,10 +14,16 @@ const mock = vi.hoisted(() => ({
   deferQuota: vi.fn(),
 }));
 
-vi.mock('@/server/db', () => ({ db: {
-  uploadJob: { findFirst: mock.findFirst, findMany: mock.findMany, findUnique: mock.findUnique, updateMany: mock.updateMany },
-  account: { findFirst: mock.accountLookup },
-} }));
+vi.mock('@/server/db', () => {
+  const db = {
+    uploadJob: { findFirst: mock.findFirst, findMany: mock.findMany, findUnique: mock.findUnique, updateMany: mock.updateMany },
+    account: { findFirst: mock.accountLookup },
+    // The media release locks its file in a transaction.
+    $queryRaw: async () => [{ locked: 1 }],
+    $transaction: async (work: (tx: unknown) => unknown) => work(db),
+  };
+  return { db };
+});
 vi.mock('@/lib/autopost/service', async importOriginal => ({
   ...await importOriginal<typeof import('@/lib/autopost/service')>(),
   deferForQuota: mock.deferQuota,

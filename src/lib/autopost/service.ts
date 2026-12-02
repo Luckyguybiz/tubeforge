@@ -553,18 +553,30 @@ function legacyIntentMatches(job: UploadJob, input: PublishIntent) {
     && JSON.stringify(options.data) === JSON.stringify(TikTokSettings.parse(input.tikTokOptions));
 }
 
+/**
+ * A post is keyed by its uploaded file and its channel: the same file for the same channel replays the first post,
+ * the same file for another channel is a new post that shares the stored video.
+ */
 export async function findVideoReplay(userId: string, input: PublishIntent, client: JobReader = db) {
   const job = await client.uploadJob.findFirst({
-    where: { userId, consumerRef: AUTOPOST_REF, idempotencyKey: input.fileId },
+    where: { userId, consumerRef: AUTOPOST_REF, idempotencyKey: input.fileId, channelId: input.channelId },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
   if (!job) return null;
   const original = metaOf(job).requestHash;
   if (original ? original === intentHash(input) : legacyIntentMatches(job, input)) return job;
-  throw new AutopostError(409, 'post_already_created', 'This upload already has a post with different settings. Check your publishing queue.');
+  throw new AutopostError(409, 'post_already_created', 'This upload already has a post for this channel with different settings. Check your publishing queue.');
 }
 
-export async function createVideo(userId: string, apiKeyId: string | null, input: NewVideo, now = new Date()) {
+export interface CreateHooks {
+  /**
+   * Runs inside the create transaction after the replay check, so a replay is never refused by it. A batch uses it
+   * for its own limits, an upload to hold its stored file until the new post is committed.
+   */
+  beforeCreate?: (tx: Prisma.TransactionClient) => Promise<void>;
+}
+
+export async function createVideo(userId: string, apiKeyId: string | null, input: NewVideo, now = new Date(), hooks: CreateHooks = {}) {
   const channel = await ownedChannel(userId, input.channelId);
   if (input.editorClip && channel.platform !== 'YOUTUBE') {
     throw new AutopostError(400, 'wrong_platform', 'Choose a YouTube channel');
@@ -590,6 +602,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
     await lockSchedule(tx, userId);
     const existing = await findVideoReplay(userId, input, tx);
     if (existing) return { post: existing, created: false };
+    await hooks.beforeCreate?.(tx);
     await assertPlanRoom(userId, 'queue', 1, tx, now);
     const s = await ensureSettings(channel.id, null, tx);
     const ctx = await slotContext(s, now, [], tx);
@@ -623,7 +636,7 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
         apiKeyId,
         source: apiKeyId ? 'API' : 'WEB_UI',
         consumerRef: AUTOPOST_REF,
-        // One video per uploaded file: a repeated create returns the same job.
+        // One post per uploaded file and channel: a repeated create returns the same job (see findVideoReplay).
         idempotencyKey: input.fileId,
         ...(input.tags ? { tags: input.tags } : {}),
         channelId: channel.id,

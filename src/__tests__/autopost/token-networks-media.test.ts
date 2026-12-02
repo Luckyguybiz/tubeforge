@@ -1,11 +1,19 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ findFirst: vi.fn() }));
-vi.mock('@/server/db', () => ({ db: { uploadJob: { findFirst: m.findFirst } } }));
+const m = vi.hoisted(() => ({ findFirst: vi.fn(), findMany: vi.fn() }));
+vi.mock('@/server/db', () => {
+  // The media release locks its file in a transaction.
+  const db = {
+    uploadJob: { findFirst: m.findFirst, findMany: m.findMany },
+    $queryRaw: async () => [{ locked: 1 }],
+    $transaction: async (work: (tx: unknown) => unknown) => work(db),
+  };
+  return { db };
+});
 
 const root = mkdtempSync(join(tmpdir(), 'token-media-'));
 const USER = 'owner_user_1';
@@ -55,5 +63,18 @@ describe('keeping files that Viber and LINE play from our link', () => {
       where: { id: { not: 'yt' }, videoUrl: url, OR: [{ status: { not: 'COMPLETED' } }, { targetPlatform: { in: ['VIBER', 'LINE'] } }] },
       select: { id: true },
     });
+  });
+
+  it('keeps a shared file on disconnect while a Viber or LINE post of another channel links to it', async () => {
+    const video = media.mediaUrl(USER, 'C'.repeat(32), 'video', 'mp4');
+    writeFileSync(join(root, USER, 'C'.repeat(32) + '.mp4'), 'video');
+    m.findMany.mockResolvedValueOnce([{ status: 'COMPLETED', thumbnailUrl: null, targetPlatform: 'LINE' }]);
+    await release.releaseChannelMedia('UC1', [{ videoUrl: video, thumbnailUrl: null }]);
+    expect(m.findMany).toHaveBeenCalledWith({ where: { channelId: { not: 'UC1' }, videoUrl: video },
+      select: { status: true, thumbnailUrl: true, targetPlatform: true } });
+    expect(existsSync(join(root, USER, 'C'.repeat(32) + '.mp4'))).toBe(true);
+    m.findMany.mockResolvedValueOnce([{ status: 'COMPLETED', thumbnailUrl: null, targetPlatform: 'YOUTUBE' }]);
+    await release.releaseChannelMedia('UC1', [{ videoUrl: video, thumbnailUrl: null }]);
+    expect(existsSync(join(root, USER, 'C'.repeat(32) + '.mp4'))).toBe(false);
   });
 });

@@ -17,7 +17,8 @@ import { activeSubscriptions } from './billing/entitlement';
 import { cancelWebSubscriptionsForDeletion } from './billing/stripe';
 import { sendEmail } from '@/lib/email';
 import { createLogger } from '@/lib/logger';
-import { removeMediaByUrl, removeUserMedia } from './media';
+import { removeUserMedia } from './media';
+import { releaseChannelMedia } from './release-media';
 import { AutopostError, ownedChannel } from './service';
 import { forgetAccountEligibility } from './eligibility-server';
 import { appleClient, revokeAppleGrant } from './apple-identity';
@@ -98,7 +99,8 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
     : await revokeSocialToken(channel.platform === 'TIKTOK' ? 'tiktok' : 'instagram', who.userId, channel.id, a.access_token)) || revoked;
   if (accounts.length) await db.account.deleteMany({ where: { id: { in: accounts.map((a) => a.id) } } });
 
-  for (const j of jobs) await removeMediaByUrl(j.videoUrl, { thumbUrl: j.thumbnailUrl });
+  // A file sent to several channels stays for the posts of the other channels.
+  await releaseChannelMedia(channel.id, jobs);
   // Cascades to the channel jobs and its autopost settings.
   await db.channel.delete({ where: { id: channel.id } });
   log.info('Channel disconnected', { userId: who.userId, channelId: channel.id, revoked });
