@@ -20,10 +20,18 @@ export async function resolveAppleUser(client: string, nonce: string, identityTo
     const linked = await tx.account.findUnique({ where, select: { userId: true } });
     let userId = linked?.userId;
     if (!userId) {
-      if (!allowSignup) throw new AppleRegistrationRequired();
-      if (!identity.email || await tx.user.findUnique({ where: { email: identity.email }, select: { id: true } })) return null;
-      const user = await tx.user.create({ data: { email: identity.email, emailVerified: new Date() } });
-      userId = user.id;
+      if (!identity.email) return null;
+      // Apple only hands over an email it has verified (appleIdentity drops unverified ones). When an account with that
+      // email exists and its owner has proven the mailbox too (email code, Apple or Google), this is the same person:
+      // link the Apple ID instead of sending them to the email form. An unverified account could have been registered
+      // by someone else with this address, so it keeps the email code as the only way in.
+      const existing = await tx.user.findUnique({ where: { email: identity.email }, select: { id: true, emailVerified: true } });
+      if (existing && !existing.emailVerified) return null;
+      if (existing) userId = existing.id;
+      else {
+        if (!allowSignup) throw new AppleRegistrationRequired();
+        userId = (await tx.user.create({ data: { email: identity.email, emailVerified: new Date() } })).id;
+      }
       await tx.account.create({ data: { userId, type: 'oidc', ...identityKey } });
     }
     const grant = { ...identityKey, provider: isNative ? 'autopost_apple_ios' : 'apple' };

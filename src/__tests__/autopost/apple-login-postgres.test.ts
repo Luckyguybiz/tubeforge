@@ -137,7 +137,27 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Apple login on tempora
     expect(new URL(cb.headers.get('location')!).searchParams.get('error')).toBe('apple_registration_required');
     expect(await db.user.count({where:{email}})).toBe(0);
   });
-  it('preserves the existing email account when no Apple link exists',async()=>{
+  it('links Apple to an existing account whose email is verified and signs in again without the email form',async()=>{
+    vi.stubEnv('AUTOPOST_AGE_GATE','false');
+    const sub=randomUUID(),email=sub+'@example.invalid';
+    const owner=await db.user.create({data:{email,emailVerified:new Date()}});
+    vi.mocked(appleIdentity).mockResolvedValue({sub,email});
+    vi.mocked(exchangeAppleCode).mockResolvedValue({idToken:'fixture-id',refreshToken:'fixture-refresh'});
+    for(let round=0;round<2;round++){
+      const {nonce}=await (await native(post({step:'start'}))).json();
+      const res=await native(post({step:'finish',nonce,identity:'example',code:'local'}));
+      expect(res.status).toBe(200);
+      expect((await res.json()).user.id).toBe(owner.id);
+    }
+    // Apple may leave the email out on later sign-ins; the link alone is enough then.
+    vi.mocked(appleIdentity).mockResolvedValue({sub,email:undefined});
+    const {nonce}=await (await native(post({step:'start'}))).json();
+    const again=await native(post({step:'finish',nonce,identity:'example',code:'local'}));
+    expect((await again.json()).user.id).toBe(owner.id);
+    expect(await db.user.count({where:{email}})).toBe(1);
+    expect(await db.account.count({where:{userId:owner.id,provider:'apple',providerAccountId:sub}})).toBe(1);
+  });
+  it('preserves an existing unverified email account when no Apple link exists',async()=>{
     const sub=randomUUID(),email=sub+'@example.invalid';
     await db.user.create({data:{email}});
     vi.mocked(appleIdentity).mockResolvedValue({sub,email});
