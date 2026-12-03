@@ -1,17 +1,22 @@
 import { androidDownloadCopy, xiaomiStoreUrl } from './android-download-copy';
 import release from './android-build.json';
 import type { Metadata } from 'next';
+import { PLAN_PRICES, type PaidPlan } from '@/lib/autopost/billing/plans';
+import { landingCopy } from './landing-copy';
+import { landingMeta } from './landing-model';
+import { landingNetworks, type NetworkState } from './landing-networks';
 import { marketAlternates, marketLang, marketManifest, marketPath, productName, studioLanguages, type MarketLocale } from './market-locales';
 
-const searchCopy = {
-  en: ['YouTube Video & Shorts Scheduler', 'Schedule YouTube videos and Shorts', `Schedule YouTube videos and Shorts from Android, iPhone or your browser. Set a time for each channel, move a video in your queue, and check its publishing status.`, 'YouTube Terms of Service', 'Google Privacy Policy', 'en_US'],
-  ru: ['Планировщик видео и Shorts для YouTube', 'Планируйте видео и Shorts для YouTube', `Планируйте публикации на YouTube с Android, iPhone или из браузера. Приложение помогает выбрать время, перенести ролик и проверить статус публикации.`, 'Условия использования YouTube', 'Политика конфиденциальности Google', 'ru_RU'],
-  es: ['Programador de vídeos y Shorts de YouTube', 'Programa tus vídeos y Shorts de YouTube', `Programa vídeos y Shorts de YouTube desde Android, iPhone o el navegador. Elige un horario por canal, cambia la fecha de un vídeo y consulta su estado.`, 'Condiciones del Servicio de YouTube', 'Política de Privacidad de Google', 'es_ES'],
-  'pt-br': ['Agendador de vídeos e Shorts do YouTube', 'Agende seus vídeos e Shorts no YouTube', `Agende vídeos e Shorts do YouTube pelo Android, iPhone ou navegador. Escolha um horário por canal, reagende um vídeo e acompanhe a publicação.`, 'Termos de Serviço do YouTube', 'Política de Privacidade do Google', 'pt_BR'],
-  de: ['YouTube-Videos und Shorts planen', 'Plane deine YouTube-Videos und Shorts', `Plane YouTube-Videos und Shorts auf Android, auf dem iPhone oder im Browser. Lege Zeiten pro Kanal fest, verschiebe Videos und prüfe den Status deiner Veröffentlichungen.`, 'Nutzungsbedingungen von YouTube', 'Datenschutzerklärung von Google', 'de_DE'],
-  fr: ['Planificateur de vidéos et de Shorts YouTube', 'Planifiez vos vidéos et Shorts YouTube', `Planifiez vos vidéos et Shorts YouTube sur Android, iPhone ou le Web. Choisissez un horaire par chaîne, déplacez une vidéo et suivez sa publication.`, 'Conditions d’utilisation de YouTube', 'Règles de confidentialité de Google', 'fr_FR'],
-  kk: ['YouTube бейнелері мен Shorts жариялау кестесі', 'YouTube бейнелері мен Shorts жарияланымдарын жоспарлаңыз', `Auto Post Scheduler арқылы YouTube бейнелерін Android, iPhone немесе браузер арқылы жоспарлаңыз. Әр арнаның уақытын таңдап, жарияланымның күйін тексеріңіз.`, 'YouTube қызметін пайдалану шарттары', 'Google құпиялылық саясаты', 'kk_KZ'],
-} as const;
+/** Names used by the demo, support and document pages (publicMarketMessages); the landing itself reads landing-copy. */
+const searchCopy: Record<MarketLocale, { hero: string; youtubeTerms: string; googlePrivacy: string }> = {
+  en: { hero: 'Schedule YouTube videos and Shorts', youtubeTerms: 'YouTube Terms of Service', googlePrivacy: 'Google Privacy Policy' },
+  ru: { hero: 'Планируйте видео и Shorts для YouTube', youtubeTerms: 'Условия использования YouTube', googlePrivacy: 'Политика конфиденциальности Google' },
+  es: { hero: 'Programa tus vídeos y Shorts de YouTube', youtubeTerms: 'Condiciones del Servicio de YouTube', googlePrivacy: 'Política de Privacidad de Google' },
+  'pt-br': { hero: 'Agende seus vídeos e Shorts no YouTube', youtubeTerms: 'Termos de Serviço do YouTube', googlePrivacy: 'Política de Privacidade do Google' },
+  de: { hero: 'Plane deine YouTube-Videos und Shorts', youtubeTerms: 'Nutzungsbedingungen von YouTube', googlePrivacy: 'Datenschutzerklärung von Google' },
+  fr: { hero: 'Planifiez vos vidéos et Shorts YouTube', youtubeTerms: 'Conditions d’utilisation de YouTube', googlePrivacy: 'Règles de confidentialité de Google' },
+  kk: { hero: 'YouTube бейнелері мен Shorts жарияланымдарын жоспарлаңыз', youtubeTerms: 'YouTube қызметін пайдалану шарттары', googlePrivacy: 'Google құпиялылық саясаты' },
+};
 
 const platformCatalogs = {
   en: () => import('@/locales/en.json'), ru: () => import('@/locales/ru.json'),
@@ -30,8 +35,7 @@ export async function publicMarketMessages(locale: MarketLocale): Promise<Record
     if (local) messages[key] = value;
     else if (key.startsWith('autopost.')) messages[key.slice(9)] = value;
   }
-  const [, hero,, youtubeTerms, googlePrivacy] = searchCopy[locale];
-  return { ...messages, hero, youtubeTerms, googlePrivacy };
+  return { ...messages, ...searchCopy[locale] };
 }
 
 const currentStoreName: Record<MarketLocale,string> = {
@@ -53,11 +57,11 @@ export async function landingMessages(locale: MarketLocale, androidDownload = fa
     (!key.startsWith('auth.') && !key.startsWith('help.') && !key.startsWith('androidTest.')) || key === 'androidTest.link'));
 }
 
-export function landingMetadata(locale: MarketLocale): Metadata {
-  const [keyword,, description,,, ogLocale] = searchCopy[locale];
+export function landingMetadata(locale: MarketLocale, networks: NetworkState = landingNetworks()): Metadata {
+  const { title, description } = landingMeta(locale, networks);
   const name = productName(locale);
-  const title = keyword + ' | ' + name;
   const url = 'https://tubeforge.co' + marketPath(locale);
+  const ogLocale = landingCopy[locale].meta.ogLocale;
   const images = [{ url: '/autopost/share/' + locale + '.jpg', width: 1200, height: 630, alt: name }];
   return {
     title: { absolute: title }, description,
@@ -65,16 +69,28 @@ export function landingMetadata(locale: MarketLocale): Metadata {
     appleWebApp: { capable: true, title: name, statusBarStyle: 'default' },
     alternates: { canonical: url, languages: marketAlternates },
     openGraph: { type: 'website', url, title, description, siteName: name, locale: ogLocale,
-      alternateLocale: Object.values(searchCopy).map(item => item[5]).filter(value => value !== ogLocale), images },
+      alternateLocale: Object.values(landingCopy).map(copy => copy.meta.ogLocale).filter(value => value !== ogLocale), images },
     twitter: { card: 'summary_large_image', title, description, images },
   };
 }
 
-export function landingSchema(locale: MarketLocale, androidDownload = false) {
+/** Plans as schema.org offers, straight from billing/plans.ts. */
+export function planOffers() {
+  const amount = (cents: number) => (cents / 100).toFixed(2);
+  const paid = (plan: PaidPlan) => (['month', 'year'] as const).map(interval => ({
+    '@type': 'Offer', name: (plan === 'SOLO' ? 'Solo' : 'Studio') + (interval === 'month' ? ', monthly' : ', yearly'),
+    price: amount(PLAN_PRICES[plan][interval]), priceCurrency: 'USD',
+    priceSpecification: { '@type': 'UnitPriceSpecification', price: amount(PLAN_PRICES[plan][interval]), priceCurrency: 'USD',
+      billingDuration: interval === 'month' ? 'P1M' : 'P1Y' },
+  }));
+  return [{ '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' }, ...paid('SOLO'), ...paid('STUDIO')];
+}
+
+export function landingSchema(locale: MarketLocale, androidDownload = false, networks: NetworkState = landingNetworks()) {
   const url = 'https://tubeforge.co' + marketPath(locale);
   return {
     '@context': 'https://schema.org', '@type': 'WebPage', '@id': url, url, inLanguage: marketLang(locale),
-    name: searchCopy[locale][1], description: searchCopy[locale][2],
+    name: landingCopy[locale].hero.title, description: landingMeta(locale, networks).description,
     mentions: { '@type': 'MobileApplication', name: productName(locale), operatingSystem: 'Android ' + release.minimumAndroid + '+', softwareVersion: release.version,
       applicationCategory: 'BusinessApplication', inLanguage: studioLanguages.map(marketLang),
       installUrl: xiaomiStoreUrl,
@@ -82,6 +98,6 @@ export function landingSchema(locale: MarketLocale, androidDownload = false) {
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
     mainEntity: { '@type': 'MobileApplication', name: productName(locale), alternateName: productName(locale === 'ru' ? 'en' : 'ru'),
       operatingSystem: 'iOS', applicationCategory: 'BusinessApplication', inLanguage: studioLanguages.map(marketLang),
-      downloadUrl: 'https://apps.apple.com/app/id6835879670', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+      downloadUrl: 'https://apps.apple.com/app/id6835879670', offers: planOffers() },
   };
 }

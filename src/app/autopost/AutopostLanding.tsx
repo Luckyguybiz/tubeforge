@@ -1,139 +1,351 @@
-'use client';
-
 import Image from 'next/image';
-import { useEffect } from 'react';
-import { ChevronDown, Languages } from 'lucide-react';
-import { instagramDataController, marketLabels, marketLang, marketLocales, marketPath, productDescriptor, productDocumentPath, productName, type MarketLocale } from './market-locales';
-import { InstallStudio } from './InstallStudio';
-import { WeekPreview } from './WeekPreview';
-import { useLocaleStore } from '@/stores/useLocaleStore';
-
+import { ArrowRight, ChevronDown } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import release from './android-build.json';
 import { androidDownloadCopy, xiaomiStoreUrl } from './android-download-copy';
 import { obtainiumImportUrl } from './android-updates';
-import { rememberLanguage, savedLanguage } from './launch-language';
+import { InstallStudio } from './InstallStudio';
+import { LandingEffects, LanguageMenu, PricingPlans } from './LandingClient';
+import { appStoreUrl, fill, landingModel, type LandingModel } from './landing-model';
+import { instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
+import { NetworkMark } from './NetworkMark';
 
-export function AutopostLanding({ page, androidDownload = false, restoreLanguage = false }: { page?: { locale: MarketLocale; messages: Record<string, string> }; androidDownload?: boolean; restoreLanguage?: boolean }) {
-  const { locale: preferred, setLocale, t } = useLocaleStore();
-  const locale = page?.locale ?? preferred;
-  const supportedInPlatform = locale === 'en' || locale === 'ru' || locale === 'es' || locale === 'kk';
-  useEffect(() => {
-    if (!androidDownload) return;
-    const showUpdates = () => {
-      if (window.location.hash !== '#android-updates') return;
-      const target = document.getElementById('android-updates');
-      const details = target?.closest('details');
-      if (target && details && !details.open) {
-        details.open = true;
-        target.scrollIntoView({ block: 'nearest' });
-      }
-    };
-    showUpdates();
-    window.addEventListener('hashchange', showUpdates);
-    return () => window.removeEventListener('hashchange', showUpdates);
-  }, [androidDownload, locale]);
-  useEffect(() => {
-    if (!page) return;
-    if (restoreLanguage) {
-      const saved = savedLanguage();
-      if (saved && saved !== locale) {
-        window.location.replace('/autopost/open?lang=' + saved + window.location.hash);
-        return;
-      }
-    }
-    const previous = document.documentElement.lang;
-    document.documentElement.lang = marketLang(locale);
-    if (!restoreLanguage && supportedInPlatform && locale !== 'en' && preferred !== locale) setLocale(locale);
-    return () => { document.documentElement.lang = previous; };
-  }, [page, locale, preferred, setLocale, supportedInPlatform, restoreLanguage]);
-  const imageLocale = locale === 'ru' ? 'ru' : 'en';
+const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A5BFF]';
+const link = `rounded font-semibold text-[#2A5BFF] underline-offset-4 hover:underline ${focus}`;
+const primary = `inline-flex min-h-12 items-center justify-center rounded-full bg-[#2A5BFF] px-7 text-base font-semibold text-white motion-safe:transition-colors hover:bg-[#1F47E0] ${focus}`;
+const section = 'mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8';
+const h2 = '!text-[1.875rem] font-semibold leading-[1.12] tracking-[-0.025em] text-balance md:!text-[2.75rem]';
+const fontStack: CSSProperties = { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' };
+const sampleThumb = '/autopost/previews/kitchen-2.jpg';
+
+const APPLE = 'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
+
+function AppStoreBadge({ copy }: { copy: LandingModel['copy']['appStore'] }) {
+  return <a href={appStoreUrl} aria-label={copy.label} className={`inline-flex min-h-12 items-center gap-2.5 rounded-xl bg-[#0B0D12] py-1.5 pl-3.5 pr-4 text-white motion-safe:transition-opacity hover:opacity-85 ${focus}`}>
+    <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d={APPLE} /></svg>
+    <span className="flex flex-col text-left leading-[1.1]"><span className="text-[11px]">{copy.top}</span><span className="text-lg font-semibold tracking-tight">{copy.bottom}</span></span>
+  </a>;
+}
+
+function StatusDot({ tone }: { tone: 'published' | 'queued' | 'fix' }) {
+  const color = tone === 'published' ? 'bg-[#16A34A]' : tone === 'fix' ? 'bg-[#D97706]' : 'bg-[#9AA1AE]';
+  return <span aria-hidden className={`inline-block size-2 shrink-0 rounded-full ${color}`} />;
+}
+
+function HeroMock({ model }: { model: LandingModel }) {
+  const { mock } = model.copy;
+  return <figure className="rounded-[28px] bg-[#F5F6F8] p-4 sm:p-6">
+    <figcaption className="mb-3 text-[13px] font-semibold text-[#5F6675]">{mock.label}</figcaption>
+    <div className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[148px_minmax(0,1fr)] sm:gap-4">
+      <div className="relative aspect-[9/16] overflow-hidden rounded-2xl bg-[#1B1E27]">
+        <Image src={sampleThumb} alt="" fill sizes="(min-width: 640px) 148px, 96px" className="object-cover" priority />
+        <p className="absolute inset-x-0 bottom-0 bg-black/60 px-2 py-2 text-[11px] font-semibold leading-snug text-white sm:px-3 sm:text-[13px]">{mock.video}</p>
+      </div>
+      <div className="min-w-0 rounded-2xl bg-white">
+        <p className="px-3 pt-3 text-[13px] font-semibold text-[#5F6675] sm:px-4">{mock.channels}</p>
+        <ul>
+          {model.mock.map((row, index) => <li key={row.network} className={`flex items-center gap-3 px-3 py-3 sm:px-4 ${index ? 'border-t border-[#EEF0F3]' : ''}`}>
+            <NetworkMark network={row.network} size={22} />
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold">{row.name}</span>
+              <span className="flex items-center gap-1.5 text-[13px] text-[#4A5161] tabular-nums"><StatusDot tone={row.status} />{row.text}</span>
+            </span>
+          </li>)}
+        </ul>
+      </div>
+    </div>
+  </figure>;
+}
+
+function weekdays(locale: MarketLocale) {
+  const format = new Intl.DateTimeFormat(marketLang(locale), { weekday: 'short', timeZone: 'UTC' });
+  // 30 November 2026 is a Monday.
+  return Array.from({ length: 7 }, (_, day) => format.format(Date.UTC(2026, 10, 30 + day)));
+}
+
+function FeatureArt({ id, model, locale }: { id: LandingModel['features'][number]['id']; model: LandingModel; locale: MarketLocale }) {
+  const demo = model.copy.features.demo;
+  const marks = model.mock.slice(0, 3);
+  if (id === 'slots') {
+    const days = weekdays(locale);
+    const rows = [{ time: '10:00', on: [0, 1, 2, 3, 4] }, { time: '18:00', on: [0, 2, 4, 5] }];
+    return <div aria-hidden className="w-full">
+      <div className="grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] gap-1 text-center text-[11px] text-[#5F6675]">
+        <span />{days.map(day => <span key={day} className="truncate">{day}</span>)}
+        {rows.map((row, r) => <div key={row.time} className="contents">
+          <span className="py-2 text-left font-semibold tabular-nums text-[#3D4352]">{row.time}</span>
+          {days.map((day, d) => {
+            // Monday and Tuesday are taken, the next video goes to Wednesday 10:00.
+            const next = r === 0 && d === 2;
+            const filled = row.on.includes(d) && d < 2;
+            return <span key={day} className={`h-8 rounded-lg ${!row.on.includes(d) ? '' : next ? 'bg-white ring-2 ring-[#2A5BFF]' : filled ? 'bg-[#DCDFE6]' : 'bg-white'}`} />;
+          })}
+        </div>)}
+      </div>
+      <p className="mt-3 flex items-center gap-2 text-xs text-[#4A5161]"><span className="inline-block size-2.5 rounded-sm ring-2 ring-[#2A5BFF]" />{demo.nextSlot}</p>
+    </div>;
+  }
+  if (id === 'batch') {
+    const files = [['pancakes.mp4', 'Pancakes', 'kitchen-2'], ['city-walk.mp4', 'City walk', 'travel-1'], ['cat-nap.mp4', 'Cat nap', 'pets-0']];
+    return <div aria-hidden className="w-full">
+      <p className="mb-2 text-xs font-semibold text-[#5F6675] tabular-nums">{fill(demo.batchCount, { count: 3, limit: model.batchLimit })}</p>
+      <ul className="space-y-2">{files.map(([file, title, image]) => <li key={file} className="flex items-center gap-3 rounded-xl bg-white p-2">
+        <Image src={'/autopost/previews/' + image + '.jpg'} alt="" width={24} height={42} className="h-[42px] w-6 rounded-md object-cover" />
+        <span className="min-w-0"><span className="block truncate text-sm font-semibold">{title}</span><span className="block truncate font-mono text-[11px] text-[#5F6675]">{file}</span></span>
+      </li>)}</ul>
+    </div>;
+  }
+  if (id === 'status') {
+    return <ul aria-hidden className="w-full space-y-2">
+      {marks.map((row, index) => {
+        const tone = index === 0 ? 'published' : index === 1 ? 'queued' : 'fix';
+        return <li key={row.network} className="rounded-xl bg-white px-3 py-2.5">
+          <span className="flex items-center gap-2.5 text-sm">
+            <NetworkMark network={row.network} size={18} />
+            <span className="font-semibold">{row.name}</span>
+            <span className={`ml-auto flex items-center gap-1.5 ${tone === 'fix' ? 'font-semibold text-[#92400E]' : 'text-[#4A5161]'}`}>
+              <StatusDot tone={tone} />{tone === 'published' ? demo.published : tone === 'queued' ? demo.queued : demo.needsFix}
+            </span>
+          </span>
+          {tone === 'fix' && <span className="mt-1.5 block text-xs leading-snug text-[#4A5161]">{demo.fixReason}</span>}
+        </li>;
+      })}
+    </ul>;
+  }
+  if (id === 'caption') {
+    return <div aria-hidden className="w-full">
+      <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+        <span className="rounded-full bg-white px-3 py-1.5 text-[#4A5161]">{demo.captionAll}</span>
+        <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 ring-2 ring-[#2A5BFF]"><NetworkMark network="x" size={12} />X</span>
+        <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[#4A5161]"><NetworkMark network="linkedin" size={12} />LinkedIn</span>
+      </div>
+      <div className="mt-3 rounded-xl bg-white p-3 text-sm leading-snug text-[#3D4352]">
+        {demo.captionSample}
+        <span className="mt-2 block text-right text-xs font-semibold text-[#92400E] tabular-nums">268 / 280</span>
+      </div>
+    </div>;
+  }
+  const rows = model.mock.slice(0, 2);
+  return <div aria-hidden className="w-full">
+    <div className="flex items-end justify-center gap-3">
+    <div className="w-[62%] rounded-xl bg-white p-2">
+      <div className="mb-2 flex gap-1"><span className="size-1.5 rounded-full bg-[#DCDFE6]" /><span className="size-1.5 rounded-full bg-[#DCDFE6]" /><span className="size-1.5 rounded-full bg-[#DCDFE6]" /></div>
+      <p className="mb-1.5 text-[11px] font-semibold text-[#5F6675]">{demo.web}</p>
+      {rows.map(row => <p key={row.network} className="flex items-center gap-1.5 border-t border-[#EEF0F3] py-1.5 text-[11px]"><NetworkMark network={row.network} size={12} /><span className="truncate">{row.text}</span></p>)}
+    </div>
+    <div className="w-[30%] rounded-[14px] bg-white p-1.5 pt-3">
+      <p className="mb-1.5 text-center text-[11px] font-semibold text-[#5F6675]">{demo.phone}</p>
+      {rows.map(row => <p key={row.network} className="flex justify-center border-t border-[#EEF0F3] py-1.5"><NetworkMark network={row.network} size={14} /></p>)}
+    </div>
+    </div>
+    <p className="mt-3 text-center text-xs font-semibold text-[#5F6675]">{demo.sameQueue}</p>
+  </div>;
+}
+
+export function AutopostLanding({ page, androidDownload = false, restoreLanguage = false }: {
+  page: { locale: MarketLocale; messages: Record<string, string> };
+  androidDownload?: boolean;
+  restoreLanguage?: boolean;
+}) {
+  const { locale, messages } = page;
+  const model = landingModel(locale);
+  const c = model.copy;
   const android = androidDownloadCopy[locale];
-  const tr = (key: string) => {
-    if (!page && key === 'availability') return android.availability;
-    if (!page && key === 'releaseAnswer') return [android.releaseAnswer, androidDownload && android.apkAnswer].filter(Boolean).join(' ');
-    return page ? page.messages[key] : t(`autopost.${key}`);
-  };
-  const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2A5BFF]';
+  const support = locale === 'en' ? '/support' : '/support?lang=' + locale;
+  const androidTest = locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale;
+  const row = model.networks.live.slice(0, model.rowLimit);
+  const more = model.networks.live.length - row.length;
+  const megabytes = new Intl.NumberFormat(marketLang(locale), { maximumFractionDigits: 1 }).format(release.bytes / 1e6);
+
   return (
-    <main lang={marketLang(locale)} className="min-h-screen bg-[#F7F8FC] text-[#101323] selection:bg-[#DADFFF]">
-      <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-6 md:px-12">
-        <a href={marketPath(locale)} className={`flex items-center gap-3 font-semibold ${focus}`}>
-          <Image src="/autopost/icon.png" alt="" width={42} height={42} className="rounded-xl" />
-          <span>{productName(locale)}{locale !== "ru" && <span className="block text-xs font-medium text-[#56627a]">{productDescriptor[locale]}</span>}</span>
-        </a>
-        <nav aria-label={tr('navigation')} className="flex items-center gap-7 text-sm font-medium">
-          <a href="#how" className={`hidden md:block ${focus}`}>{tr('how')}</a>
-          <a href="#faq" className={`hidden md:block ${focus}`}>{tr('faq')}</a>
-          <a href={locale === 'en' ? '/support' : '/support?lang=' + locale} className={`hidden md:block ${focus}`}>{tr('support')}</a>
-          <details className="group relative">
-            <summary aria-label={tr('language') + ': ' + marketLabels[locale]} className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-[#DADDE7] bg-white px-3 sm:px-4 [&::-webkit-details-marker]:hidden ${focus}`}>
-              <Languages size={17} aria-hidden />{marketLabels[locale]}<ChevronDown size={15} aria-hidden />
-            </summary>
-            <nav aria-label={tr('language')} className="absolute right-0 z-20 mt-2 min-w-44 rounded-xl border border-[#dce2ea] bg-white p-1.5 shadow-lg">
-              {marketLocales.map(code => <a key={code} href={'/autopost/language/' + code} hrefLang={marketLang(code)} lang={marketLang(code)}
-                onClick={() => { rememberLanguage(code); if (code === 'en' || code === 'ru' || code === 'es' || code === 'kk') setLocale(code); }} aria-current={code === locale ? 'page' : undefined} className={`block rounded-lg px-3 py-2 hover:bg-[#eff3ff] aria-[current=page]:bg-[#edf2ff] ${focus}`}>{marketLabels[code]}</a>)}
-            </nav>
-          </details>
-        </nav>
+    <main lang={marketLang(locale)} style={fontStack}
+      className="min-h-screen bg-white text-[#0B0D12] antialiased selection:bg-[#DCE4FF] motion-reduce:[&_*]:!transition-none">
+      <LandingEffects locale={locale} restoreLanguage={restoreLanguage} androidDownload={androidDownload} />
+
+      <header className="sticky top-0 z-20 border-b border-[#EEF0F3] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+        <div className={`${section} flex h-16 items-center justify-between gap-3`}>
+          <a href={marketPath(locale)} aria-label={productName(locale) + ', ' + c.nav.home} className={`flex min-w-0 items-center gap-2.5 rounded-lg font-semibold ${focus}`}>
+            <Image src="/autopost/icon.png" alt="" width={32} height={32} className="rounded-[9px]" />
+            <span className="truncate text-[15px]">{productName(locale)}</span>
+          </a>
+          <nav aria-label={c.nav.label} className="flex items-center gap-1">
+            <a href="#networks" className={`hidden min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#3D4352] hover:bg-[#F1F2F5] md:inline-flex ${focus}`}>{c.nav.networks}</a>
+            <a href="#pricing" className={`hidden min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#3D4352] hover:bg-[#F1F2F5] md:inline-flex ${focus}`}>{c.nav.pricing}</a>
+            <a href="#faq" className={`hidden min-h-11 items-center rounded-full px-3 text-sm font-medium text-[#3D4352] hover:bg-[#F1F2F5] md:inline-flex ${focus}`}>{c.nav.faq}</a>
+            <LanguageMenu locale={locale} label={c.nav.language} />
+            <a href={model.studio} className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-[#0B0D12] ring-1 ring-inset ring-[#DCDFE6] hover:bg-[#F1F2F5] ${focus}`}>{c.nav.login}</a>
+          </nav>
+        </div>
       </header>
-      <section className="mx-auto grid max-w-7xl items-center gap-8 px-5 pb-12 pt-6 sm:px-8 md:gap-10 md:pb-20 md:pt-12 lg:grid-cols-[1fr_1.1fr] lg:px-12">
-        <div className="relative z-10">
-          <h1 className="max-w-xl !text-[clamp(2.75rem,5.4vw,4.65rem)] font-semibold leading-[0.98] tracking-[-0.045em]">{tr('hero')}</h1>
-          <p className="mt-8 max-w-md text-lg leading-relaxed text-[#505669]">{tr('intro')}</p>
-          <div id="download" className="mt-9 flex scroll-mt-20 flex-wrap items-center gap-3">
-            <a href={locale === 'en' ? '/autopost/studio' : '/autopost/studio?lang=' + locale} className={`inline-flex min-h-12 items-center rounded-full bg-[#2A5BFF] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#2047D1] ${focus}`}>{androidDownload ? android.browser : tr('webCta')}</a>
-            <a href="https://apps.apple.com/app/apple-store/id6835879670?pt=127948612&ct=autopost_launch_website&mt=8" className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{tr('cta')}</a>
-            <a href={xiaomiStoreUrl} className={`inline-flex min-h-12 items-center rounded-full border border-[#DADDE7] bg-white px-6 py-3 font-semibold transition-colors hover:bg-[#EAE9FF] ${focus}`}>{android.getApps}</a>
-            {!androidDownload && <InstallStudio messages={page?.messages} />}
+
+      <section className={`${section} grid items-center gap-10 pb-12 pt-10 md:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-16 lg:pb-16 lg:pt-20`}>
+        <div>
+          <h1 className="max-w-[15ch] !text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.035em] text-balance sm:!text-[3rem] lg:!text-[3.75rem]">{c.hero.title}</h1>
+          <p className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-[#4A5161] md:text-lg">{c.hero.subtitle}</p>
+          <div className="mt-8">
+            <a href={model.studio} className={`${primary} w-full sm:w-auto`}>{c.hero.cta}</a>
+            <p className="mt-3 text-sm text-[#5F6675]">{c.hero.risk}</p>
+            <a href={model.demo} className={`mt-4 inline-flex min-h-11 items-center gap-1.5 ${link}`}>{c.hero.demo}<ArrowRight size={16} aria-hidden /></a>
           </div>
-          <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-[#62697B]">
-            <span>{tr('availability')}</span><a href={locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale} className={`rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{androidDownload ? android.playTest : tr('androidTest.link')}</a>
-          </p>
-          {androidDownload && <div className="mt-1 flex flex-wrap items-start gap-x-4 text-sm text-[#505669]">
-            <a href={'/downloads/autopost/' + release.fileName} download={release.fileName} className={`inline-flex min-h-11 items-center rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{android.button}</a>
-            <a href="https://apps.obtainium.imranr.dev/apps?q=Auto%20Post%20Scheduler" className={`inline-flex min-h-11 items-center rounded font-medium text-[#214bbb] underline underline-offset-4 ${focus}`}>{android.catalog}</a>
-            <InstallStudio messages={page?.messages} />
-            <details className="min-w-0 max-w-full">
-              <summary className={`min-h-11 cursor-pointer content-center rounded font-medium ${focus}`}>{android.details}</summary>
-              <p>Android {release.minimumAndroid}+ · v{release.version} ({release.versionCode}) · {new Intl.NumberFormat(marketLang(locale), { maximumFractionDigits: 1 }).format(release.bytes / 1e6)} {android.sizeUnit}</p>
-              <dl className="mt-2 grid gap-1 text-xs">
-                <dt>SHA-256</dt><dd className="break-all font-mono">{release.sha256}</dd>
-                <dt>{android.signer} (SHA-256)</dt><dd className="break-all font-mono">{release.signerSha256}</dd>
-              </dl>
-              <div id="android-updates" className="mt-2 flex flex-wrap gap-x-4">
-                <a href={obtainiumImportUrl} className={`inline-flex min-h-11 items-center rounded font-semibold text-[#214bbb] underline underline-offset-4 ${focus}`}>{android.updates}</a>
-                <a href="https://obtainium.imranr.dev/" className={`inline-flex min-h-11 items-center rounded underline underline-offset-4 ${focus}`}>{android.installObtainium}</a>
+          <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+            <AppStoreBadge copy={c.appStore} />
+            <p className="max-w-[22rem] text-sm leading-snug text-[#5F6675]">{c.hero.android}. <a href="#download" className={link}>{c.hero.androidMore}</a></p>
+          </div>
+        </div>
+        <HeroMock model={model} />
+      </section>
+
+      <div className={section}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#EEF0F3] py-6">
+          <p className="text-sm text-[#5F6675]">{c.hero.worksWith}</p>
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            {row.map(item => <li key={item.id} className="flex items-center gap-2 text-sm font-medium text-[#3D4352]"><NetworkMark network={item.id} size={20} />{item.name}</li>)}
+            {more > 0 && <li><a href="#networks" className={`text-sm ${link}`}>{fill(c.hero.more, { count: more })}</a></li>}
+          </ul>
+        </div>
+      </div>
+
+      <section id="networks" aria-labelledby="networks-title" className={`${section} scroll-mt-20 py-20 md:py-28`}>
+        <h2 id="networks-title" className={h2}>{model.networksHeading}</h2>
+        <p className="mt-4 max-w-[38rem] text-[17px] leading-relaxed text-[#4A5161]">{c.networks.subtitle}</p>
+        <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {model.networks.live.map(item => <li key={item.id} className="flex min-h-16 items-center gap-3 rounded-2xl bg-[#F5F6F8] px-4 py-3 font-semibold"><NetworkMark network={item.id} size={26} />{item.name}</li>)}
+        </ul>
+        <p className="mt-5 max-w-3xl text-sm leading-relaxed text-[#4A5161]">{model.surfaces}</p>
+        {model.networks.update.length > 0 && <div className="mt-14">
+          <h3 className="!text-xl font-semibold tracking-tight">{c.networks.updateTitle}</h3>
+          <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#4A5161]">{c.networks.updateBody}</p>
+          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {model.networks.update.map(item => <li key={item.id} className="flex min-h-14 items-center gap-3 rounded-2xl bg-[#F5F6F8] px-4 py-3 font-medium text-[#3D4352]"><NetworkMark network={item.id} size={22} />{item.name}</li>)}
+          </ul>
+        </div>}
+        {model.networks.soon.length > 0 && <div className="mt-14">
+          <h3 className="!text-xl font-semibold tracking-tight">{c.networks.soonTitle}</h3>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {model.networks.soon.map(item => <li key={item.id} className="flex min-h-9 items-center gap-2 rounded-full bg-[#F5F6F8] px-3.5 text-sm text-[#5F6675]"><NetworkMark network={item.id} size={16} muted />{item.name}</li>)}
+          </ul>
+          <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-[#4A5161]">{model.soonText}</p>
+        </div>}
+      </section>
+
+      <section id="how" aria-labelledby="how-title" className="scroll-mt-20 bg-[#F7F8FA] py-20 md:py-28">
+        <div className={section}>
+          <h2 id="how-title" className={h2}>{c.how.title}</h2>
+          <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+            {[[c.how.connectTitle, model.connectBody], [c.how.addTitle, model.addBody], [c.how.timeTitle, c.how.timeBody]].map(([title, body], index) => <li key={title}>
+              <span aria-hidden className="grid size-10 place-items-center rounded-full bg-white text-base font-semibold tabular-nums">{index + 1}</span>
+              <h3 className="mt-5 !text-xl font-semibold tracking-tight">{title}</h3>
+              <p className="mt-2 max-w-sm leading-relaxed text-[#4A5161]">{body}</p>
+            </li>)}
+          </ol>
+        </div>
+      </section>
+
+      <section aria-labelledby="features-title" className={`${section} py-20 md:py-28`}>
+        <h2 id="features-title" className={`${h2} max-w-[22ch]`}>{c.features.title}</h2>
+        <ul className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {model.features.map(feature => <li key={feature.id} className="flex flex-col overflow-hidden rounded-[20px] bg-[#F5F6F8]">
+            <div className="flex min-h-48 items-center px-5 pt-5"><FeatureArt id={feature.id} model={model} locale={locale} /></div>
+            <div className="p-6 pt-5">
+              <h3 className="!text-lg font-semibold tracking-tight">{feature.title}</h3>
+              <p className="mt-2 leading-relaxed text-[#4A5161]">{feature.body}</p>
+            </div>
+          </li>)}
+        </ul>
+      </section>
+
+      <section id="pricing" aria-labelledby="pricing-title" className={`${section} scroll-mt-20 pb-20 md:pb-28`}>
+        <h2 id="pricing-title" className={`${h2} max-w-[24ch]`}>{model.pricing.title}</h2>
+        <PricingPlans model={model.pricing} />
+      </section>
+
+      <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20 bg-[#F7F8FA] py-20 md:py-28">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <h2 id="faq-title" className={h2}>{c.faq.title}</h2>
+          <div className="mt-10 border-t border-[#E4E6EB]">
+            {model.faq.map(item => <details key={item.id} className="group border-b border-[#E4E6EB]">
+              <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded py-5 text-[17px] font-semibold [&::-webkit-details-marker]:hidden ${focus}`}>
+                {item.question}<ChevronDown size={20} aria-hidden className="shrink-0 text-[#5F6675] motion-safe:transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="pb-6 leading-relaxed text-[#4A5161]">
+                <p>{item.answer}</p>
+                {item.id === 'where' && <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                  <a href={androidTest} className={link}>{messages['androidTest.link'] ?? android.playTest}</a>
+                  <a href={xiaomiStoreUrl} className={link}>{android.getApps}</a>
+                  <a href="#download" className={link}>{c.faq.whereDownload}</a>
+                </p>}
               </div>
-            </details>
-          </div>}
-        </div>
-        <WeekPreview language={locale} messages={page?.messages} />
-      </section>
-      <section id="how" className="bg-white px-6 py-20 md:px-12">
-        <div className="mx-auto max-w-6xl">
-          <h2 className="max-w-2xl !text-4xl font-semibold leading-tight tracking-tight md:!text-6xl">{tr('workflow')}</h2>
-          <div className="mt-14 grid gap-10 md:grid-cols-3">
-            {['connect', 'plan', 'track'].map((key) => <article key={key} className="border-t-2 border-[#2A5BFF] pt-7"><h3 className="!text-2xl font-semibold tracking-tight">{tr(`${key}Title`)}</h3><p className="mt-4 max-w-sm leading-relaxed text-[#505669]">{tr(`${key}Body`)}</p></article>)}
+            </details>)}
           </div>
         </div>
       </section>
-      <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 md:grid-cols-2 md:items-center md:px-12">
-        <div className="overflow-hidden rounded-[40px] bg-[#DFF3E7] px-12 pt-12">
-          <Image src={`/autopost/schedule-${imageLocale}.png`} width={1320} height={2868} alt={tr('scheduleAlt')} className="mx-auto h-[460px] w-auto rounded-t-[32px] object-cover object-top shadow-xl" />
+
+      <section id="download" aria-labelledby="download-title" className={`${section} scroll-mt-20 py-20 md:py-28`}>
+        <h2 id="download-title" className={h2}>{c.download.title}</h2>
+        <p className="mt-4 max-w-[38rem] text-[17px] leading-relaxed text-[#4A5161]">{c.download.body}</p>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="rounded-[20px] bg-[#F5F6F8] p-6">
+            <h3 className="!text-lg font-semibold">{c.download.iphone}</h3>
+            <div className="mt-4"><AppStoreBadge copy={c.appStore} /></div>
+          </div>
+          <div className="min-w-0 rounded-[20px] bg-[#F5F6F8] p-6">
+            <h3 className="!text-lg font-semibold">{c.download.android}</h3>
+            <div className="mt-3 flex flex-col items-start gap-1 text-[15px]">
+              <a href={xiaomiStoreUrl} className={`inline-flex min-h-11 items-center ${link}`}>{android.getApps}</a>
+              <a href={androidTest} className={`inline-flex min-h-11 items-center ${link}`}>{androidDownload ? android.playTest : messages['androidTest.link'] ?? android.playTest}</a>
+              {androidDownload && <>
+                <a href={'/downloads/autopost/' + release.fileName} download={release.fileName} className={`inline-flex min-h-11 items-center ${link}`}>{android.button}</a>
+                <a href="https://apps.obtainium.imranr.dev/apps?q=Auto%20Post%20Scheduler" className={`inline-flex min-h-11 items-center ${link}`}>{android.catalog}</a>
+                <details className="mt-1 w-full min-w-0 text-sm text-[#4A5161]">
+                  <summary className={`min-h-11 cursor-pointer content-center rounded font-medium text-[#0B0D12] ${focus}`}>{android.details}</summary>
+                  <p className="tabular-nums">Android {release.minimumAndroid}+ · v{release.version} ({release.versionCode}) · {megabytes} {android.sizeUnit}</p>
+                  <dl className="mt-2 grid gap-1 text-xs">
+                    <dt>SHA-256</dt><dd className="break-all font-mono">{release.sha256}</dd>
+                    <dt>{android.signer} (SHA-256)</dt><dd className="break-all font-mono">{release.signerSha256}</dd>
+                  </dl>
+                  <div id="android-updates" className="mt-2 flex flex-wrap gap-x-4">
+                    <a href={obtainiumImportUrl} className={`inline-flex min-h-11 items-center ${link}`}>{android.updates}</a>
+                    <a href="https://obtainium.imranr.dev/" className={`inline-flex min-h-11 items-center ${link}`}>{android.installObtainium}</a>
+                  </div>
+                </details>
+              </>}
+            </div>
+          </div>
+          <div className="rounded-[20px] bg-[#F5F6F8] p-6">
+            <h3 className="!text-lg font-semibold">{c.download.web}</h3>
+            <div className="mt-3 flex flex-col items-start gap-1 text-[15px]">
+              <a href={model.studio} className={`inline-flex min-h-11 items-center ${link}`}>{c.download.openWeb}</a>
+              <InstallStudio messages={messages} />
+            </div>
+          </div>
         </div>
-        <div><h2 className="max-w-lg !text-4xl font-semibold tracking-tight md:!text-6xl">{tr('control')}</h2><p className="mt-6 max-w-md text-lg leading-relaxed text-[#505669]">{tr('controlBody')}</p><p className="mt-6 max-w-md text-lg leading-relaxed text-[#505669]">{tr('privacyBody')}</p></div>
       </section>
-      <section id="faq" className="bg-white px-6 py-20 md:px-12">
-        <div className="mx-auto max-w-3xl"><h2 className="mb-10 !text-4xl font-semibold tracking-tight">{tr('faq')}</h2>
-          {['platform', 'release', 'access'].map((key) => <details key={key} className="border-b border-[#E3E5EC] py-6"><summary className={`cursor-pointer text-lg font-semibold ${focus}`}>{tr(`${key}Question`)}</summary><p className="mt-4 leading-relaxed text-[#505669]">{tr(`${key}Answer`)}</p></details>)}
+
+      <section aria-labelledby="final-title" className={`${section} pb-20 md:pb-28`}>
+        <div className="rounded-[28px] bg-[#F5F6F8] px-6 py-14 text-center md:py-20">
+          <h2 id="final-title" className={`${h2} mx-auto max-w-[20ch]`}>{c.final.title}</h2>
+          <p className="mt-4 text-[#4A5161]">{c.final.risk}</p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <a href={model.studio} className={`${primary} w-full sm:w-auto`}>{c.final.cta}</a>
+            <AppStoreBadge copy={c.appStore} />
+          </div>
         </div>
       </section>
-      <footer className="mx-auto max-w-7xl px-6 py-12 md:px-12">
-        <div className="flex flex-wrap justify-between gap-6"><p className="font-semibold">{productName(locale)}</p><nav className="flex flex-wrap gap-6 text-sm" aria-label={tr('documents')}>
-          <a className={focus} href={productDocumentPath(locale, 'privacy')}>{tr('privacy')}</a><a className={focus} href={productDocumentPath(locale, 'terms')}>{tr('terms')}</a><a className={focus} href={locale === 'en' ? '/support' : '/support?lang=' + locale}>{tr('support')}</a><a className={focus} href={productDocumentPath(locale, 'delete-account')}>{tr('delete')}</a>
-        </nav></div>
-        <p className="mt-4 max-w-3xl text-sm text-[#526078]">{instagramDataController[locale]}</p>
-        <p className="mt-7 max-w-3xl text-xs leading-relaxed text-[#62697B]">{tr('youtube')} <a href="https://www.youtube.com/t/terms" className="underline">{page ? tr('youtubeTerms') : 'YouTube Terms of Service'}</a> · <a href="https://policies.google.com/privacy" className="underline">{page ? tr('googlePrivacy') : 'Google Privacy Policy'}</a></p>
+
+      <footer className="border-t border-[#EEF0F3]">
+        <div className={`${section} py-12`}>
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <p className="flex items-center gap-2.5 font-semibold"><Image src="/autopost/icon.png" alt="" width={24} height={24} className="rounded-[7px]" />{productName(locale)}</p>
+            <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#3D4352]" aria-label={messages.documents}>
+              <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'privacy')}>{messages.privacy}</a>
+              <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'terms')}>{messages.terms}</a>
+              <a className={`rounded hover:underline ${focus}`} href={support}>{messages.support}</a>
+              <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'delete-account')}>{messages.delete}</a>
+            </nav>
+          </div>
+          <p className="mt-6 max-w-3xl text-sm text-[#5F6675]">{instagramDataController[locale]}</p>
+          <p className="mt-4 max-w-3xl text-xs leading-relaxed text-[#5F6675]">{messages.youtube} <a href="https://www.youtube.com/t/terms" className={`underline ${focus}`}>{messages.youtubeTerms}</a> · <a href="https://policies.google.com/privacy" className={`underline ${focus}`}>{messages.googlePrivacy}</a></p>
+        </div>
       </footer>
     </main>
   );

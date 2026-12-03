@@ -4,6 +4,7 @@ import * as android from '@/app/autopost/android-download-server';
 import { generateMetadata as englishMetadata } from '@/app/autopost/page';
 import { generateMetadata as localizedMetadata } from '@/app/autopost/[language]/page';
 import { landingMessages, landingMetadata, landingSchema } from '@/app/autopost/landing-content';
+import { landingCopy } from '@/app/autopost/landing-copy';
 import { demoAlternates, isMarketLocale, marketAlternates, marketDemoPath, marketLang, marketLocales, marketPath } from '@/app/autopost/market-locales';
 import { demoMetadata } from '@/app/autopost/demo/DemoPage';
 import sitemap from '@/app/sitemap';
@@ -26,12 +27,14 @@ describe('Auto Post international landing pages', () => {
     expect(metadata.alternates).toEqual({ canonical: url, languages: marketAlternates });
     expect(metadata.openGraph).toMatchObject({ url, description: metadata.description });
     expect(metadata.description).not.toMatch(/TubeForge/i);
-    expect(landingSchema(locale)).toMatchObject({ '@id': url, name: copy.hero, inLanguage: marketLang(locale) });
+    expect(landingSchema(locale)).toMatchObject({ '@id': url, name: landingCopy[locale].hero.title, inLanguage: marketLang(locale) });
+    expect(landingSchema(locale).mainEntity.offers.map(offer => offer.price)).toEqual(['0', '12.99', '99.99', '29.99', '239.99']);
     expect(landingSchema(locale).mainEntity.inLanguage).toEqual(['en','ru','es','pt-BR','de','fr']);
     const demoUrl = 'https://tubeforge.co' + marketDemoPath(locale);
     expect(demoMetadata(locale).alternates).toEqual({ canonical: demoUrl, languages: demoAlternates });
-    for (const key of ['hero','intro','workflow','webCta','availability','privacy','manualInstall','installSafari','installFirefox','installClose','androidTest.link',
-      'connectBody','trackBody','releaseAnswer','accessQuestion','preview.title','preview.kitchen-2','preview.travel-1','googlePrivacy']) {
+    // Lines the new landing still reads from the shared catalogs: footer, Android test link and the web studio install dialog.
+    for (const key of ['hero','privacy','terms','support','delete','documents','youtube','youtubeTerms','googlePrivacy','androidTest.link',
+      'installWeb','manualInstall','installSafari','installFirefox','installClose','releaseAnswer']) {
       expect(copy[key], locale + '/' + key).toBeTruthy();
     }
     const entries = await sitemap();
