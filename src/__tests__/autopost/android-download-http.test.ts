@@ -33,6 +33,12 @@ it('sends attachment headers for the current release and no attachment for a mis
   finally { available = true; }
 });
 
+it('keeps the published 1.2.3 APK address and digest after an update', async () => {
+  const response = await HEAD(request(), ctx('AutoPost-1.2.3-17.apk'));
+  expect(response.status).toBe(200);
+  expect(response.headers.get('ETag')).toBe('"09faac109bfbb56bd3bff358025e14aa198d4df573203e5092855e3cad8a5a1e"');
+});
+
 it('resumes on matching release, restarts on a changed ETag, and supports revalidation', async () => {
   const part = await GET(request({Range:'bytes=2-', 'If-Range':'"fixture-digest"'}),ctx());
   expect(part.status).toBe(206);
