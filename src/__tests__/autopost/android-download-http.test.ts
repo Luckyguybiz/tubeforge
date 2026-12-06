@@ -39,6 +39,12 @@ it('keeps the published 1.2.3 APK address and digest after an update', async () 
   expect(response.headers.get('ETag')).toBe('"09faac109bfbb56bd3bff358025e14aa198d4df573203e5092855e3cad8a5a1e"');
 });
 
+it('keeps the published 1.3.0 (21) APK address and digest after an update', async () => {
+  const response = await HEAD(request(), ctx('AutoPost-1.3.0-21.apk'));
+  expect(response.status).toBe(200);
+  expect(response.headers.get('ETag')).toBe('"ea604a5da9ad038069a727af09e382c6c8be570d8ccb9a864c5a1a8e29d6b969"');
+});
+
 it('resumes on matching release, restarts on a changed ETag, and supports revalidation', async () => {
   const part = await GET(request({Range:'bytes=2-', 'If-Range':'"fixture-digest"'}),ctx());
   expect(part.status).toBe(206);
