@@ -5,12 +5,11 @@ import {
 import { telegramStudioConfig } from '@/lib/autopost/social/telegram';
 
 /**
- * The iPhone app in the App Store (1.2.3) publishes only to YouTube and Telegram. Version 1.2.6 is in Apple review: it
- * brings every network open on the server, one upload for several channels, batch upload, a caption per network and
- * statistics. Set this to true once Apple approves 1.2.6: the landing then counts the phone networks as working and shows
- * those features.
+ * The iPhone app in the App Store (1.2.6, approved in December 2026) publishes to every network open on the server and
+ * has one upload for several channels, batch upload, a caption per network and statistics. The landing counts the phone
+ * networks as working and shows those features. Set this back to false only if the live iPhone version loses them.
  */
-export const iosAllNetworks = false;
+export const iosAllNetworks = true;
 
 export type LandingNetwork =
   | 'youtube' | 'telegram' | 'x' | 'linkedin' | 'bluesky' | 'mastodon' | 'tumblr' | 'discord' | 'wordpress' | 'blogger' | 'ghost'

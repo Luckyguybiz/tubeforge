@@ -113,6 +113,8 @@ describe('networks on the landing', () => {
   });
 
   it('builds the brief texts once the iPhone update is live', () => {
+    expect(iosAllNetworks).toBe(true);
+    expect(landingNetworks()).toEqual(landingNetworks(true));
     const networks = landingNetworks(true);
     expect(landingMeta('ru', networks)).toEqual({
       title: 'Автопостинг видео в YouTube, Telegram, X и другие сети | Автопостинг видео',
@@ -139,8 +141,7 @@ describe('networks on the landing', () => {
     expect(ru.pricing.note).toBe('7 дней бесплатно на годовых тарифах при первой подписке. Отменить можно в любой момент. Цены в долларах США. Пост в X со ссылкой считается за 10.');
   });
 
-  it('says only what works today while the iPhone update is in review', () => {
-    expect(iosAllNetworks).toBe(false);
+  it('says only what works today when the live iPhone version has only YouTube and Telegram', () => {
     const ru = landingModel('ru', landingNetworks(false));
     expect(ru.networksHeading).toBe('4 площадки работают уже сейчас');
     expect(ru.surfaces).toBe('В веб-студии: YouTube, Telegram, LinkedIn и Mastodon. В приложении для iPhone: YouTube и Telegram.');
@@ -202,7 +203,7 @@ describe('rendered landing', () => {
 
   it('keeps the metadata in step with the page', () => {
     const metadata = landingMetadata('ru');
-    expect(metadata.title).toEqual({ absolute: 'Автопостинг видео в YouTube, Telegram, LinkedIn и другие сети | Автопостинг видео' });
-    expect(metadata.description).toBe('Загрузите видео один раз и опубликуйте его по расписанию в YouTube, Telegram, LinkedIn и Mastodon. Бесплатно до трёх каналов. Браузер, iPhone и Android.');
+    expect(metadata.title).toEqual({ absolute: 'Автопостинг видео в YouTube, Telegram, X и другие сети | Автопостинг видео' });
+    expect(metadata.description).toBe('Загрузите видео один раз и опубликуйте его по расписанию в YouTube, Telegram, X, LinkedIn, Bluesky и других сетях. Бесплатно до трёх каналов. Браузер, iPhone и Android.');
   });
 });
