@@ -1,7 +1,7 @@
 'use client';
 import type { StudioLanguage } from '../market-locales';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, FileUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { allowsPaidPartnership } from '@/lib/autopost/social/visibility';
@@ -14,14 +14,22 @@ import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 const copy = {
   ru: {
     captionTotal: 'Название и описание',
-    disclosure: "Ролик продвигает бренд или продукт",
-    chooseBrand: "Укажите, чей бренд вы продвигаете.",
-    paidAudience: "Для платного партнёрства выберите «Все» или «Взаимные подписчики».",
-    processing: "После отправки в TikTok ролик может появиться в профиле через несколько минут.",
-    ownHint: "Ролик получит отметку «Рекламный контент».",
-    paidHint: "Ролик получит отметку «Платное партнёрство».",
+    disclosure: "Раскрытие рекламного контента",
+    disclosureHint: "Укажите, продвигает ли ролик вас, бренд, продукт или услугу.",
+    ownBrandHint: "Вы продвигаете себя или свой бизнес.",
+    paidBrandHint: "Вы продвигаете другой бренд или третью сторону.",
+    declareMusic: "Публикуя ролик, вы соглашаетесь с {music} TikTok.",
+    declareBrand: "Публикуя ролик, вы соглашаетесь с {policy} и {music} TikTok.",
+    cannotPost: "Сейчас нельзя публиковать в TikTok. Попробуйте позже.",
+    tooLong: "Ролик длиннее, чем разрешено этому аккаунту TikTok ({n} с).",
+    chooseBrand: "Укажите, продвигает ли ролик вас, третью сторону или обоих.",
+    paidAudience: "Брендированный контент нельзя публиковать с видимостью «Только я».",
+    paidPublic: "Брендированный контент нельзя публиковать с видимостью «Только я». Выберите «Все» или «Друзья».",
+    processing: "Обработка ролика может занять несколько минут, после этого он появится в вашем профиле TikTok.",
+    ownHint: "Ролик получит метку «Рекламный контент».",
+    paidHint: "Ролик получит метку «Платное партнёрство».",
     brandConsent: "Я также принимаю правила брендированного контента TikTok.",
-    policy: "Правила брендированного контента",
+    policy: "правилами брендированного контента",
     title: 'Новый ролик', previewLabel: 'Предпросмотр', shorten: 'Сократите описание для этой площадки.',
     close: 'Закрыть', nextField: 'Осталось заполнить', confirm: 'Подтверждение публикации',
     discardTitle: 'Закрыть черновик?', discardBody: 'Выбранное видео и введённые настройки будут сброшены.',
@@ -54,14 +62,14 @@ const copy = {
     comments: 'Разрешить комментарии',
     duet: 'Разрешить дуэты',
     stitch: 'Разрешить Stitch',
-    ownBrand: 'Продвигаю свой бренд',
-    paidBrand: 'Рекламирую сторонний бренд',
+    ownBrand: "Ваш бренд",
+    paidBrand: "Брендированный контент",
     maxDuration: 'Максимальная длительность, сек.',
     contentConsent: 'Подтверждаю, что могу опубликовать это видео в выбранном аккаунте.',
     youtubeTerms: 'Условия YouTube',
     instagramConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе.',
     tiktokConsent: 'Подтверждаю публикацию с выбранными настройками и принимаю условия использования музыки TikTok.',
-    music: 'Условия использования музыки TikTok',
+    music: "подтверждением использования музыки",
     invalidFile: 'Выберите видео MP4, MOV или WebM размером до 2 ГБ.',
     invalidTime: 'Выберите время в будущем.',
     tooClose: 'Выберите время не раньше чем через 15 минут.',
@@ -74,12 +82,20 @@ const copy = {
   },
   en: {
     captionTotal: 'Title and description',
-    disclosure: "This video promotes a brand or product",
-    chooseBrand: "Choose whose brand you are promoting.",
-    paidAudience: "Paid partnerships must be visible to everyone or mutual followers.",
-    processing: "Once sent to TikTok, your video may take a few minutes to appear on your profile.",
-    ownHint: "TikTok will label this as promotional content.",
-    paidHint: "TikTok will label this as a paid partnership.",
+    disclosure: "Content disclosure setting",
+    disclosureHint: "Indicate whether this content promotes yourself, a brand, product or service.",
+    ownBrandHint: "You are promoting yourself or your own business.",
+    paidBrandHint: "You are promoting another brand or a third party.",
+    declareMusic: "By posting, you agree to TikTok's {music}.",
+    declareBrand: "By posting, you agree to TikTok's {policy} and {music}.",
+    cannotPost: "You can't post to TikTok right now. Please try again later.",
+    tooLong: "This video is longer than this TikTok account allows ({n} s).",
+    chooseBrand: "You need to indicate if your content promotes yourself, a third party, or both.",
+    paidAudience: "Branded content visibility cannot be set to private.",
+    paidPublic: "Branded content visibility cannot be set to private. Choose Everyone or Friends.",
+    processing: "It may take a few minutes for your video to process and appear on your TikTok profile.",
+    ownHint: "Your video will be labeled as 'Promotional content'.",
+    paidHint: "Your video will be labeled as 'Paid partnership'.",
     brandConsent: "I also agree to the TikTok Branded Content Policy.",
     policy: "Branded Content Policy",
     title: 'New video', previewLabel: 'Preview', shorten: 'Shorten the description for this platform.',
@@ -114,14 +130,14 @@ const copy = {
     comments: 'Allow comments',
     duet: 'Allow Duet',
     stitch: 'Allow Stitch',
-    ownBrand: 'Promote my own brand',
-    paidBrand: 'Promote another brand',
+    ownBrand: "Your brand",
+    paidBrand: "Branded content",
     maxDuration: 'Maximum duration, seconds',
     contentConsent: 'I confirm I can publish this video to the selected account.',
     youtubeTerms: 'YouTube Terms',
     instagramConsent: 'I confirm this Reel will be published publicly.',
     tiktokConsent: 'I confirm these publishing settings and agree to TikTok Music Usage Confirmation.',
-    music: 'TikTok Music Usage Confirmation',
+    music: "Music Usage Confirmation",
     invalidFile: 'Choose an MP4, MOV or WebM video up to 2 GB.',
     invalidTime: 'Pick a future date and time.',
     tooClose: 'Choose a time at least 15 minutes away.',
@@ -134,12 +150,20 @@ const copy = {
   },
   es: {
     captionTotal: 'Título y descripción',
-    disclosure: "Este vídeo promociona una marca o un producto",
-    chooseBrand: "Indica de quién es la marca que promocionas.",
-    paidAudience: "Las colaboraciones pagadas deben ser visibles para todos o para seguidores mutuos.",
-    processing: "Tras enviarlo a TikTok, el vídeo puede tardar unos minutos en aparecer en tu perfil.",
-    ownHint: "TikTok lo marcará como contenido promocional.",
-    paidHint: "TikTok lo marcará como colaboración pagada.",
+    disclosure: "Divulgación de contenido",
+    disclosureHint: "Indica si este contenido te promociona a ti, a una marca, un producto o un servicio.",
+    ownBrandHint: "Te promocionas a ti o a tu propio negocio.",
+    paidBrandHint: "Promocionas otra marca o a un tercero.",
+    declareMusic: "Al publicar, aceptas la {music} de TikTok.",
+    declareBrand: "Al publicar, aceptas la {policy} y la {music} de TikTok.",
+    cannotPost: "Ahora no puedes publicar en TikTok. Inténtalo más tarde.",
+    tooLong: "El vídeo dura más de lo que permite esta cuenta de TikTok ({n} s).",
+    chooseBrand: "Indica si tu contenido te promociona a ti, a un tercero o a ambos.",
+    paidAudience: "El contenido de marca no puede tener visibilidad privada.",
+    paidPublic: "El contenido de marca no puede tener visibilidad privada. Elige Todo el mundo o Amigos.",
+    processing: "Tu vídeo puede tardar unos minutos en procesarse y aparecer en tu perfil de TikTok.",
+    ownHint: "Tu vídeo se etiquetará como «Contenido promocional».",
+    paidHint: "Tu vídeo se etiquetará como «Colaboración pagada».",
     brandConsent: "También acepto la política de contenido de marca de TikTok.",
     policy: "Política de contenido de marca",
     title: "Nuevo vídeo", previewLabel: "Vista previa", shorten: "Acorta la descripción para esta plataforma.",
@@ -174,14 +198,14 @@ const copy = {
     comments: "Permitir comentarios",
     duet: "Permitir Dúo",
     stitch: "Permitir Pegar",
-    ownBrand: "Promocionar mi propia marca",
-    paidBrand: "Promocionar otra marca",
+    ownBrand: "Tu marca",
+    paidBrand: "Contenido de marca",
     maxDuration: "Duración máxima en segundos",
     contentConsent: "Confirmo que puedo publicar este vídeo en la cuenta seleccionada.",
     youtubeTerms: "Condiciones de YouTube",
     instagramConsent: "Confirmo que este Reel se publicará de forma pública.",
     tiktokConsent: "Confirmo estos ajustes y acepto la confirmación de uso de música de TikTok.",
-    music: "Confirmación de uso de música de TikTok",
+    music: "Confirmación de uso de música",
     invalidFile: "Elige un vídeo MP4, MOV o WebM de hasta 2 GB.",
     invalidTime: "Elige una fecha y una hora futuras.",
     tooClose: "Elige una hora con al menos 15 minutos de margen.",
@@ -194,12 +218,20 @@ const copy = {
   },
   "pt-br": {
     captionTotal: 'Título e descrição',
-    disclosure: "Este vídeo promove uma marca ou um produto",
-    chooseBrand: "Indique de quem é a marca promovida.",
-    paidAudience: "Parcerias pagas precisam estar visíveis para todos ou para seguidores mútuos.",
-    processing: "Após o envio ao TikTok, o vídeo pode levar alguns minutos para aparecer no seu perfil.",
-    ownHint: "O TikTok marcará o vídeo como conteúdo promocional.",
-    paidHint: "O TikTok marcará o vídeo como parceria paga.",
+    disclosure: "Divulgação de conteúdo",
+    disclosureHint: "Indique se este conteúdo promove você, uma marca, um produto ou um serviço.",
+    ownBrandHint: "Você está promovendo a si mesmo ou o seu negócio.",
+    paidBrandHint: "Você está promovendo outra marca ou um terceiro.",
+    declareMusic: "Ao publicar, você concorda com a {music} do TikTok.",
+    declareBrand: "Ao publicar, você concorda com a {policy} e a {music} do TikTok.",
+    cannotPost: "No momento, não é possível publicar no TikTok. Tente novamente mais tarde.",
+    tooLong: "O vídeo é mais longo do que esta conta do TikTok permite ({n} s).",
+    chooseBrand: "Indique se o conteúdo promove você, um terceiro ou ambos.",
+    paidAudience: "Conteúdo de marca não pode ter visibilidade privada.",
+    paidPublic: "Conteúdo de marca não pode ter visibilidade privada. Escolha Todos ou Amigos.",
+    processing: "O vídeo pode levar alguns minutos para ser processado e aparecer no seu perfil do TikTok.",
+    ownHint: "Seu vídeo será marcado como “Conteúdo promocional”.",
+    paidHint: "Seu vídeo será marcado como “Parceria paga”.",
     brandConsent: "Também concordo com a política de conteúdo de marca do TikTok.",
     policy: "Política de conteúdo de marca",
     title: "Novo vídeo", previewLabel: "Prévia", shorten: "Encurte a descrição para esta plataforma.",
@@ -234,14 +266,14 @@ const copy = {
     comments: "Permitir comentários",
     duet: "Permitir Dueto",
     stitch: "Permitir Costura",
-    ownBrand: "Promover minha marca",
-    paidBrand: "Promover outra marca",
+    ownBrand: "Sua marca",
+    paidBrand: "Conteúdo de marca",
     maxDuration: "Duração máxima em segundos",
     contentConsent: "Confirmo que posso publicar este vídeo na conta selecionada.",
     youtubeTerms: "Termos do YouTube",
     instagramConsent: "Confirmo que este Reel será publicado de forma pública.",
     tiktokConsent: "Confirmo estes ajustes e concordo com a confirmação de uso de música do TikTok.",
-    music: "Confirmação de uso de música do TikTok",
+    music: "Confirmação de uso de música",
     invalidFile: "Escolha um vídeo MP4, MOV ou WebM de até 2 GB.",
     invalidTime: "Escolha uma data e um horário futuros.",
     tooClose: "Escolha um horário com pelo menos 15 minutos de antecedência.",
@@ -254,12 +286,20 @@ const copy = {
   },
   de: {
     captionTotal: 'Titel und Beschreibung',
-    disclosure: "Dieses Video bewirbt eine Marke oder ein Produkt",
-    chooseBrand: "Wähle, wessen Marke du bewirbst.",
-    paidAudience: "Bezahlte Partnerschaften müssen für alle oder für gegenseitige Follower sichtbar sein.",
-    processing: "Nach dem Senden an TikTok kann es einige Minuten dauern, bis dein Video im Profil erscheint.",
-    ownHint: "TikTok kennzeichnet das Video als Werbeinhalt.",
-    paidHint: "TikTok kennzeichnet das Video als bezahlte Partnerschaft.",
+    disclosure: "Offenlegung von Inhalten",
+    disclosureHint: "Gib an, ob dieser Inhalt dich, eine Marke, ein Produkt oder eine Dienstleistung bewirbt.",
+    ownBrandHint: "Du bewirbst dich selbst oder dein eigenes Unternehmen.",
+    paidBrandHint: "Du bewirbst eine andere Marke oder einen Dritten.",
+    declareMusic: "Mit dem Posten stimmst du TikToks {music} zu.",
+    declareBrand: "Mit dem Posten stimmst du TikToks {policy} und {music} zu.",
+    cannotPost: "Du kannst gerade nicht auf TikTok posten. Versuche es später erneut.",
+    tooLong: "Das Video ist länger, als dieses TikTok-Konto erlaubt ({n} s).",
+    chooseBrand: "Gib an, ob dein Inhalt dich, einen Dritten oder beide bewirbt.",
+    paidAudience: "Markeninhalte können nicht auf privat gestellt werden.",
+    paidPublic: "Markeninhalte können nicht auf privat gestellt werden. Wähle Alle oder Freunde.",
+    processing: "Es kann einige Minuten dauern, bis dein Video verarbeitet ist und in deinem TikTok-Profil erscheint.",
+    ownHint: "Dein Video wird als „Werbeinhalt“ gekennzeichnet.",
+    paidHint: "Dein Video wird als „Bezahlte Partnerschaft“ gekennzeichnet.",
     brandConsent: "Ich stimme auch der TikTok-Richtlinie für Markeninhalte zu.",
     policy: "Richtlinie für Markeninhalte",
     title: "Neues Video", previewLabel: "Vorschau", shorten: "Kürze die Beschreibung für diese Plattform.",
@@ -294,14 +334,14 @@ const copy = {
     comments: "Kommentare erlauben",
     duet: "Duett erlauben",
     stitch: "Stitch erlauben",
-    ownBrand: "Meine Marke bewerben",
-    paidBrand: "Andere Marke bewerben",
+    ownBrand: "Deine Marke",
+    paidBrand: "Markeninhalt",
     maxDuration: "Höchstdauer in Sekunden",
     contentConsent: "Ich bestätige, dass ich dieses Video auf dem ausgewählten Konto veröffentlichen darf.",
     youtubeTerms: "YouTube-Bedingungen",
     instagramConsent: "Ich bestätige, dass dieses Reel öffentlich erscheint.",
     tiktokConsent: "Ich bestätige diese Einstellungen und stimme TikToks Bestätigung zur Musiknutzung zu.",
-    music: "TikTok-Bestätigung zur Musiknutzung",
+    music: "Bestätigung zur Musiknutzung",
     invalidFile: "Wähle ein MP4-, MOV- oder WebM-Video mit bis zu 2 GB.",
     invalidTime: "Wähle Datum und Uhrzeit in der Zukunft.",
     tooClose: "Wähle einen Termin mit mindestens 15 Minuten Vorlauf.",
@@ -314,12 +354,20 @@ const copy = {
   },
   fr: {
     captionTotal: 'Titre et description',
-    disclosure: "Cette vidéo fait la promotion d’une marque ou d’un produit",
-    chooseBrand: "Indiquez de quelle marque vous faites la promotion.",
-    paidAudience: "Les partenariats rémunérés doivent être visibles pour tout le monde ou pour les abonnés réciproques.",
-    processing: "Après l’envoi à TikTok, la vidéo peut mettre quelques minutes à apparaître sur votre profil.",
-    ownHint: "TikTok indiquera que cette vidéo est un contenu promotionnel.",
-    paidHint: "TikTok indiquera qu’il s’agit d’un partenariat rémunéré.",
+    disclosure: "Divulgation du contenu",
+    disclosureHint: "Indiquez si ce contenu fait votre promotion ou celle d’une marque, d’un produit ou d’un service.",
+    ownBrandHint: "Vous faites votre propre promotion ou celle de votre entreprise.",
+    paidBrandHint: "Vous faites la promotion d’une autre marque ou d’un tiers.",
+    declareMusic: "En publiant, vous acceptez la {music} de TikTok.",
+    declareBrand: "En publiant, vous acceptez la {policy} et la {music} de TikTok.",
+    cannotPost: "Vous ne pouvez pas publier sur TikTok pour le moment. Réessayez plus tard.",
+    tooLong: "La vidéo dépasse la durée autorisée pour ce compte TikTok ({n} s).",
+    chooseBrand: "Indiquez si votre contenu fait votre promotion, celle d’un tiers ou les deux.",
+    paidAudience: "Un contenu de marque ne peut pas être privé.",
+    paidPublic: "Un contenu de marque ne peut pas être privé. Choisissez Tout le monde ou Amis.",
+    processing: "Le traitement de votre vidéo peut prendre quelques minutes avant qu’elle n’apparaisse sur votre profil TikTok.",
+    ownHint: "Votre vidéo portera la mention « Contenu promotionnel ».",
+    paidHint: "Votre vidéo portera la mention « Partenariat rémunéré ».",
     brandConsent: "J’accepte également la politique de contenu de marque de TikTok.",
     policy: "Politique de contenu de marque",
     title: "Nouvelle vidéo", previewLabel: "Aperçu", shorten: "Raccourcissez la description pour cette plateforme.",
@@ -354,14 +402,14 @@ const copy = {
     comments: "Autoriser les commentaires",
     duet: "Autoriser les Duos",
     stitch: "Autoriser les Collages",
-    ownBrand: "Promouvoir ma marque",
-    paidBrand: "Promouvoir une autre marque",
+    ownBrand: "Votre marque",
+    paidBrand: "Contenu de marque",
     maxDuration: "Durée maximale en secondes",
     contentConsent: "Je confirme avoir le droit de publier cette vidéo sur le compte sélectionné.",
     youtubeTerms: "Conditions de YouTube",
     instagramConsent: "Je confirme que ce Reel sera publié en mode public.",
     tiktokConsent: "Je confirme ces réglages et j’accepte la confirmation d’utilisation de la musique de TikTok.",
-    music: "Confirmation d’utilisation de la musique de TikTok",
+    music: "Confirmation d’utilisation de la musique",
     invalidFile: "Choisissez une vidéo MP4, MOV ou WebM de 2 Go maximum.",
     invalidTime: "Choisissez une date et une heure à venir.",
     tooClose: "Choisissez un horaire dans au moins 15 minutes.",
@@ -383,6 +431,10 @@ const privacyLabels = {
 };
 const field = 'min-h-11 w-full rounded-lg border border-[#dce3ef] bg-white px-3 text-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#2854ec]';
 const button = 'rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
+/** Fills {name} placeholders with links, keeping each language's word order. */
+function declaration(template: string, links: Record<string, ReactNode>): ReactNode[] {
+  return template.split(/(\{[a-z]+\})/).map((part, index) => links[part.slice(1, -1)] ?? <span key={index}>{part}</span>);
+}
 const defaultTik = { allowComments: false, allowDuet: false, allowStitch: false, brandOrganic: false, brandedContent: false };
 
 export function Composer({ lang, channels, initial, onClose, onScheduled }: {
@@ -415,6 +467,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
   const [tikPrivacy, setTikPrivacy] = useState('');
   const [creator, setCreator] = useState<TikTokCreator | null>(null);
   const [creatorFailed, setCreatorFailed] = useState(false);
+  const [creatorBlocked, setCreatorBlocked] = useState(false);
   const [creatorRetry, setCreatorRetry] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -442,11 +495,16 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
   useEffect(() => {
     setCreator(null);
     setCreatorFailed(false);
+    setCreatorBlocked(false);
     if (!isTikTok) return;
     const controller = new AbortController();
     void studioRequest<{ creator: TikTokCreator }>('?creatorFor=' + encodeURIComponent(channelId), { signal: controller.signal })
       .then((result) => { if (!controller.signal.aborted) setCreator(result.creator); })
-      .catch(() => { if (!controller.signal.aborted) setCreatorFailed(true); });
+      .catch((failure) => {
+        if (controller.signal.aborted) return;
+        setCreatorBlocked(failure instanceof StudioError && failure.code === 'tiktok_cannot_post');
+        setCreatorFailed(true);
+      });
     return () => controller.abort();
   }, [channelId, creatorRetry, isTikTok]);
 
@@ -495,6 +553,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
   const validPrivacy = !!creator?.privacy_level_options.includes(tikPrivacy) && (!tiktok.brandedContent || allowsPaidPartnership(tikPrivacy));
   const validDuration = !!creator && !!measured && measured.file === file && measured.seconds > 0 && measured.seconds <= creator.max_video_post_duration_sec;
   const paidUnavailable = !!tikPrivacy && !allowsPaidPartnership(tikPrivacy);
+  const tooLong = !!creator && !!measured && measured.file === file && measured.seconds > creator.max_video_post_duration_sec;
   function changeTikTokOption(key: keyof typeof defaultTik, checked: boolean) {
     setTiktok(current => ({ ...current, [key]: checked }));
     setConsent(false);
@@ -510,13 +569,14 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     [!captionTooLong, 'description', c.shorten],
     [!isYouTube || Boolean(visibility), 'visibility', c.visibility],
     [!isYouTube || Boolean(audience), 'audience', c.audience],
-    [!isTikTok || Boolean(creator), 'creator', creatorFailed ? c.tryAgain : c.loadingCreator],
+    [!isTikTok || Boolean(creator), 'creator', creatorBlocked ? c.cannotPost : creatorFailed ? c.tryAgain : c.loadingCreator],
     [!isTikTok || validDuration, 'video', c.maxDuration + (creator ? ' · ' + creator.max_video_post_duration_sec : '')],
     [!isTikTok || validPrivacy, 'tik-privacy', c.visibility],
     [!isTikTok || !disclosure || tiktok.brandOrganic || tiktok.brandedContent, 'brand', c.chooseBrand],
     [!manual || Boolean(publishDay), 'publish-day', c.day],
     [!manual || Boolean(publishTime), 'publish-time', c.time],
-    [consent, 'consent', c.confirm],
+    // TikTok: pressing the button under the TikTok declaration is the explicit consent (content sharing guidelines).
+    [isTikTok || consent, 'consent', c.confirm],
   ];
   const missing = requirements.find(([complete]) => !complete);
 
@@ -624,28 +684,29 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
             </div>}
             {isTikTok && (creator ? <div className="space-y-3 rounded-xl bg-[#f3f6fb] p-3">
               <p className="text-sm font-semibold">{creator.creator_nickname} · {c.maxDuration} {creator.max_video_post_duration_sec}</p>
+              {tooLong && <p role="alert" className="text-sm text-rose-800">{c.tooLong.replace('{n}', String(creator.max_video_post_duration_sec))}</p>}
               <label className="grid gap-1.5 text-sm font-semibold">{c.visibility}
                 <select data-field="tik-privacy" required value={tikPrivacy} onChange={(event) => { setTikPrivacy(event.target.value); setConsent(false); }} className={field}>
                   <option value="">{c.choose}</option>
-                  {creator.privacy_level_options.map((value) => <option key={value} value={value} disabled={tiktok.brandedContent && !allowsPaidPartnership(value)}>{privacyLabels[lang][value as keyof typeof privacyLabels.ru] ?? value}</option>)}
+                  {creator.privacy_level_options.map((value) => <option key={value} value={value} disabled={tiktok.brandedContent && !allowsPaidPartnership(value)} title={tiktok.brandedContent && !allowsPaidPartnership(value) ? c.paidAudience : undefined}>{privacyLabels[lang][value as keyof typeof privacyLabels.ru] ?? value}</option>)}
                 </select>
               </label>
               {([{ key: 'allowComments', label: c.comments, disabled: creator.comment_disabled }, { key: 'allowDuet', label: c.duet, disabled: creator.duet_disabled }, { key: 'allowStitch', label: c.stitch, disabled: creator.stitch_disabled }] as const).map(({ key, label, disabled }) => (
-                <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={disabled} checked={tiktok[key]} onChange={event => changeTikTokOption(key, event.target.checked)} className="accent-[#2854ec]" />{label}</label>
+                <label key={key} className={cn('flex items-center gap-2 text-sm', disabled && 'cursor-not-allowed text-slate-400')}><input type="checkbox" disabled={disabled} checked={tiktok[key]} onChange={event => changeTikTokOption(key, event.target.checked)} className="accent-[#2854ec]" />{label}</label>
               ))}
-              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" className="accent-[#2854ec]" checked={disclosure} onChange={event => {
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" role="switch" className="mt-0.5 accent-[#2854ec]" checked={disclosure} onChange={event => {
                 setDisclosure(event.target.checked);
                 setTiktok(current => ({ ...current, brandOrganic: false, brandedContent: false }));
                 setConsent(false);
-              }} />{c.disclosure}</label>
+              }} /><span><span className="block font-semibold">{c.disclosure}</span><span className="block text-xs text-slate-600">{c.disclosureHint}</span></span></label>
               {disclosure && <div className="space-y-2 border-s-2 border-slate-300 ps-3 text-sm">
-                <label className="flex items-center gap-2"><input data-field="brand" type="checkbox" checked={tiktok.brandOrganic} onChange={event => changeTikTokOption('brandOrganic', event.target.checked)} />{c.ownBrand}</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={tiktok.brandedContent} disabled={paidUnavailable} onChange={event => changeTikTokOption('brandedContent', event.target.checked)} />{c.paidBrand}</label>
+                <label className="flex items-start gap-2"><input data-field="brand" type="checkbox" className="mt-0.5" checked={tiktok.brandOrganic} onChange={event => changeTikTokOption('brandOrganic', event.target.checked)} /><span><span className="block font-semibold">{c.ownBrand}</span><span className="block text-xs text-slate-600">{c.ownBrandHint}</span></span></label>
+                <label className={cn('flex items-start gap-2', paidUnavailable && 'cursor-not-allowed text-slate-400')} title={paidUnavailable ? c.paidPublic : undefined}><input type="checkbox" className="mt-0.5" checked={tiktok.brandedContent} disabled={paidUnavailable} onChange={event => changeTikTokOption('brandedContent', event.target.checked)} /><span><span className="block font-semibold">{c.paidBrand}</span><span className="block text-xs">{c.paidBrandHint}</span></span></label>
                 <p aria-live="polite">{tiktok.brandedContent ? c.paidHint : tiktok.brandOrganic ? c.ownHint : c.chooseBrand}</p>
-                {(paidUnavailable || tiktok.brandedContent) && <p>{c.paidAudience}</p>}
+                {(paidUnavailable || tiktok.brandedContent) && <p>{c.paidPublic}</p>}
               </div>}
               <p className="text-sm text-slate-600">{c.processing}</p>
-            </div> : <p tabIndex={-1} data-field={creatorFailed ? undefined : 'creator'} className="text-sm text-slate-700">{creatorFailed ? <>{c.creatorError} <button data-field="creator" type="button" className="font-semibold underline" onClick={() => setCreatorRetry((value) => value + 1)}>{c.tryAgain}</button></> : c.loadingCreator}</p>)}
+            </div> : <p tabIndex={-1} data-field={creatorFailed && !creatorBlocked ? undefined : 'creator'} className="text-sm text-slate-700">{creatorBlocked ? c.cannotPost : creatorFailed ? <>{c.creatorError} <button data-field="creator" type="button" className="font-semibold underline" onClick={() => setCreatorRetry((value) => value + 1)}>{c.tryAgain}</button></> : c.loadingCreator}</p>)}
             <label className="grid gap-1.5 text-sm font-semibold">{c.when}<select value={manual ? 'manual' : 'auto'} onChange={(event) => { setManual(event.target.value === 'manual'); setConsent(false); }} className={field}><option value="auto">{c.auto}</option><option value="manual">{c.manual}</option></select></label>
             {manual && <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-semibold">{c.day}
@@ -657,10 +718,9 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
               <p className="text-xs text-slate-600 sm:col-span-2">{c.timezone} · {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
             </div>}
           </div>
-          {selected && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
-            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isTikTok ? c.tiktokConsent : isYouTube ? c.contentConsent : c.instagramConsent}{isTikTok && tiktok.brandedContent && ' ' + c.brandConsent}</span></label>
-            {(isTikTok || isYouTube) && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href={isTikTok ? 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en' : 'https://www.youtube.com/t/terms'} target="_blank" rel="noreferrer">{isTikTok ? c.music : c.youtubeTerms}</a>}
-            {isTikTok && tiktok.brandedContent && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline" href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer">{c.policy}</a>}
+          {selected && !isTikTok && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
+            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : c.instagramConsent}</span></label>
+            {isYouTube && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c.youtubeTerms}</a>}
           </div>}
         </fieldset>
         <footer className="sticky bottom-0 border-t border-[#e5eaf4] bg-white px-5 py-4 sm:px-7">
@@ -669,6 +729,10 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
             <span>{saving ? c.scheduling : c.uploading + ' · ' + progress + '%'}</span>
             <progress aria-label={saving ? c.scheduling : c.uploading} value={saving ? undefined : progress} max={100} className="block h-2 w-full accent-[#2854ec]" />
           </div>}
+          {isTikTok && creator && <p data-testid="tiktok-declaration" className="mb-3 text-sm text-slate-700">{declaration(tiktok.brandedContent ? c.declareBrand : c.declareMusic, {
+            music: <a key="music" className="text-[#214bbb] underline underline-offset-2" href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noreferrer">{c.music}</a>,
+            policy: <a key="policy" className="text-[#214bbb] underline underline-offset-2" href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noreferrer">{c.policy}</a>,
+          })}</p>}
           <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
             {!busy && missing && <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
               <span className="text-slate-600">{c.nextField}</span>

@@ -5,7 +5,7 @@ import { createVideoRequest } from '@/lib/autopost/post-request';
 import { fail, ok } from '@/lib/autopost/http';
 import { listMobileChannels, presentPost } from '@/lib/autopost/present';
 import { AutopostError, maintain, mobileV1Platforms, ownedChannel } from '@/lib/autopost/service';
-import { SocialApi, SocialApiError } from '@/lib/autopost/social/api';
+import { SocialApi, SocialApiError, TIKTOK_CANNOT_POST, TIKTOK_CANNOT_POST_MESSAGE, tikTokCannotPost } from '@/lib/autopost/social/api';
 import { preferredInstagramLogin, studioBlocksNetwork, studioChannelNetwork, studioSocialEnabled } from '@/lib/autopost/social/config';
 import { isStudioMastodonAccount } from '@/lib/autopost/social/mastodon-oauth';
 import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
@@ -32,6 +32,7 @@ export async function GET(req: Request) {
       return ok({ creator: await new SocialApi().creatorInfo(token) });
     } catch (error) {
       if (error instanceof AutopostError) return fail(error.status, error.code, error.message, error.extra);
+      if (tikTokCannotPost(error)) return fail(403, TIKTOK_CANNOT_POST, TIKTOK_CANNOT_POST_MESSAGE);
       if (error instanceof SocialApiError && error.code === 'auth') {
         return fail(409, 'channel_lost', 'Reconnect the TikTok account');
       }

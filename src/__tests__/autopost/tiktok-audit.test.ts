@@ -33,19 +33,19 @@ describe('TikTok before the Direct Post audit', () => {
     expect(tikTokAudited()).toBe(true);
   });
 
-  it('offers only Only me while unaudited and every TikTok option once audited', async () => {
-    expect((await creatorApi().creatorInfo('token')).privacy_level_options).toEqual(['SELF_ONLY']);
+  it('shows every TikTok option to the creator, audited or not', async () => {
+    expect((await creatorApi().creatorInfo('token')).privacy_level_options).toEqual(ALL);
     vi.stubEnv('AUTOPOST_TIKTOK_AUDITED', 'true');
     expect((await creatorApi().creatorInfo('token')).privacy_level_options).toEqual(ALL);
   });
 
-  it('gives the phone only the private choice while unaudited', async () => {
+  it('gives the phone every TikTok option while unaudited', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ error: { code: 'ok' }, data: creatorData }));
     const request = () => publishOptions(new Request('https://tubeforge.co/api/v1/mobile/channels/tiktok-channel/publish-options', {
       headers: { 'x-forge-key': 'tf_fixture' } }), { params: Promise.resolve({ id: 'tiktok-channel' }) });
     const unaudited = await request();
     expect(unaudited.status).toBe(200);
-    expect((await unaudited.json()).creator.privacy_level_options).toEqual(['SELF_ONLY']);
+    expect((await unaudited.json()).creator.privacy_level_options).toEqual(ALL);
     vi.stubEnv('AUTOPOST_TIKTOK_AUDITED', 'true');
     expect((await (await request()).json()).creator.privacy_level_options).toEqual(ALL);
   });
@@ -88,5 +88,15 @@ describe('TikTok before the Direct Post audit', () => {
     vi.stubEnv('AUTOPOST_TIKTOK_AUDITED', 'true');
     expect((await advanceDelivery(state, input, async s => { saved.push(s); }, api)).stage).toBe('processing');
     expect(calls.some(url => url.endsWith('/video/init/'))).toBe(true);
+  });
+});
+
+describe('TikTok creator who cannot post', () => {
+  it.each(['spam_risk_too_many_posts', 'spam_risk_user_banned_from_posting', 'reached_active_user_cap'])('answers %s with tiktok_cannot_post', async code => {
+    vi.stubGlobal('fetch', async () => Response.json({ error: { code, message: 'blocked' } }, { status: 403 }));
+    const response = await publishOptions(new Request('https://tubeforge.co/api/v1/mobile/channels/tiktok-channel/publish-options', {
+      headers: { 'x-forge-key': 'tf_fixture' } }), { params: Promise.resolve({ id: 'tiktok-channel' }) });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: { code: 'tiktok_cannot_post' } });
   });
 });

@@ -17,14 +17,20 @@ export type TikTokCreator = z.infer<typeof CreatorInfo>;
 
 /**
  * AUTOPOST_TIKTOK_AUDITED=true once TikTok has approved the Direct Post audit. Until then TikTok accepts only
- * SELF_ONLY posts from this client (Content Posting API, content sharing guidelines): the creator options offer
- * only SELF_ONLY, and any other level is refused before it reaches TikTok.
+ * SELF_ONLY posts from this client. The creator still sees every privacy option TikTok returns (content sharing
+ * guidelines), and any level other than SELF_ONLY is refused with an explanation before it reaches TikTok.
  */
 export const tikTokAudited = () => process.env.AUTOPOST_TIKTOK_AUDITED === 'true';
 export const TIKTOK_PRIVATE_ONLY = 'tiktok_private_only';
 export const TIKTOK_PRIVATE_ONLY_MESSAGE = 'Until TikTok finishes its review, videos can only be posted as private';
 /** TikTok's 403 for a non-private post from an unaudited client. Final: retrying cannot change the answer. */
 export const TIKTOK_UNAUDITED = 'unaudited_client_can_only_post_to_private_accounts';
+/** creator_info codes that mean this creator cannot post right now; the form must stop and say so. */
+export const TIKTOK_CREATOR_BLOCKED = ['spam_risk_too_many_posts', 'spam_risk_user_banned_from_posting', 'reached_active_user_cap'];
+export const TIKTOK_CANNOT_POST = 'tiktok_cannot_post';
+export const TIKTOK_CANNOT_POST_MESSAGE = "You can't post to TikTok right now. Please try again later.";
+export const tikTokCannotPost = (error: unknown) =>
+  error instanceof SocialApiError && TIKTOK_CREATOR_BLOCKED.includes(error.providerCode);
 
 export class SocialApiError extends Error {
   constructor(
@@ -111,11 +117,9 @@ export class SocialApi {
     try { return record(raw.data); } catch { throw new SocialApiError('invalid_response', !mutating, mutating); }
   }
 
-  /** The phone and browser choices come from here, so an unaudited client offers only SELF_ONLY. */
+  /** The phone and browser choices come from here unchanged: the creator sees every option TikTok returns. */
   async creatorInfo(token: string): Promise<TikTokCreator> {
-    const creator = CreatorInfo.parse(await this.tik('post/publish/creator_info/query', token));
-    if (tikTokAudited()) return creator;
-    return { ...creator, privacy_level_options: creator.privacy_level_options.filter(level => level === 'SELF_ONLY') };
+    return CreatorInfo.parse(await this.tik('post/publish/creator_info/query', token));
   }
 
   async startTikTok(token: string, caption: string, videoUrl: string, s: TikTokPostSettings): Promise<string> {
