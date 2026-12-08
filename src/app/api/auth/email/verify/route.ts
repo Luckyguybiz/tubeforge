@@ -15,6 +15,7 @@ import { db } from '@/server/db';
 import { hashCode, normalizeEmail } from '@/lib/email-code';
 import { rateLimit } from '@/lib/rate-limit';
 import { createLogger } from '@/lib/logger';
+import { checkReviewCode, isReviewEmail } from '@/lib/autopost/review';
 
 export const runtime = 'nodejs';
 
@@ -65,6 +66,12 @@ export async function POST(req: NextRequest) {
       },
       { status: 429 },
     );
+  }
+
+  if (isReviewEmail(email)) {
+    return checkReviewCode(email, parsed.code)
+      ? NextResponse.json({ ok: true })
+      : NextResponse.json({ ok: false, error: 'invalid_code' }, { status: 400 });
   }
 
   // Look up the active token. We DON'T call consumeCode() here because the

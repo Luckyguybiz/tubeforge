@@ -15,6 +15,7 @@ import { issueCode, normalizeEmail, CODE_TTL_MS } from '@/lib/email-code';
 import { sendEmail, sendEmailWithReceipt } from '@/lib/email';
 import { rateLimit } from '@/lib/rate-limit';
 import { createLogger } from '@/lib/logger';
+import { isReviewEmail } from '@/lib/autopost/review';
 
 export const runtime = 'nodejs';
 
@@ -92,6 +93,8 @@ export async function POST(req: NextRequest) {
     // Without the age gate every address gets the code, so a failed delivery can be reported without telling whether an account exists.
     const open = autopost && !ageGateEnabled();
     const ttlMinutes = Math.floor(CODE_TTL_MS / 60000);
+    // Store reviewers sign in with the fixed review code (AUTOPOST_REVIEW_CODE); nothing is mailed.
+    if (autopost && isReviewEmail(email)) return NextResponse.json({ ok: true, ttlMinutes });
     if (autopost && !confirmed && !open) {
       const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
       if (!existing) return NextResponse.json({ ok: true, ttlMinutes });

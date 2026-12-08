@@ -20,6 +20,8 @@ import type { Plan, Role } from '@prisma/client';
 import { db } from '@/server/db';
 import { env } from '@/lib/env';
 import { consumeCode, normalizeEmail } from '@/lib/email-code';
+import { checkReviewCode, isReviewEmail } from '@/lib/autopost/review';
+import { rateLimit } from '@/lib/rate-limit';
 import { verifyPassword } from '@/lib/password';
 
 // Capture last auth error for diagnostics
@@ -75,7 +77,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
           return null;
         }
         const email = normalizeEmail(rawEmail);
-        const result = await consumeCode(email, rawCode);
+        let result: { ok: true } | { ok: false; reason: string };
+        if (isReviewEmail(email)) {
+          const limit = await rateLimit({ identifier: `auth:email:verify:email:${email}`, limit: 5, window: 15 * 60 });
+          result = limit.success && checkReviewCode(email, rawCode) ? { ok: true } : { ok: false, reason: limit.success ? 'invalid' : 'rate_limited' };
+        } else {
+          result = await consumeCode(email, rawCode);
+        }
         if (!result.ok) {
           authLog.warn('email-code authorize rejected', { email, reason: result.reason });
           return null;
