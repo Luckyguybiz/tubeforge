@@ -13,6 +13,11 @@ const tiktokTerms = 'https://www.tiktok.com/legal/terms-of-service';
 const googlePrivacy = 'https://policies.google.com/privacy';
 const googleUserDataPolicy = 'https://developers.google.com/terms/api-services-user-data-policy#limited-use';
 const googlePermissions = 'https://security.google.com/settings/security/permissions';
+const metaPrivacy = 'https://www.facebook.com/privacy/policy';
+const threadsPrivacy = 'https://help.instagram.com/515230437301944';
+const pinterestPrivacy = 'https://policy.pinterest.com/privacy-policy';
+const linkedinPrivacy = 'https://www.linkedin.com/legal/privacy-policy';
+const xPrivacy = 'https://x.com/privacy';
 const contacts = [
   { label: AUTOPOST_PRIVACY_EMAIL, href: `mailto:${AUTOPOST_PRIVACY_EMAIL}` },
   { label: AUTOPOST_SUPPORT_EMAIL, href: `mailto:${AUTOPOST_SUPPORT_EMAIL}` },
@@ -21,7 +26,7 @@ const contacts = [
 export const autopostPrivacy = {
   en: {
     title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 2 December 2026',
+    revision: 'Revised 8 December 2026',
     sections: [
       {
         heading: 'Data we use',
@@ -39,6 +44,22 @@ export const autopostPrivacy = {
           'Availability depends on the account type and platform review. Disconnecting removes our saved tokens and connection. We also request TikTok revocation. A Meta grant may cover several channels, so remove the app in Facebook application settings to revoke the full grant at Meta.',
         ],
         links: [{ label: 'TikTok Privacy Policy', href: tiktokPrivacy }],
+      },
+      {
+        heading: 'Threads, Facebook and other networks',
+        paragraphs: [
+          'You can also connect Threads, Facebook Pages, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug and Nostr. Each network asks for your consent on its own page and lists the permissions we request.',
+          'From each network we receive the account or channel identifier, name, picture, the permissions you granted and access tokens. We use them only to show which account is connected, list destinations you pick (such as a Pinterest board or a Facebook Page), publish the videos and captions you confirm and check the result. For Threads we request threads_basic to show your profile name and threads_content_publish to publish the posts you schedule. We do not read private messages, follower lists or other people\'s content, and we do not request advertising access.',
+          'Access tokens are encrypted on our server. Disconnecting a channel deletes its saved tokens. You can also remove Auto Post Scheduler in the network\'s own settings; for Threads, open Settings, Account, Website permissions. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data, we delete the Threads connection we store and give Meta a confirmation code you can quote to us.',
+          'We do not sell data from these networks, use it to build advertising profiles or share it beyond the providers that host the service.',
+        ],
+        links: [
+          { label: 'Meta Privacy Policy', href: metaPrivacy },
+          { label: 'Threads Supplemental Privacy Policy', href: threadsPrivacy },
+          { label: 'Pinterest Privacy Policy', href: pinterestPrivacy },
+          { label: 'LinkedIn Privacy Policy', href: linkedinPrivacy },
+          { label: 'X Privacy Policy', href: xPrivacy },
+        ],
       },
       {
         heading: 'YouTube API Services and Google user data',
@@ -76,7 +97,7 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 2 декабря 2026',
+    revision: 'Редакция от 8 декабря 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
@@ -94,6 +115,22 @@ export const autopostPrivacy = {
           'Доступность зависит от типа аккаунта и проверки платформы. При отключении мы удаляем сохранённые токены и подключение, а также запрашиваем отзыв доступа у TikTok. Разрешение Meta может относиться к нескольким каналам. Для полного отзыва разрешения на стороне Meta удалите приложение в настройках приложений Facebook.',
         ],
         links: [{ label: 'Политика конфиденциальности TikTok', href: tiktokPrivacy }],
+      },
+      {
+        heading: 'Threads, Facebook и другие сети',
+        paragraphs: [
+          'Также можно подключить Threads, страницы Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug и Nostr. Каждая сеть спрашивает ваше согласие на своей странице и показывает, какие разрешения мы запрашиваем.',
+          'От каждой сети мы получаем идентификатор аккаунта или канала, название, изображение, выданные разрешения и токены доступа. Мы используем их только чтобы показать, какой аккаунт подключён, вывести выбранные вами места публикации (например, доску Pinterest или страницу Facebook), опубликовать подтверждённые вами ролики и подписи и проверить результат. В Threads мы запрашиваем threads_basic, чтобы показать имя профиля, и threads_content_publish, чтобы публиковать запланированные вами посты. Мы не читаем личные сообщения, списки подписчиков и чужие публикации и не запрашиваем доступ к рекламе.',
+          'Токены доступа зашифрованы на сервере. При отключении канала сохранённые токены удаляются. Приложение можно убрать и в настройках самой сети; в Threads откройте «Настройки», «Аккаунт», «Разрешения веб-сайтов». Если вы удалите приложение в Threads, подключение перестанет работать, а мы сохраним запись об этом. Если вы попросите Meta удалить ваши данные, мы удалим сохранённое подключение Threads и передадим Meta код подтверждения, который вы можете сообщить нам.',
+          'Мы не продаём данные из этих сетей, не строим по ним рекламные профили и не передаём их никому, кроме поставщиков, на которых работает сервис.',
+        ],
+        links: [
+          { label: 'Политика конфиденциальности Meta', href: metaPrivacy },
+          { label: 'Дополнительная политика конфиденциальности Threads', href: threadsPrivacy },
+          { label: 'Политика конфиденциальности Pinterest', href: pinterestPrivacy },
+          { label: 'Политика конфиденциальности LinkedIn', href: linkedinPrivacy },
+          { label: 'Политика конфиденциальности X', href: xPrivacy },
+        ],
       },
       {
         heading: 'YouTube API Services и данные Google',

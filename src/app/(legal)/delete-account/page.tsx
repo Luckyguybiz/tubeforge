@@ -9,9 +9,28 @@ export const metadata: Metadata = {
 
 const deletionUrl = `mailto:${AUTOPOST_PRIVACY_EMAIL}?subject=${encodeURIComponent('Delete my Auto Post Scheduler account')}`;
 
-export default function AutopostDeleteAccountPage() {
+type Props = { searchParams: Promise<{ confirmation?: string | string[] }> };
+
+export default async function AutopostDeleteAccountPage({ searchParams }: Props) {
+  const raw = (await searchParams).confirmation;
+  const confirmation = typeof raw === 'string' && /^[0-9a-f]{16}$/.test(raw) ? raw : null;
   return (
     <>
+      {confirmation && (
+        <section aria-live="polite" className="mb-8 rounded-lg bg-muted p-4 text-sm leading-relaxed">
+          <h2 className="mb-2 text-base font-bold">Threads data deletion completed</h2>
+          <p className="mb-2">
+            We received your request from Meta and deleted the Threads connection we stored for your profile.
+            Confirmation code: <code className="font-mono font-semibold">{confirmation}</code>.
+            Quote this code if you contact us at {AUTOPOST_PRIVACY_EMAIL}.
+          </p>
+          <p lang="ru">
+            Мы получили ваш запрос от Meta и удалили сохранённое подключение Threads.
+            Код подтверждения: <code className="font-mono font-semibold">{confirmation}</code>.
+            Сообщите его, если напишете нам на {AUTOPOST_PRIVACY_EMAIL}.
+          </p>
+        </section>
+      )}
       <h1 className="mb-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Delete your Auto Post Scheduler account</h1>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
         Enter your account email in the request form. We will verify that you own the account before deleting it.

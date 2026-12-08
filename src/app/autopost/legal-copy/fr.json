@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Politique de confidentialité",
     "shortTitle": "Confidentialité",
-    "revision": "Mise à jour le 2 décembre 2026",
+    "revision": "Mise à jour le 8 décembre 2026",
     "lead": [
       "Auto Post Scheduler publie vos vidéos selon le calendrier des chaînes connectées. Cette page explique quelles données sont nécessaires, où elles sont conservées et comment les supprimer.",
       "Le service est exploité par TubeForge. Dans ce document, « nous » désigne TubeForge."
@@ -118,6 +118,48 @@
               {
                 "label": "Politique de confidentialité de TikTok",
                 "url": "https://www.tiktok.com/legal/privacy-policy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Threads, Facebook et autres réseaux",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Vous pouvez aussi connecter Threads, des Pages Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr. Chaque réseau demande votre accord sur sa propre page et indique les autorisations que nous demandons."
+          },
+          {
+            "kind": "text",
+            "text": "Chaque réseau nous transmet l'identifiant du compte ou de la chaîne, son nom, son image, les autorisations accordées et des jetons d'accès. Nous les utilisons uniquement pour afficher le compte connecté, lister les destinations que vous choisissez (par exemple un tableau Pinterest ou une Page Facebook), publier les vidéos et légendes que vous confirmez et vérifier le résultat. Pour Threads, nous demandons threads_basic pour afficher le nom du profil et threads_content_publish pour publier les posts que vous programmez. Nous ne lisons pas les messages privés, les listes d'abonnés ni le contenu d'autres personnes, et nous ne demandons pas d'accès publicitaire."
+          },
+          {
+            "kind": "text",
+            "text": "Les jetons d'accès sont chiffrés sur notre serveur. Déconnecter une chaîne supprime ses jetons enregistrés. Vous pouvez aussi retirer Auto Post Scheduler dans les paramètres du réseau ; sur Threads, ouvrez Paramètres, Compte, Autorisations de sites web. Si vous retirez l'app dans Threads, la connexion cesse de fonctionner et nous l'enregistrons. Si vous demandez à Meta de supprimer vos données, nous supprimons la connexion Threads enregistrée et transmettons à Meta un code de confirmation que vous pouvez nous communiquer."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Politique de confidentialité de Meta",
+                "url": "https://www.facebook.com/privacy/policy"
+              },
+              {
+                "label": "Politique de confidentialité complémentaire de Threads",
+                "url": "https://help.instagram.com/515230437301944"
+              },
+              {
+                "label": "Politique de confidentialité de Pinterest",
+                "url": "https://policy.pinterest.com/privacy-policy"
+              },
+              {
+                "label": "Politique de confidentialité de LinkedIn",
+                "url": "https://www.linkedin.com/legal/privacy-policy"
+              },
+              {
+                "label": "Politique de confidentialité de X",
+                "url": "https://x.com/privacy"
               }
             ]
           }

@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Política de privacidade",
     "shortTitle": "Privacidade",
-    "revision": "Revisão de 2 de dezembro de 2026",
+    "revision": "Revisão de 8 de dezembro de 2026",
     "lead": [
       "O Auto Post Scheduler publica seus vídeos nos canais conectados de acordo com a agenda. Esta página explica quais dados são necessários, onde são armazenados e como excluí-los.",
       "O serviço é operado por TubeForge. Neste documento, “nós” se refere a TubeForge."
@@ -118,6 +118,48 @@
               {
                 "label": "Política de Privacidade do TikTok",
                 "url": "https://www.tiktok.com/legal/privacy-policy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Threads, Facebook e outras redes",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Você também pode conectar Threads, páginas do Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr. Cada rede pede seu consentimento na própria página e mostra as permissões que solicitamos."
+          },
+          {
+            "kind": "text",
+            "text": "De cada rede recebemos o identificador da conta ou canal, nome, imagem, as permissões concedidas e tokens de acesso. Usamos esses dados apenas para mostrar qual conta está conectada, listar os destinos que você escolhe (como uma pasta do Pinterest ou uma página do Facebook), publicar os vídeos e legendas que você confirma e verificar o resultado. No Threads solicitamos threads_basic para mostrar o nome do perfil e threads_content_publish para publicar os posts que você agenda. Não lemos mensagens privadas, listas de seguidores nem conteúdo de outras pessoas e não solicitamos acesso a anúncios."
+          },
+          {
+            "kind": "text",
+            "text": "Os tokens de acesso são criptografados no nosso servidor. Ao desconectar um canal, excluímos os tokens salvos. Você também pode remover o Auto Post Scheduler nas configurações da rede; no Threads, abra Configurações, Conta, Permissões de sites. Se você remover o app no Threads, a conexão deixa de funcionar e registramos isso. Se você pedir à Meta para excluir seus dados, excluímos a conexão do Threads salva e enviamos à Meta um código de confirmação que você pode nos informar."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Política de Privacidade da Meta",
+                "url": "https://www.facebook.com/privacy/policy"
+              },
+              {
+                "label": "Política de Privacidade Complementar do Threads",
+                "url": "https://help.instagram.com/515230437301944"
+              },
+              {
+                "label": "Política de Privacidade do Pinterest",
+                "url": "https://policy.pinterest.com/privacy-policy"
+              },
+              {
+                "label": "Política de Privacidade do LinkedIn",
+                "url": "https://www.linkedin.com/legal/privacy-policy"
+              },
+              {
+                "label": "Política de Privacidade do X",
+                "url": "https://x.com/privacy"
               }
             ]
           }
