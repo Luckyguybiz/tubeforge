@@ -19,7 +19,7 @@ describe('Auto Post international landing pages', () => {
       const seo = metadata;
       const schema = landingSchema(locale, available);
       expect(schema.description).toBe(seo.description);
-      expect(schema.mentions).toMatchObject({ installUrl: 'https://global.app.mi.com/details?id=co.tubeforge.autopost' });
+      expect(schema.mentions).toMatchObject({ installUrl: 'https://play.google.com/store/apps/details?id=co.tubeforge.autopost' });
       expect(Boolean(schema.mentions?.downloadUrl)).toBe(available);
       expect(seo.openGraph?.description).toBe(seo.description);
       expect(seo.twitter?.description).toBe(seo.description);

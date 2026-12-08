@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import release from './android-build.json';
-import { androidDownloadCopy, xiaomiStoreUrl } from './android-download-copy';
+import { androidDownloadCopy, googlePlayUrl, xiaomiStoreUrl } from './android-download-copy';
 import { obtainiumImportUrl } from './android-updates';
 import { InstallStudio } from './InstallStudio';
 import { LandingEffects, LanguageMenu, PricingPlans } from './LandingClient';
@@ -152,7 +152,6 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
   const c = model.copy;
   const android = androidDownloadCopy[locale];
   const support = locale === 'en' ? '/support' : '/support?lang=' + locale;
-  const androidTest = locale === 'en' ? '/autopost/android-test' : '/autopost/android-test?lang=' + locale;
   const row = model.networks.live.slice(0, model.rowLimit);
   const more = model.networks.live.length - row.length;
   const megabytes = new Intl.NumberFormat(marketLang(locale), { maximumFractionDigits: 1 }).format(release.bytes / 1e6);
@@ -189,7 +188,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
           </div>
           <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
             <AppStoreBadge copy={c.appStore} />
-            <p className="max-w-[22rem] text-sm leading-snug text-[#5F6675]">{c.hero.android}. <a href="#download" className={link}>{c.hero.androidMore}</a></p>
+            <p className="max-w-[22rem] text-sm leading-snug text-[#5F6675]"><a href={googlePlayUrl} className={link}>{c.hero.android}</a>. <a href="#download" className={link}>{c.hero.androidMore}</a></p>
           </div>
         </div>
         <HeroMock model={model} />
@@ -270,7 +269,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
               <div className="pb-6 leading-relaxed text-[#4A5161]">
                 <p>{item.answer}</p>
                 {item.id === 'where' && <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                  <a href={androidTest} className={link}>{messages['androidTest.link'] ?? android.playTest}</a>
+                  <a href={googlePlayUrl} className={link}>{android.getPlay}</a>
                   <a href={xiaomiStoreUrl} className={link}>{android.getApps}</a>
                   <a href="#download" className={link}>{c.faq.whereDownload}</a>
                 </p>}
@@ -291,8 +290,8 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
           <div className="min-w-0 rounded-[20px] bg-[#F5F6F8] p-6">
             <h3 className="!text-lg font-semibold">{c.download.android}</h3>
             <div className="mt-3 flex flex-col items-start gap-1 text-[15px]">
+              <a href={googlePlayUrl} className={`inline-flex min-h-11 items-center ${link}`}>{android.getPlay}</a>
               <a href={xiaomiStoreUrl} className={`inline-flex min-h-11 items-center ${link}`}>{android.getApps}</a>
-              <a href={androidTest} className={`inline-flex min-h-11 items-center ${link}`}>{androidDownload ? android.playTest : messages['androidTest.link'] ?? android.playTest}</a>
               {androidDownload && <>
                 <a href={'/downloads/autopost/' + release.fileName} download={release.fileName} className={`inline-flex min-h-11 items-center ${link}`}>{android.button}</a>
                 <a href="https://apps.obtainium.imranr.dev/apps?q=Auto%20Post%20Scheduler" className={`inline-flex min-h-11 items-center ${link}`}>{android.catalog}</a>

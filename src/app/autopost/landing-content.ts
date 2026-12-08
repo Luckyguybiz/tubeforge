@@ -1,4 +1,4 @@
-import { androidDownloadCopy, xiaomiStoreUrl } from './android-download-copy';
+import { androidDownloadCopy, googlePlayUrl } from './android-download-copy';
 import release from './android-build.json';
 import type { Metadata } from 'next';
 import { PLAN_PRICES, type PaidPlan } from '@/lib/autopost/billing/plans';
@@ -93,7 +93,7 @@ export function landingSchema(locale: MarketLocale, androidDownload = false, net
     name: landingCopy[locale].hero.title, description: landingMeta(locale, networks).description,
     mentions: { '@type': 'MobileApplication', name: productName(locale), operatingSystem: 'Android ' + release.minimumAndroid + '+', softwareVersion: release.version,
       applicationCategory: 'BusinessApplication', inLanguage: studioLanguages.map(marketLang),
-      installUrl: xiaomiStoreUrl,
+      installUrl: googlePlayUrl,
       ...(androidDownload && { downloadUrl: 'https://tubeforge.co/downloads/autopost/' + release.fileName }),
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
     mainEntity: { '@type': 'MobileApplication', name: productName(locale), alternateName: productName(locale === 'ru' ? 'en' : 'ru'),
