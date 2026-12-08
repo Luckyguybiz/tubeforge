@@ -275,6 +275,10 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
   const [choice, setChoice] = useState<StudioLanguage | undefined>(initialLanguage ?? launchLanguage);
   const lang = choice ?? (isStudioLanguage(locale) ? locale : 'en');
   const market = extraMarketCopy(lang);
+  // A studio language restored from storage also drives the shared labels (support, install), or they stay in the site language.
+  useEffect(() => {
+    if ((lang === 'en' || lang === 'ru' || lang === 'es') && locale !== lang) setLocale(lang);
+  }, [lang, locale, setLocale]);
   useEffect(() => {
     try {
       if (initialLanguage) rememberLanguage(initialLanguage);

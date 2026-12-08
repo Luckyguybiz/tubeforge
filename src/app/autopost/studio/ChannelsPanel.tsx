@@ -11,7 +11,16 @@ import { VimeoIcon } from './VimeoIcon';
 import { TelegramPanel } from './TelegramPanel';
 import { ChannelSchedule } from './ChannelSchedule';
 import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
-import { studioRequest, platformLabel, type StudioChannel, type StudioData } from './studio-api';
+import { StudioError, studioRequest, platformLabel, type StudioChannel, type StudioData } from './studio-api';
+
+const channelRemoveCopy = {
+  ru: { action: 'Отключить', busy: 'Отключаем', confirm: 'Отключить «{title}» от студии? Доступ к аккаунту будет отозван, запланированные для него видео удалятся из студии. Уже опубликованное останется в {platform}.', uploading: 'Сейчас загружается видео. Попробуйте через несколько минут.', error: 'Не удалось отключить канал. Обновите страницу и попробуйте снова.' },
+  en: { action: 'Disconnect', busy: 'Disconnecting', confirm: 'Disconnect “{title}” from the studio? We revoke access to the account and remove its scheduled videos from the studio. Posts already published stay on {platform}.', uploading: 'A video is uploading right now. Try again in a few minutes.', error: 'Could not disconnect the channel. Refresh the page and try again.' },
+  es: { action: 'Desconectar', busy: 'Desconectando', confirm: '¿Desconectar «{title}» del estudio? Revocamos el acceso a la cuenta y quitamos del estudio sus videos programados. Lo ya publicado se queda en {platform}.', uploading: 'Se está subiendo un video. Inténtalo de nuevo en unos minutos.', error: 'No se pudo desconectar el canal. Actualiza la página e inténtalo de nuevo.' },
+  'pt-br': { action: 'Desconectar', busy: 'Desconectando', confirm: 'Desconectar “{title}” do estúdio? Revogamos o acesso à conta e removemos do estúdio os vídeos agendados. O que já foi publicado continua no {platform}.', uploading: 'Um vídeo está sendo enviado agora. Tente novamente em alguns minutos.', error: 'Não foi possível desconectar o canal. Atualize a página e tente novamente.' },
+  de: { action: 'Trennen', busy: 'Wird getrennt', confirm: '„{title}“ vom Studio trennen? Wir widerrufen den Zugriff auf das Konto und entfernen die geplanten Videos aus dem Studio. Bereits Veröffentlichtes bleibt auf {platform}.', uploading: 'Gerade wird ein Video hochgeladen. Versuche es in ein paar Minuten erneut.', error: 'Der Kanal konnte nicht getrennt werden. Lade die Seite neu und versuche es erneut.' },
+  fr: { action: 'Déconnecter', busy: 'Déconnexion', confirm: 'Déconnecter « {title} » du studio ? Nous révoquons l’accès au compte et retirons du studio ses vidéos programmées. Ce qui est déjà publié reste sur {platform}.', uploading: 'Une vidéo est en cours d’envoi. Réessayez dans quelques minutes.', error: 'Impossible de déconnecter la chaîne. Actualisez la page et réessayez.' },
+} as const;
 
 export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
@@ -168,6 +177,19 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
     } catch { setRemoveError(platform); }
     finally { setRemoving(null); }
   }
+  const [channelError, setChannelError] = useState<{ id: string; text: string } | null>(null);
+  async function disconnectOwned(channel: StudioChannel) {
+    const r = channelRemoveCopy[lang];
+    if (removing || !window.confirm(r.confirm.replace('{title}', channel.title).replace('{platform}', platformLabel[channel.platform]))) return;
+    setRemoving(channel.id);
+    setChannelError(null);
+    try {
+      await studioRequest('/channels/' + encodeURIComponent(channel.id) + '/disconnect', { method: 'POST' });
+      refresh();
+    } catch (error) {
+      setChannelError({ id: channel.id, text: error instanceof StudioError && error.code === 'upload_in_progress' ? r.uploading : r.error });
+    } finally { setRemoving(null); }
+  }
   const [secretBoards,setSecretBoards]=useState(false);
   const first = data.channels.length === 0;
   const networks = data.networks ?? { youtube: true, instagram: false, tiktok: false };
@@ -201,8 +223,10 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
               {channel.available && <button type="button" aria-haspopup="dialog" onClick={() => setEditing(channel)} className={'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 font-semibold text-[#214bbb] hover:bg-[#edf2ff] ' + focus}><CalendarDays size={15} aria-hidden />{c.schedule}</button>}
               {usable ? <button type="button" onClick={() => create(channel.id)} className={'inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#edf2ff] px-3 text-sm font-semibold text-[#214bbb] hover:bg-[#dfe8ff] ' + focus}><Plus size={15} aria-hidden />{c.addVideo}</button>
                 : networks[channel.platform] && <button type="button" disabled={!!opening} aria-describedby={channel.platform === 'instagram' ? 'studio-instagram-requirement' : undefined} onClick={() => connect(channel.platform)} className={'min-h-10 rounded-lg px-3 font-semibold text-[#214bbb] underline ' + focus}>{c.reconnect}</button>}
+              <button type="button" disabled={!!removing} aria-label={channelRemoveCopy[lang].action + ' ' + channel.title} onClick={() => disconnectOwned(channel)} className={'min-h-10 rounded-lg px-2 font-semibold text-[#526078] hover:bg-[#f2f4f8] hover:text-[#9f1d2c] disabled:opacity-60 ' + focus}>{removing === channel.id ? channelRemoveCopy[lang].busy : channelRemoveCopy[lang].action}</button>
               </div>
             </div>
+            {channelError?.id === channel.id && <p role="alert" className="mt-2 text-sm text-[#9f1d2c]">{channelError.text}</p>}
           </li>;
         })}
       </ul>
