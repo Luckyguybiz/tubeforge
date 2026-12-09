@@ -288,7 +288,7 @@ function safePlatformUrl(value: string | null) {
   if (!value) return null;
   try {
     const url = new URL(value);
-    if (url.protocol === 'https:' && ['www.youtube.com', 'www.instagram.com', 'www.tiktok.com', 'www.facebook.com', 'bsky.app'].includes(url.hostname)) return url.href;
+    if (url.protocol === 'https:' && ['www.youtube.com', 'www.instagram.com', 'www.tiktok.com', 'www.facebook.com', 'bsky.app', 'www.threads.com', 'threads.com', 'www.threads.net', 'threads.net'].includes(url.hostname)) return url.href;
   } catch { /* The queue can contain historical external links. */ }
   return null;
 }
@@ -358,7 +358,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
     router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
   };
-  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo' | null>(null);
+  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'vimeo' | null>(null);
   const openingRef = useRef(false);
   const [connectError, setConnectError] = useState('');
   const [network, setNetwork] = useState('');
@@ -456,7 +456,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo', includeSecretBoards = false, handle?: string) {
+  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'vimeo', includeSecretBoards = false, handle?: string) {
     if (openingRef.current) return;
     openingRef.current = true;
     setOpening(platform);

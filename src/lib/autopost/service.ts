@@ -385,6 +385,9 @@ function checkSocialCaption(title: string, description: string | null, platform 
   }
 }
 
+/** Threads API video specifications: 1 GB at most (THREADS_UPLOAD_BYTES of the studio). */
+export const THREADS_VIDEO_BYTES = 1_000_000_000;
+
 /** Each network's own caption limits, checked before the post is queued. */
 function checkNetworkPost(platform: ChannelPlatform, title: string, description: string | null, size?: number | null) {
   const caption = socialCaption(title, description);
@@ -392,6 +395,9 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   if (platform === 'TELEGRAM') checkTelegramPost(title, description, size);
   if (platform === 'THREADS' && characters(caption) > THREADS_TEXT_LIMIT) {
     throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 500 characters', { platform: 'threads', max: THREADS_TEXT_LIMIT });
+  }
+  if (platform === 'THREADS' && typeof size === 'number' && size > THREADS_VIDEO_BYTES) {
+    throw new AutopostError(400, 'threads_video_too_large', 'Threads accepts videos up to 1 GB');
   }
   if (platform === 'LINKEDIN' && characters(caption) > LINKEDIN_COMMENTARY_LIMIT) {
     throw new AutopostError(400, 'caption_too_long', 'The title and description together exceed 3000 characters', { platform: 'linkedin', max: LINKEDIN_COMMENTARY_LIMIT });

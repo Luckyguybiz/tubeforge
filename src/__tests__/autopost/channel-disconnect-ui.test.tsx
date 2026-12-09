@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { StudioChannel } from '@/app/autopost/studio/studio-api';
-import { ChannelsPanel } from '@/app/autopost/studio/ChannelsPanel';
+import { ChannelRail, ChannelsPanel } from '@/app/autopost/studio/ChannelsPanel';
 import { studioLanguages } from '@/app/autopost/market-locales';
 
 const channel: StudioChannel = {
@@ -11,7 +11,7 @@ const channel: StudioChannel = {
   createdAt: '2026-11-01T00:00:00Z', rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
 };
 const panel = (lang: (typeof studioLanguages)[number], refresh = () => {}) => render(<ChannelsPanel lang={lang}
-  data={{ networks: { youtube: true, bluesky: false, facebook: false, tiktok: true, instagram: true }, channels: [channel], posts: [] }}
+  data={{ networks: { youtube: true, bluesky: false, threads: false, facebook: false, tiktok: true, instagram: true }, channels: [channel], posts: [] }}
   connect={() => {}} opening={null} create={() => {}} refresh={refresh} onRulesSaved={() => {}} />);
 
 beforeAll(() => {
@@ -76,12 +76,25 @@ it.each(studioLanguages)('asks in its own dialog with a heading and a cancel but
   expect(dialog.textContent).not.toMatch(/[\u2013\u2014]/);
 });
 
-it('says a Threads profile needs reconnecting when Threads rejects its token', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'reconnect', message: 'Reconnect this Threads profile' } }), { status: 409 })));
-  await act(async () => { render(<ChannelsPanel lang="en"
-    data={{ networks: { youtube: true, bluesky: false, facebook: false, tiktok: true, instagram: true }, channels: [channel], posts: [],
-      threads: { canConnect: true, profiles: [{ id: 'threads:42', expired: false, canPublish: true }] } }}
-    connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />); });
-  expect(await screen.findByText('Reconnect required')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Reconnect' })).toBeTruthy();
+it('shows a Threads channel whose token Threads rejected as Reconnect required and reconnects it through the studio', async () => {
+  const connect = vi.fn();
+  const threads = { ...channel, id: 'threads:42', title: '@demo', platform: 'threads' as const, connection: 'lost' as const };
+  render(<ChannelsPanel lang="en"
+    data={{ networks: { youtube: true, bluesky: false, threads: true, facebook: false, tiktok: true, instagram: true }, channels: [threads], posts: [] }}
+    connect={connect} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
+  expect(screen.getByText('@demo')).toBeTruthy();
+  expect(screen.getByText('Reconnect required')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Add video/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+  expect(connect).toHaveBeenCalledWith('threads');
+});
+
+it('lists the first three channels in the rail and links to all of them', () => {
+  const openChannels = vi.fn();
+  const many = [0, 1, 2, 3].map(n => ({ ...channel, id: 'c' + n, title: 'Channel ' + n }));
+  render(<ChannelRail channels={many} lang="ru" openChannels={openChannels} />);
+  expect(screen.queryByText('Channel 3')).toBeNull();
+  const all = screen.getByRole('button', { name: 'Все каналы · 4' });
+  fireEvent.click(all);
+  expect(openChannels).toHaveBeenCalledOnce();
 });

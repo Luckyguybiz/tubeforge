@@ -140,7 +140,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
   const [accounts, loginAccounts, byStatus, stock, next, last, recent, quota] = await Promise.all([
     db.account.findMany({
       where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok', 'autopost_telegram', 'autopost_facebook', 'autopost_threads', 'autopost_linkedin', 'autopost_pinterest', 'autopost_bluesky', 'autopost_tumblr', 'autopost_vk', 'autopost_discord', 'autopost_x', 'autopost_misskey', 'autopost_pixelfed', 'autopost_wordpress', 'autopost_viber', 'autopost_ghost', 'autopost_line', 'autopost_blogger', 'autopost_nostr', 'autopost_peertube', 'autopost_lemmy', 'autopost_mastodon', 'autopost_smugmug'] }, providerAccountId: { in: ids } },
-      select: { provider: true, providerAccountId: true, refresh_token: true, access_token: true },
+      select: { provider: true, providerAccountId: true, refresh_token: true, access_token: true, expires_at: true, scope: true },
     }),
     db.account.count({ where: { userId, provider: 'google', providerAccountId: { notIn: ids }, refresh_token: { not: null } } }),
     db.uploadJob.groupBy({ by: ['channelId', 'status'], where: { channelId: { in: ids } }, _count: { _all: true } }),
@@ -172,7 +172,12 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
     }),
   ]);
 
-  const tokens = new Map(accounts.map((a) => [a.providerAccountId, a.provider === 'google' ? !!a.refresh_token : !!a.access_token]));
+  // A Threads token cannot be renewed once it has expired, and Threads marks a revoked one by expiring it (threads-renewal.ts).
+  const usable = (a: (typeof accounts)[number]) => a.provider === 'google' ? !!a.refresh_token
+    : a.provider === 'autopost_threads' ? !!a.access_token && (a.expires_at === null || a.expires_at * 1000 > now.getTime())
+      && a.scope?.split(/[ ,]+/).includes('threads_content_publish') === true
+    : !!a.access_token;
+  const tokens = new Map(accounts.map((a) => [a.providerAccountId, usable(a)]));
   const count = (id: string, status: UploadJob['status']) =>
     byStatus.find((r) => r.channelId === id && r.status === status)?._count._all ?? 0;
 

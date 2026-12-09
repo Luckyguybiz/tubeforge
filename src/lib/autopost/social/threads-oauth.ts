@@ -68,6 +68,6 @@ async function verifiedIdentity(client:{clientId:string;clientSecret:string},tok
   const now=Math.floor(Date.now()/1000);
   const expiresAt=Math.min(now+token.expires_in,data.expires_at || Infinity,data.data_access_expires_at || Infinity);
   if (expiresAt<=now) throw new Error('Expired Threads grant');
-  return {remoteId:profile.id,title:profile.username,thumbnail:profile.threads_profile_picture_url ?? null,
+  return {remoteId:profile.id,title:'@'+profile.username,thumbnail:profile.threads_profile_picture_url ?? null,
     accessToken:token.access_token,refreshToken:null,expiresAt,scope:scopes.filter(scope=>data.scopes.includes(scope)).join(' ')};
 }

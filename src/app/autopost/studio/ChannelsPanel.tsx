@@ -1,7 +1,7 @@
 'use client';
 import type { StudioLanguage } from '../market-locales';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { MemberVideoComposer } from './MemberVideoComposer';
 import { PinterestBoards } from './PinterestBoards';
@@ -58,7 +58,7 @@ const continueWithFacebook: Record<Language, string> = {
 };
 const connectedIcon: Record<StudioNetwork, string> = {
   youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]', facebook: 'bg-[#e8f0fe] text-[#1559c9]',
-  bluesky: 'bg-[#e6f1ff] text-[#0b62c4]',
+  bluesky: 'bg-[#e6f1ff] text-[#0b62c4]', threads: 'bg-[#efefef] text-[#101010]',
 };
 /** Bluesky accounts outside bsky.social sign in on their own server, found from the handle. */
 const blueskyServerCopy: Record<Language, { summary: string; label: string; hint: string }> = {
@@ -76,7 +76,7 @@ const copy = {
     addVideo: 'Добавить ролик', connect: 'Подключить', reconnect: 'Подключить заново', opening: 'Открываем',
     connected: 'Подключён', lost: 'Требуется подключение', limited: 'Доступ ограничен', review: 'Пока недоступно для этого кабинета',
     queued: 'В расписании', next: 'Следующий выход', paused: 'На паузе', off: 'Расписание выключено',
-    youtube: 'Видео и Shorts', instagram: "Для Reels нужен профессиональный аккаунт Instagram, связанный со страницей Facebook.", tiktok: 'Короткие видео', facebook: 'Reels на страницах Facebook, которыми вы управляете.', bluesky: 'Посты с видео в вашем аккаунте Bluesky.',
+    youtube: 'Видео и Shorts', instagram: "Для Reels нужен профессиональный аккаунт Instagram, связанный со страницей Facebook.", tiktok: 'Короткие видео', facebook: 'Reels на страницах Facebook, которыми вы управляете.', bluesky: 'Посты с видео в вашем аккаунте Bluesky.', threads: 'Видео в вашем профиле Threads.',
   },
   en: {
     schedule: 'Edit schedule', yours: 'My channels', add: 'Connect a platform', another: "Add another", count: "Connected channels", first: 'Connect your first channel',
@@ -84,7 +84,7 @@ const copy = {
     addVideo: 'Add video', connect: 'Connect', reconnect: 'Reconnect', opening: 'Opening',
     connected: 'Connected', lost: 'Reconnect required', limited: 'Limited access', review: 'Not yet available in this workspace',
     queued: 'Scheduled', next: 'Next to publish', paused: 'Paused', off: 'Scheduling is off',
-    youtube: 'Videos and Shorts', instagram: "Reels require a professional Instagram account linked to a Facebook Page.", tiktok: 'Short videos', facebook: 'Reels on Facebook Pages you manage.', bluesky: 'Video posts on your Bluesky account.',
+    youtube: 'Videos and Shorts', instagram: "Reels require a professional Instagram account linked to a Facebook Page.", tiktok: 'Short videos', facebook: 'Reels on Facebook Pages you manage.', bluesky: 'Video posts on your Bluesky account.', threads: 'Video posts on your Threads profile.',
   },
   es: {
     schedule: "Editar calendario", yours: "Mis canales", add: "Conectar una plataforma", another: "Añadir otro", count: "Canales conectados", first: "Conecta tu primer canal",
@@ -92,7 +92,7 @@ const copy = {
     addVideo: "Añadir vídeo", connect: "Conectar", reconnect: "Volver a conectar", opening: "Abriendo",
     connected: "Conectado", lost: "Vuelve a conectar", limited: "Acceso limitado", review: "Todavía no disponible en este espacio",
     queued: "Programado", next: "Próxima publicación", paused: "En pausa", off: "Programación desactivada",
-    youtube: "Vídeos y Shorts", instagram: "Para publicar reels necesitas una cuenta profesional de Instagram vinculada a una página de Facebook.", tiktok: "Vídeos cortos", facebook: "Reels en las páginas de Facebook que administras.", bluesky: "Publicaciones con vídeo en tu cuenta de Bluesky.",
+    youtube: "Vídeos y Shorts", instagram: "Para publicar reels necesitas una cuenta profesional de Instagram vinculada a una página de Facebook.", tiktok: "Vídeos cortos", facebook: "Reels en las páginas de Facebook que administras.", bluesky: "Publicaciones con vídeo en tu cuenta de Bluesky.", threads: "Publicaciones con vídeo en tu perfil de Threads.",
   },
   "pt-br": {
     schedule: "Editar agenda", yours: "Meus canais", add: "Conectar uma plataforma", another: "Adicionar outro", count: "Canais conectados", first: "Conecte seu primeiro canal",
@@ -100,7 +100,7 @@ const copy = {
     addVideo: "Adicionar vídeo", connect: "Conectar", reconnect: "Reconectar", opening: "Abrindo",
     connected: "Conectado", lost: "Reconexão necessária", limited: "Acesso limitado", review: "Ainda indisponível neste espaço",
     queued: "Agendado", next: "Próxima publicação", paused: "Em pausa", off: "Agendamento desativado",
-    youtube: "Vídeos e Shorts", instagram: "Para publicar reels, conecte uma conta profissional do Instagram vinculada a uma Página do Facebook.", tiktok: "Vídeos curtos", facebook: "Reels nas Páginas do Facebook que você gerencia.", bluesky: "Posts com vídeo na sua conta do Bluesky.",
+    youtube: "Vídeos e Shorts", instagram: "Para publicar reels, conecte uma conta profissional do Instagram vinculada a uma Página do Facebook.", tiktok: "Vídeos curtos", facebook: "Reels nas Páginas do Facebook que você gerencia.", bluesky: "Posts com vídeo na sua conta do Bluesky.", threads: "Posts com vídeo no seu perfil do Threads.",
   },
   de: {
     schedule: "Zeitplan bearbeiten", yours: "Meine Kanäle", add: "Plattform verbinden", another: "Weiteren hinzufügen", count: "Verbundene Kanäle", first: "Verbinde deinen ersten Kanal",
@@ -108,7 +108,7 @@ const copy = {
     addVideo: "Video hinzufügen", connect: "Verbinden", reconnect: "Erneut verbinden", opening: "Wird geöffnet",
     connected: "Verbunden", lost: "Erneut verbinden", limited: "Eingeschränkter Zugriff", review: "In diesem Arbeitsbereich noch nicht verfügbar",
     queued: "Geplant", next: "Nächste Veröffentlichung", paused: "Pausiert", off: "Zeitplan ausgeschaltet",
-    youtube: "Videos und Shorts", instagram: "Für Reels brauchst du ein professionelles Instagram-Konto, das mit einer Facebook-Seite verknüpft ist.", tiktok: "Kurzvideos", facebook: "Reels auf Facebook-Seiten, die du verwaltest.", bluesky: "Videobeiträge in deinem Bluesky-Konto.",
+    youtube: "Videos und Shorts", instagram: "Für Reels brauchst du ein professionelles Instagram-Konto, das mit einer Facebook-Seite verknüpft ist.", tiktok: "Kurzvideos", facebook: "Reels auf Facebook-Seiten, die du verwaltest.", bluesky: "Videobeiträge in deinem Bluesky-Konto.", threads: "Videobeiträge in deinem Threads-Profil.",
   },
   fr: {
     schedule: "Modifier le calendrier", yours: "Mes chaînes", add: "Associer une plateforme", another: "Ajouter une chaîne", count: "Chaînes associées", first: "Associez votre première chaîne",
@@ -116,7 +116,7 @@ const copy = {
     addVideo: "Ajouter une vidéo", connect: "Associer", reconnect: "Reconnecter", opening: "Ouverture",
     connected: "Connectée", lost: "Reconnexion nécessaire", limited: "Accès limité", review: "Pas encore disponible dans cet espace",
     queued: "Planifiée", next: "Prochaine publication", paused: "En pause", off: "Programmation désactivée",
-    youtube: "Vidéos et Shorts", instagram: "Pour publier des reels, utilisez un compte Instagram professionnel associé à une Page Facebook.", tiktok: "Vidéos courtes", facebook: "Reels sur les Pages Facebook que vous gérez.", bluesky: "Publications vidéo sur votre compte Bluesky.",
+    youtube: "Vidéos et Shorts", instagram: "Pour publier des reels, utilisez un compte Instagram professionnel associé à une Page Facebook.", tiktok: "Vidéos courtes", facebook: "Reels sur les Pages Facebook que vous gérez.", bluesky: "Publications vidéo sur votre compte Bluesky.", threads: "Publications vidéo sur votre profil Threads.",
   },
 };
 
@@ -144,21 +144,6 @@ function LinkedInProfileName({id,active}:{id:string;active:boolean}) {
     : 'LinkedIn · #' + id.slice('urn:li:person:'.length)}</span>;
 }
 
-function ThreadsProfileName({id,active,onLost}:{id:string;active:boolean;onLost:(id:string)=>void}) {
-  const [profile,setProfile] = useState<{accountId:string;name:string} | null>(null);
-  useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    studioRequest<{accountId:string;name:string}>('/threads/profile?accountId='+encodeURIComponent(id),{signal:controller.signal})
-      .then(result => { if (!controller.signal.aborted && result.accountId === id) setProfile(result); })
-      .catch(error => { if (!controller.signal.aborted && error instanceof StudioError && error.code === 'reconnect') onLost(id); });
-    return () => controller.abort();
-  },[id,active,onLost]);
-  return <span className="break-words">{active && profile?.accountId === id && profile.name
-    ? 'Threads · ' + profile.name
-    : 'Threads · #' + id.slice('threads:'.length)}</span>;
-}
-
 function ChannelPortrait({ channel }: { channel: StudioChannel }) {
   return <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e8edf6] text-sm font-bold text-[#314566]">
     {channelInitials(channel.title)}
@@ -167,8 +152,8 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
 }
 
 export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
-  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo' | null; refresh: () => void;
-  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo', includeSecretBoards?:boolean, handle?: string) => void; create: (channelId: string) => void;
+  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'vimeo' | null; refresh: () => void;
+  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'vimeo', includeSecretBoards?:boolean, handle?: string) => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
@@ -182,16 +167,14 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   }[lang] : c.instagram;
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo' | null>(null);
+  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'vimeo' | null>(null);
   const [asking, setAsking] = useState<{ text: string; run: () => void } | null>(null);
-  const [lostThreads, setLostThreads] = useState<string[]>([]);
-  const markThreadsLost = useCallback((id: string) => setLostThreads(list => list.includes(id) ? list : [...list, id]), []);
-  function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo', accountId: string) {
+  function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'vimeo', accountId: string) {
     if (removing) return;
     if (platform === 'vimeo') setAsking({ text: vimeoCopy[lang].confirmRemove, run: () => void removeAccount(platform, accountId) });
     else void removeAccount(platform, accountId);
   }
-  async function removeAccount(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo', accountId: string) {
+  async function removeAccount(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'vimeo', accountId: string) {
     setRemoving(accountId);
     setRemoveError(null);
     try {
@@ -220,7 +203,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const [secretBoards,setSecretBoards]=useState(false);
   const [blueskyHandle, setBlueskyHandle] = useState('');
   const first = data.channels.length === 0;
-  const networks = data.networks ?? { youtube: true, facebook: false, instagram: false, tiktok: false, bluesky: false };
+  const networks = data.networks ?? { youtube: true, facebook: false, instagram: false, tiktok: false, bluesky: false, threads: false };
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   return <div className={'studio-surface mt-6 grid items-start gap-5 ' + (first ? 'max-w-3xl' : 'xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]')}>
     {asking && <ConfirmDialog lang={lang} text={asking.text} confirmLabel={channelRemoveCopy[lang].action}
@@ -328,20 +311,6 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       </li>)}</ul>
       {removeError === 'mastodon' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
     </section>}
-    {data.threads && (data.threads.canConnect || data.threads.profiles.length > 0) && <section aria-labelledby="studio-threads" className="rounded-2xl bg-white p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="studio-threads" className="!text-xl font-semibold">Threads</h2>
-        {data.threads.canConnect && <button type="button" disabled={!!opening} onClick={()=>connect('threads')} className={'min-h-11 font-semibold text-blue-700 '+focus}>
-          {opening==='threads' ? c.opening : data.threads.profiles.some(p=>p.expired || !p.canPublish || lostThreads.includes(p.id)) ? c.reconnect : data.threads.profiles.length ? c.another : c.connect}
-        </button>}
-      </div>
-      {data.threads.profiles.map(profile=>{ const lost = profile.expired || lostThreads.includes(profile.id); return <div key={profile.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-        <ThreadsProfileName id={profile.id} active={!profile.expired && profile.canPublish} onLost={markThreadsLost} /><span className={lost ? 'font-semibold text-[#9f1d2c]' : undefined}>{lost ? c.lost : profile.canPublish ? c.connected : c.limited}</span>
-        <button type="button" disabled={!!removing} onClick={()=>void disconnect('threads',profile.id)} className={'min-h-11 text-blue-700 '+focus}>{mastodonCopy[lang].disconnect}</button>
-        {data.threads?.canConnect && !lost && profile.canPublish && <MemberVideoComposer platform="threads" accountId={profile.id} lang={lang}/>}
-      </div>; })}
-      {removeError==='threads' && <p role="alert">{mastodonCopy[lang].error}</p>}
-    </section>}
     {data.linkedin && (data.linkedin.canConnect || data.linkedin.profiles.length > 0) && <section aria-labelledby="studio-linkedin" className="rounded-2xl bg-white p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="studio-linkedin" className="!text-xl font-semibold">LinkedIn</h2>
@@ -402,9 +371,17 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   </div>;
 }
 
+/** The rail lists the first channels; the rest are one click away in the channels page. */
+const RAIL_CHANNELS = 3;
+const allChannelsCopy: Record<Language, string> = {
+  ru: 'Все каналы', en: 'All channels', es: 'Todos los canales', 'pt-br': 'Todos os canais', de: 'Alle Kanäle', fr: 'Toutes les chaînes',
+};
+
 export function ChannelRail({ channels, lang, openChannels }: { channels: StudioChannel[]; lang: Language; openChannels: () => void }) {
   return <section className="rounded-2xl bg-white p-5">
     <div className="flex items-center justify-between gap-2"><h2 className="!text-base font-semibold">{copy[lang].yours}</h2><button type="button" onClick={openChannels} aria-label={copy[lang].yours} className={'grid size-9 place-items-center rounded-lg text-[#214bbb] hover:bg-[#edf2ff] ' + focus}><ArrowUpRight size={18} aria-hidden /></button></div>
-    <ul className="mt-1 divide-y divide-[#e5eaf1]">{channels.slice(0, 3).map(channel => <li key={channel.id} className="flex items-center gap-3 py-3"><ChannelPortrait channel={channel} /><div className="min-w-0"><p className="truncate text-sm font-semibold">{channel.title}</p><p className="text-xs text-[#526078]">{platformLabel[channel.platform]}</p></div></li>)}</ul>
+    <ul className="mt-1 divide-y divide-[#e5eaf1]">{channels.slice(0, RAIL_CHANNELS).map(channel => <li key={channel.id} className="flex items-center gap-3 py-3"><ChannelPortrait channel={channel} /><div className="min-w-0"><p className="truncate text-sm font-semibold">{channel.title}</p><p className="text-xs text-[#526078]">{platformLabel[channel.platform]}</p></div></li>)}</ul>
+    {channels.length > RAIL_CHANNELS && <button type="button" onClick={openChannels} className={'mt-1 min-h-10 rounded-lg text-sm font-semibold text-[#214bbb] hover:underline ' + focus}>
+      {allChannelsCopy[lang]} · <span className="tabular-nums">{channels.length}</span></button>}
   </section>;
 }

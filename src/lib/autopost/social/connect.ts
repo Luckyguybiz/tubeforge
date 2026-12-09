@@ -7,7 +7,7 @@ import { assertPlanRoom } from '../billing/entitlement';
 import { xConnectRefusal } from '../billing/x-quota';
 import { accountProvider, bloggerChannelId, bloggerConfig, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, mastodonAppEnabled,
   misskeyEnabled, pixelfedEnabled, smugmugChannelId, smugmugConfig, socialConfig, studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig,
-  type ConnectPlatform, type GrantChannelPlatform } from './config';
+  studioChannelGrant, type ConnectPlatform, type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
 import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
 import { exchangeSocialCode, socialAuthorizationUrl, type SocialIdentity } from './oauth-api';
@@ -196,7 +196,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   // request token as oauth_token.
   const state = platform === 'misskey' ? query.get('session') : platform === 'smugmug' ? query.get('oauth_token') : query.get('state');
   // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; the phone-only networks have no studio grant.
-  if (!grantChannelPlatform(platform) && platform !== 'bluesky' && platform !== 'tumblr'
+  if ((!grantChannelPlatform(platform) || studioChannelGrant(platform)) && platform !== 'bluesky' && platform !== 'tumblr'
     && platform !== 'vk' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed' && platform !== 'wordpress'
     && platform !== 'blogger' && platform !== 'mastodon' && platform !== 'smugmug' && isStudioState(state, platform)) {
     // The studio state is checked against the signed-in browser session, so it is already bound to its initiator.

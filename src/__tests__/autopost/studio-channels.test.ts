@@ -16,16 +16,20 @@ import { consumeStudioState } from '@/lib/autopost/studio-connection';
 import { handleConnectCallback, signState, connectCallbackUrl } from '@/lib/autopost/youtube-connect';
 import { completeSocialConnection } from '@/lib/autopost/social/connect';
 import { studioSocialEnabled } from '@/lib/autopost/social/config';
+import { openToken } from '@/lib/autopost/social/security';
 
 const m = vi.hoisted(() => ({
   session: vi.fn(), limit: vi.fn(), tokens: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
   key: vi.fn(), channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn(), createMany: vi.fn() },
   external: vi.fn(), audit: vi.fn().mockResolvedValue({}), settings: vi.fn(), reconnect: vi.fn(),
-  social: vi.fn(), socialAccount: vi.fn(), blueskyStart: vi.fn(), blueskyFinish: vi.fn(),
+  social: vi.fn(), socialAccount: vi.fn(), blueskyStart: vi.fn(), blueskyFinish: vi.fn(), threadsExchange: vi.fn(),
 }));
 vi.mock('@/lib/autopost/social/bluesky-oauth', async (load) => ({
   ...await load<typeof import('@/lib/autopost/social/bluesky-oauth')>(),
   startBlueskyAuthorization: m.blueskyStart, finishBlueskyAuthorization: m.blueskyFinish,
+}));
+vi.mock('@/lib/autopost/social/threads-oauth', async (load) => ({
+  ...await load<typeof import('@/lib/autopost/social/threads-oauth')>(), exchangeThreadsCode: m.threadsExchange,
 }));
 vi.mock('@/server/auth', () => ({ auth: m.session }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: m.limit }));
@@ -180,6 +184,33 @@ describe('channel connection from Auto Post Studio', () => {
     expect(location(await threadsCallback(req)).searchParams.get('reason')).toBe('expired');
     expect(request).not.toHaveBeenCalled();
     expect(m.account.createMany).not.toHaveBeenCalled();
+  });
+  it('turns a studio Threads sign-in into a channel named @username with the profile picture', async () => {
+    vi.stubEnv('AUTOPOST_THREADS_CLIENT_ID', 'threads-client');
+    vi.stubEnv('AUTOPOST_THREADS_CLIENT_SECRET', 'fixture');
+    m.threadsExchange.mockResolvedValue({ remoteId: '31', title: '@demo', thumbnail: 'https://scontent.example/p.jpg',
+      accessToken: 'raw-access', refreshToken: null, expiresAt: 2_000_000_000, scope: 'threads_basic threads_content_publish' });
+    const state = await oauthState('threads');
+    expect(state).toMatch(/^studio\.[a-f0-9]{64}$/);
+    const back = () => threadsCallback(new Request(origin + '/api/v1/auth/threads/callback?code=provider-code&state=' + state));
+    m.session.mockResolvedValueOnce({ user: { id: 'other' } });
+    expect(location(await back()).searchParams.get('reason')).toBe('signed_out');
+    expect(m.threadsExchange).not.toHaveBeenCalled();
+    const target = location(await back());
+    expect([target.pathname, target.searchParams.get('platform'), target.searchParams.get('status'), target.searchParams.get('channelId')])
+      .toEqual(['/autopost/studio', 'threads', 'ok', 'threads:31']);
+    expect(m.threadsExchange).toHaveBeenCalledWith({ clientId: 'threads-client', clientSecret: 'fixture' }, 'provider-code');
+    expect(m.channel.upsert.mock.calls[0][0].create).toEqual({ id: 'threads:31', userId: 'owner', title: '@demo',
+      thumbnail: 'https://scontent.example/p.jpg', platform: 'THREADS' });
+    // One Account row serves the studio channel and the phone app: the provider and seal context of the studio grant.
+    const grant = m.account.upsert.mock.calls[0][0];
+    expect(grant.where).toEqual({ provider_providerAccountId: { provider: 'autopost_threads', providerAccountId: 'threads:31' } });
+    expect(grant.create).toMatchObject({ userId: 'owner', session_state: 'threads-client', scope: 'threads_basic threads_content_publish' });
+    expect(openToken(grant.create.access_token, 'owner:threads:threads:31:access')).toBe('raw-access');
+    expect(m.socialAccount.mock.calls[0][0]).toMatchObject({ create: { channelId: 'threads:31', timezone: 'Asia/Almaty' }, update: { connectionLostAt: null } });
+    expect(m.audit.mock.calls[0][0].data).toMatchObject({ action: 'autopost.threads.connect', target: 'threads:31', metadata: { via: 'studio' } });
+    expect(m.account.createMany).not.toHaveBeenCalled();
+    expect(location(await back()).searchParams.get('reason')).toBe('expired');
   });
   it('binds a Mastodon grant to its workspace and exchanges it once', async () => {
     vi.stubEnv('AUTOPOST_MASTODON_CLIENT_ID', 'mastodon-id');

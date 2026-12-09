@@ -37,7 +37,7 @@ const TELEGRAM_BYTES = 50 * 1024 * 1024;
 
 const publishedLabel = { en:'Published',ru:'Опубликовано',de:'Veröffentlicht',es:'Publicado',fr:'Publié','pt-br':'Publicado' };
 
-export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;lang:StudioLanguage;platform:'linkedin'|'threads'|'telegram'}) {
+export function MemberVideoComposer({accountId,lang,platform}:{accountId:string;lang:StudioLanguage;platform:'linkedin'|'telegram'}) {
   const linkedin = platform === 'linkedin';
   const telegram = platform === 'telegram';
   const [telegramLimits,telegramCheck,telegramRejected]=telegramText[lang];

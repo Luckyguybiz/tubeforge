@@ -9,6 +9,7 @@ import { SocialApi, SocialApiError, TIKTOK_CANNOT_POST, TIKTOK_CANNOT_POST_MESSA
 import { preferredInstagramLogin, studioBlocksNetwork, studioChannelNetwork, studioSocialEnabled } from '@/lib/autopost/social/config';
 import { isStudioMastodonAccount } from '@/lib/autopost/social/mastodon-oauth';
 import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
+import { adoptThreadsGrants } from '@/lib/autopost/social/threads-adopt';
 import { socialToken } from '@/lib/autopost/social/tokens';
 import { telegramBotName, telegramStudioConfig } from '@/lib/autopost/social/telegram';
 import { openChannel, openIdentity } from '@/lib/autopost/social/telegram-store';
@@ -41,6 +42,8 @@ export async function GET(req: Request) {
   }
 
   await maintain(userId);
+  // Threads profiles connected before Threads became a studio channel get their channel here, once.
+  await adoptThreadsGrants(userId).catch(() => 0);
   const [channels, upcoming, history, grants] = await Promise.all([
     listMobileChannels(userId),
     db.uploadJob.findMany({
@@ -68,13 +71,6 @@ export async function GET(req: Request) {
       canConnect: !!telegramConfig, bot: telegramBot, channels: telegramChannels,
       identity: telegramUser ? { name: telegramUser.name, username: telegramUser.username } : null,
     },
-    threads: {
-      canConnect: studioSocialEnabled('threads',userId),
-      profiles: grants.filter(grant=>grant.provider === 'autopost_threads').map(grant=>({
-        canPublish:grant.scope?.split(/[ ,]+/).includes('threads_content_publish') === true,
-        id:grant.providerAccountId, expired:grant.expires_at!==null && grant.expires_at<=Date.now()/1000,
-      })),
-    },
     // Phone channels on any server share the provider (mastodon:<id>@<host>); the studio lists its mastodon.social grants only.
     mastodon: { canConnect: studioSocialEnabled('mastodon', userId), accountIds: grants.filter(grant => grant.provider === 'autopost_mastodon'
       && isStudioMastodonAccount(grant.providerAccountId)).map(grant => grant.providerAccountId) },
@@ -90,8 +86,9 @@ export async function GET(req: Request) {
     },
     instagramLogin: preferredInstagramLogin(),
     networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId),
-      facebook: studioSocialEnabled('facebook', userId), bluesky: studioSocialEnabled('bluesky', userId) },
-    // Telegram, Threads, LinkedIn and Pinterest channels are managed in the phone app.
+      facebook: studioSocialEnabled('facebook', userId), bluesky: studioSocialEnabled('bluesky', userId),
+      threads: studioSocialEnabled('threads', userId) },
+    // Telegram, LinkedIn and Pinterest channels are managed in the phone app.
     channels: channels.flatMap(channel => channel.platform === 'youtube' || studioChannelNetwork(channel.platform)
       ? [{ ...channel, platform: channel.platform }] : []).map((channel) => ({
       ...channel,

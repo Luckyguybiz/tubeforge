@@ -15,7 +15,7 @@ it('uses the Threads app credentials, fixed callback and expiring member token',
     .mockResolvedValueOnce(Response.json({data:{is_valid:true,app_id:'client',user_id:'123',scopes:['threads_basic','threads_content_publish']}}));
   vi.stubGlobal('fetch',request);
   const result=await exchangeThreadsCode({clientId:'client',clientSecret:'fixture'},'code');
-  expect(result).toMatchObject({remoteId:'123',title:'Demo',scope:'threads_basic threads_content_publish',accessToken:'long',refreshToken:null});
+  expect(result).toMatchObject({remoteId:'123',title:'@Demo',scope:'threads_basic threads_content_publish',accessToken:'long',refreshToken:null});
   expect(request.mock.calls[0][1].body.get('redirect_uri')).toBe(url.searchParams.get('redirect_uri'));
   expect(request.mock.calls[4][0].searchParams.get('input_token')).toBe('long');
   expect(request.mock.calls[4][1].headers.Authorization).toBe('Bearer app-token');

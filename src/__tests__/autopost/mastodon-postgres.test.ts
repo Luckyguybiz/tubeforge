@@ -60,10 +60,12 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Studio authorization o
       const res = await session.run(userId,()=>({mastodon,linkedin,threads}[platform])(req));
       return new URL(res.headers.get('location')!).searchParams;
     };
+    // A studio Threads sign-in becomes a channel (status ok); LinkedIn and Mastodon stay studio grants (authorized).
+    const done = platform === 'threads' ? 'ok' : 'authorized';
     const results = await Promise.all(users.map(user=>connect(user.id,user.id)));
-    expect(results.map(r=>r.get('status')).sort()).toEqual(['authorized','error']);
+    expect(results.map(r=>r.get('status')).sort()).toEqual([done,'error'].sort());
     expect(results.find(r=>r.get('status')==='error')?.get('reason')).toBe('channel_taken');
-    const winner = users[results.findIndex(r=>r.get('status')==='authorized')].id;
+    const winner = users[results.findIndex(r=>r.get('status')===done)].id;
     const where = {provider:'autopost_'+platform,providerAccountId:{linkedin:'urn:li:person:873',threads:'threads:873',mastodon:'mastodon.social:873'}[platform]};
     const stored = async () => {
       const rows = await db.account.findMany({where});
@@ -72,7 +74,7 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Studio authorization o
       return openToken(rows[0].access_token!,winner+':'+platform+':'+where.providerAccountId+':access');
     };
     expect(await stored()).toBe(winner);
-    expect((await connect(winner,'rotated')).get('status')).toBe('authorized');
+    expect((await connect(winner,'rotated')).get('status')).toBe(done);
     expect(await stored()).toBe('rotated');
     if (platform === 'linkedin' || platform === 'threads') {
       const access = platform==='linkedin' ? await linkedInDeliveryAccess(winner,where.providerAccountId) : null;

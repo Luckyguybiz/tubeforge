@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { fail, ok, readBody, requireUser } from '@/lib/autopost/http';
 import { isValidTimeZone } from '@/lib/autopost/time';
-import { bloggerConfig, blueskyEnabled, grantChannelPlatform, instanceEnabled, smugmugConfig, socialEnabled, socialPlatform, studioGrantConfig, tumblrConfig,
+import { bloggerConfig, blueskyEnabled, grantChannelPlatform, instanceEnabled, smugmugConfig, socialEnabled, socialPlatform, studioChannelGrant, studioGrantConfig, tumblrConfig,
   vkConfig, wordpressConfig, xConfig, type InstancePlatform } from './config';
 import { InstanceError } from './instance-net';
 import { IdentityError } from './atproto-identity';
@@ -126,5 +126,6 @@ export async function startConnectRoute(req: Request, platform: string) {
 /** One provider callback serves both the studio grant and the phone channel; the state tells them apart. */
 export function grantCallbackRoute(req: Request, platform: 'threads' | 'linkedin' | 'pinterest') {
   const state = new URL(req.url).searchParams.get('state');
-  return isStudioState(state, platform) ? completeStudioGrant(req, platform) : completeSocialConnection(req, platform);
+  // Threads studio sign-ins become channels like the phone ones (completeSocialConnection); the others stay studio grants.
+  return isStudioState(state, platform) && !studioChannelGrant(platform) ? completeStudioGrant(req, platform) : completeSocialConnection(req, platform);
 }

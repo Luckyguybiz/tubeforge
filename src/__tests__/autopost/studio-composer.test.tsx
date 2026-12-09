@@ -13,7 +13,7 @@ const channel: StudioChannel = {
   lastPublishedAt: null, createdAt: '2026-11-01T10:00:00.000Z',
   rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
 };
-const data: StudioData = { networks: { youtube: true, bluesky: false, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
+const data: StudioData = { networks: { youtube: true, bluesky: false, threads: false, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function() { this.open = true; };
@@ -82,6 +82,25 @@ describe('browser publishing workspace', () => {
     const submit = screen.getByRole('button', { name: /Запланировать/ });
     fireEvent.click(submit);
     expect(screen.getAllByText('Bluesky принимает видео до 300 МБ и до 10 минут.').length).toBeGreaterThan(0);
+    expect(upload).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('counts Threads characters to 500, takes MP4 and MOV up to 1 GB and asks to confirm a public post', async () => {
+    const threads = { ...channel, id: 'threads:31', title: '@demo', platform: 'threads' as const };
+    const upload = vi.spyOn(studioApi, 'uploadStudioVideo').mockResolvedValue({ fileId: 'fixture' });
+    const create = vi.spyOn(studioApi, 'studioRequest').mockResolvedValue({ post: { id: 'saved' } });
+    const webm = new File(['v'], 'clip.webm', { type: 'video/webm' });
+    render(<Composer lang="ru" channels={[threads]} initial={{ file: webm, channelId: threads.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    const count = document.getElementById('studio-caption-count')!;
+    fireEvent.change(screen.getByLabelText('Название'), { target: { value: 'Т' } });
+    // Threads counts code points: an emoji is one character, not two UTF-16 units.
+    fireEvent.change(screen.getByRole('textbox', { name: /Описание/ }), { target: { value: '😀'.repeat(497) } });
+    expect(count).toHaveTextContent('500 / 500');
+    expect(screen.getByText('Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в выбранном профиле Threads.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Запланировать/ }));
+    expect(screen.getAllByText('Threads принимает видео MP4 и MOV до 1 ГБ и до 5 минут.').length).toBeGreaterThan(0);
     expect(upload).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
   });
@@ -217,7 +236,7 @@ describe('browser publishing workspace', () => {
     const second = { ...channel, id: 'test-yt-2', title: 'Scenic Routes' };
     const lost = { ...channel, id: 'test-yt-3', title: 'Old channel', connection: 'lost' as const };
     render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="en" data={{ ...data, channels: [channel, second, lost],
-      networks: { youtube: true, bluesky: false, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
+      networks: { youtube: true, bluesky: false, threads: false, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
     expect(screen.getByText('Connected channels · 2')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
     expect(connect).toHaveBeenCalledWith('instagram');

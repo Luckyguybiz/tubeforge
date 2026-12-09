@@ -5,10 +5,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { ArrowRight, FileUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { allowsPaidPartnership } from '@/lib/autopost/social/visibility';
-import { BLUESKY_TEXT_LIMIT, blueskyTextProblem, graphemes, SOCIAL_CAPTION_LIMIT, socialCaption } from '@/lib/autopost/social/caption';
+import { BLUESKY_TEXT_LIMIT, blueskyTextProblem, characters, graphemes, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT } from '@/lib/autopost/social/caption';
 import type { TikTokCreator } from '@/lib/autopost/social/api';
 import type { MobilePost } from '@/lib/autopost/present';
-import { BLUESKY_UPLOAD_BYTES, BLUESKY_UPLOAD_SECONDS, isStudioVideo, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
+import { BLUESKY_UPLOAD_BYTES, BLUESKY_UPLOAD_SECONDS, isStudioVideo, THREADS_UPLOAD_BYTES, THREADS_UPLOAD_SECONDS, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
 import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 const copy = {
@@ -71,6 +71,8 @@ const copy = {
     facebookConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе на выбранной странице Facebook.',
     blueskyConsent: 'Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в выбранном аккаунте Bluesky.',
     blueskyVideo: 'Bluesky принимает видео до 300 МБ и до 10 минут.',
+    threadsConsent: "Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в выбранном профиле Threads.",
+    threadsVideo: "Threads принимает видео MP4 и MOV до 1 ГБ и до 5 минут.",
     tiktokConsent: 'Подтверждаю публикацию с выбранными настройками и принимаю условия использования музыки TikTok.',
     music: "подтверждением использования музыки",
     invalidFile: 'Выберите видео MP4, MOV или WebM размером до 2 ГБ.',
@@ -142,6 +144,8 @@ const copy = {
     facebookConsent: 'I confirm this Reel will be published publicly on the selected Facebook Page.',
     blueskyConsent: 'I confirm a public post with this video will be published on the selected Bluesky account.',
     blueskyVideo: 'Bluesky accepts videos up to 300 MB and 10 minutes long.',
+    threadsConsent: "I confirm a public post with this video will be published on the selected Threads profile.",
+    threadsVideo: "Threads accepts MP4 and MOV videos up to 1 GB and 5 minutes long.",
     tiktokConsent: 'I confirm these publishing settings and agree to TikTok Music Usage Confirmation.',
     music: "Music Usage Confirmation",
     invalidFile: 'Choose an MP4, MOV or WebM video up to 2 GB.',
@@ -213,6 +217,8 @@ const copy = {
     facebookConsent: "Confirmo que este reel se publicará de forma pública en la página de Facebook seleccionada.",
     blueskyConsent: "Confirmo que se publicará un post público con este vídeo en la cuenta de Bluesky seleccionada.",
     blueskyVideo: "Bluesky acepta vídeos de hasta 300 MB y 10 minutos.",
+    threadsConsent: "Confirmo que se publicará un post público con este vídeo en el perfil de Threads seleccionado.",
+    threadsVideo: "Threads acepta vídeos MP4 y MOV de hasta 1 GB y 5 minutos.",
     tiktokConsent: "Confirmo estos ajustes y acepto la confirmación de uso de música de TikTok.",
     music: "Confirmación de uso de música",
     invalidFile: "Elige un vídeo MP4, MOV o WebM de hasta 2 GB.",
@@ -284,6 +290,8 @@ const copy = {
     facebookConsent: "Confirmo que este reel será publicado de forma pública na Página do Facebook selecionada.",
     blueskyConsent: "Confirmo que um post público com este vídeo será publicado na conta do Bluesky selecionada.",
     blueskyVideo: "O Bluesky aceita vídeos de até 300 MB e 10 minutos.",
+    threadsConsent: "Confirmo que um post público com este vídeo será publicado no perfil do Threads selecionado.",
+    threadsVideo: "O Threads aceita vídeos MP4 e MOV de até 1 GB e 5 minutos.",
     tiktokConsent: "Confirmo estes ajustes e concordo com a confirmação de uso de música do TikTok.",
     music: "Confirmação de uso de música",
     invalidFile: "Escolha um vídeo MP4, MOV ou WebM de até 2 GB.",
@@ -355,6 +363,8 @@ const copy = {
     facebookConsent: "Ich bestätige, dass dieses Reel öffentlich auf der ausgewählten Facebook-Seite erscheint.",
     blueskyConsent: "Ich bestätige, dass ein öffentlicher Beitrag mit diesem Video im ausgewählten Bluesky-Konto erscheint.",
     blueskyVideo: "Bluesky akzeptiert Videos bis 300 MB und bis 10 Minuten.",
+    threadsConsent: "Ich bestätige, dass ein öffentlicher Beitrag mit diesem Video im ausgewählten Threads-Profil erscheint.",
+    threadsVideo: "Threads akzeptiert MP4- und MOV-Videos bis 1 GB und bis 5 Minuten.",
     tiktokConsent: "Ich bestätige diese Einstellungen und stimme TikToks Bestätigung zur Musiknutzung zu.",
     music: "Bestätigung zur Musiknutzung",
     invalidFile: "Wähle ein MP4-, MOV- oder WebM-Video mit bis zu 2 GB.",
@@ -426,6 +436,8 @@ const copy = {
     facebookConsent: "Je confirme que ce reel sera publié en mode public sur la Page Facebook sélectionnée.",
     blueskyConsent: "Je confirme qu’une publication publique avec cette vidéo sera publiée sur le compte Bluesky sélectionné.",
     blueskyVideo: "Bluesky accepte les vidéos jusqu’à 300 Mo et 10 minutes.",
+    threadsConsent: "Je confirme qu’une publication publique avec cette vidéo sera publiée sur le profil Threads sélectionné.",
+    threadsVideo: "Threads accepte les vidéos MP4 et MOV jusqu’à 1 Go et 5 minutes.",
     tiktokConsent: "Je confirme ces réglages et j’accepte la confirmation d’utilisation de la musique de TikTok.",
     music: "Confirmation d’utilisation de la musique",
     invalidFile: "Choisissez une vidéo MP4, MOV ou WebM de 2 Go maximum.",
@@ -496,6 +508,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
   const isTikTok = selected?.platform === 'tiktok';
   const isYouTube = selected?.platform === 'youtube';
   const isBluesky = selected?.platform === 'bluesky';
+  const isThreads = selected?.platform === 'threads';
 
   useEffect(() => {
     const element = dialog.current;
@@ -577,20 +590,25 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     setTiktok(current => ({ ...current, [key]: checked }));
     setConsent(false);
   }
-  const combinedCaption = isTikTok || isBluesky || selected?.platform === 'instagram' || selected?.platform === 'facebook';
+  const combinedCaption = isTikTok || isBluesky || isThreads || selected?.platform === 'instagram' || selected?.platform === 'facebook';
   // Bluesky counts graphemes (an emoji with a skin tone is one) and also caps the post at 3000 bytes.
-  const countedLength = isBluesky ? graphemes(socialCaption(title, description))
+  // Threads counts characters (code points), so an emoji is one, not two UTF-16 units.
+  const countedLength = isBluesky ? graphemes(socialCaption(title, description)) : isThreads ? characters(socialCaption(title, description))
     : combinedCaption ? socialCaption(title, description).length : description.length;
-  const captionLimit = isBluesky ? BLUESKY_TEXT_LIMIT : combinedCaption ? SOCIAL_CAPTION_LIMIT : 5000;
+  const captionLimit = isBluesky ? BLUESKY_TEXT_LIMIT : isThreads ? THREADS_TEXT_LIMIT : combinedCaption ? SOCIAL_CAPTION_LIMIT : 5000;
   const captionTooLong = isBluesky ? blueskyTextProblem(socialCaption(title, description)) : countedLength > captionLimit;
   const blueskyVideoFits = !isBluesky || !file || (file.size <= BLUESKY_UPLOAD_BYTES
     && !(measured?.file === file && measured.seconds > BLUESKY_UPLOAD_SECONDS));
+  // Threads takes MP4 and MOV only, up to 1 GB and 5 minutes (Threads API video specifications).
+  const threadsVideoFits = !isThreads || !file || (/\.(mp4|mov)$/i.test(file.name) && file.size <= THREADS_UPLOAD_BYTES
+    && !(measured?.file === file && measured.seconds > THREADS_UPLOAD_SECONDS));
   const requirements: Array<[boolean, string, string]> = [
     [Boolean(file), 'video', c.pick],
     [Boolean(selected), 'channel', c.channel],
     [Boolean(title.trim()), 'title', c.name],
     [!captionTooLong, 'description', c.shorten],
     [blueskyVideoFits, 'video', c.blueskyVideo],
+    [threadsVideoFits, 'video', c.threadsVideo],
     [!isYouTube || Boolean(visibility), 'visibility', c.visibility],
     [!isYouTube || Boolean(audience), 'audience', c.audience],
     [!isTikTok || Boolean(creator), 'creator', creatorBlocked ? c.cannotPost : creatorFailed ? c.tryAgain : c.loadingCreator],
@@ -652,6 +670,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
       else if (code === 'too_soon') message = c.tooClose;
       else if (code === 'tiktok_private_only') message = c.privateOnly;
       else if (code === 'bluesky_video_too_large' || (isBluesky && code === 'video_duration')) message = c.blueskyVideo;
+      else if (code === 'threads_video_too_large' || (isThreads && code === 'video_duration')) message = c.threadsVideo;
       else if (code === 'caption_too_long') message = c.shorten;
       else if (['cap', 'gap', 'paused', 'past', 'horizon'].includes(code)) message = c.conflict;
       else if (lang === 'en' && failure instanceof StudioError) message = failure.message;
@@ -745,7 +764,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
             </div>}
           </div>
           {selected && !isTikTok && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
-            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : selected.platform === 'facebook' ? c.facebookConsent : isBluesky ? c.blueskyConsent : c.instagramConsent}</span></label>
+            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : selected.platform === 'facebook' ? c.facebookConsent : isBluesky ? c.blueskyConsent : isThreads ? c.threadsConsent : c.instagramConsent}</span></label>
             {isYouTube && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c.youtubeTerms}</a>}
           </div>}
         </fieldset>
