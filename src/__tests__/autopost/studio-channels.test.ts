@@ -219,7 +219,7 @@ describe('channel connection from Auto Post Studio', () => {
     expect(m.external).toHaveBeenCalledTimes(browser ? 0 : 1);
     expect(m.key).toHaveBeenCalledTimes(browser ? 0 : 2);
   });
-  it.each(['instagram', 'tiktok'] as const)('links an eligible %s account to the same workspace', async platform => {
+  it.each(['instagram', 'tiktok', 'facebook'] as const)('links an eligible %s account to the same workspace', async platform => {
     const state = await oauthState(platform);
     m.social.mockResolvedValue([{ remoteId: '123', title: 'Demo', accessToken: 'sample', refreshToken: null, scope: 'test', expiresAt: null }]);
     const target = location(await completeSocialConnection(callback(state), platform));
@@ -228,6 +228,18 @@ describe('channel connection from Auto Post Studio', () => {
     expect(target.searchParams.get('platform')).toBe(platform);
     expect(m.channel.upsert.mock.calls[0][0].create.userId).toBe('owner');
     expect(m.socialAccount).toHaveBeenCalledOnce();
+  });
+  it('asks Facebook for Page publishing access and explains a grant without Pages', async () => {
+    const res = await start('facebook');
+    expect(res.status).toBe(200);
+    const url = new URL((await res.json()).authorizationUrl);
+    expect(url.hostname).toBe('www.facebook.com');
+    expect(url.searchParams.get('scope')).toBe('pages_show_list,pages_read_engagement,pages_manage_posts');
+    expect(url.searchParams.get('redirect_uri')).toBe(origin + '/api/v1/auth/facebook/callback');
+    m.social.mockResolvedValue([]);
+    const target = location(await completeSocialConnection(callback(url.searchParams.get('state')!), 'facebook'));
+    expect([target.pathname, target.searchParams.get('platform'), target.searchParams.get('reason')]).toEqual(['/autopost/studio', 'facebook', 'facebook_no_page']);
+    expect(m.channel.upsert).not.toHaveBeenCalled();
   });
   it('preserves an existing channel when it belongs to another workspace', async () => {
     const state = await oauthState('instagram');

@@ -6,10 +6,9 @@ import { studioSocialEnabled, type SocialPlatform, type StudioGrantPlatform } fr
 
 import { studioLanguages, type StudioLanguage } from '@/app/autopost/market-locales';
 
-/** Facebook Page Reels are connected from the phone app only for now. */
-export type StudioPlatform = 'youtube' | StudioGrantPlatform | Exclude<SocialPlatform, 'facebook'>;
+export type StudioPlatform = 'youtube' | StudioGrantPlatform | SocialPlatform;
 
-const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon', 'linkedin', 'pinterest', 'threads', 'vimeo']), timezone: z.string(), lang:z.enum(studioLanguages).optional(), includeSecretBoards:z.literal(true).optional() });
+const storedContext = z.object({ userId: z.string().min(1), platform: z.enum(['youtube', 'instagram', 'tiktok', 'facebook', 'mastodon', 'linkedin', 'pinterest', 'threads', 'vimeo']), timezone: z.string(), lang:z.enum(studioLanguages).optional(), includeSecretBoards:z.literal(true).optional() });
 const contextPrefix = 'autopost-studio-connect:';
 const statePrefix = (platform: StudioPlatform) => platform === 'youtube' ? 'tfy1.studio.' : 'studio.';
 const hash = (state: string) => createHash('sha256').update(state).digest('hex');

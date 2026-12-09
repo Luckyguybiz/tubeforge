@@ -68,6 +68,7 @@ const copy = {
     contentConsent: 'Подтверждаю, что могу опубликовать это видео в выбранном аккаунте.',
     youtubeTerms: 'Условия YouTube',
     instagramConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе.',
+    facebookConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе на выбранной странице Facebook.',
     tiktokConsent: 'Подтверждаю публикацию с выбранными настройками и принимаю условия использования музыки TikTok.',
     music: "подтверждением использования музыки",
     invalidFile: 'Выберите видео MP4, MOV или WebM размером до 2 ГБ.',
@@ -136,6 +137,7 @@ const copy = {
     contentConsent: 'I confirm I can publish this video to the selected account.',
     youtubeTerms: 'YouTube Terms',
     instagramConsent: 'I confirm this Reel will be published publicly.',
+    facebookConsent: 'I confirm this Reel will be published publicly on the selected Facebook Page.',
     tiktokConsent: 'I confirm these publishing settings and agree to TikTok Music Usage Confirmation.',
     music: "Music Usage Confirmation",
     invalidFile: 'Choose an MP4, MOV or WebM video up to 2 GB.',
@@ -204,6 +206,7 @@ const copy = {
     contentConsent: "Confirmo que puedo publicar este vídeo en la cuenta seleccionada.",
     youtubeTerms: "Condiciones de YouTube",
     instagramConsent: "Confirmo que este Reel se publicará de forma pública.",
+    facebookConsent: "Confirmo que este reel se publicará de forma pública en la página de Facebook seleccionada.",
     tiktokConsent: "Confirmo estos ajustes y acepto la confirmación de uso de música de TikTok.",
     music: "Confirmación de uso de música",
     invalidFile: "Elige un vídeo MP4, MOV o WebM de hasta 2 GB.",
@@ -272,6 +275,7 @@ const copy = {
     contentConsent: "Confirmo que posso publicar este vídeo na conta selecionada.",
     youtubeTerms: "Termos do YouTube",
     instagramConsent: "Confirmo que este Reel será publicado de forma pública.",
+    facebookConsent: "Confirmo que este reel será publicado de forma pública na Página do Facebook selecionada.",
     tiktokConsent: "Confirmo estes ajustes e concordo com a confirmação de uso de música do TikTok.",
     music: "Confirmação de uso de música",
     invalidFile: "Escolha um vídeo MP4, MOV ou WebM de até 2 GB.",
@@ -340,6 +344,7 @@ const copy = {
     contentConsent: "Ich bestätige, dass ich dieses Video auf dem ausgewählten Konto veröffentlichen darf.",
     youtubeTerms: "YouTube-Bedingungen",
     instagramConsent: "Ich bestätige, dass dieses Reel öffentlich erscheint.",
+    facebookConsent: "Ich bestätige, dass dieses Reel öffentlich auf der ausgewählten Facebook-Seite erscheint.",
     tiktokConsent: "Ich bestätige diese Einstellungen und stimme TikToks Bestätigung zur Musiknutzung zu.",
     music: "Bestätigung zur Musiknutzung",
     invalidFile: "Wähle ein MP4-, MOV- oder WebM-Video mit bis zu 2 GB.",
@@ -408,6 +413,7 @@ const copy = {
     contentConsent: "Je confirme avoir le droit de publier cette vidéo sur le compte sélectionné.",
     youtubeTerms: "Conditions de YouTube",
     instagramConsent: "Je confirme que ce Reel sera publié en mode public.",
+    facebookConsent: "Je confirme que ce reel sera publié en mode public sur la Page Facebook sélectionnée.",
     tiktokConsent: "Je confirme ces réglages et j’accepte la confirmation d’utilisation de la musique de TikTok.",
     music: "Confirmation d’utilisation de la musique",
     invalidFile: "Choisissez une vidéo MP4, MOV ou WebM de 2 Go maximum.",
@@ -558,7 +564,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     setTiktok(current => ({ ...current, [key]: checked }));
     setConsent(false);
   }
-  const combinedCaption = isTikTok || selected?.platform === 'instagram';
+  const combinedCaption = isTikTok || selected?.platform === 'instagram' || selected?.platform === 'facebook';
   const countedLength = combinedCaption ? socialCaption(title, description).length : description.length;
   const captionLimit = combinedCaption ? SOCIAL_CAPTION_LIMIT : 5000;
   const captionTooLong = countedLength > captionLimit;
@@ -719,7 +725,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
             </div>}
           </div>
           {selected && !isTikTok && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
-            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : c.instagramConsent}</span></label>
+            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : selected.platform === 'facebook' ? c.facebookConsent : c.instagramConsent}</span></label>
             {isYouTube && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c.youtubeTerms}</a>}
           </div>}
         </fieldset>

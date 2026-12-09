@@ -238,6 +238,14 @@ const tabStatus: Record<Tab, MobilePost['status'][]> = {
   stock: ['ready'],
   history: ['published', 'cancelled'],
 };
+const facebookNoPage: Record<Language, string> = {
+  ru: 'Страница Facebook не найдена. Подключите заново и отметьте хотя бы одну страницу, которой вы управляете.',
+  en: 'No Facebook Page was found. Reconnect and select at least one Page you manage.',
+  es: 'No se encontró ninguna página de Facebook. Vuelve a conectar y selecciona al menos una página que administres.',
+  'pt-br': 'Nenhuma Página do Facebook foi encontrada. Reconecte e selecione pelo menos uma Página que você gerencia.',
+  de: 'Keine Facebook-Seite gefunden. Verbinde erneut und wähle mindestens eine Seite aus, die du verwaltest.',
+  fr: 'Aucune Page Facebook trouvée. Reconnectez-vous et sélectionnez au moins une Page que vous gérez.',
+};
 const vimeoUploadPending: Record<Language, string> = {
   ru: 'Vimeo ещё не одобрил загрузку для приложения. Подключите Vimeo после одобрения.',
   en: 'Vimeo has not approved uploads for this app yet. Connect Vimeo once it is approved.',
@@ -263,7 +271,7 @@ function safePlatformUrl(value: string | null) {
   if (!value) return null;
   try {
     const url = new URL(value);
-    if (url.protocol === 'https:' && ['www.youtube.com', 'www.instagram.com', 'www.tiktok.com'].includes(url.hostname)) return url.href;
+    if (url.protocol === 'https:' && ['www.youtube.com', 'www.instagram.com', 'www.tiktok.com', 'www.facebook.com'].includes(url.hostname)) return url.href;
   } catch { /* The queue can contain historical external links. */ }
   return null;
 }
@@ -415,6 +423,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     : reason === 'read_scope_missing' ? c.connectionReadPermission
     : reason === 'channel_taken' ? c.connectionTaken
     : reason === 'vimeo_upload_pending' ? vimeoUploadPending[lang]
+    : reason === 'facebook_no_page' ? facebookNoPage[lang]
     : reason === 'no_channel' || reason === 'social_no_channel' ? c.connectionMissing : c.connectionFailed;
   const startVideo = (initial: ComposerStart = {}) => {
     setNotice('');

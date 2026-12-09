@@ -13,7 +13,7 @@ const channel: StudioChannel = {
   lastPublishedAt: null, createdAt: '2026-11-01T10:00:00.000Z',
   rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
 };
-const data: StudioData = { networks: { youtube: true, instagram: false, tiktok: false }, channels: [channel], posts: [] };
+const data: StudioData = { networks: { youtube: true, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function() { this.open = true; };
@@ -196,7 +196,7 @@ describe('browser publishing workspace', () => {
     const second = { ...channel, id: 'test-yt-2', title: 'Scenic Routes' };
     const lost = { ...channel, id: 'test-yt-3', title: 'Old channel', connection: 'lost' as const };
     render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="en" data={{ ...data, channels: [channel, second, lost],
-      networks: { youtube: true, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
+      networks: { youtube: true, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
     expect(screen.getByText('Connected channels · 2')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
     expect(connect).toHaveBeenCalledWith('instagram');

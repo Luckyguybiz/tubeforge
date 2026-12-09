@@ -50,7 +50,7 @@ const catalog: Entry[] = [
   { id: 'tiktok', name: 'TikTok', web: v => studioSocialEnabled('tiktok', v), app: v => socialEnabled('tiktok', v), review: true },
   { id: 'instagram', name: 'Instagram', web: v => studioSocialEnabled('instagram', v), app: v => socialEnabled('instagram', v), review: true },
   { id: 'threads', name: 'Threads', web: v => studioGrantConfig('threads', v) !== null, app: v => studioGrantConfig('threads', v) !== null, review: true },
-  { id: 'facebook', name: 'Facebook', app: v => socialEnabled('facebook', v), review: true },
+  { id: 'facebook', name: 'Facebook', web: v => studioSocialEnabled('facebook', v), app: v => socialEnabled('facebook', v), review: true },
   { id: 'pinterest', name: 'Pinterest', web: v => studioGrantConfig('pinterest', v) !== null, app: v => studioGrantConfig('pinterest', v) !== null, review: true },
   { id: 'vimeo', name: 'Vimeo', web: v => studioGrantConfig('vimeo', v) !== null },
   { id: 'vk', name: 'VK', app: v => vkConfig(v) !== null },

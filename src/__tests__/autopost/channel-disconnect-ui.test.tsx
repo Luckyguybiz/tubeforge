@@ -11,7 +11,7 @@ const channel: StudioChannel = {
   createdAt: '2026-11-01T00:00:00Z', rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
 };
 const panel = (lang: (typeof studioLanguages)[number], refresh = () => {}) => render(<ChannelsPanel lang={lang}
-  data={{ networks: { youtube: true, tiktok: true, instagram: true }, channels: [channel], posts: [] }}
+  data={{ networks: { youtube: true, facebook: false, tiktok: true, instagram: true }, channels: [channel], posts: [] }}
   connect={() => {}} opening={null} create={() => {}} refresh={refresh} onRulesSaved={() => {}} />);
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });

@@ -89,8 +89,9 @@ export async function GET(req: Request) {
       })),
     },
     instagramLogin: preferredInstagramLogin(),
-    networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId) },
-    // Telegram, Facebook, Threads, LinkedIn and Pinterest channels are managed in the phone app.
+    networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId),
+      facebook: studioSocialEnabled('facebook', userId) },
+    // Telegram, Threads, LinkedIn and Pinterest channels are managed in the phone app.
     channels: channels.flatMap(channel => channel.platform === 'youtube' || studioChannelNetwork(channel.platform)
       ? [{ ...channel, platform: channel.platform }] : []).map((channel) => ({
       ...channel,

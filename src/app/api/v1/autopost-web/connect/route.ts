@@ -16,7 +16,7 @@ import { studioLanguages } from '@/app/autopost/market-locales';
 import { rateLimit } from '@/lib/rate-limit';
 
 const Input = z.object({
-  platform: z.enum(['youtube', 'instagram', 'tiktok', 'mastodon', 'linkedin', 'pinterest', 'threads', 'vimeo']),
+  platform: z.enum(['youtube', 'instagram', 'tiktok', 'facebook', 'mastodon', 'linkedin', 'pinterest', 'threads', 'vimeo']),
   lang: z.enum(studioLanguages).optional(),
   includeSecretBoards: z.boolean().optional(),
   timezone: z.string().max(64).refine(isValidTimeZone).default('UTC'),

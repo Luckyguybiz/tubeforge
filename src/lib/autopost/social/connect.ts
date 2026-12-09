@@ -196,7 +196,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   // request token as oauth_token.
   const state = platform === 'misskey' ? query.get('session') : platform === 'smugmug' ? query.get('oauth_token') : query.get('state');
   // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; the phone-only networks have no studio grant.
-  if (!grantChannelPlatform(platform) && platform !== 'facebook' && platform !== 'bluesky' && platform !== 'tumblr'
+  if (!grantChannelPlatform(platform) && platform !== 'bluesky' && platform !== 'tumblr'
     && platform !== 'vk' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed' && platform !== 'wordpress'
     && platform !== 'blogger' && platform !== 'mastodon' && platform !== 'smugmug' && isStudioState(state, platform)) {
     // The studio state is checked against the signed-in browser session, so it is already bound to its initiator.
