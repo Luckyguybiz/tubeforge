@@ -2,6 +2,8 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { NetworkMark } from '../NetworkMark';
 import type { HelpNetwork } from './en-ru';
+import { helpCopy, helpPath } from './index';
+import { changelogPath, statusCopy, statusPath } from '../status-copy';
 import { companyOperator, marketLabels, marketLang, marketPath, productName, studioLanguages, type StudioLanguage } from '../market-locales';
 
 /** Studio link that opens straight on Channels. */
@@ -35,6 +37,9 @@ export function HelpShell({ lang, languageLabel, supportLabel, pathFor, children
     <footer className="mx-auto max-w-4xl pb-6 text-sm text-[#334866]">
       <div className="flex flex-wrap gap-x-5 gap-y-3">
         <a className={'underline ' + helpFocus} href={marketPath(lang)}>{productName(lang)}</a>
+        <a className={'underline ' + helpFocus} href={helpPath(lang)}>{helpCopy[lang].title}</a>
+        <a className={'underline ' + helpFocus} href={statusPath(lang)}>{statusCopy[lang].links.status}</a>
+        <a className={'underline ' + helpFocus} href={changelogPath(lang)}>{statusCopy[lang].links.changelog}</a>
         <a className={'underline ' + helpFocus} href={'/support?lang=' + lang}>{supportLabel}</a>
       </div>
       <p className="mt-4 text-xs text-[#526078]">{companyOperator[lang]}</p>

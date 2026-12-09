@@ -1,5 +1,6 @@
 import { demoAlternates, marketAlternates, marketDemoPath, marketLocales, marketPath, studioLanguages } from './autopost/market-locales';
 import { helpNetworks, helpPath } from './autopost/help-copy';
+import { changelog, changelogPath, statusPath } from './autopost/status-copy';
 import type { MetadataRoute } from 'next';
 
 import { BLOG_POSTS } from '@/lib/blog-posts';
@@ -120,5 +121,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     alternates: { languages: demoAlternates }, changeFrequency: 'monthly' as const, priority: 0.7 }));
   const help = studioLanguages.flatMap(lang => [helpPath(lang), ...helpNetworks.map(network => helpPath(lang, network))])
     .map(path => ({ url: baseUrl + path, changeFrequency: 'monthly' as const, priority: 0.6 }));
-  return [...staticEntries, ...autopostEntries, ...demos, ...help, ...blogEntries];
+  const updates = studioLanguages.flatMap(lang => [
+    { url: baseUrl + changelogPath(lang), lastModified: changelog[0].date, changeFrequency: 'weekly' as const, priority: 0.5 },
+    { url: baseUrl + statusPath(lang), changeFrequency: 'always' as const, priority: 0.4 },
+  ]);
+  return [...staticEntries, ...autopostEntries, ...demos, ...help, ...updates, ...blogEntries];
 }

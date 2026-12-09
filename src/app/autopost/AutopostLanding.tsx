@@ -10,6 +10,7 @@ import { appStoreUrl, fill, landingModel, type LandingModel } from './landing-mo
 import { companyOperator, instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
 import { NetworkMark } from './NetworkMark';
 import { helpCopy, helpPath } from './help-copy';
+import { changelogPath, statusCopy, statusPath } from './status-copy';
 import { isStudioLanguage } from './market-locales';
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A5BFF]';
@@ -341,6 +342,8 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
               <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'privacy')}>{messages.privacy}</a>
               <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'terms')}>{messages.terms}</a>
               <a className={`rounded hover:underline ${focus}`} href={isStudioLanguage(locale) ? helpPath(locale) : helpPath('ru')}>{isStudioLanguage(locale) ? helpCopy[locale].title : 'Анықтама'}</a>
+              <a className={`rounded hover:underline ${focus}`} href={isStudioLanguage(locale) ? statusPath(locale) : statusPath('ru')}>{isStudioLanguage(locale) ? statusCopy[locale].links.status : 'Қызмет күйі'}</a>
+              <a className={`rounded hover:underline ${focus}`} href={isStudioLanguage(locale) ? changelogPath(locale) : changelogPath('ru')}>{isStudioLanguage(locale) ? statusCopy[locale].links.changelog : 'Жаңалықтар'}</a>
               <a className={`rounded hover:underline ${focus}`} href={support}>{messages.support}</a>
               <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'delete-account')}>{messages.delete}</a>
             </nav>
