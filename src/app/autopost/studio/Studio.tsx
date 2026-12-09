@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, CreditCard, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, CreditCard, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { cn } from '@/lib/utils';
 import { InstallStudio } from '../InstallStudio';
@@ -499,7 +499,6 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
           <nav aria-label={extra[0]} className="col-span-2 row-start-2 mt-3 grid grid-cols-2 gap-1 pb-2 md:mt-10 md:flex md:flex-col md:gap-2">
             <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
             <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
-            <Link href="/publish/calendar" className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', focus)}><CalendarDays size={17} aria-hidden />{c.calendar}</Link>
             <button type="button" aria-pressed={surface === 'plans'} onClick={() => setSurface('plans')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'plans' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><CreditCard size={17} aria-hidden />{plansTitle[lang]}</button>
           </nav>
           <div className="col-start-2 row-start-1 flex items-center gap-0.5 md:mt-auto md:flex-col md:items-stretch md:border-t md:border-[#dfe5ef] md:py-4">

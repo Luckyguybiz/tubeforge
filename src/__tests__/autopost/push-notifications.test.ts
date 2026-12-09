@@ -239,6 +239,21 @@ describe('composing notifications', () => {
 // ───────── routes ─────────
 
 describe('POST and DELETE /api/v1/mobile/push/tokens', () => {
+  it('answers 429 before auth when one phone re-sends the token in a loop', async () => {
+    db.autopostPushToken.upsert.mockResolvedValue({ id: 'tok_1' });
+    db.autopostPushToken.findMany.mockResolvedValue([{ id: 'tok_1' }]);
+    const { POST } = await import('@/app/api/v1/mobile/push/tokens/route');
+    const looping = () => {
+      const request = req('/api/v1/mobile/push/tokens', 'POST', { token: TOKEN, platform: 'ios' });
+      request.headers.set('x-forge-key', 'looping-phone');
+      return request;
+    };
+    const statuses: number[] = [];
+    for (let i = 0; i < 9; i += 1) statuses.push((await POST(looping())).status);
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 429, 429, 429]);
+    expect(db.autopostPushToken.upsert).toHaveBeenCalledTimes(6);
+  });
+
   it('registers the token for the signed-in account and its device key', async () => {
     db.autopostPushToken.upsert.mockResolvedValue({ id: 'tok_1' });
     db.autopostPushToken.findMany.mockResolvedValue([{ id: 'tok_1' }]);
