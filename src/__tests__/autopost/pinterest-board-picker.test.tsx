@@ -11,7 +11,7 @@ it('keeps secret access optional and clears the previous account’s selection w
    .mockResolvedValueOnce({boards:[],nextBookmark:null});
  const connect=vi.fn();
  const panel=(id:string)=><ChannelsPanel lang="en" refresh={vi.fn()} onRulesSaved={vi.fn()} create={vi.fn()} connect={connect} opening={null}
-   data={{channels:[],posts:[],networks:{youtube:true,bluesky:false,threads:false,facebook:false,tiktok:false,instagram:false},pinterest:{canConnect:true,accountIds:[id]}}}/>;
+   data={{channels:[],posts:[],networks:{youtube:true,bluesky:false,threads:false,linkedin:false,facebook:false,tiktok:false,instagram:false},pinterest:{canConnect:true,accountIds:[id]}}}/>;
  const {rerender}=render(panel('pinterest:1'));
  const choice=screen.getByRole('checkbox',{name:'Include secret boards'});
  expect(choice).not.toBeChecked();fireEvent.click(choice);

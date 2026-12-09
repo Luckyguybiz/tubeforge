@@ -179,6 +179,9 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
     : a.provider === 'google' ? !!a.refresh_token
     : a.provider === 'autopost_threads' ? !!a.access_token && (a.expires_at === null || a.expires_at * 1000 > now.getTime())
       && a.scope?.split(/[ ,]+/).includes('threads_content_publish') === true
+    // A LinkedIn member token lives 60 days and is not renewed: once expired, or without w_member_social, the profile needs a new sign-in.
+    : a.provider === 'autopost_linkedin' ? !!a.access_token && (a.expires_at === null || a.expires_at * 1000 > now.getTime())
+      && a.scope?.split(/[ ,]+/).includes('w_member_social') === true
     : !!a.access_token;
   const tokens = new Map(accounts.map((a) => [a.providerAccountId, usable(a)]));
   const count = (id: string, status: UploadJob['status']) =>

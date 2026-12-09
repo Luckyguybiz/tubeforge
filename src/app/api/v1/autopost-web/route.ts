@@ -9,7 +9,7 @@ import { SocialApi, SocialApiError, TIKTOK_CANNOT_POST, TIKTOK_CANNOT_POST_MESSA
 import { preferredInstagramLogin, studioBlocksNetwork, studioChannelNetwork, studioSocialEnabled, tiktokWebConnectOpen } from '@/lib/autopost/social/config';
 import { isStudioMastodonAccount } from '@/lib/autopost/social/mastodon-oauth';
 import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
-import { adoptThreadsGrants } from '@/lib/autopost/social/threads-adopt';
+import { adoptLinkedInGrants, adoptThreadsGrants } from '@/lib/autopost/social/threads-adopt';
 import { socialToken } from '@/lib/autopost/social/tokens';
 import { telegramBotName, telegramStudioConfig } from '@/lib/autopost/social/telegram';
 import { openChannel, openIdentity } from '@/lib/autopost/social/telegram-store';
@@ -44,6 +44,8 @@ export async function GET(req: Request) {
   await maintain(userId);
   // Threads profiles connected before Threads became a studio channel get their channel here, once.
   await adoptThreadsGrants(userId).catch(() => 0);
+  // The same for LinkedIn profiles connected before LinkedIn became a studio channel.
+  await adoptLinkedInGrants(userId).catch(() => 0);
   const [channels, upcoming, history, grants] = await Promise.all([
     listMobileChannels(userId),
     db.uploadJob.findMany({
@@ -78,19 +80,13 @@ export async function GET(req: Request) {
       accountIds: grants.filter(grant=>grant.provider==='autopost_pinterest').map(grant=>grant.providerAccountId) },
     vimeo: { canConnect: studioSocialEnabled('vimeo', userId),
       accountIds: grants.filter(grant => grant.provider === 'autopost_vimeo').map(grant => grant.providerAccountId) },
-    linkedin: {
-      canConnect: studioSocialEnabled('linkedin', userId),
-      profiles: grants.filter(grant => grant.provider === 'autopost_linkedin').map(grant => ({
-        id: grant.providerAccountId, expired: grant.expires_at !== null && grant.expires_at <= Date.now() / 1000,
-      })),
-    },
     instagramLogin: preferredInstagramLogin(),
     // Posting to connected TikTok channels does not depend on this: only the web sign-in waits for TikTok.
     tiktokWebConnect: tiktokWebConnectOpen(),
     networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId),
       facebook: studioSocialEnabled('facebook', userId), bluesky: studioSocialEnabled('bluesky', userId),
-      threads: studioSocialEnabled('threads', userId) },
-    // Telegram, LinkedIn and Pinterest channels are managed in the phone app.
+      threads: studioSocialEnabled('threads', userId), linkedin: studioSocialEnabled('linkedin', userId) },
+    // Telegram and Pinterest channels are managed in the phone app.
     channels: channels.flatMap(channel => channel.platform === 'youtube' || studioChannelNetwork(channel.platform)
       ? [{ ...channel, platform: channel.platform }] : []).map((channel) => ({
       ...channel,

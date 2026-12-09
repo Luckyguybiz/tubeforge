@@ -60,8 +60,8 @@ describe.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('Studio authorization o
       const res = await session.run(userId,()=>({mastodon,linkedin,threads}[platform])(req));
       return new URL(res.headers.get('location')!).searchParams;
     };
-    // A studio Threads sign-in becomes a channel (status ok); LinkedIn and Mastodon stay studio grants (authorized).
-    const done = platform === 'threads' ? 'ok' : 'authorized';
+    // A studio Threads or LinkedIn sign-in becomes a channel (status ok); Mastodon stays a studio grant (authorized).
+    const done = platform === 'mastodon' ? 'authorized' : 'ok';
     const results = await Promise.all(users.map(user=>connect(user.id,user.id)));
     expect(results.map(r=>r.get('status')).sort()).toEqual([done,'error'].sort());
     expect(results.find(r=>r.get('status')==='error')?.get('reason')).toBe('channel_taken');

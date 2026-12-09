@@ -67,3 +67,24 @@ it('keeps the picture when Meta answers for another account',async()=>{
   expect(String(request.mock.calls[0][0])).toBe('https://graph.facebook.com/v27.0/178?fields=id%2Cprofile_picture_url');
   expect(m.update).not.toHaveBeenCalled();
 });
+it('renews an expiring LinkedIn picture (e= on media.licdn.com) from the member userinfo, only for the same member',async()=>{
+  const licdn=(seconds:number)=>'https://media.licdn.com/dms/image/v2/p/profile-displayphoto-shrink_100_100/0?e='+Math.floor(Date.now()/1000+seconds)+'&v=beta&t=x';
+  const li={platform:'linkedin',connection:'ok',id:'urn:li:person:Ab1',thumbnail:licdn(3600)} as MobileChannel;
+  const other={...li,id:'urn:li:person:Zz9'};
+  const fresh=licdn(30*86400);
+  m.threads.mockResolvedValue({token:'li-token'});
+  m.update.mockResolvedValue({count:1});
+  const request=vi.fn(async(_url:string,init:RequestInit)=>{
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer li-token');
+    return Response.json({sub:'Ab1',picture:fresh});
+  });
+  vi.stubGlobal('fetch',request);
+  // Another host with e= is not a LinkedIn expiry.
+  refreshChannelPortraits('u',[li,other,{...li,id:'urn:li:person:Cc3',thumbnail:'https://example.com/p.jpg?e=1'}]);
+  await m.after.mock.calls[0][0]();
+  expect(request.mock.calls.map(([url])=>url)).toEqual(['https://api.linkedin.com/v2/userinfo','https://api.linkedin.com/v2/userinfo']);
+  expect(m.threads.mock.calls.map(([,platform,id])=>[platform,id])).toEqual([['linkedin','urn:li:person:Ab1'],['linkedin','urn:li:person:Zz9']]);
+  expect(m.update.mock.calls.map(([call])=>call)).toEqual([
+    {where:{id:'urn:li:person:Ab1',userId:'u',platform:'LINKEDIN',thumbnail:li.thumbnail},data:{thumbnail:fresh}},
+  ]);
+});

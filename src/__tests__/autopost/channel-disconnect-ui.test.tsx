@@ -11,7 +11,7 @@ const channel: StudioChannel = {
   createdAt: '2026-11-01T00:00:00Z', rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
 };
 const panel = (lang: (typeof studioLanguages)[number], refresh = () => {}) => render(<ChannelsPanel lang={lang}
-  data={{ networks: { youtube: true, bluesky: false, threads: false, facebook: false, tiktok: true, instagram: true }, channels: [channel], posts: [] }}
+  data={{ networks: { youtube: true, bluesky: false, threads: false, linkedin: false, facebook: false, tiktok: true, instagram: true }, channels: [channel], posts: [] }}
   connect={() => {}} opening={null} create={() => {}} refresh={refresh} onRulesSaved={() => {}} />);
 
 beforeAll(() => {
@@ -80,7 +80,7 @@ it('shows a Threads channel whose token Threads rejected as Reconnect required a
   const connect = vi.fn();
   const threads = { ...channel, id: 'threads:42', title: '@demo', platform: 'threads' as const, connection: 'lost' as const };
   render(<ChannelsPanel lang="en"
-    data={{ networks: { youtube: true, bluesky: false, threads: true, facebook: false, tiktok: true, instagram: true }, channels: [threads], posts: [] }}
+    data={{ networks: { youtube: true, bluesky: false, threads: true, linkedin: false, facebook: false, tiktok: true, instagram: true }, channels: [threads], posts: [] }}
     connect={connect} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
   expect(screen.getByText('@demo')).toBeTruthy();
   expect(screen.getByText('Reconnect required')).toBeTruthy();
@@ -93,7 +93,7 @@ it('keeps TikTok web sign-in closed until TikTok approves it and points to the p
   const connect = vi.fn();
   const tiktok = { ...channel, id: 'tt:1', title: 'Clips', platform: 'tiktok' as const, connection: 'lost' as const };
   render(<ChannelsPanel lang="ru"
-    data={{ networks: { youtube: true, bluesky: false, threads: false, facebook: false, tiktok: true, instagram: true }, tiktokWebConnect: false, channels: [tiktok], posts: [] }}
+    data={{ networks: { youtube: true, bluesky: false, threads: false, linkedin: false, facebook: false, tiktok: true, instagram: true }, tiktokWebConnect: false, channels: [tiktok], posts: [] }}
     connect={connect} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
   expect(screen.getByText('Требуется подключение')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Подключить заново/ })).toBeNull();

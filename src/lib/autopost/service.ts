@@ -7,6 +7,7 @@
  *   UPLOADING / COMPLETED / FAILED / CANCELLED as for any job
  * Per-video extras live in UploadJob.metadata.autopost.
  */
+import { fitsLinkedInFile } from './social/linkedin-media-limits';
 import { channelGrantFromOtherApp } from './social/grant-client';
 import { createHash } from 'node:crypto';
 import type { AutopostChannel, ChannelPlatform, Prisma, UploadJob } from '@prisma/client';
@@ -613,6 +614,9 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   await checkChannelPost(userId, channel.id, channel.platform, title, description, input.size, input.ext);
   checkNetworkDuration(channel.platform, input.durationSec ?? null);
   checkDiscordFile(channel.platform, input.size, input.durationSec);
+  if (channel.platform === 'LINKEDIN' && input.ext !== undefined && typeof input.size === 'number' && !fitsLinkedInFile(input.ext, input.size)) {
+    throw new AutopostError(400, 'linkedin_video_spec', 'LinkedIn accepts MP4 videos from 75 KB to 500 MB');
+  }
   const file = tokenFileProblem(channel.platform, input.ext, input.size, input.durationSec)
     ?? smugmugFileProblem(channel.platform, input.ext, input.size, input.durationSec);
   if (file) throw new AutopostError(400, file.code, file.message, file.extra);

@@ -13,7 +13,7 @@ const channel: StudioChannel = {
   lastPublishedAt: null, createdAt: '2026-11-01T10:00:00.000Z',
   rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
 };
-const data: StudioData = { networks: { youtube: true, bluesky: false, threads: false, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
+const data: StudioData = { networks: { youtube: true, bluesky: false, threads: false, linkedin: false, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function() { this.open = true; };
@@ -113,6 +113,31 @@ describe('browser publishing workspace', () => {
     expect(document.querySelector('input[data-field="video"]')?.getAttribute('accept')).toBe('video/mp4,video/quicktime,.mp4,.mov');
   });
 
+  it('counts LinkedIn characters to 3000, takes MP4 from 75 KB to 500 MB and asks to confirm a public post', async () => {
+    const linkedin = { ...channel, id: 'urn:li:person:abc', title: 'Alex Doe', platform: 'linkedin' as const };
+    const upload = vi.spyOn(studioApi, 'uploadStudioVideo').mockResolvedValue({ fileId: 'fixture' });
+    const create = vi.spyOn(studioApi, 'studioRequest').mockResolvedValue({ post: { id: 'saved' } });
+    const mov = new File([new Uint8Array(80_000)], 'clip.mov', { type: 'video/quicktime' });
+    render(<Composer lang="ru" channels={[linkedin]} initial={{ file: mov, channelId: linkedin.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    const count = document.getElementById('studio-caption-count')!;
+    fireEvent.change(screen.getByLabelText('Название'), { target: { value: 'Т' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Описание/ }), { target: { value: '😀'.repeat(2997) } });
+    expect(count).toHaveTextContent('3000 / 3000');
+    expect(screen.getByText('Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в моём профиле LinkedIn.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Запланировать/ }));
+    expect(screen.getAllByText('LinkedIn принимает видео MP4 от 75 КБ до 500 МБ и от 3 секунд до 30 минут.').length).toBeGreaterThan(0);
+    expect(upload).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('names the LinkedIn video limits under the file picker and offers MP4 only', () => {
+    const linkedin = { ...channel, id: 'urn:li:person:abc', title: 'Alex Doe', platform: 'linkedin' as const };
+    render(<Composer lang="en" channels={[linkedin]} initial={{ channelId: linkedin.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText('LinkedIn accepts MP4 videos from 75 KB to 500 MB and from 3 seconds to 30 minutes long.')).toBeInTheDocument();
+    expect(document.querySelector('input[data-field="video"]')?.getAttribute('accept')).toBe('video/mp4,.mp4');
+  });
+
   it('keeps a video and its settings available to retry when storage is temporarily full', async () => {
     const file = new File(['fixture'], 'coast.mp4', { type: 'video/mp4' });
     const upload = vi.spyOn(studioApi, 'uploadStudioVideo')
@@ -199,24 +224,26 @@ describe('browser publishing workspace', () => {
     expect(connect).toHaveBeenCalledWith('youtube');
     expect(screen.queryByRole('button', { name: 'Connect TikTok' })).toBeNull();
   });
-  it('limits new LinkedIn connections to testers and lets former testers disconnect', async () => {
+  it('connects LinkedIn as a studio channel and reconnects a profile whose token has lapsed', () => {
     const connect = vi.fn();
-    const props = { refresh:vi.fn(),connect,onRulesSaved:vi.fn(),lang:'en' as const,create:vi.fn(),opening:null };
-    const {rerender} = render(<ChannelsPanel {...props} data={{...data,linkedin:{canConnect:false,profiles:[]}}} />);
-    expect(screen.queryByRole('region',{name:'LinkedIn'})).toBeNull();
-    rerender(<ChannelsPanel {...props} data={{...data,linkedin:{canConnect:true,profiles:[]}}} />);
-    fireEvent.click(within(screen.getByRole('region',{name:'LinkedIn'})).getByRole('button',{name:'Connect'}));
-    expect(connect).toHaveBeenCalledWith('linkedin');
-    rerender(<ChannelsPanel {...props} data={{...data,linkedin:{canConnect:false,profiles:[{id:'urn:li:person:abc',expired:true}]}}} />);
-    const panel = within(screen.getByRole('region',{name:'LinkedIn'}));
-    expect(panel.getByText('LinkedIn · #abc')).toBeVisible();
-    expect(panel.getByText('Reconnect required')).toBeVisible();
-    expect(panel.queryByRole('button',{name:'Connect'})).toBeNull();
-    const request = vi.spyOn(studioApi,'studioRequest').mockResolvedValueOnce({disconnected:true});
-    fireEvent.click(panel.getByRole('button',{name:'Disconnect from studio urn:li:person:abc'}));
-    await waitFor(()=>expect(props.refresh).toHaveBeenCalledTimes(1));
-    expect(request.mock.calls[0][0]).toBe('/linkedin/disconnect');
-    expect(request.mock.calls[0][1]?.body).toBe(JSON.stringify({accountId:'urn:li:person:abc'}));
+    const create = vi.fn();
+    const props = { refresh: vi.fn(), connect, onRulesSaved: vi.fn(), lang: 'en' as const, create, opening: null };
+    const networks = { ...data.networks!, linkedin: true };
+    const { rerender } = render(<ChannelsPanel {...props} data={{ ...data, networks: { ...networks, linkedin: false } }} />);
+    expect(screen.queryByRole('button', { name: 'Connect LinkedIn' })).toBeNull();
+    rerender(<ChannelsPanel {...props} data={{ ...data, networks }} />);
+    expect(screen.getByText('Video posts on your LinkedIn profile.')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect LinkedIn' }));
+    expect(connect).toHaveBeenLastCalledWith('linkedin');
+    const profile = { ...channel, id: 'urn:li:person:abc', title: 'Alex Doe', platform: 'linkedin' as const };
+    rerender(<ChannelsPanel {...props} data={{ ...data, networks, channels: [profile, { ...profile, id: 'urn:li:person:old', title: 'Old', connection: 'lost' }] }} />);
+    expect(screen.getByText('Alex Doe')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Add video' }));
+    expect(create).toHaveBeenCalledWith('urn:li:person:abc');
+    expect(screen.getByText('Reconnect required')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+    expect(connect).toHaveBeenLastCalledWith('linkedin');
+    expect(screen.queryByRole('region', { name: 'LinkedIn' })).toBeNull();
   });
   it('shows test-only Mastodon access and lets a former tester disconnect', async () => {
     const refresh = vi.fn();
@@ -244,7 +271,7 @@ describe('browser publishing workspace', () => {
     const second = { ...channel, id: 'test-yt-2', title: 'Scenic Routes' };
     const lost = { ...channel, id: 'test-yt-3', title: 'Old channel', connection: 'lost' as const };
     render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="en" data={{ ...data, channels: [channel, second, lost],
-      networks: { youtube: true, bluesky: false, threads: false, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
+      networks: { youtube: true, bluesky: false, threads: false, linkedin: false, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
     expect(screen.getByText('Connected channels · 2')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
     expect(connect).toHaveBeenCalledWith('instagram');

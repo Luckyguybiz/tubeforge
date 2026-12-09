@@ -3,7 +3,6 @@ import type { StudioLanguage } from '../market-locales';
 
 import { useEffect, useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
-import { MemberVideoComposer } from './MemberVideoComposer';
 import { PinterestBoards } from './PinterestBoards';
 import { MastodonComposer } from './MastodonComposer';
 import { VimeoComposer } from './VimeoComposer';
@@ -27,13 +26,10 @@ export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
 const secretBoardsLabel = {ru:'Включить секретные доски',en:'Include secret boards',es:'Incluir tableros secretos','pt-br':'Incluir pastas secretas',de:'Geheime Pinnwände einbeziehen',fr:'Inclure les tableaux secrets'};
-const linkedinRemoval = {
-  ru: ['Отключить в студии', 'Управлять доступом в LinkedIn'],
-  en: ['Disconnect from studio', 'Manage access on LinkedIn'],
-  es: ['Desconectar del estudio', 'Gestionar el acceso en LinkedIn'],
-  'pt-br': ['Desconectar do estúdio', 'Gerenciar acesso no LinkedIn'],
-  de: ['Vom Studio trennen', 'Zugriff bei LinkedIn verwalten'],
-  fr: ['Déconnecter du studio', 'Gérer l’accès sur LinkedIn'],
+/** Disconnect label of the Pinterest and Vimeo studio grants. */
+const grantRemoval = {
+  ru: 'Отключить в студии', en: 'Disconnect from studio', es: 'Desconectar del estudio',
+  'pt-br': 'Desconectar do estúdio', de: 'Vom Studio trennen', fr: 'Déconnecter du studio',
 };
 const mastodonCopy = {
   ru: { access: 'Тестовый доступ для mastodon.social.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
@@ -68,7 +64,7 @@ const continueWithFacebook: Record<Language, string> = {
 };
 const connectedIcon: Record<StudioNetwork, string> = {
   youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]', facebook: 'bg-[#e8f0fe] text-[#1559c9]',
-  bluesky: 'bg-[#e6f1ff] text-[#0b62c4]', threads: 'bg-[#efefef] text-[#101010]',
+  bluesky: 'bg-[#e6f1ff] text-[#0b62c4]', threads: 'bg-[#efefef] text-[#101010]', linkedin: 'bg-[#e8f1fa] text-[#0a66c2]',
 };
 /** Bluesky accounts outside bsky.social sign in on their own server, found from the handle. */
 const blueskyServerCopy: Record<Language, { summary: string; label: string; hint: string }> = {
@@ -86,7 +82,7 @@ const copy = {
     addVideo: 'Добавить ролик', connect: 'Подключить', reconnect: 'Подключить заново', opening: 'Открываем',
     connected: 'Подключён', lost: 'Требуется подключение', limited: 'Доступ ограничен', review: 'Пока недоступно для этого кабинета',
     queued: 'В расписании', next: 'Следующий выход', paused: 'На паузе', off: 'Расписание выключено',
-    youtube: 'Видео и Shorts', instagram: "Для Reels нужен профессиональный аккаунт Instagram, связанный со страницей Facebook.", tiktok: 'Короткие видео', facebook: 'Reels на страницах Facebook, которыми вы управляете.', bluesky: 'Посты с видео в вашем аккаунте Bluesky.', threads: 'Видео в вашем профиле Threads.',
+    youtube: 'Видео и Shorts', instagram: "Для Reels нужен профессиональный аккаунт Instagram, связанный со страницей Facebook.", tiktok: 'Короткие видео', facebook: 'Reels на страницах Facebook, которыми вы управляете.', bluesky: 'Посты с видео в вашем аккаунте Bluesky.', threads: 'Видео в вашем профиле Threads.', linkedin: 'Видео в вашем профиле LinkedIn.',
   },
   en: {
     schedule: 'Edit schedule', yours: 'My channels', add: 'Connect a platform', another: "Add another", count: "Connected channels", first: 'Connect your first channel',
@@ -94,7 +90,7 @@ const copy = {
     addVideo: 'Add video', connect: 'Connect', reconnect: 'Reconnect', opening: 'Opening',
     connected: 'Connected', lost: 'Reconnect required', limited: 'Limited access', review: 'Not yet available in this workspace',
     queued: 'Scheduled', next: 'Next to publish', paused: 'Paused', off: 'Scheduling is off',
-    youtube: 'Videos and Shorts', instagram: "Reels require a professional Instagram account linked to a Facebook Page.", tiktok: 'Short videos', facebook: 'Reels on Facebook Pages you manage.', bluesky: 'Video posts on your Bluesky account.', threads: 'Video posts on your Threads profile.',
+    youtube: 'Videos and Shorts', instagram: "Reels require a professional Instagram account linked to a Facebook Page.", tiktok: 'Short videos', facebook: 'Reels on Facebook Pages you manage.', bluesky: 'Video posts on your Bluesky account.', threads: 'Video posts on your Threads profile.', linkedin: 'Video posts on your LinkedIn profile.',
   },
   es: {
     schedule: "Editar calendario", yours: "Mis canales", add: "Conectar una plataforma", another: "Añadir otro", count: "Canales conectados", first: "Conecta tu primer canal",
@@ -102,7 +98,7 @@ const copy = {
     addVideo: "Añadir vídeo", connect: "Conectar", reconnect: "Volver a conectar", opening: "Abriendo",
     connected: "Conectado", lost: "Vuelve a conectar", limited: "Acceso limitado", review: "Todavía no disponible en este espacio",
     queued: "Programado", next: "Próxima publicación", paused: "En pausa", off: "Programación desactivada",
-    youtube: "Vídeos y Shorts", instagram: "Para publicar reels necesitas una cuenta profesional de Instagram vinculada a una página de Facebook.", tiktok: "Vídeos cortos", facebook: "Reels en las páginas de Facebook que administras.", bluesky: "Publicaciones con vídeo en tu cuenta de Bluesky.", threads: "Publicaciones con vídeo en tu perfil de Threads.",
+    youtube: "Vídeos y Shorts", instagram: "Para publicar reels necesitas una cuenta profesional de Instagram vinculada a una página de Facebook.", tiktok: "Vídeos cortos", facebook: "Reels en las páginas de Facebook que administras.", bluesky: "Publicaciones con vídeo en tu cuenta de Bluesky.", threads: "Publicaciones con vídeo en tu perfil de Threads.", linkedin: "Publicaciones con vídeo en tu perfil de LinkedIn.",
   },
   "pt-br": {
     schedule: "Editar agenda", yours: "Meus canais", add: "Conectar uma plataforma", another: "Adicionar outro", count: "Canais conectados", first: "Conecte seu primeiro canal",
@@ -110,7 +106,7 @@ const copy = {
     addVideo: "Adicionar vídeo", connect: "Conectar", reconnect: "Reconectar", opening: "Abrindo",
     connected: "Conectado", lost: "Reconexão necessária", limited: "Acesso limitado", review: "Ainda indisponível neste espaço",
     queued: "Agendado", next: "Próxima publicação", paused: "Em pausa", off: "Agendamento desativado",
-    youtube: "Vídeos e Shorts", instagram: "Para publicar reels, conecte uma conta profissional do Instagram vinculada a uma Página do Facebook.", tiktok: "Vídeos curtos", facebook: "Reels nas Páginas do Facebook que você gerencia.", bluesky: "Posts com vídeo na sua conta do Bluesky.", threads: "Posts com vídeo no seu perfil do Threads.",
+    youtube: "Vídeos e Shorts", instagram: "Para publicar reels, conecte uma conta profissional do Instagram vinculada a uma Página do Facebook.", tiktok: "Vídeos curtos", facebook: "Reels nas Páginas do Facebook que você gerencia.", bluesky: "Posts com vídeo na sua conta do Bluesky.", threads: "Posts com vídeo no seu perfil do Threads.", linkedin: "Posts com vídeo no seu perfil do LinkedIn.",
   },
   de: {
     schedule: "Zeitplan bearbeiten", yours: "Meine Kanäle", add: "Plattform verbinden", another: "Weiteren hinzufügen", count: "Verbundene Kanäle", first: "Verbinde deinen ersten Kanal",
@@ -118,7 +114,7 @@ const copy = {
     addVideo: "Video hinzufügen", connect: "Verbinden", reconnect: "Erneut verbinden", opening: "Wird geöffnet",
     connected: "Verbunden", lost: "Erneut verbinden", limited: "Eingeschränkter Zugriff", review: "In diesem Arbeitsbereich noch nicht verfügbar",
     queued: "Geplant", next: "Nächste Veröffentlichung", paused: "Pausiert", off: "Zeitplan ausgeschaltet",
-    youtube: "Videos und Shorts", instagram: "Für Reels brauchst du ein professionelles Instagram-Konto, das mit einer Facebook-Seite verknüpft ist.", tiktok: "Kurzvideos", facebook: "Reels auf Facebook-Seiten, die du verwaltest.", bluesky: "Videobeiträge in deinem Bluesky-Konto.", threads: "Videobeiträge in deinem Threads-Profil.",
+    youtube: "Videos und Shorts", instagram: "Für Reels brauchst du ein professionelles Instagram-Konto, das mit einer Facebook-Seite verknüpft ist.", tiktok: "Kurzvideos", facebook: "Reels auf Facebook-Seiten, die du verwaltest.", bluesky: "Videobeiträge in deinem Bluesky-Konto.", threads: "Videobeiträge in deinem Threads-Profil.", linkedin: "Videobeiträge in deinem LinkedIn-Profil.",
   },
   fr: {
     schedule: "Modifier le calendrier", yours: "Mes chaînes", add: "Associer une plateforme", another: "Ajouter une chaîne", count: "Chaînes associées", first: "Associez votre première chaîne",
@@ -126,7 +122,7 @@ const copy = {
     addVideo: "Ajouter une vidéo", connect: "Associer", reconnect: "Reconnecter", opening: "Ouverture",
     connected: "Connectée", lost: "Reconnexion nécessaire", limited: "Accès limité", review: "Pas encore disponible dans cet espace",
     queued: "Planifiée", next: "Prochaine publication", paused: "En pause", off: "Programmation désactivée",
-    youtube: "Vidéos et Shorts", instagram: "Pour publier des reels, utilisez un compte Instagram professionnel associé à une Page Facebook.", tiktok: "Vidéos courtes", facebook: "Reels sur les Pages Facebook que vous gérez.", bluesky: "Publications vidéo sur votre compte Bluesky.", threads: "Publications vidéo sur votre profil Threads.",
+    youtube: "Vidéos et Shorts", instagram: "Pour publier des reels, utilisez un compte Instagram professionnel associé à une Page Facebook.", tiktok: "Vidéos courtes", facebook: "Reels sur les Pages Facebook que vous gérez.", bluesky: "Publications vidéo sur votre compte Bluesky.", threads: "Publications vidéo sur votre profil Threads.", linkedin: "Publications vidéo sur votre profil LinkedIn.",
   },
 };
 
@@ -139,21 +135,6 @@ function channelInitials(name: string): string {
   return ((use[0]?.[0] ?? '') + (use[1]?.[0] ?? '')).toUpperCase();
 }
 
-function LinkedInProfileName({id,active}:{id:string;active:boolean}) {
-  const [profile,setProfile] = useState<{accountId:string;name:string} | null>(null);
-  useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    studioRequest<{accountId:string;name:string}>('/linkedin/profile?accountId='+encodeURIComponent(id),{signal:controller.signal})
-      .then(result => { if (!controller.signal.aborted && result.accountId === id) setProfile(result); })
-      .catch(() => {});
-    return () => controller.abort();
-  },[id,active]);
-  return <span className="break-words">{active && profile?.accountId === id && profile.name
-    ? profile.name + ' · #' + id.slice('urn:li:person:'.length)
-    : 'LinkedIn · #' + id.slice('urn:li:person:'.length)}</span>;
-}
-
 function ChannelPortrait({ channel }: { channel: StudioChannel }) {
   return <span aria-hidden="true" className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#e8edf6] text-sm font-bold text-[#314566]">
     {channelInitials(channel.title)}
@@ -162,8 +143,8 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
 }
 
 export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
-  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'vimeo' | null; refresh: () => void;
-  connect: (platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'vimeo', includeSecretBoards?:boolean, handle?: string) => void; create: (channelId: string) => void;
+  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'pinterest' | 'vimeo' | null; refresh: () => void;
+  connect: (platform: StudioNetwork | 'mastodon' | 'pinterest' | 'vimeo', includeSecretBoards?:boolean, handle?: string) => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
@@ -178,14 +159,14 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   }[lang];
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'vimeo' | null>(null);
+  const [removeError, setRemoveError] = useState<'mastodon' | 'pinterest' | 'vimeo' | null>(null);
   const [asking, setAsking] = useState<{ text: string; run: () => void } | null>(null);
-  function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'vimeo', accountId: string) {
+  function disconnect(platform: 'mastodon' | 'pinterest' | 'vimeo', accountId: string) {
     if (removing) return;
     if (platform === 'vimeo') setAsking({ text: vimeoCopy[lang].confirmRemove, run: () => void removeAccount(platform, accountId) });
     else void removeAccount(platform, accountId);
   }
-  async function removeAccount(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'vimeo', accountId: string) {
+  async function removeAccount(platform: 'mastodon' | 'pinterest' | 'vimeo', accountId: string) {
     setRemoving(accountId);
     setRemoveError(null);
     try {
@@ -214,7 +195,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const [secretBoards,setSecretBoards]=useState(false);
   const [blueskyHandle, setBlueskyHandle] = useState('');
   const first = data.channels.length === 0;
-  const networks = data.networks ?? { youtube: true, facebook: false, instagram: false, tiktok: false, bluesky: false, threads: false };
+  const networks = data.networks ?? { youtube: true, facebook: false, instagram: false, tiktok: false, bluesky: false, threads: false, linkedin: false };
   const tiktokPending = data.tiktokWebConnect === false;
   const pending = tiktokPendingCopy[lang];
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -328,24 +309,6 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       </li>)}</ul>
       {removeError === 'mastodon' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
     </section>}
-    {data.linkedin && (data.linkedin.canConnect || data.linkedin.profiles.length > 0) && <section aria-labelledby="studio-linkedin" className="rounded-2xl bg-white p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="studio-linkedin" className="!text-xl font-semibold">LinkedIn</h2>
-        {data.linkedin.canConnect && <button type="button" disabled={!!opening} onClick={() => connect('linkedin')}
-          className={'min-h-11 px-1 font-semibold text-[#214bbb] disabled:opacity-50 ' + focus}>
-          {opening === 'linkedin' ? c.opening : data.linkedin.profiles.some(profile => profile.expired) ? c.reconnect : data.linkedin.profiles.length ? c.another : c.connect}
-        </button>}
-      </div>
-      <ul className="divide-y divide-[#e5eaf1]">{data.linkedin.profiles.map(profile => <li key={profile.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
-        <LinkedInProfileName id={profile.id} active={!!data.linkedin?.canConnect && !profile.expired} />
-        <span>{profile.expired ? c.lost : c.connected}</span>
-        <button type="button" disabled={!!removing} onClick={() => void disconnect('linkedin', profile.id)}
-          aria-label={linkedinRemoval[lang][0]+' '+profile.id} className={'min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{linkedinRemoval[lang][0]}</button>
-        {data.linkedin?.canConnect && !profile.expired && <MemberVideoComposer platform="linkedin" accountId={profile.id} lang={lang} />}
-      </li>)}</ul>
-      {removeError === 'linkedin' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
-      {data.linkedin.profiles.length > 0 && <a href="https://www.linkedin.com/help/linkedin/answer/a521848/" className={'text-sm text-[#214bbb] underline '+focus}>{linkedinRemoval[lang][1]}</a>}
-    </section>}
     {data.pinterest && (data.pinterest.canConnect || data.pinterest.accountIds.length > 0) && <section aria-labelledby="studio-pinterest" className="rounded-2xl bg-white p-5">
       <h2 id="studio-pinterest" className="!text-xl font-semibold">Pinterest</h2>
       {data.pinterest.canConnect && <><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={secretBoards} onChange={event=>setSecretBoards(event.target.checked)} />{secretBoardsLabel[lang]}</label>
@@ -355,7 +318,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       <ul className="divide-y divide-slate-200">{data.pinterest.accountIds.map(id=><li key={id} className="py-2">
         <span className="text-sm">Pinterest · #{id.replace(/^pinterest:/,'')}</span>
         <button type="button" disabled={!!removing} onClick={()=>void disconnect('pinterest',id)}
-          aria-label={linkedinRemoval[lang][0]+' '+id} className={'ml-3 min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{linkedinRemoval[lang][0]}</button>
+          aria-label={grantRemoval[lang]+' '+id} className={'ml-3 min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{grantRemoval[lang]}</button>
         {data.pinterest?.canConnect && <PinterestBoards key={id} accountId={id} lang={lang} />}
       </li>)}</ul>
       {removeError === 'pinterest' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
@@ -375,7 +338,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       <ul className="divide-y divide-[#e5eaf1]">{data.vimeo.accountIds.map(id => <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
         <span>Vimeo · #{id.replace(/^vimeo:/, '')}</span>
         <button type="button" disabled={!!removing} onClick={() => void disconnect('vimeo', id)}
-          aria-label={linkedinRemoval[lang][0] + ' ' + id} className={'min-h-11 text-sm font-semibold text-[#214bbb] ' + focus}>{linkedinRemoval[lang][0]}</button>
+          aria-label={grantRemoval[lang] + ' ' + id} className={'min-h-11 text-sm font-semibold text-[#214bbb] ' + focus}>{grantRemoval[lang]}</button>
         {data.vimeo?.canConnect && <VimeoComposer key={id} accountId={id} lang={lang} />}
       </li>)}</ul>
       {removeError === 'vimeo' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}

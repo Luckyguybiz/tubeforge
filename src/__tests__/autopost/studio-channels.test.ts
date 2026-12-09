@@ -4,6 +4,7 @@ import { tapOnConfirmPage } from './connect-confirm-helper';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '@/app/api/v1/autopost-web/connect/route';
 import { GET as threadsCallback } from '@/app/api/v1/auth/threads/callback/route';
+import { GET as linkedinCallback } from '@/app/api/v1/auth/linkedin/callback/route';
 import { GET as pinterestCallback } from '@/app/api/v1/auth/pinterest/callback/route';
 import { GET as vimeoCallback } from '@/app/api/v1/auth/vimeo/callback/route';
 import { GET as mastodonCallback } from '@/app/api/v1/auth/mastodon/callback/route';
@@ -22,11 +23,14 @@ const m = vi.hoisted(() => ({
   session: vi.fn(), limit: vi.fn(), tokens: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
   key: vi.fn(), channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn(), createMany: vi.fn() },
   external: vi.fn(), audit: vi.fn().mockResolvedValue({}), settings: vi.fn(), reconnect: vi.fn(),
-  social: vi.fn(), socialAccount: vi.fn(), blueskyStart: vi.fn(), blueskyFinish: vi.fn(), threadsExchange: vi.fn(),
+  social: vi.fn(), socialAccount: vi.fn(), blueskyStart: vi.fn(), blueskyFinish: vi.fn(), threadsExchange: vi.fn(), linkedinExchange: vi.fn(),
 }));
 vi.mock('@/lib/autopost/social/bluesky-oauth', async (load) => ({
   ...await load<typeof import('@/lib/autopost/social/bluesky-oauth')>(),
   startBlueskyAuthorization: m.blueskyStart, finishBlueskyAuthorization: m.blueskyFinish,
+}));
+vi.mock('@/lib/autopost/social/linkedin-oauth', async (load) => ({
+  ...await load<typeof import('@/lib/autopost/social/linkedin-oauth')>(), exchangeLinkedInMemberCode: m.linkedinExchange,
 }));
 vi.mock('@/lib/autopost/social/threads-oauth', async (load) => ({
   ...await load<typeof import('@/lib/autopost/social/threads-oauth')>(), exchangeThreadsCode: m.threadsExchange,
@@ -218,6 +222,27 @@ describe('channel connection from Auto Post Studio', () => {
     expect(openToken(grant.create.access_token, 'owner:threads:threads:31:access')).toBe('raw-access');
     expect(m.socialAccount.mock.calls[0][0]).toMatchObject({ create: { channelId: 'threads:31', timezone: 'Asia/Almaty' }, update: { connectionLostAt: null } });
     expect(m.audit.mock.calls[0][0].data).toMatchObject({ action: 'autopost.threads.connect', target: 'threads:31', metadata: { via: 'studio' } });
+    expect(m.account.createMany).not.toHaveBeenCalled();
+    expect(location(await back()).searchParams.get('reason')).toBe('expired');
+  });
+  it('turns a studio LinkedIn sign-in into a channel named after the member, sharing the grant with the phone app', async () => {
+    vi.stubEnv('AUTOPOST_LINKEDIN_CLIENT_ID', 'linkedin-client');
+    vi.stubEnv('AUTOPOST_LINKEDIN_CLIENT_SECRET', 'fixture');
+    m.linkedinExchange.mockResolvedValue({ remoteId: 'Ab1-x', title: 'Alex Doe', thumbnail: 'https://media.licdn.com/p.jpg',
+      accessToken: 'raw-access', refreshToken: null, expiresAt: 2_000_000_000, scope: 'openid profile w_member_social' });
+    const state = await oauthState('linkedin');
+    const back = () => linkedinCallback(new Request(origin + '/api/v1/auth/linkedin/callback?code=provider-code&state=' + state));
+    const target = location(await back());
+    expect([target.pathname, target.searchParams.get('platform'), target.searchParams.get('status'), target.searchParams.get('channelId')])
+      .toEqual(['/autopost/studio', 'linkedin', 'ok', 'urn:li:person:Ab1-x']);
+    expect(m.linkedinExchange).toHaveBeenCalledWith({ clientId: 'linkedin-client', clientSecret: 'fixture' }, 'provider-code');
+    expect(m.channel.upsert.mock.calls[0][0].create).toEqual({ id: 'urn:li:person:Ab1-x', userId: 'owner', title: 'Alex Doe',
+      thumbnail: 'https://media.licdn.com/p.jpg', platform: 'LINKEDIN' });
+    const grant = m.account.upsert.mock.calls[0][0];
+    expect(grant.where).toEqual({ provider_providerAccountId: { provider: 'autopost_linkedin', providerAccountId: 'urn:li:person:Ab1-x' } });
+    expect(grant.create).toMatchObject({ userId: 'owner', session_state: 'linkedin-client', scope: 'openid profile w_member_social' });
+    expect(openToken(grant.create.access_token, 'owner:linkedin:urn:li:person:Ab1-x:access')).toBe('raw-access');
+    expect(m.audit.mock.calls[0][0].data).toMatchObject({ action: 'autopost.linkedin.connect', target: 'urn:li:person:Ab1-x', metadata: { via: 'studio' } });
     expect(m.account.createMany).not.toHaveBeenCalled();
     expect(location(await back()).searchParams.get('reason')).toBe('expired');
   });

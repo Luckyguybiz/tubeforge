@@ -5,10 +5,11 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { ArrowRight, FileUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { allowsPaidPartnership } from '@/lib/autopost/social/visibility';
-import { BLUESKY_TEXT_LIMIT, blueskyTextProblem, characters, graphemes, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT } from '@/lib/autopost/social/caption';
+import { BLUESKY_TEXT_LIMIT, blueskyTextProblem, characters, graphemes, LINKEDIN_COMMENTARY_LIMIT, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT } from '@/lib/autopost/social/caption';
+import { fitsLinkedInFile } from '@/lib/autopost/social/linkedin-media-limits';
 import type { TikTokCreator } from '@/lib/autopost/social/api';
 import type { MobilePost } from '@/lib/autopost/present';
-import { BLUESKY_UPLOAD_BYTES, BLUESKY_UPLOAD_SECONDS, isStudioVideo, THREADS_UPLOAD_BYTES, THREADS_UPLOAD_SECONDS, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
+import { BLUESKY_UPLOAD_BYTES, BLUESKY_UPLOAD_SECONDS, isStudioVideo, LINKEDIN_UPLOAD_SECONDS, THREADS_UPLOAD_BYTES, THREADS_UPLOAD_SECONDS, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
 import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 const copy = {
@@ -73,6 +74,8 @@ const copy = {
     blueskyVideo: 'Bluesky принимает видео до 300 МБ и до 10 минут.',
     threadsConsent: "Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в выбранном профиле Threads.",
     threadsVideo: "Threads принимает видео MP4 и MOV до 1 ГБ и до 5 минут.",
+    linkedinConsent: "Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в моём профиле LinkedIn.",
+    linkedinVideo: "LinkedIn принимает видео MP4 от 75 КБ до 500 МБ и от 3 секунд до 30 минут.",
     tiktokConsent: 'Подтверждаю публикацию с выбранными настройками и принимаю условия использования музыки TikTok.',
     music: "подтверждением использования музыки",
     invalidFile: 'Выберите видео MP4, MOV или WebM размером до 2 ГБ.',
@@ -146,6 +149,8 @@ const copy = {
     blueskyVideo: 'Bluesky accepts videos up to 300 MB and 10 minutes long.',
     threadsConsent: "I confirm a public post with this video will be published on the selected Threads profile.",
     threadsVideo: "Threads accepts MP4 and MOV videos up to 1 GB and 5 minutes long.",
+    linkedinConsent: "I confirm a public post with this video will be published on my LinkedIn profile.",
+    linkedinVideo: "LinkedIn accepts MP4 videos from 75 KB to 500 MB and from 3 seconds to 30 minutes long.",
     tiktokConsent: 'I confirm these publishing settings and agree to TikTok Music Usage Confirmation.',
     music: "Music Usage Confirmation",
     invalidFile: 'Choose an MP4, MOV or WebM video up to 2 GB.',
@@ -219,6 +224,8 @@ const copy = {
     blueskyVideo: "Bluesky acepta vídeos de hasta 300 MB y 10 minutos.",
     threadsConsent: "Confirmo que se publicará un post público con este vídeo en el perfil de Threads seleccionado.",
     threadsVideo: "Threads acepta vídeos MP4 y MOV de hasta 1 GB y 5 minutos.",
+    linkedinConsent: "Confirmo que se publicará un post público con este vídeo en mi perfil de LinkedIn.",
+    linkedinVideo: "LinkedIn acepta vídeos MP4 de 75 KB a 500 MB y de 3 segundos a 30 minutos.",
     tiktokConsent: "Confirmo estos ajustes y acepto la confirmación de uso de música de TikTok.",
     music: "Confirmación de uso de música",
     invalidFile: "Elige un vídeo MP4, MOV o WebM de hasta 2 GB.",
@@ -292,6 +299,8 @@ const copy = {
     blueskyVideo: "O Bluesky aceita vídeos de até 300 MB e 10 minutos.",
     threadsConsent: "Confirmo que um post público com este vídeo será publicado no perfil do Threads selecionado.",
     threadsVideo: "O Threads aceita vídeos MP4 e MOV de até 1 GB e 5 minutos.",
+    linkedinConsent: "Confirmo que um post público com este vídeo será publicado no meu perfil do LinkedIn.",
+    linkedinVideo: "O LinkedIn aceita vídeos MP4 de 75 KB a 500 MB e de 3 segundos a 30 minutos.",
     tiktokConsent: "Confirmo estes ajustes e concordo com a confirmação de uso de música do TikTok.",
     music: "Confirmação de uso de música",
     invalidFile: "Escolha um vídeo MP4, MOV ou WebM de até 2 GB.",
@@ -365,6 +374,8 @@ const copy = {
     blueskyVideo: "Bluesky akzeptiert Videos bis 300 MB und bis 10 Minuten.",
     threadsConsent: "Ich bestätige, dass ein öffentlicher Beitrag mit diesem Video im ausgewählten Threads-Profil erscheint.",
     threadsVideo: "Threads akzeptiert MP4- und MOV-Videos bis 1 GB und bis 5 Minuten.",
+    linkedinConsent: "Ich bestätige, dass ein öffentlicher Beitrag mit diesem Video in meinem LinkedIn-Profil erscheint.",
+    linkedinVideo: "LinkedIn akzeptiert MP4-Videos von 75 KB bis 500 MB und von 3 Sekunden bis 30 Minuten.",
     tiktokConsent: "Ich bestätige diese Einstellungen und stimme TikToks Bestätigung zur Musiknutzung zu.",
     music: "Bestätigung zur Musiknutzung",
     invalidFile: "Wähle ein MP4-, MOV- oder WebM-Video mit bis zu 2 GB.",
@@ -438,6 +449,8 @@ const copy = {
     blueskyVideo: "Bluesky accepte les vidéos jusqu’à 300 Mo et 10 minutes.",
     threadsConsent: "Je confirme qu’une publication publique avec cette vidéo sera publiée sur le profil Threads sélectionné.",
     threadsVideo: "Threads accepte les vidéos MP4 et MOV jusqu’à 1 Go et 5 minutes.",
+    linkedinConsent: "Je confirme qu’une publication publique avec cette vidéo sera publiée sur mon profil LinkedIn.",
+    linkedinVideo: "LinkedIn accepte les vidéos MP4 de 75 Ko à 500 Mo et de 3 secondes à 30 minutes.",
     tiktokConsent: "Je confirme ces réglages et j’accepte la confirmation d’utilisation de la musique de TikTok.",
     music: "Confirmation d’utilisation de la musique",
     invalidFile: "Choisissez une vidéo MP4, MOV ou WebM de 2 Go maximum.",
@@ -509,6 +522,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
   const isYouTube = selected?.platform === 'youtube';
   const isBluesky = selected?.platform === 'bluesky';
   const isThreads = selected?.platform === 'threads';
+  const isLinkedIn = selected?.platform === 'linkedin';
 
   useEffect(() => {
     const element = dialog.current;
@@ -590,18 +604,21 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     setTiktok(current => ({ ...current, [key]: checked }));
     setConsent(false);
   }
-  const combinedCaption = isTikTok || isBluesky || isThreads || selected?.platform === 'instagram' || selected?.platform === 'facebook';
+  const combinedCaption = isTikTok || isBluesky || isThreads || isLinkedIn || selected?.platform === 'instagram' || selected?.platform === 'facebook';
   // Bluesky counts graphemes (an emoji with a skin tone is one) and also caps the post at 3000 bytes.
-  // Threads counts characters (code points), so an emoji is one, not two UTF-16 units.
-  const countedLength = isBluesky ? graphemes(socialCaption(title, description)) : isThreads ? characters(socialCaption(title, description))
+  // Threads and LinkedIn count characters (code points), so an emoji is one, not two UTF-16 units.
+  const countedLength = isBluesky ? graphemes(socialCaption(title, description)) : isThreads || isLinkedIn ? characters(socialCaption(title, description))
     : combinedCaption ? socialCaption(title, description).length : description.length;
-  const captionLimit = isBluesky ? BLUESKY_TEXT_LIMIT : isThreads ? THREADS_TEXT_LIMIT : combinedCaption ? SOCIAL_CAPTION_LIMIT : 5000;
+  const captionLimit = isBluesky ? BLUESKY_TEXT_LIMIT : isThreads ? THREADS_TEXT_LIMIT : isLinkedIn ? LINKEDIN_COMMENTARY_LIMIT : combinedCaption ? SOCIAL_CAPTION_LIMIT : 5000;
   const captionTooLong = isBluesky ? blueskyTextProblem(socialCaption(title, description)) : countedLength > captionLimit;
   const blueskyVideoFits = !isBluesky || !file || (file.size <= BLUESKY_UPLOAD_BYTES
     && !(measured?.file === file && measured.seconds > BLUESKY_UPLOAD_SECONDS));
   // Threads takes MP4 and MOV only, up to 1 GB and 5 minutes (Threads API video specifications).
   const threadsVideoFits = !isThreads || !file || (/\.(mp4|mov)$/i.test(file.name) && file.size <= THREADS_UPLOAD_BYTES
     && !(measured?.file === file && measured.seconds > THREADS_UPLOAD_SECONDS));
+  // LinkedIn member videos: MP4 from 75 KB to 500 MB, 3 seconds to 30 minutes (linkedin-media-limits.ts).
+  const linkedinVideoFits = !isLinkedIn || !file || (fitsLinkedInFile(file.name.split('.').pop() ?? '', file.size)
+    && !(measured?.file === file && (measured.seconds < LINKEDIN_UPLOAD_SECONDS[0] || measured.seconds > LINKEDIN_UPLOAD_SECONDS[1])));
   const requirements: Array<[boolean, string, string]> = [
     [Boolean(file), 'video', c.pick],
     [Boolean(selected), 'channel', c.channel],
@@ -609,6 +626,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
     [!captionTooLong, 'description', c.shorten],
     [blueskyVideoFits, 'video', c.blueskyVideo],
     [threadsVideoFits, 'video', c.threadsVideo],
+    [linkedinVideoFits, 'video', c.linkedinVideo],
     [!isYouTube || Boolean(visibility), 'visibility', c.visibility],
     [!isYouTube || Boolean(audience), 'audience', c.audience],
     [!isTikTok || Boolean(creator), 'creator', creatorBlocked ? c.cannotPost : creatorFailed ? c.tryAgain : c.loadingCreator],
@@ -671,6 +689,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
       else if (code === 'tiktok_private_only') message = c.privateOnly;
       else if (code === 'bluesky_video_too_large' || (isBluesky && code === 'video_duration')) message = c.blueskyVideo;
       else if (code === 'threads_video_too_large' || (isThreads && code === 'video_duration')) message = c.threadsVideo;
+      else if (code === 'linkedin_video_spec' || (isLinkedIn && code === 'video_duration')) message = c.linkedinVideo;
       else if (code === 'caption_too_long') message = c.shorten;
       else if (['cap', 'gap', 'paused', 'past', 'horizon'].includes(code)) message = c.conflict;
       else if (lang === 'en' && failure instanceof StudioError) message = failure.message;
@@ -691,9 +710,9 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
         <fieldset disabled={busy} className="grid min-w-0 items-start gap-6 px-5 py-5 sm:px-7 md:grid-cols-[minmax(0,1fr)_minmax(240px,.7fr)]">
           <section aria-label={c.preview} className="min-w-0 space-y-3 md:col-start-2 md:row-start-1">
             <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className={cn('group flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#abbcd6] bg-[#f4f7fc] p-4 text-[#214bbb] hover:border-[#2854ec] hover:bg-[#edf2ff] focus-within:outline-2 focus-within:outline-[#2854ec]', file ? 'min-h-20' : 'min-h-28 md:min-h-44 md:flex-col md:justify-center md:text-center')}>
-              <input data-field="video" type="file" accept={isThreads ? "video/mp4,video/quicktime,.mp4,.mov" : "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"} aria-label={file ? c.replace : c.pick} onChange={(event) => { pickFile(event.target.files?.[0]); event.target.value = ''; }} className="sr-only" />
+              <input data-field="video" type="file" accept={isLinkedIn ? "video/mp4,.mp4" : isThreads ? "video/mp4,video/quicktime,.mp4,.mov" : "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"} aria-label={file ? c.replace : c.pick} onChange={(event) => { pickFile(event.target.files?.[0]); event.target.value = ''; }} className="sr-only" />
               <FileUp size={23} aria-hidden className="shrink-0" />
-              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? (isThreads ? c.threadsVideo : isBluesky ? c.blueskyVideo : c.formats)}</span>{!file && <span className="mt-2 hidden text-xs text-slate-600 [@media(pointer:fine)]:block">{c.drop}</span>}</span>
+              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? (isLinkedIn ? c.linkedinVideo : isThreads ? c.threadsVideo : isBluesky ? c.blueskyVideo : c.formats)}</span>{!file && <span className="mt-2 hidden text-xs text-slate-600 [@media(pointer:fine)]:block">{c.drop}</span>}</span>
             </label>
             {preview && <figure className="overflow-hidden rounded-xl bg-[#182c49] text-white">
               <figcaption className="flex flex-wrap items-center justify-between gap-1 px-4 py-3 text-xs text-[#d4e0ef]">
@@ -764,7 +783,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled }: {
             </div>}
           </div>
           {selected && !isTikTok && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
-            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : selected.platform === 'facebook' ? c.facebookConsent : isBluesky ? c.blueskyConsent : isThreads ? c.threadsConsent : c.instagramConsent}</span></label>
+            <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : selected.platform === 'facebook' ? c.facebookConsent : isBluesky ? c.blueskyConsent : isThreads ? c.threadsConsent : isLinkedIn ? c.linkedinConsent : c.instagramConsent}</span></label>
             {isYouTube && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c.youtubeTerms}</a>}
           </div>}
         </fieldset>

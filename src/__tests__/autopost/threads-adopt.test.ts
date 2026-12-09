@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { SocialApiError } from '@/lib/autopost/social/api';
-import { adoptThreadsGrants } from '@/lib/autopost/social/threads-adopt';
+import { adoptLinkedInGrants, adoptThreadsGrants } from '@/lib/autopost/social/threads-adopt';
 
 const m = vi.hoisted(() => ({
   accounts: vi.fn(), grant: vi.fn(), channels: vi.fn(), channel: vi.fn(), create: vi.fn(), settings: vi.fn(), zone: vi.fn(),
@@ -81,4 +81,41 @@ it('does nothing while Threads is closed to this person', async () => {
   vi.stubEnv('AUTOPOST_SOCIAL_TEST_USER_IDS', '');
   expect(await adoptThreadsGrants('owner')).toBe(0);
   expect(m.accounts).not.toHaveBeenCalled();
+});
+
+it('gives earlier LinkedIn studio grants their channel: the member name when alive, Reconnect required on 401', async () => {
+  vi.stubEnv('AUTOPOST_LINKEDIN_CLIENT_ID', 'linkedin-client');
+  vi.stubEnv('AUTOPOST_LINKEDIN_CLIENT_SECRET', 'fixture');
+  const alive = 'urn:li:person:Ab1-x', dead = 'urn:li:person:Zz9';
+  m.accounts.mockResolvedValue([{ providerAccountId: alive }, { providerAccountId: dead }, { providerAccountId: 'threads:1' }]);
+  m.access.mockImplementation(async (_user: string, platform: string, id: string) => {
+    expect(platform).toBe('linkedin');
+    return { token: id === alive ? 'alive-token' : 'dead-token' };
+  });
+  const request = vi.fn(async (url: string, init: RequestInit) => {
+    expect(url).toBe('https://api.linkedin.com/v2/userinfo');
+    return new Headers(init.headers).get('authorization') === 'Bearer alive-token'
+      ? Response.json({ sub: 'Ab1-x', name: 'Alex Doe', picture: 'https://media.licdn.com/dms/image/p.jpg?e=1999999999&t=x' })
+      : new Response(null, { status: 401 });
+  });
+  vi.stubGlobal('fetch', request);
+  expect(await adoptLinkedInGrants('owner')).toBe(2);
+  expect(m.accounts).toHaveBeenCalledWith({ where: { userId: 'owner', provider: 'autopost_linkedin' }, select: { providerAccountId: true } });
+  expect(m.create.mock.calls.map(([call]) => call.data)).toEqual([
+    { id: alive, userId: 'owner', title: 'Alex Doe', thumbnail: 'https://media.licdn.com/dms/image/p.jpg?e=1999999999&t=x', platform: 'LINKEDIN' },
+    { id: dead, userId: 'owner', title: 'LinkedIn · #Zz9', thumbnail: null, platform: 'LINKEDIN' },
+  ]);
+  expect(m.settings.mock.calls[1][0].data.connectionLostAt).toBeInstanceOf(Date);
+  expect(m.audit.mock.calls.map(([call]) => call.data.action)).toEqual(['autopost.linkedin.connect', 'autopost.linkedin.connect']);
+  expect(m.limit.mock.calls.map(([call]) => call.identifier)).toEqual(['linkedin-adopt:owner:' + alive, 'linkedin-adopt:owner:' + dead]);
+});
+
+it('does not adopt a LinkedIn profile that answers for another member', async () => {
+  vi.stubEnv('AUTOPOST_LINKEDIN_CLIENT_ID', 'linkedin-client');
+  vi.stubEnv('AUTOPOST_LINKEDIN_CLIENT_SECRET', 'fixture');
+  m.accounts.mockResolvedValue([{ providerAccountId: 'urn:li:person:mine' }]);
+  m.access.mockResolvedValue({ token: 'token' });
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ sub: 'someone-else', name: 'Other' })));
+  expect(await adoptLinkedInGrants('owner')).toBe(0);
+  expect(m.create).not.toHaveBeenCalled();
 });

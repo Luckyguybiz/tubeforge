@@ -1,7 +1,7 @@
 /**
- * Threads profiles connected to the studio before Threads became a studio channel had a grant (Account row) and no
- * channel. Each such grant gets its channel once, without a new sign-in: named @username with the profile picture when
- * Threads still accepts the token, and marked "Reconnect required" when Threads rejects it.
+ * Threads and LinkedIn profiles connected to the studio before they became studio channels had a grant (Account row) and
+ * no channel. Each such grant gets its channel once, without a new sign-in: named after the profile, with its picture, when
+ * the network still accepts the token, and marked "Reconnect required" when it rejects it.
  */
 import { z } from 'zod';
 import { db } from '@/server/db';
@@ -13,15 +13,15 @@ import { studioGrantConfig } from './config';
 import { failureNote } from './failure-note';
 import { grantAccess } from './grant-delivery';
 
-const log = createLogger('autopost-threads-adopt');
-const GRANT_ID = /^threads:\d{1,90}$/;
+const log = createLogger('autopost-grant-adopt');
 const Profile = z.object({ id: z.string().regex(/^\d+$/), username: z.string().regex(/^[\w.]{1,64}$/),
   threads_profile_picture_url: z.string().url().nullish() });
 
 type Probe = { kind: 'ok'; title: string; thumbnail: string | null } | { kind: 'lost' } | { kind: 'unknown' };
+const httpsPicture = (picture: string | null | undefined) => picture && URL.parse(picture)?.protocol === 'https:' ? picture : null;
 
 /** Reads the profile with the stored token; a token Threads rejects is "lost", a failure to reach Threads is "unknown". */
-async function probe(userId: string, accountId: string): Promise<Probe> {
+async function probeThreads(userId: string, accountId: string): Promise<Probe> {
   let token: string;
   try { token = (await grantAccess(userId, 'threads', accountId)).token; }
   catch (error) { return error instanceof SocialApiError && error.code === 'auth' ? { kind: 'lost' } : { kind: 'unknown' }; }
@@ -38,14 +38,50 @@ async function probe(userId: string, accountId: string): Promise<Probe> {
   if (!response.ok) return { kind: 'unknown' };
   const profile = Profile.safeParse(body);
   if (!profile.success || 'threads:' + profile.data.id !== accountId) return { kind: 'unknown' };
-  const picture = profile.data.threads_profile_picture_url ?? null;
-  return { kind: 'ok', title: '@' + profile.data.username, thumbnail: picture && URL.parse(picture)?.protocol === 'https:' ? picture : null };
+  return { kind: 'ok', title: '@' + profile.data.username, thumbnail: httpsPicture(profile.data.threads_profile_picture_url) };
 }
 
+const LinkedInProfile = z.object({ sub: z.string().regex(/^[\w-]+$/), name: z.string().min(1).max(200), picture: z.string().url().nullish() });
+
+/** The OpenID userinfo of the member; LinkedIn answers a revoked or expired token with 401. */
+async function probeLinkedIn(userId: string, accountId: string): Promise<Probe> {
+  let token: string;
+  try { token = (await grantAccess(userId, 'linkedin', accountId)).token; }
+  catch (error) { return error instanceof SocialApiError && error.code === 'auth' ? { kind: 'lost' } : { kind: 'unknown' }; }
+  let response: Response;
+  try {
+    response = await fetch('https://api.linkedin.com/v2/userinfo', { headers: { Authorization: 'Bearer ' + token }, redirect: 'error',
+      cache: 'no-store', signal: AbortSignal.timeout(5000) });
+  } catch { return { kind: 'unknown' }; }
+  if (response.status === 401) return { kind: 'lost' };
+  if (!response.ok) return { kind: 'unknown' };
+  const profile = LinkedInProfile.safeParse(await response.json().catch(() => null));
+  if (!profile.success || 'urn:li:person:' + profile.data.sub !== accountId) return { kind: 'unknown' };
+  return { kind: 'ok', title: profile.data.name, thumbnail: httpsPicture(profile.data.picture) };
+}
+
+const NETWORKS = {
+  threads: { id: /^threads:\d{1,90}$/, platform: 'THREADS', probe: probeThreads,
+    fallback: (id: string) => 'Threads · #' + id.slice('threads:'.length) },
+  linkedin: { id: /^urn:li:person:[\w-]{1,200}$/, platform: 'LINKEDIN', probe: probeLinkedIn,
+    fallback: (id: string) => 'LinkedIn · #' + id.slice('urn:li:person:'.length) },
+} as const;
+
 /** Creates the missing channels of this person's studio Threads grants. Returns how many were created. */
-export async function adoptThreadsGrants(userId: string): Promise<number> {
-  if (!studioGrantConfig('threads', userId)) return 0;
-  const grants = await db.account.findMany({ where: { userId, provider: 'autopost_threads' }, select: { providerAccountId: true } });
+export function adoptThreadsGrants(userId: string): Promise<number> {
+  return adoptGrants(userId, 'threads');
+}
+
+/** Creates the missing channels of this person's studio LinkedIn grants. Returns how many were created. */
+export function adoptLinkedInGrants(userId: string): Promise<number> {
+  return adoptGrants(userId, 'linkedin');
+}
+
+async function adoptGrants(userId: string, network: keyof typeof NETWORKS): Promise<number> {
+  if (!studioGrantConfig(network, userId)) return 0;
+  const { id: GRANT_ID, platform, probe, fallback } = NETWORKS[network];
+  const provider = 'autopost_' + network;
+  const grants = await db.account.findMany({ where: { userId, provider }, select: { providerAccountId: true } });
   const ids = grants.map(grant => grant.providerAccountId).filter(id => GRANT_ID.test(id));
   if (!ids.length) return 0;
   const existing = new Set((await db.channel.findMany({ where: { id: { in: ids } }, select: { id: true } })).map(channel => channel.id));
@@ -56,30 +92,30 @@ export async function adoptThreadsGrants(userId: string): Promise<number> {
   let created = 0;
   for (const id of orphans) {
     try {
-      const limit = await rateLimit({ identifier: 'threads-adopt:' + userId + ':' + id, limit: 1, window: 600 });
+      const limit = await rateLimit({ identifier: network + '-adopt:' + userId + ':' + id, limit: 1, window: 600 });
       if (!limit.success) continue;
       const found = await probe(userId, id);
-      // Threads did not answer: try again on a later visit instead of guessing the state.
+      // The network did not answer: try again on a later visit instead of guessing the state.
       if (found.kind === 'unknown') continue;
-      const title = found.kind === 'ok' ? found.title : 'Threads · #' + id.slice('threads:'.length);
+      const title = found.kind === 'ok' ? found.title : fallback(id);
       const made = await db.$transaction(async tx => {
         const [channel, grant] = await Promise.all([
           tx.channel.findUnique({ where: { id }, select: { id: true } }),
-          tx.account.findFirst({ where: { userId, provider: 'autopost_threads', providerAccountId: id }, select: { id: true } }),
+          tx.account.findFirst({ where: { userId, provider, providerAccountId: id }, select: { id: true } }),
         ]);
         if (channel || !grant) return false;
         await assertPlanRoom(userId, 'channels', 1, tx);
-        await tx.channel.create({ data: { id, userId, title, thumbnail: found.kind === 'ok' ? found.thumbnail : null, platform: 'THREADS' } });
+        await tx.channel.create({ data: { id, userId, title, thumbnail: found.kind === 'ok' ? found.thumbnail : null, platform } });
         await tx.autopostChannel.create({ data: { channelId: id, timezone: zone?.timezone ?? 'UTC',
           connectionLostAt: found.kind === 'lost' ? new Date() : null } });
-        await tx.auditLog.create({ data: { userId, action: 'autopost.threads.connect', target: id,
+        await tx.auditLog.create({ data: { userId, action: 'autopost.' + network + '.connect', target: id,
           metadata: { via: 'studio', adopted: true, connection: found.kind } } });
         return true;
       }, { isolationLevel: 'Serializable' });
       if (made) created += 1;
     } catch (error) {
       // A full plan or a concurrent visit leaves the grant as it is; the next visit tries again.
-      log.warn('Threads grant adoption skipped', { reason: failureNote(error) });
+      log.warn('Studio grant adoption skipped', { network, reason: failureNote(error) });
     }
   }
   return created;

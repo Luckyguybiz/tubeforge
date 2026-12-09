@@ -7,7 +7,7 @@ import {studioLanguages} from '@/app/autopost/market-locales';
 it.each(studioLanguages)('explains the Page requirement of the Facebook Login fallback next to the Instagram connection in %s', lang => {
   for (const instagram of [true,false]) {
     const html=renderToStaticMarkup(<ChannelsPanel lang={lang}
-      data={{instagramLogin:'facebook',networks:{youtube:true,bluesky:false,threads:false,facebook:false,tiktok:false,instagram},channels:[],posts:[]}}
+      data={{instagramLogin:'facebook',networks:{youtube:true,bluesky:false,threads:false,linkedin:false,facebook:false,tiktok:false,instagram},channels:[],posts:[]}}
       connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
     const doc=new DOMParser().parseFromString(html,'text/html');
     const row=Array.from(doc.querySelectorAll('li')).find(el=>el.querySelector('h3')?.textContent==='Instagram');
@@ -28,7 +28,7 @@ it.each(['ok','lost'] as const)('keeps the prerequisite visible for an existing 
     createdAt:'2026-11-01T00:00:00Z', rules:{slotTimes:[],weekdays:[],postsPerDay:2,minGapMinutes:40,timezone:'UTC'},
   };
   const html=renderToStaticMarkup(<ChannelsPanel lang="en"
-    data={{instagramLogin:'facebook',networks:{youtube:true,bluesky:false,threads:false,facebook:false,tiktok:false,instagram:true},channels:[channel],posts:[]}}
+    data={{instagramLogin:'facebook',networks:{youtube:true,bluesky:false,threads:false,linkedin:false,facebook:false,tiktok:false,instagram:true},channels:[channel],posts:[]}}
     connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
   const doc=new DOMParser().parseFromString(html,'text/html');
   expect(doc.querySelectorAll('#studio-instagram-requirement')).toHaveLength(1);
@@ -37,7 +37,7 @@ it.each(['ok','lost'] as const)('keeps the prerequisite visible for an existing 
 
 it.each(studioLanguages)('shows the direct Instagram requirement in %s', lang => {
   const html = renderToStaticMarkup(<ChannelsPanel lang={lang}
-    data={{ instagramLogin: 'instagram', networks: { youtube: true, bluesky: false, threads: false, facebook: false, instagram: true, tiktok: false }, channels: [], posts: [] }}
+    data={{ instagramLogin: 'instagram', networks: { youtube: true, bluesky: false, threads: false, linkedin: false, facebook: false, instagram: true, tiktok: false }, channels: [], posts: [] }}
     connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
   const hint = new DOMParser().parseFromString(html, 'text/html').getElementById('studio-instagram-requirement');
   expect(hint?.textContent).toContain('Instagram');
@@ -46,7 +46,7 @@ it.each(studioLanguages)('shows the direct Instagram requirement in %s', lang =>
 
 it.each(studioLanguages)('asks only for a professional account while the sign-in mode is not known yet in %s', lang => {
   const html = renderToStaticMarkup(<ChannelsPanel lang={lang}
-    data={{ networks: { youtube: true, bluesky: false, threads: false, facebook: false, instagram: true, tiktok: false }, channels: [], posts: [] }}
+    data={{ networks: { youtube: true, bluesky: false, threads: false, linkedin: false, facebook: false, instagram: true, tiktok: false }, channels: [], posts: [] }}
     connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
   const hint = new DOMParser().parseFromString(html, 'text/html').getElementById('studio-instagram-requirement');
   expect(hint?.textContent).not.toContain('Facebook');

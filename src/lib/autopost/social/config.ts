@@ -3,14 +3,14 @@ export function socialPlatform(value: string): value is SocialPlatform {
   return value === 'instagram' || value === 'tiktok' || value === 'facebook';
 }
 /** Channel networks the web studio composer publishes to; the rest are managed from the phone app. */
-export type StudioChannelNetwork = 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads';
+export type StudioChannelNetwork = 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin';
 export function studioChannelNetwork(value: string): value is StudioChannelNetwork {
-  return value === 'instagram' || value === 'tiktok' || value === 'facebook' || value === 'bluesky' || value === 'threads';
+  return value === 'instagram' || value === 'tiktok' || value === 'facebook' || value === 'bluesky' || value === 'threads' || value === 'linkedin';
 }
 /** Studio grants that become studio channels at connect time (one Account row serves the channel and the phone app). */
-export type StudioChannelGrant = 'threads';
+export type StudioChannelGrant = 'threads' | 'linkedin';
 export function studioChannelGrant(value: string | null | undefined): value is StudioChannelGrant {
-  return value === 'threads';
+  return value === 'threads' || value === 'linkedin';
 }
 /** Networks whose app channel reuses the studio OAuth grant: one Account row serves both. */
 export type GrantChannelPlatform = 'threads' | 'linkedin' | 'pinterest';
