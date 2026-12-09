@@ -6,7 +6,7 @@ import { fail, ok } from '@/lib/autopost/http';
 import { listMobileChannels, presentPost } from '@/lib/autopost/present';
 import { AutopostError, maintain, mobileV1Platforms, ownedChannel } from '@/lib/autopost/service';
 import { SocialApi, SocialApiError, TIKTOK_CANNOT_POST, TIKTOK_CANNOT_POST_MESSAGE, tikTokCannotPost } from '@/lib/autopost/social/api';
-import { preferredInstagramLogin, studioBlocksNetwork, studioChannelNetwork, studioSocialEnabled } from '@/lib/autopost/social/config';
+import { preferredInstagramLogin, studioBlocksNetwork, studioChannelNetwork, studioSocialEnabled, tiktokWebConnectOpen } from '@/lib/autopost/social/config';
 import { isStudioMastodonAccount } from '@/lib/autopost/social/mastodon-oauth';
 import { renewActiveThreadsProfiles } from '@/lib/autopost/social/threads-renewal';
 import { adoptThreadsGrants } from '@/lib/autopost/social/threads-adopt';
@@ -85,6 +85,8 @@ export async function GET(req: Request) {
       })),
     },
     instagramLogin: preferredInstagramLogin(),
+    // Posting to connected TikTok channels does not depend on this: only the web sign-in waits for TikTok.
+    tiktokWebConnect: tiktokWebConnectOpen(),
     networks: { youtube: true, instagram: studioSocialEnabled('instagram', userId), tiktok: studioSocialEnabled('tiktok', userId),
       facebook: studioSocialEnabled('facebook', userId), bluesky: studioSocialEnabled('bluesky', userId),
       threads: studioSocialEnabled('threads', userId) },

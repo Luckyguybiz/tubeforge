@@ -89,6 +89,22 @@ it('shows a Threads channel whose token Threads rejected as Reconnect required a
   expect(connect).toHaveBeenCalledWith('threads');
 });
 
+it('keeps TikTok web sign-in closed until TikTok approves it and points to the phone app instead', () => {
+  const connect = vi.fn();
+  const tiktok = { ...channel, id: 'tt:1', title: 'Clips', platform: 'tiktok' as const, connection: 'lost' as const };
+  render(<ChannelsPanel lang="ru"
+    data={{ networks: { youtube: true, bluesky: false, threads: false, facebook: false, tiktok: true, instagram: true }, tiktokWebConnect: false, channels: [tiktok], posts: [] }}
+    connect={connect} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
+  expect(screen.getByText('Требуется подключение')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Подключить заново/ })).toBeNull();
+  const text = 'TikTok на сайте заработает, когда TikTok одобрит наш веб-доступ. Подключить TikTok можно уже сейчас в приложении на телефоне.';
+  expect(screen.getAllByText(text)).toHaveLength(2);
+  expect(screen.getByRole('link', { name: 'Скачать в App Store' }).getAttribute('href')).toBe('https://apps.apple.com/app/id6835879670');
+  expect(screen.queryByRole('button', { name: /TikTok/ })).toBeNull();
+  expect(connect).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Отключить Clips' })).toBeTruthy();
+});
+
 it('lists the first three channels in the rail and links to all of them', () => {
   const openChannels = vi.fn();
   const many = [0, 1, 2, 3].map(n => ({ ...channel, id: 'c' + n, title: 'Channel ' + n }));

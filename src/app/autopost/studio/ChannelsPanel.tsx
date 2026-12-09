@@ -51,6 +51,16 @@ const vimeoCopy = {
   de: { access: 'Testzugang: Videos in deinem Vimeo-Konto veröffentlichen.', confirmRemove: 'Dieses Vimeo-Profil vom Studio trennen? Veröffentlichte Videos bleiben auf Vimeo.', manage: 'Zugriff bei Vimeo verwalten' },
   fr: { access: 'Accès de test : publiez des vidéos sur votre compte Vimeo.', confirmRemove: 'Déconnecter ce profil Vimeo du studio ? Les vidéos publiées restent sur Vimeo.', manage: 'Gérer l’accès sur Vimeo' },
 };
+/** TikTok web sign-in waits for TikTok to approve the web configuration (AUTOPOST_TIKTOK_WEB); the phone app connects now. */
+const IPHONE_APP_URL = 'https://apps.apple.com/app/id6835879670';
+const tiktokPendingCopy: Record<Language, { text: string; link: string }> = {
+  ru: { text: 'TikTok на сайте заработает, когда TikTok одобрит наш веб-доступ. Подключить TikTok можно уже сейчас в приложении на телефоне.', link: 'Скачать в App Store' },
+  en: { text: 'TikTok on the website opens once TikTok approves our web access. You can connect TikTok in the phone app now.', link: 'Download on the App Store' },
+  es: { text: 'TikTok en la web se abrirá cuando TikTok apruebe nuestro acceso web. Ya puedes conectar TikTok en la app del teléfono.', link: 'Descargar en el App Store' },
+  'pt-br': { text: 'O TikTok no site será liberado quando o TikTok aprovar nosso acesso web. Você já pode conectar o TikTok no app do celular.', link: 'Baixar na App Store' },
+  de: { text: 'TikTok auf der Website wird freigeschaltet, sobald TikTok unseren Webzugang genehmigt. In der Handy-App kannst du TikTok schon jetzt verbinden.', link: 'Im App Store laden' },
+  fr: { text: 'TikTok sur le site sera disponible dès que TikTok aura approuvé notre accès web. Vous pouvez déjà associer TikTok dans l’app mobile.', link: 'Télécharger dans l’App Store' },
+};
 /** Facebook Login button wording and colour from Meta's login guidelines; shown until the first Page is connected. */
 const continueWithFacebook: Record<Language, string> = {
   ru: 'Продолжить через Facebook', en: 'Continue with Facebook', es: 'Continuar con Facebook',
@@ -205,6 +215,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const [blueskyHandle, setBlueskyHandle] = useState('');
   const first = data.channels.length === 0;
   const networks = data.networks ?? { youtube: true, facebook: false, instagram: false, tiktok: false, bluesky: false, threads: false };
+  const tiktokPending = data.tiktokWebConnect === false;
+  const pending = tiktokPendingCopy[lang];
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   return <div className={'studio-surface mt-6 grid items-start gap-5 ' + (first ? 'max-w-3xl' : 'xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]')}>
     {asking && <ConfirmDialog lang={lang} text={asking.text} confirmLabel={channelRemoveCopy[lang].action}
@@ -236,10 +248,11 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
               <div className="flex flex-wrap items-center gap-1">
               {channel.available && <button type="button" aria-haspopup="dialog" onClick={() => setEditing(channel)} className={'inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 font-semibold text-[#214bbb] hover:bg-[#edf2ff] ' + focus}><CalendarDays size={15} aria-hidden />{c.schedule}</button>}
               {usable ? <button type="button" onClick={() => create(channel.id)} className={'inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#edf2ff] px-3 text-sm font-semibold text-[#214bbb] hover:bg-[#dfe8ff] ' + focus}><Plus size={15} aria-hidden />{c.addVideo}</button>
-                : networks[channel.platform] && <button type="button" disabled={!!opening} aria-describedby={channel.platform === 'instagram' ? 'studio-instagram-requirement' : undefined} onClick={() => connect(channel.platform)} className={'min-h-10 rounded-lg px-3 font-semibold text-[#214bbb] underline ' + focus}>{c.reconnect}</button>}
+                : networks[channel.platform] && !(channel.platform === 'tiktok' && tiktokPending) && <button type="button" disabled={!!opening} aria-describedby={channel.platform === 'instagram' ? 'studio-instagram-requirement' : undefined} onClick={() => connect(channel.platform)} className={'min-h-10 rounded-lg px-3 font-semibold text-[#214bbb] underline ' + focus}>{c.reconnect}</button>}
               <button type="button" disabled={!!removing} aria-label={channelRemoveCopy[lang].action + ' ' + channel.title} onClick={() => disconnectOwned(channel)} className={'min-h-10 rounded-lg px-2 font-semibold text-[#526078] hover:bg-[#f2f4f8] hover:text-[#9f1d2c] disabled:opacity-60 ' + focus}>{removing === channel.id ? channelRemoveCopy[lang].busy : channelRemoveCopy[lang].action}</button>
               </div>
             </div>
+            {channel.platform === 'tiktok' && tiktokPending && !usable && <p className="mt-2 text-sm leading-relaxed text-[#526078]">{pending.text}</p>}
             {channelError?.id === channel.id && <p role="alert" className="mt-2 text-sm text-[#9f1d2c]">{channelError.text}</p>}
           </li>;
         })}
@@ -258,7 +271,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
           const count = data.channels.filter(channel => channel.platform === platform && channel.connection === 'ok' && channel.available).length;
           const name = platformLabel[platform];
           const action = opening === platform ? c.opening : count ? c.another : c.connect;
-          const status = !enabled ? c.review : count ? c.count + ' · ' + count : platform === 'instagram' ? instagramHint : c[platform];
+          const waiting = enabled && platform === 'tiktok' && tiktokPending;
+          const status = !enabled ? c.review : waiting ? pending.text : count ? c.count + ' · ' + count : platform === 'instagram' ? instagramHint : c[platform];
           const instagramHintId = enabled && platform === 'instagram' ? 'studio-instagram-requirement' : undefined;
           return <li key={platform} className={'group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:px-5 ' + (enabled ? 'hover:bg-[#f6f8fe] focus-within:bg-[#f6f8fe]' : '')}>
             <span aria-hidden="true" className={'grid size-10 place-items-center rounded-xl ' + (enabled && count ? connectedIcon[platform] : 'bg-[#eff1f5] text-[#647084]') + (enabled ? ' motion-safe:transition-transform motion-safe:group-hover:scale-105' : '')}>
@@ -268,7 +282,9 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
               <p id={count ? undefined : instagramHintId} className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
               {instagramHintId && count > 0 && <p id={instagramHintId} className="text-xs leading-5 text-[#526078]">{instagramHint}</p>}
             </div>
-            {enabled && platform === 'facebook' && !count ? <button type="button" disabled={!!opening} onClick={() => connect(platform)}
+            {waiting ? <a href={IPHONE_APP_URL} target="_blank" rel="noopener noreferrer"
+              className={'inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 ' + focus}>{pending.link}</a>
+            : enabled && platform === 'facebook' && !count ? <button type="button" disabled={!!opening} onClick={() => connect(platform)}
               className={'inline-flex min-h-10 items-center gap-2 rounded-md bg-[#1877F2] px-3 text-sm font-semibold text-white after:absolute after:inset-0 hover:bg-[#166fe5] disabled:opacity-60 ' + focus}>
               <SocialPlatformIcon platform="Facebook" size={18} color="#ffffff" />{opening === platform ? c.opening : continueWithFacebook[lang]}</button>
             : enabled ? <button type="button" aria-describedby={instagramHintId} aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}

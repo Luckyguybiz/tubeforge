@@ -91,6 +91,7 @@ beforeEach(() => {
   m.audit.mockResolvedValue({});
   m.account.upsert.mockResolvedValue({ id: 'account-id' });
   vi.stubEnv('AUTOPOST_BLUESKY_CLIENT_KEYS', '{"kid":"k1"}');
+  vi.stubEnv('AUTOPOST_TIKTOK_WEB', 'true');
   m.blueskyStart.mockImplementation(async (_account: string | null, state: string) => ({
     authorizationUrl: BLUESKY_ISSUER + '/oauth/authorize?client_id=' + encodeURIComponent('https://tubeforge.co/api/v1/auth/bluesky/client-metadata.json')
       + '&request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3Afixture&test_state=' + state,
@@ -121,6 +122,14 @@ describe('channel connection from Auto Post Studio', () => {
     m.limit.mockResolvedValueOnce({ success: false });
     expect((await start()).status).toBe(429);
     expect(m.tokens.create).not.toHaveBeenCalled();
+  });
+  it('does not send anyone to TikTok web sign-in before TikTok approves the web redirect', async () => {
+    vi.stubEnv('AUTOPOST_TIKTOK_WEB', '');
+    const res = await start('tiktok');
+    expect(res.status).toBe(403);
+    expect((await res.json()).error.code).toBe('tiktok_web_pending');
+    expect(m.tokens.create).not.toHaveBeenCalled();
+    expect(m.limit).not.toHaveBeenCalled();
   });
   it.each([true,false])('binds Pinterest private-board mode %s to one signed-in studio session', async allowSecret => {
     vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_ID','pinterest-id');

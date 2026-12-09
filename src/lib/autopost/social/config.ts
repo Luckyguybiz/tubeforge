@@ -147,6 +147,13 @@ export function blueskyEnabled(userId: string): boolean {
   const open = isSocialTester(userId) || process.env.AUTOPOST_BLUESKY_PUBLIC === 'true';
   return Boolean(userId) && open && Boolean(process.env.AUTOPOST_BLUESKY_CLIENT_KEYS?.trim()) && (process.env.AUTH_SECRET?.length ?? 0) >= 32;
 }
+/**
+ * TikTok web sign-in (redirect https://tubeforge.co/api/v1/auth/tiktok/callback) works only once TikTok approves the web
+ * configuration of the app. Until AUTOPOST_TIKTOK_WEB=true the studio does not start it; the phone app keeps its own redirect.
+ */
+export function tiktokWebConnectOpen(): boolean {
+  return process.env.AUTOPOST_TIKTOK_WEB === 'true';
+}
 export function studioSocialEnabled(platform: SocialPlatform | StudioGrantPlatform | 'bluesky', userId: string): boolean {
   // Bluesky has no central app review: the studio follows the phone app gate (testers, then AUTOPOST_BLUESKY_PUBLIC).
   if (platform === 'bluesky') return blueskyEnabled(userId);

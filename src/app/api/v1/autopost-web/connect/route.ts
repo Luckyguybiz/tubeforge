@@ -10,7 +10,7 @@ import { threadsAuthorizationUrl } from '@/lib/autopost/social/threads-oauth';
 import { pinterestAuthorizationUrl } from '@/lib/autopost/social/pinterest-oauth';
 import { vimeoAuthorizationUrl } from '@/lib/autopost/social/vimeo-oauth';
 import { linkedinMemberAuthorizationUrl } from '@/lib/autopost/social/linkedin-oauth';
-import { studioGrantConfig, studioSocialEnabled } from '@/lib/autopost/social/config';
+import { studioGrantConfig, studioSocialEnabled, tiktokWebConnectOpen } from '@/lib/autopost/social/config';
 import { startBlueskyAuthorization } from '@/lib/autopost/social/bluesky-oauth';
 import { failureNote } from '@/lib/autopost/social/failure-note';
 import { createStudioState, newStudioState } from '@/lib/autopost/studio-connection';
@@ -40,6 +40,9 @@ export async function POST(req: Request) {
   if (body.data.handle !== undefined && platform !== 'bluesky') return fail(400, 'invalid_input', 'A handle applies to Bluesky only');
   if (platform !== 'youtube' && !studioSocialEnabled(platform, user.userId)) {
     return fail(403, 'unavailable', 'This network is not available for this account yet');
+  }
+  if (platform === 'tiktok' && !tiktokWebConnectOpen()) {
+    return fail(403, 'tiktok_web_pending', 'TikTok web sign-in opens once TikTok approves it. Connect TikTok in the phone app.');
   }
   const limit = await rateLimit({ identifier: 'studio-connect:' + user.userId, limit: 10, window: 600 });
   if (!limit.success) return fail(429, 'rate_limited', 'Try again later');
