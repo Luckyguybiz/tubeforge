@@ -10,6 +10,7 @@ import { VimeoComposer } from './VimeoComposer';
 import { VimeoIcon } from './VimeoIcon';
 import { TelegramPanel } from './TelegramPanel';
 import { ChannelSchedule } from './ChannelSchedule';
+import { ConfirmDialog } from './ConfirmDialog';
 import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
 import { StudioError, studioRequest, platformLabel, type StudioChannel, type StudioData } from './studio-api';
 
@@ -182,8 +183,13 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo' | null>(null);
-  async function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo', accountId: string) {
-    if (removing || (platform === 'vimeo' && !window.confirm(vimeoCopy[lang].confirmRemove))) return;
+  const [asking, setAsking] = useState<{ text: string; run: () => void } | null>(null);
+  function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo', accountId: string) {
+    if (removing) return;
+    if (platform === 'vimeo') setAsking({ text: vimeoCopy[lang].confirmRemove, run: () => void removeAccount(platform, accountId) });
+    else void removeAccount(platform, accountId);
+  }
+  async function removeAccount(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo', accountId: string) {
     setRemoving(accountId);
     setRemoveError(null);
     try {
@@ -193,9 +199,13 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
     finally { setRemoving(null); }
   }
   const [channelError, setChannelError] = useState<{ id: string; text: string } | null>(null);
-  async function disconnectOwned(channel: StudioChannel) {
+  function disconnectOwned(channel: StudioChannel) {
+    if (removing) return;
+    const text = channelRemoveCopy[lang].confirm.replace('{title}', channel.title).replace('{platform}', platformLabel[channel.platform]);
+    setAsking({ text, run: () => void removeOwned(channel) });
+  }
+  async function removeOwned(channel: StudioChannel) {
     const r = channelRemoveCopy[lang];
-    if (removing || !window.confirm(r.confirm.replace('{title}', channel.title).replace('{platform}', platformLabel[channel.platform]))) return;
     setRemoving(channel.id);
     setChannelError(null);
     try {
@@ -211,6 +221,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const networks = data.networks ?? { youtube: true, facebook: false, instagram: false, tiktok: false, bluesky: false };
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   return <div className={'studio-surface mt-6 grid items-start gap-5 ' + (first ? 'max-w-3xl' : 'xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]')}>
+    {asking && <ConfirmDialog lang={lang} text={asking.text} confirmLabel={channelRemoveCopy[lang].action}
+      onClose={() => setAsking(null)} onConfirm={() => { const run = asking.run; setAsking(null); run(); }} />}
     {!first && <section aria-labelledby="studio-owned-channels" className="min-w-0 overflow-hidden rounded-2xl bg-white">
       <h2 id="studio-owned-channels" className="px-5 pt-5 !text-xl font-semibold tracking-tight sm:px-6">{c.yours}</h2>
       <ul className="divide-y divide-[#e5eaf1] px-5 sm:px-6">
