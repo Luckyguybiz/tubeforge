@@ -24,6 +24,18 @@ function ensureNextRequest(req: NextRequest): NextRequest {
   return new NextRequest(req.url, req as any);
 }
 
+/**
+ * Google answers invalid_grant when the code was already used, has expired, or belongs to an earlier
+ * attempt: two sign-in starts in a row leave the browser with the verifier of the second one.
+ * The error store is shared by all requests, so only a fresh entry can belong to this callback.
+ */
+function googleRejectedGrant(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const { causeDetails, time } = error as { causeDetails?: unknown; time?: unknown };
+  return typeof causeDetails === 'string' && causeDetails.includes('"error":"invalid_grant"')
+    && typeof time === 'string' && Date.now() - Date.parse(time) < 5_000;
+}
+
 async function wrappedHandler(req: NextRequest, method: 'GET' | 'POST') {
   // Safety: ensure AUTH_URL stays deleted even if module cache is stale
   delete process.env.AUTH_URL;
@@ -56,17 +68,20 @@ async function wrappedHandler(req: NextRequest, method: 'GET' | 'POST') {
       const location = response.headers.get('location') ?? '';
       if (location.includes('error=Configuration') || location.includes('error=InvalidCheck')) {
         // The expired Google code cannot be reused. Let Auth.js reject it before offering a fresh attempt.
-        const missingGoogleVerifier = method === 'GET' && url.pathname === '/api/auth/callback/google'
-          && url.searchParams.has('code') && !req.cookies.has('__Secure-authjs.pkce.code_verifier')
+        const googleCode = method === 'GET' && url.pathname === '/api/auth/callback/google'
+          && url.searchParams.has('code');
+        const missingGoogleVerifier = googleCode && !req.cookies.has('__Secure-authjs.pkce.code_verifier')
           && !req.cookies.has('authjs.pkce.code_verifier');
-        if (missingGoogleVerifier) {
+        const lastError = getLastAuthError();
+        const rejectedGrant = googleCode && googleRejectedGrant(lastError);
+        if (rejectedGrant) log.warn('Google rejected the sign-in code, offering a fresh attempt');
+        if (missingGoogleVerifier || rejectedGrant) {
           const headers = new Headers(response.headers);
           headers.set('Location', '/login/retry');
           headers.set('Cache-Control', 'no-store');
           headers.delete('Content-Length');
           return new Response(null, { status: 303, headers });
         }
-        const lastError = getLastAuthError();
         log.error('Callback failed', {
           location,
           lastError: lastError ? JSON.stringify(lastError) : 'none',

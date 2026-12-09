@@ -170,8 +170,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
     warn(code: string) {
       authLog.warn('Auth warning', { code });
     },
-    debug(message: string, metadata?: unknown) {
-      authLog.debug(message, typeof metadata === 'object' && metadata !== null ? metadata as Record<string, unknown> : undefined);
+    debug(message: string) {
+      // Auth.js hands over tokens, PKCE verifiers, codes and the profile as metadata.
+      // Only the name of the step goes to the log.
+      authLog.debug(message);
     },
   },
   callbacks: {

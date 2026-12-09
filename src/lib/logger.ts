@@ -45,8 +45,33 @@ function formatDev(entry: LogEntry): string {
   return base;
 }
 
-function log(level: LogLevel, module: string, message: string, data?: Record<string, unknown>): void {
+/** Field names whose values never reach the log, whatever module passes them. Compared in lower case. */
+const SECRET_FIELDS = new Set([
+  'access_token', 'refresh_token', 'id_token', 'accesstoken', 'refreshtoken', 'idtoken', 'token',
+  'client_secret', 'clientsecret', 'secret', 'password', 'code_verifier', 'codeverifier',
+  'authorization', 'cookie', 'set-cookie',
+]);
+
+/**
+ * Copies objects and arrays, replacing the values of secret fields. Nesting stops at seven levels,
+ * which also ends a cycle. Dates, Buffers and other values that serialize themselves pass through.
+ */
+export function redactSecrets(value: unknown, depth = 0): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  if (depth > 6) return '[nested]';
+  if (Array.isArray(value)) return value.map(item => redactSecrets(item, depth + 1));
+  if (typeof (value as { toJSON?: unknown }).toJSON === 'function') return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    const secret = SECRET_FIELDS.has(key.toLowerCase()) && item !== null && item !== undefined && item !== '';
+    out[key] = secret ? '[redacted]' : redactSecrets(item, depth + 1);
+  }
+  return out;
+}
+
+function log(level: LogLevel, module: string, message: string, rawData?: Record<string, unknown>): void {
   if (!shouldLog(level)) return;
+  const data = rawData && redactSecrets(rawData) as Record<string, unknown>;
 
   const entry: LogEntry = {
     level,
