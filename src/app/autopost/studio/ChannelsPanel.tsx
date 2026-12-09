@@ -50,6 +50,11 @@ const vimeoCopy = {
   de: { access: 'Testzugang: Videos in deinem Vimeo-Konto veröffentlichen.', confirmRemove: 'Dieses Vimeo-Profil vom Studio trennen? Veröffentlichte Videos bleiben auf Vimeo.', manage: 'Zugriff bei Vimeo verwalten' },
   fr: { access: 'Accès de test : publiez des vidéos sur votre compte Vimeo.', confirmRemove: 'Déconnecter ce profil Vimeo du studio ? Les vidéos publiées restent sur Vimeo.', manage: 'Gérer l’accès sur Vimeo' },
 };
+/** Facebook Login button wording and colour from Meta's login guidelines; shown until the first Page is connected. */
+const continueWithFacebook: Record<Language, string> = {
+  ru: 'Продолжить через Facebook', en: 'Continue with Facebook', es: 'Continuar con Facebook',
+  'pt-br': 'Continuar com o Facebook', de: 'Mit Facebook fortfahren', fr: 'Continuer avec Facebook',
+};
 const connectedIcon: Record<StudioNetwork, string> = {
   youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]', facebook: 'bg-[#e8f0fe] text-[#1559c9]',
 };
@@ -254,7 +259,10 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
               <p id={count ? undefined : instagramHintId} className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
               {instagramHintId && count > 0 && <p id={instagramHintId} className="text-xs leading-5 text-[#526078]">{instagramHint}</p>}
             </div>
-            {enabled ? <button type="button" aria-describedby={instagramHintId} aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}
+            {enabled && platform === 'facebook' && !count ? <button type="button" disabled={!!opening} onClick={() => connect(platform)}
+              className={'inline-flex min-h-10 items-center gap-2 rounded-md bg-[#1877F2] px-3 text-sm font-semibold text-white after:absolute after:inset-0 hover:bg-[#166fe5] disabled:opacity-60 ' + focus}>
+              <SocialPlatformIcon platform="Facebook" size={18} color="#ffffff" />{opening === platform ? c.opening : continueWithFacebook[lang]}</button>
+            : enabled ? <button type="button" aria-describedby={instagramHintId} aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}
               className={'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 disabled:opacity-50 ' + focus}>
               {action}<Plus size={16} aria-hidden /></button> : <LockKeyhole size={16} aria-hidden className="mx-2 text-[#758095]" />}
           </li>;
