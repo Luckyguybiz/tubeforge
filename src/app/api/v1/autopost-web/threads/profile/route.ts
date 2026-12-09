@@ -16,12 +16,14 @@ export async function GET(req: Request) {
     const me = new URL('https://graph.threads.com/v1.0/me');
     me.searchParams.set('fields', 'id,username');
     const response = await fetch(me, { headers: { Authorization: 'Bearer ' + access.token }, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (response.status === 401 || response.status === 403) return fail(409, 'reconnect', 'Reconnect this Threads profile');
     if (!response.ok) return fail(502, 'provider_error', 'Could not load the Threads profile');
     const profile = z.object({ id: z.string(), username: z.string().regex(/^[\w.]{1,64}$/) }).parse(await response.json());
     if ('threads:' + profile.id !== accountId) return fail(403, 'unavailable', 'Profile unavailable');
     return ok({ accountId, name: '@' + profile.username });
   } catch (err) {
-    if (err instanceof SocialApiError && err.code === 'auth') return fail(403, 'unavailable', 'Profile unavailable');
+    // A revoked or dead token: the studio must say so instead of showing the profile as connected.
+    if (err instanceof SocialApiError && err.code === 'auth') return fail(409, 'reconnect', 'Reconnect this Threads profile');
     return fail(502, 'provider_error', 'Could not load the Threads profile');
   }
 }

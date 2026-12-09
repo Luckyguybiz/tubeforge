@@ -1,7 +1,7 @@
 'use client';
 import type { StudioLanguage } from '../market-locales';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { MemberVideoComposer } from './MemberVideoComposer';
 import { PinterestBoards } from './PinterestBoards';
@@ -144,16 +144,16 @@ function LinkedInProfileName({id,active}:{id:string;active:boolean}) {
     : 'LinkedIn · #' + id.slice('urn:li:person:'.length)}</span>;
 }
 
-function ThreadsProfileName({id,active}:{id:string;active:boolean}) {
+function ThreadsProfileName({id,active,onLost}:{id:string;active:boolean;onLost:(id:string)=>void}) {
   const [profile,setProfile] = useState<{accountId:string;name:string} | null>(null);
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
     studioRequest<{accountId:string;name:string}>('/threads/profile?accountId='+encodeURIComponent(id),{signal:controller.signal})
       .then(result => { if (!controller.signal.aborted && result.accountId === id) setProfile(result); })
-      .catch(() => {});
+      .catch(error => { if (!controller.signal.aborted && error instanceof StudioError && error.code === 'reconnect') onLost(id); });
     return () => controller.abort();
-  },[id,active]);
+  },[id,active,onLost]);
   return <span className="break-words">{active && profile?.accountId === id && profile.name
     ? 'Threads · ' + profile.name
     : 'Threads · #' + id.slice('threads:'.length)}</span>;
@@ -184,6 +184,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo' | null>(null);
   const [asking, setAsking] = useState<{ text: string; run: () => void } | null>(null);
+  const [lostThreads, setLostThreads] = useState<string[]>([]);
+  const markThreadsLost = useCallback((id: string) => setLostThreads(list => list.includes(id) ? list : [...list, id]), []);
   function disconnect(platform: 'linkedin' | 'mastodon' | 'pinterest' | 'threads' | 'vimeo', accountId: string) {
     if (removing) return;
     if (platform === 'vimeo') setAsking({ text: vimeoCopy[lang].confirmRemove, run: () => void removeAccount(platform, accountId) });
@@ -330,14 +332,14 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       <div className="flex items-center justify-between gap-3">
         <h2 id="studio-threads" className="!text-xl font-semibold">Threads</h2>
         {data.threads.canConnect && <button type="button" disabled={!!opening} onClick={()=>connect('threads')} className={'min-h-11 font-semibold text-blue-700 '+focus}>
-          {opening==='threads' ? c.opening : data.threads.profiles.some(p=>p.expired || !p.canPublish) ? c.reconnect : data.threads.profiles.length ? c.another : c.connect}
+          {opening==='threads' ? c.opening : data.threads.profiles.some(p=>p.expired || !p.canPublish || lostThreads.includes(p.id)) ? c.reconnect : data.threads.profiles.length ? c.another : c.connect}
         </button>}
       </div>
-      {data.threads.profiles.map(profile=><div key={profile.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-        <ThreadsProfileName id={profile.id} active={!profile.expired && profile.canPublish} /><span>{profile.expired ? c.lost : profile.canPublish ? c.connected : c.limited}</span>
+      {data.threads.profiles.map(profile=>{ const lost = profile.expired || lostThreads.includes(profile.id); return <div key={profile.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+        <ThreadsProfileName id={profile.id} active={!profile.expired && profile.canPublish} onLost={markThreadsLost} /><span className={lost ? 'font-semibold text-[#9f1d2c]' : undefined}>{lost ? c.lost : profile.canPublish ? c.connected : c.limited}</span>
         <button type="button" disabled={!!removing} onClick={()=>void disconnect('threads',profile.id)} className={'min-h-11 text-blue-700 '+focus}>{mastodonCopy[lang].disconnect}</button>
-        {data.threads?.canConnect && !profile.expired && profile.canPublish && <MemberVideoComposer platform="threads" accountId={profile.id} lang={lang}/>}
-      </div>)}
+        {data.threads?.canConnect && !lost && profile.canPublish && <MemberVideoComposer platform="threads" accountId={profile.id} lang={lang}/>}
+      </div>; })}
       {removeError==='threads' && <p role="alert">{mastodonCopy[lang].error}</p>}
     </section>}
     {data.linkedin && (data.linkedin.canConnect || data.linkedin.profiles.length > 0) && <section aria-labelledby="studio-linkedin" className="rounded-2xl bg-white p-5">

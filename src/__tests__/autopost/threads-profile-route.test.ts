@@ -37,3 +37,20 @@ it('does not show a profile that answers with a different id', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ id: '7', username: 'other' })));
   expect((await GET(req('threads:42'))).status).toBe(403);
 });
+
+it('asks to reconnect when Threads no longer accepts the token', async () => {
+  m.user.mockResolvedValue({ userId: 'u' });
+  m.access.mockResolvedValue({ token: 'tok' });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error: { message: 'Session expired' } }, { status: 401 })));
+  const res = await GET(req('threads:42'));
+  expect(res.status).toBe(409);
+  expect((await res.json()).error.code).toBe('reconnect');
+});
+
+it('asks to reconnect when the stored grant fails authentication', async () => {
+  const { SocialApiError } = await import('@/lib/autopost/social/api');
+  m.user.mockResolvedValue({ userId: 'u' });
+  m.access.mockRejectedValue(new SocialApiError('auth'));
+  const res = await GET(req('threads:42'));
+  expect(res.status).toBe(409);
+});

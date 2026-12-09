@@ -75,3 +75,13 @@ it.each(studioLanguages)('asks in its own dialog with a heading and a cancel but
   expect(within(dialog).getAllByRole('button')).toHaveLength(2);
   expect(dialog.textContent).not.toMatch(/[\u2013\u2014]/);
 });
+
+it('says a Threads profile needs reconnecting when Threads rejects its token', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: 'reconnect', message: 'Reconnect this Threads profile' } }), { status: 409 })));
+  await act(async () => { render(<ChannelsPanel lang="en"
+    data={{ networks: { youtube: true, bluesky: false, facebook: false, tiktok: true, instagram: true }, channels: [channel], posts: [],
+      threads: { canConnect: true, profiles: [{ id: 'threads:42', expired: false, canPublish: true }] } }}
+    connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />); });
+  expect(await screen.findByText('Reconnect required')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Reconnect' })).toBeTruthy();
+});
