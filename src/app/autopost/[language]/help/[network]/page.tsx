@@ -4,9 +4,13 @@ import { isStudioLanguage, marketLang, productName, studioLanguages } from '../.
 import { landingMessages } from '../../../landing-content';
 import { helpCopy, helpNetworks, helpPath, isHelpNetwork } from '../../../help-copy';
 import { HelpShell, NetworkIcon, helpFocus, studioChannelsHref } from '../../../help-copy/HelpShell';
+import { statusCopy } from '../../../status-copy';
+import { tiktokWebConnectOpen } from '@/lib/autopost/social/config';
 
 type Props = { params: Promise<{ language: string; network: string }> };
 export const dynamicParams = false;
+/** The TikTok note follows AUTOPOST_TIKTOK_WEB; a flag flipped with pm2 --update-env shows up within five minutes. */
+export const revalidate = 300;
 export const generateStaticParams = () => studioLanguages.flatMap(language => helpNetworks.map(network => ({ language, network })));
 
 async function resolve(params: Props['params']) {
@@ -33,6 +37,7 @@ export default async function HelpGuidePage({ params }: Props) {
       <div className="mt-4 flex items-center gap-4"><NetworkIcon network={network} />
         <h1 className="break-words !text-4xl font-semibold tracking-tight sm:!text-5xl">{guide.name}</h1></div>
       <p className="mt-4 max-w-[62ch] text-lg leading-relaxed text-[#334866]">{guide.summary}</p>
+      {network === 'tiktok' && !tiktokWebConnectOpen() && <p role="note" data-note="tiktok-web" className="mt-5 max-w-[62ch] rounded-xl bg-[#fff4df] p-4 leading-relaxed text-[#5c3b00]">{statusCopy[lang].tiktokWeb}</p>}
 
       <section className={section} aria-labelledby="need"><h2 id="need" className="!text-xl font-semibold">{c.labels.need}</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">{guide.need.map(item => <li key={item}>{item}</li>)}</ul></section>
