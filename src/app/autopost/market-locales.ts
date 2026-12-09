@@ -3,6 +3,16 @@ export const marketLabels = {
   de: 'Deutsch', fr: 'Français', kk: 'Қазақша',
 } as const;
 export type MarketLocale = keyof typeof marketLabels;
+/** Legal operator of the product, shown in the footer and on every legal page. */
+export const companyOperator: Record<MarketLocale, string> = {
+  en: 'Auto Post Scheduler is operated by Britikov Group, Inc., a Delaware corporation · 1111B S Governors Ave, STE 39182, Dover, DE 19904, USA · support@tubeforge.co',
+  ru: '«Автопостинг видео» управляет Britikov Group, Inc., корпорация штата Делавэр · 1111B S Governors Ave, STE 39182, Dover, DE 19904, США · support@tubeforge.co',
+  es: 'Auto Post Scheduler es operado por Britikov Group, Inc., una sociedad de Delaware · 1111B S Governors Ave, STE 39182, Dover, DE 19904, EE. UU. · support@tubeforge.co',
+  'pt-br': 'O Auto Post Scheduler é operado pela Britikov Group, Inc., uma empresa de Delaware · 1111B S Governors Ave, STE 39182, Dover, DE 19904, EUA · support@tubeforge.co',
+  de: 'Auto Post Scheduler wird von der Britikov Group, Inc. betrieben, einer Gesellschaft aus Delaware · 1111B S Governors Ave, STE 39182, Dover, DE 19904, USA · support@tubeforge.co',
+  fr: 'Auto Post Scheduler est exploité par Britikov Group, Inc., une société du Delaware · 1111B S Governors Ave, STE 39182, Dover, DE 19904, États-Unis · support@tubeforge.co',
+  kk: 'Auto Post Scheduler қолданбасын Britikov Group, Inc. (Делавэр штатының корпорациясы) басқарады · 1111B S Governors Ave, STE 39182, Dover, DE 19904, АҚШ · support@tubeforge.co',
+};
 export const instagramDataController: Record<MarketLocale, string> = {
   en: 'Britikov Group, Inc. is responsible for the Instagram account data you share with Auto Post Scheduler.',
   ru: 'За обработку данных аккаунта Instagram, которые вы передаёте приложению «Автопостинг видео», отвечает Britikov Group, Inc.',

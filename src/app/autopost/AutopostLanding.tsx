@@ -7,7 +7,7 @@ import { obtainiumImportUrl } from './android-updates';
 import { InstallStudio } from './InstallStudio';
 import { LandingEffects, LanguageMenu, PricingPlans } from './LandingClient';
 import { appStoreUrl, fill, landingModel, type LandingModel } from './landing-model';
-import { instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
+import { companyOperator, instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
 import { NetworkMark } from './NetworkMark';
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A5BFF]';
@@ -342,7 +342,8 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
               <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'delete-account')}>{messages.delete}</a>
             </nav>
           </div>
-          <p className="mt-6 max-w-3xl text-sm text-[#5F6675]">{instagramDataController[locale]}</p>
+          <p className="mt-6 max-w-3xl text-sm text-[#5F6675]">{companyOperator[locale]}</p>
+          <p className="mt-2 max-w-3xl text-sm text-[#5F6675]">{instagramDataController[locale]}</p>
           <p className="mt-4 max-w-3xl text-xs leading-relaxed text-[#5F6675]">{messages.youtube} <a href="https://www.youtube.com/t/terms" className={`underline ${focus}`}>{messages.youtubeTerms}</a> · <a href="https://policies.google.com/privacy" className={`underline ${focus}`}>{messages.googlePrivacy}</a></p>
         </div>
       </footer>
