@@ -7,6 +7,7 @@
  *   UPLOADING / COMPLETED / FAILED / CANCELLED as for any job
  * Per-video extras live in UploadJob.metadata.autopost.
  */
+import { channelGrantFromOtherApp } from './social/grant-client';
 import { createHash } from 'node:crypto';
 import type { AutopostChannel, ChannelPlatform, Prisma, UploadJob } from '@prisma/client';
 import { db } from '@/server/db';
@@ -601,6 +602,8 @@ export interface CreateHooks {
 
 export async function createVideo(userId: string, apiKeyId: string | null, input: NewVideo, now = new Date(), hooks: CreateHooks = {}) {
   const channel = await ownedChannel(userId, input.channelId);
+  // A grant from another app would fail at publishing time: say so now, as the channel list does.
+  if (await channelGrantFromOtherApp(userId, channel)) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
   if (input.editorClip && channel.platform !== 'YOUTUBE') {
     throw new AutopostError(400, 'wrong_platform', 'Choose a YouTube channel');
   }

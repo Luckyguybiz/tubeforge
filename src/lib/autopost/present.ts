@@ -2,6 +2,7 @@
  * JSON shapes of the /api/v1/mobile routes. The app maps them to its own
  * domain model (autopost-app: mobile/src/core/tubeforge/map.ts).
  */
+import { grantFromOtherApp } from './social/grant-client';
 import type { AutopostChannel, Channel, UploadJob } from '@prisma/client';
 import type { Delivery } from './social/delivery';
 import { db } from '@/server/db';
@@ -140,7 +141,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
   const [accounts, loginAccounts, byStatus, stock, next, last, recent, quota] = await Promise.all([
     db.account.findMany({
       where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok', 'autopost_telegram', 'autopost_facebook', 'autopost_threads', 'autopost_linkedin', 'autopost_pinterest', 'autopost_bluesky', 'autopost_tumblr', 'autopost_vk', 'autopost_discord', 'autopost_x', 'autopost_misskey', 'autopost_pixelfed', 'autopost_wordpress', 'autopost_viber', 'autopost_ghost', 'autopost_line', 'autopost_blogger', 'autopost_nostr', 'autopost_peertube', 'autopost_lemmy', 'autopost_mastodon', 'autopost_smugmug'] }, providerAccountId: { in: ids } },
-      select: { provider: true, providerAccountId: true, refresh_token: true, access_token: true, expires_at: true, scope: true },
+      select: { provider: true, providerAccountId: true, refresh_token: true, access_token: true, expires_at: true, scope: true, session_state: true },
     }),
     db.account.count({ where: { userId, provider: 'google', providerAccountId: { notIn: ids }, refresh_token: { not: null } } }),
     db.uploadJob.groupBy({ by: ['channelId', 'status'], where: { channelId: { in: ids } }, _count: { _all: true } }),
@@ -173,7 +174,9 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
   ]);
 
   // A Threads token cannot be renewed once it has expired, and Threads marks a revoked one by expiring it (threads-renewal.ts).
-  const usable = (a: (typeof accounts)[number]) => a.provider === 'google' ? !!a.refresh_token
+  // A grant issued by another app than the one this server uses now is refused before any request (grant-client.ts).
+  const usable = (a: (typeof accounts)[number]) => grantFromOtherApp(a, userId) ? false
+    : a.provider === 'google' ? !!a.refresh_token
     : a.provider === 'autopost_threads' ? !!a.access_token && (a.expires_at === null || a.expires_at * 1000 > now.getTime())
       && a.scope?.split(/[ ,]+/).includes('threads_content_publish') === true
     : !!a.access_token;
