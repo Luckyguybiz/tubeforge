@@ -129,6 +129,17 @@ describe('limits', () => {
     await expect(assertPlanRoom('u2', 'channels', 1, undefined, now)).rejects.toMatchObject({ code: 'plan_limit' });
   });
 
+  it('lets staff accounts from AUTOPOST_STAFF_EMAILS past the limits and nobody else', async () => {
+    vi.stubEnv('AUTOPOST_STAFF_EMAILS', ' someone@example.com, U2@Example.com ');
+    state.channels = 8; state.queue = 40;
+    await expect(assertPlanRoom('u2', 'channels', 1, undefined, now)).resolves.toBeUndefined();
+    await expect(assertPlanRoom('u2', 'queue', 1, undefined, now)).resolves.toBeUndefined();
+    await expect(assertPlanRoom('u1', 'channels', 1, undefined, now)).rejects.toMatchObject({ code: 'plan_limit' });
+    expect((await currentPlan('u2', now)).plan).toBe('FREE');
+    vi.stubEnv('AUTOPOST_STAFF_EMAILS', '');
+    await expect(assertPlanRoom('u2', 'channels', 1, undefined, now)).rejects.toMatchObject({ code: 'plan_limit' });
+  });
+
   it('does nothing while limits are switched off', async () => {
     vi.stubEnv('AUTOPOST_LIMITS_ENFORCED', 'false');
     state.channels = 50;
