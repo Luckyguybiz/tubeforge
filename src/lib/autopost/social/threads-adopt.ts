@@ -1,5 +1,5 @@
 /**
- * Threads and LinkedIn profiles connected to the studio before they became studio channels had a grant (Account row) and
+ * Threads, LinkedIn and Pinterest profiles connected to the studio before they became studio channels had a grant (Account row) and
  * no channel. Each such grant gets its channel once, without a new sign-in: named after the profile, with its picture, when
  * the network still accepts the token, and marked "Reconnect required" when it rejects it.
  */
@@ -60,11 +60,32 @@ async function probeLinkedIn(userId: string, accountId: string): Promise<Probe> 
   return { kind: 'ok', title: profile.data.name, thumbnail: httpsPicture(profile.data.picture) };
 }
 
+const PinterestProfile = z.object({ id: z.string().regex(/^\d+$/), username: z.string().min(1).max(100), profile_image: z.string().url().nullish() });
+
+/** The Pinterest user account; Pinterest answers a revoked or expired token with 401. */
+async function probePinterest(userId: string, accountId: string): Promise<Probe> {
+  let token: string;
+  try { token = (await grantAccess(userId, 'pinterest', accountId)).token; }
+  catch (error) { return error instanceof SocialApiError && error.code === 'auth' ? { kind: 'lost' } : { kind: 'unknown' }; }
+  let response: Response;
+  try {
+    response = await fetch('https://api.pinterest.com/v5/user_account', { headers: { Authorization: 'Bearer ' + token }, redirect: 'error',
+      cache: 'no-store', signal: AbortSignal.timeout(5000) });
+  } catch { return { kind: 'unknown' }; }
+  if (response.status === 401) return { kind: 'lost' };
+  if (!response.ok) return { kind: 'unknown' };
+  const profile = PinterestProfile.safeParse(await response.json().catch(() => null));
+  if (!profile.success || 'pinterest:' + profile.data.id !== accountId) return { kind: 'unknown' };
+  return { kind: 'ok', title: profile.data.username, thumbnail: httpsPicture(profile.data.profile_image) };
+}
+
 const NETWORKS = {
   threads: { id: /^threads:\d{1,90}$/, platform: 'THREADS', probe: probeThreads,
     fallback: (id: string) => 'Threads · #' + id.slice('threads:'.length) },
   linkedin: { id: /^urn:li:person:[\w-]{1,200}$/, platform: 'LINKEDIN', probe: probeLinkedIn,
     fallback: (id: string) => 'LinkedIn · #' + id.slice('urn:li:person:'.length) },
+  pinterest: { id: /^pinterest:\d{1,90}$/, platform: 'PINTEREST', probe: probePinterest,
+    fallback: (id: string) => 'Pinterest · #' + id.slice('pinterest:'.length) },
 } as const;
 
 /** Creates the missing channels of this person's studio Threads grants. Returns how many were created. */
@@ -75,6 +96,11 @@ export function adoptThreadsGrants(userId: string): Promise<number> {
 /** Creates the missing channels of this person's studio LinkedIn grants. Returns how many were created. */
 export function adoptLinkedInGrants(userId: string): Promise<number> {
   return adoptGrants(userId, 'linkedin');
+}
+
+/** Creates the missing channels of this person's studio Pinterest grants. Returns how many were created. */
+export function adoptPinterestGrants(userId: string): Promise<number> {
+  return adoptGrants(userId, 'pinterest');
 }
 
 async function adoptGrants(userId: string, network: keyof typeof NETWORKS): Promise<number> {

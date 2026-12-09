@@ -135,31 +135,43 @@ describe('channel connection from Auto Post Studio', () => {
     expect(m.tokens.create).not.toHaveBeenCalled();
     expect(m.limit).not.toHaveBeenCalled();
   });
-  it.each([true,false])('binds Pinterest private-board mode %s to one signed-in studio session', async allowSecret => {
-    vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_ID','pinterest-id');
-    vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_SECRET','fixture');
-    m.account.createMany.mockResolvedValue({count:1});
-    const res = await POST(eligibleRequest(origin+'/api/v1/autopost-web/connect',{method:'POST',headers:{origin},
-      body:JSON.stringify({platform:'pinterest',includeSecretBoards:allowSecret})}));
-    expect(res.status).toBe(200);
-    const url = new URL((await res.json()).authorizationUrl);
-    expect(url.searchParams.get('scope')?.includes('pins:write_secret')).toBe(allowSecret);
-    const query = '?state='+url.searchParams.get('state')+'&code=fixture&includeSecretBoards=true';
-    const provider = vi.fn().mockResolvedValueOnce(Response.json({access_token:'test',expires_in:600,token_type:'bearer',
-      scope:'user_accounts:read boards:read boards:write pins:read pins:write boards:read_secret pins:write_secret'}))
-      .mockResolvedValueOnce(Response.json({id:'42',username:'demo'}));
-    vi.stubGlobal('fetch',provider);
-    expect(location(await mastodonCallback(new Request(origin+'/api/v1/auth/mastodon/callback'+query))).searchParams.get('reason')).toBe('expired');
-    const callback = () => pinterestCallback(new Request(origin+'/api/v1/auth/pinterest/callback'+query));
-    m.session.mockResolvedValueOnce({user:{id:'other'}});
-    expect(location(await callback()).searchParams.get('reason')).toBe('signed_out');
-    expect(provider).not.toHaveBeenCalled();
-    expect(location(await callback()).searchParams.get('status')).toBe('authorized');
-    const saved=m.account.createMany.mock.calls[0][0].data;
-    expect(saved).toMatchObject({userId:'owner',provider:'autopost_pinterest',providerAccountId:'pinterest:42'});
-    expect(saved.scope.includes('pins:write_secret')).toBe(allowSecret);
-    expect(location(await callback()).searchParams.get('reason')).toBe('expired');
-    expect(provider).toHaveBeenCalledTimes(2);
+  it('turns a studio Pinterest sign-in into a channel when the profile has a public board, sharing the grant with the phone app', async () => {
+    vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_ID', 'pinterest-id');
+    vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_SECRET', 'fixture');
+    const begin = async () => {
+      const res = await start('pinterest');
+      expect(res.status).toBe(200);
+      const url = new URL((await res.json()).authorizationUrl);
+      // The studio channel posts to public boards only, so it never asks for secret-board access.
+      expect(url.searchParams.get('scope')?.includes('pins:write_secret')).toBe(false);
+      return url.searchParams.get('state')!;
+    };
+    const token = () => Response.json({ access_token: 'raw-access', expires_in: 2_592_000, token_type: 'bearer', refresh_token: 'raw-refresh',
+      scope: 'user_accounts:read,boards:read,boards:write,pins:read,pins:write' });
+    const profile = () => Response.json({ id: '42', username: 'demo', profile_image: 'https://i.pinimg.com/p.jpg' });
+    const back = (state: string) => pinterestCallback(new Request(origin + '/api/v1/auth/pinterest/callback?code=provider-code&state=' + state));
+
+    let state = await begin();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(token()).mockResolvedValueOnce(profile())
+      .mockResolvedValueOnce(Response.json({ items: [{ id: '7', name: 'Secret', privacy: 'SECRET' }], bookmark: null })));
+    expect(location(await back(state)).searchParams.get('reason')).toBe('pinterest_no_board');
+    expect(m.channel.upsert).not.toHaveBeenCalled();
+
+    state = await begin();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(token()).mockResolvedValueOnce(profile())
+      .mockResolvedValueOnce(Response.json({ items: [{ id: '8', name: 'Trips', privacy: 'PUBLIC' }], bookmark: null })));
+    const target = location(await back(state));
+    expect([target.pathname, target.searchParams.get('platform'), target.searchParams.get('status'), target.searchParams.get('channelId')])
+      .toEqual(['/autopost/studio', 'pinterest', 'ok', 'pinterest:42']);
+    expect(m.channel.upsert.mock.calls[0][0].create).toEqual({ id: 'pinterest:42', userId: 'owner', title: 'demo',
+      thumbnail: 'https://i.pinimg.com/p.jpg', platform: 'PINTEREST' });
+    const grant = m.account.upsert.mock.calls[0][0];
+    expect(grant.where).toEqual({ provider_providerAccountId: { provider: 'autopost_pinterest', providerAccountId: 'pinterest:42' } });
+    expect(grant.create).toMatchObject({ userId: 'owner', session_state: 'pinterest-id' });
+    expect(openToken(grant.create.access_token, 'owner:pinterest:pinterest:42:access')).toBe('raw-access');
+    expect(m.audit.mock.calls[0][0].data).toMatchObject({ action: 'autopost.pinterest.connect', target: 'pinterest:42', metadata: { via: 'studio' } });
+    expect(m.account.createMany).not.toHaveBeenCalled();
+    expect(location(await back(state)).searchParams.get('reason')).toBe('expired');
   });
   it('connects Vimeo only when the token carries upload access', async () => {
     vi.stubEnv('AUTOPOST_VIMEO_CLIENT_ID','vimeo-id');

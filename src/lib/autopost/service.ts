@@ -8,6 +8,7 @@
  * Per-video extras live in UploadJob.metadata.autopost.
  */
 import { fitsLinkedInFile } from './social/linkedin-media-limits';
+import { pinterestMediaType } from './social/pinterest-pin-input';
 import { channelGrantFromOtherApp } from './social/grant-client';
 import { createHash } from 'node:crypto';
 import type { AutopostChannel, ChannelPlatform, Prisma, UploadJob } from '@prisma/client';
@@ -540,6 +541,7 @@ interface PublishIntent {
   visibility: 'public' | 'unlisted' | 'private';
   madeForKids?: boolean;
   tikTokOptions?: TikTokPostSettings;
+  pinterestBoardId?: string;
 }
 
 export interface NewVideo extends PublishIntent {
@@ -559,6 +561,8 @@ function intentHash(input: PublishIntent) {
   return createHash('sha256').update(JSON.stringify([
     input.channelId, input.title.trim(), (input.description ?? '').trim(), at,
     input.visibility, input.madeForKids ?? null, options,
+    // Appended only when set, so posts created before the board choice keep their hash.
+    ...(input.pinterestBoardId ? [input.pinterestBoardId] : []),
   ])).digest('hex');
 }
 
@@ -614,6 +618,10 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   await checkChannelPost(userId, channel.id, channel.platform, title, description, input.size, input.ext);
   checkNetworkDuration(channel.platform, input.durationSec ?? null);
   checkDiscordFile(channel.platform, input.size, input.durationSec);
+  if (input.pinterestBoardId && channel.platform !== 'PINTEREST') throw new AutopostError(400, 'invalid_input', 'A board applies to Pinterest only');
+  if (channel.platform === 'PINTEREST' && input.ext !== undefined && !pinterestMediaType(input.ext)) {
+    throw new AutopostError(400, 'pinterest_video_format', 'Pinterest accepts MP4, MOV and M4V videos');
+  }
   if (channel.platform === 'LINKEDIN' && input.ext !== undefined && typeof input.size === 'number' && !fitsLinkedInFile(input.ext, input.size)) {
     throw new AutopostError(400, 'linkedin_video_spec', 'LinkedIn accepts MP4 videos from 75 KB to 500 MB');
   }

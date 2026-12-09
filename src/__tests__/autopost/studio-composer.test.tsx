@@ -13,7 +13,7 @@ const channel: StudioChannel = {
   lastPublishedAt: null, createdAt: '2026-11-01T10:00:00.000Z',
   rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
 };
-const data: StudioData = { networks: { youtube: true, bluesky: false, threads: false, linkedin: false, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
+const data: StudioData = { networks: { youtube: true, bluesky: false, threads: false, linkedin: false, pinterest: false, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function() { this.open = true; };
@@ -131,6 +131,38 @@ describe('browser publishing workspace', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('posts to Pinterest only on a chosen public board, counts the description to 500 and says Pins stay private in trial', async () => {
+    const pin = { ...channel, id: 'pinterest:42', title: 'demo', platform: 'pinterest' as const };
+    vi.spyOn(studioApi, 'uploadStudioVideo').mockResolvedValue({ fileId: 'fixture' });
+    const request = vi.spyOn(studioApi, 'studioRequest').mockImplementation(async (path = '') =>
+      path.startsWith('/pinterest/boards') ? { boards: [{ id: '8', name: 'Trips', privacy: 'PUBLIC' }, { id: '9', name: 'Food', privacy: 'PUBLIC' }], nextBookmark: null }
+        : { post: { id: 'saved' } });
+    const file = new File(['video'], 'clip.mp4', { type: 'video/mp4' });
+    const scheduled = vi.fn();
+    render(<Composer lang="en" channels={[pin]} initial={{ file, channelId: pin.id }} onScheduled={scheduled} onClose={vi.fn()} />);
+    expect(screen.getByText('Pinterest access is still in trial: only you can see the Pins you publish until Pinterest approves full access.')).toBeInTheDocument();
+    expect(document.querySelector('input[data-field="video"]')?.getAttribute('accept')).toBe('video/mp4,video/quicktime,.mp4,.mov');
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Pasta' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Description/ }), { target: { value: 'a'.repeat(500) } });
+    expect(document.getElementById('studio-caption-count')).toHaveTextContent('500 / 500');
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Schedule/ }));
+    expect(request.mock.calls.some(([path]) => path === '')).toBe(false);
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Board' }), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: /Schedule/ }));
+    await waitFor(() => expect(scheduled).toHaveBeenCalled());
+    const body = JSON.parse(String(request.mock.calls.find(([path]) => path === '')![1]!.body));
+    expect(body).toMatchObject({ channelId: 'pinterest:42', pinterestBoardId: '9', visibility: 'public', title: 'Pasta' });
+  });
+
+  it('drops the Pinterest trial line once Pinterest grants Standard access', () => {
+    const pin = { ...channel, id: 'pinterest:42', title: 'demo', platform: 'pinterest' as const };
+    vi.spyOn(studioApi, 'studioRequest').mockResolvedValue({ boards: [], nextBookmark: null });
+    render(<Composer lang="ru" channels={[pin]} pinterestTrial={false} initial={{ channelId: pin.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText('Pinterest принимает видео MP4 и MOV от 4 секунд до 15 минут.')).toBeInTheDocument();
+    expect(screen.queryByText(/пробном доступе/)).toBeNull();
+  });
+
   it('names the LinkedIn video limits under the file picker and offers MP4 only', () => {
     const linkedin = { ...channel, id: 'urn:li:person:abc', title: 'Alex Doe', platform: 'linkedin' as const };
     render(<Composer lang="en" channels={[linkedin]} initial={{ channelId: linkedin.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
@@ -229,7 +261,7 @@ describe('browser publishing workspace', () => {
     const create = vi.fn();
     const props = { refresh: vi.fn(), connect, onRulesSaved: vi.fn(), lang: 'en' as const, create, opening: null };
     const networks = { ...data.networks!, linkedin: true };
-    const { rerender } = render(<ChannelsPanel {...props} data={{ ...data, networks: { ...networks, linkedin: false } }} />);
+    const { rerender } = render(<ChannelsPanel {...props} data={{ ...data, networks: { ...networks, linkedin: false, pinterest: false } }} />);
     expect(screen.queryByRole('button', { name: 'Connect LinkedIn' })).toBeNull();
     rerender(<ChannelsPanel {...props} data={{ ...data, networks }} />);
     expect(screen.getByText('Video posts on your LinkedIn profile.')).toBeVisible();
@@ -244,6 +276,25 @@ describe('browser publishing workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
     expect(connect).toHaveBeenLastCalledWith('linkedin');
     expect(screen.queryByRole('region', { name: 'LinkedIn' })).toBeNull();
+  });
+  it('shows Pinterest only to testers, with the trial note, and offers Add video on its channel', () => {
+    const connect = vi.fn();
+    const create = vi.fn();
+    const props = { refresh: vi.fn(), connect, onRulesSaved: vi.fn(), lang: 'en' as const, create, opening: null };
+    const networks = { ...data.networks!, pinterest: true };
+    const { rerender } = render(<ChannelsPanel {...props} data={{ ...data, networks: { ...networks, pinterest: false } }} />);
+    expect(screen.queryByText('Pinterest')).toBeNull();
+    rerender(<ChannelsPanel {...props} data={{ ...data, networks, pinterestTrial: true }} />);
+    expect(screen.getByText('Video Pins on your public boards.')).toBeVisible();
+    expect(screen.getByText('While Pinterest access is in trial, only you can see your Pins.')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Pinterest' }));
+    expect(connect).toHaveBeenLastCalledWith('pinterest');
+    const profile = { ...channel, id: 'pinterest:42', title: 'demo', platform: 'pinterest' as const };
+    rerender(<ChannelsPanel {...props} data={{ ...data, networks, pinterestTrial: false, channels: [profile] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add video' }));
+    expect(create).toHaveBeenCalledWith('pinterest:42');
+    expect(screen.queryByText('While Pinterest access is in trial, only you can see your Pins.')).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Include secret boards' })).toBeNull();
   });
   it('shows test-only Mastodon access and lets a former tester disconnect', async () => {
     const refresh = vi.fn();
@@ -271,7 +322,7 @@ describe('browser publishing workspace', () => {
     const second = { ...channel, id: 'test-yt-2', title: 'Scenic Routes' };
     const lost = { ...channel, id: 'test-yt-3', title: 'Old channel', connection: 'lost' as const };
     render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="en" data={{ ...data, channels: [channel, second, lost],
-      networks: { youtube: true, bluesky: false, threads: false, linkedin: false, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
+      networks: { youtube: true, bluesky: false, threads: false, linkedin: false, pinterest: false, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
     expect(screen.getByText('Connected channels · 2')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
     expect(connect).toHaveBeenCalledWith('instagram');

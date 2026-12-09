@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { SocialApiError } from '@/lib/autopost/social/api';
-import { adoptLinkedInGrants, adoptThreadsGrants } from '@/lib/autopost/social/threads-adopt';
+import { adoptLinkedInGrants, adoptPinterestGrants, adoptThreadsGrants } from '@/lib/autopost/social/threads-adopt';
 
 const m = vi.hoisted(() => ({
   accounts: vi.fn(), grant: vi.fn(), channels: vi.fn(), channel: vi.fn(), create: vi.fn(), settings: vi.fn(), zone: vi.fn(),
@@ -118,4 +118,29 @@ it('does not adopt a LinkedIn profile that answers for another member', async ()
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ sub: 'someone-else', name: 'Other' })));
   expect(await adoptLinkedInGrants('owner')).toBe(0);
   expect(m.create).not.toHaveBeenCalled();
+});
+
+it('gives earlier Pinterest studio grants their channel: the username when alive, Reconnect required on 401', async () => {
+  vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_ID', 'pinterest-client');
+  vi.stubEnv('AUTOPOST_PINTEREST_CLIENT_SECRET', 'fixture');
+  const alive = 'pinterest:42', dead = 'pinterest:7';
+  m.accounts.mockResolvedValue([{ providerAccountId: alive }, { providerAccountId: dead }]);
+  m.access.mockImplementation(async (_user: string, platform: string, id: string) => {
+    expect(platform).toBe('pinterest');
+    return { token: id === alive ? 'alive-token' : 'dead-token' };
+  });
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+    expect(url).toBe('https://api.pinterest.com/v5/user_account');
+    return new Headers(init.headers).get('authorization') === 'Bearer alive-token'
+      ? Response.json({ id: '42', username: 'demo', profile_image: 'https://i.pinimg.com/p.jpg' })
+      : new Response(null, { status: 401 });
+  }));
+  expect(await adoptPinterestGrants('owner')).toBe(2);
+  expect(m.accounts).toHaveBeenCalledWith({ where: { userId: 'owner', provider: 'autopost_pinterest' }, select: { providerAccountId: true } });
+  expect(m.create.mock.calls.map(([call]) => call.data)).toEqual([
+    { id: alive, userId: 'owner', title: 'demo', thumbnail: 'https://i.pinimg.com/p.jpg', platform: 'PINTEREST' },
+    { id: dead, userId: 'owner', title: 'Pinterest · #7', thumbnail: null, platform: 'PINTEREST' },
+  ]);
+  expect(m.settings.mock.calls[1][0].data.connectionLostAt).toBeInstanceOf(Date);
+  expect(m.audit.mock.calls.map(([call]) => call.data.action)).toEqual(['autopost.pinterest.connect', 'autopost.pinterest.connect']);
 });

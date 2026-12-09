@@ -254,6 +254,15 @@ const facebookNoPage: Record<Language, string> = {
   de: 'Keine Facebook-Seite gefunden. Verbinde erneut und wähle mindestens eine Seite aus, die du verwaltest.',
   fr: 'Aucune Page Facebook trouvée. Reconnectez-vous et sélectionnez au moins une Page que vous gérez.',
 };
+/** Pinterest video Pins need a public board; the connection stops before a channel exists without one. */
+const pinterestNoBoard: Record<Language, string> = {
+  ru: 'На Pinterest нет публичной доски. Создайте её на Pinterest и подключите профиль снова.',
+  en: 'Your Pinterest profile has no public board. Create one on Pinterest, then connect again.',
+  es: 'Tu perfil de Pinterest no tiene ningún tablero público. Crea uno en Pinterest y vuelve a conectar.',
+  'pt-br': 'Seu perfil do Pinterest não tem nenhuma pasta pública. Crie uma no Pinterest e conecte novamente.',
+  de: 'Dein Pinterest-Profil hat keine öffentliche Pinnwand. Erstelle eine auf Pinterest und verbinde dich erneut.',
+  fr: 'Votre profil Pinterest n’a aucun tableau public. Créez-en un sur Pinterest, puis reconnectez-vous.',
+};
 /** Bluesky sign-in problems: the typed handle, an unanswered server, a sign-in to another account than the typed one. */
 const blueskyErrors: Record<Language, { handle: string; provider: string; otherAccount: string }> = {
   ru: { handle: 'Аккаунт Bluesky с таким именем не найден. Проверьте имя пользователя, например name.bsky.social.', provider: 'Bluesky не ответил. Попробуйте через минуту.', otherAccount: 'Вход выполнен в другой аккаунт Bluesky, не в указанный. Подключите заново и войдите в нужный аккаунт.' },
@@ -288,7 +297,7 @@ function safePlatformUrl(value: string | null) {
   if (!value) return null;
   try {
     const url = new URL(value);
-    if (url.protocol === 'https:' && ['www.youtube.com', 'www.instagram.com', 'www.tiktok.com', 'www.facebook.com', 'bsky.app', 'www.threads.com', 'threads.com', 'www.threads.net', 'threads.net', 'www.linkedin.com'].includes(url.hostname)) return url.href;
+    if (url.protocol === 'https:' && ['www.youtube.com', 'www.instagram.com', 'www.tiktok.com', 'www.facebook.com', 'bsky.app', 'www.threads.com', 'threads.com', 'www.threads.net', 'threads.net', 'www.linkedin.com', 'www.pinterest.com'].includes(url.hostname)) return url.href;
   } catch { /* The queue can contain historical external links. */ }
   return null;
 }
@@ -358,7 +367,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
     router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
   };
-  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'pinterest' | 'vimeo' | null>(null);
+  const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'vimeo' | null>(null);
   const openingRef = useRef(false);
   const [connectError, setConnectError] = useState('');
   const [network, setNetwork] = useState('');
@@ -441,6 +450,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     : reason === 'channel_taken' ? c.connectionTaken
     : reason === 'vimeo_upload_pending' ? vimeoUploadPending[lang]
     : reason === 'facebook_no_page' ? facebookNoPage[lang]
+    : reason === 'pinterest_no_board' ? pinterestNoBoard[lang]
     : reason === 'bluesky_other_account' ? blueskyErrors[lang].otherAccount
     : reason === 'plan_limit' ? channelPlanLimit[lang]
     : reason === 'no_channel' || reason === 'social_no_channel' ? c.connectionMissing : c.connectionFailed;
@@ -456,7 +466,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  async function connect(platform: StudioNetwork | 'mastodon' | 'pinterest' | 'vimeo', includeSecretBoards = false, handle?: string) {
+  async function connect(platform: StudioNetwork | 'mastodon' | 'vimeo', _includeSecretBoards = false, handle?: string) {
     if (openingRef.current) return;
     openingRef.current = true;
     setOpening(platform);
@@ -464,7 +474,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     try {
       const { authorizationUrl } = await studioRequest<{ authorizationUrl: string }>('/connect', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform, lang, ...(platform === 'pinterest' ? {includeSecretBoards} : {}), ...(platform === 'bluesky' && handle ? { handle } : {}),
+        body: JSON.stringify({ platform, lang, ...(platform === 'bluesky' && handle ? { handle } : {}),
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
       });
       window.location.assign(authorizationUrl);
@@ -605,7 +615,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
           void load();
         }}
       />}
-      {compose && channels && <Composer lang={lang} channels={channels} initial={compose} onClose={() => setCompose(null)} onScheduled={(post) => {
+      {compose && channels && <Composer lang={lang} channels={channels} pinterestTrial={data?.pinterestTrial !== false} initial={compose} onClose={() => setCompose(null)} onScheduled={(post) => {
         setCompose(null);
         setSurface('queue');
         setTab(post.status === 'ready' ? 'stock' : 'schedule');

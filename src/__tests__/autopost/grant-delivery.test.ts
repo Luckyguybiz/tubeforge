@@ -9,7 +9,7 @@ const m = vi.hoisted(() => ({
   findFirst: vi.fn(), updateMany: vi.fn(), config: vi.fn(),
   prepare: vi.fn(), threadsPublish: vi.fn(), permalink: vi.fn(),
   linkedinUpload: vi.fn(), linkedinPublish: vi.fn(),
-  boards: vi.fn(), pinUpload: vi.fn(), createPin: vi.fn(),
+  boards: vi.fn(), pinUpload: vi.fn(), createPin: vi.fn(), checkBoard: vi.fn(),
   file: '',
 }));
 vi.mock('@/server/db', () => ({ db: { account: { findFirst: m.findFirst, updateMany: m.updateMany } } }));
@@ -26,7 +26,7 @@ vi.mock('@/lib/autopost/social/linkedin-video', () => ({ LinkedInMemberVideo: cl
 } }));
 vi.mock('@/lib/autopost/social/pinterest-video', () => ({
   PinterestApiError: class extends Error { constructor(readonly status: number) { super('HTTP ' + status); } },
-  PinterestVideo: class { boards = m.boards; upload = m.pinUpload; createPinWhenReady = m.createPin; },
+  PinterestVideo: class { boards = m.boards; upload = m.pinUpload; createPinWhenReady = m.createPin; checkBoard = m.checkBoard; },
 }));
 
 const { advanceGrantDelivery } = await import('@/lib/autopost/social/grant-delivery');
@@ -105,6 +105,20 @@ describe('scheduled delivery to Threads, LinkedIn and Pinterest', () => {
     expect(m.createPin.mock.calls[0].slice(0, 4)).toEqual(['555', { id: '12', privacy: 'PUBLIC' }, 'Morning routine', 'Day one']);
     expect(m.pinUpload).toHaveBeenCalledTimes(1);
     expect(d.state.stage).toBe('processing');
+  });
+
+  it('Pinterest: pins to the board chosen in the composer while it stays public', async () => {
+    m.checkBoard.mockRejectedValueOnce(new Error('Confirm the Pinterest board and its current visibility'));
+    await expect(run('pinterest', { target: '31' }).step(job('pinterest:1'))).rejects.toMatchObject({ providerCode: 'pinterest_board_unavailable' });
+    expect(m.pinUpload).not.toHaveBeenCalled();
+
+    m.checkBoard.mockResolvedValueOnce(undefined);
+    m.pinUpload.mockResolvedValue('556');
+    const d = run('pinterest', { target: '31' });
+    await d.step(job('pinterest:1'));
+    expect(m.checkBoard).toHaveBeenLastCalledWith({ id: '31', privacy: 'PUBLIC' });
+    expect(m.boards).not.toHaveBeenCalled();
+    expect(d.state).toMatchObject({ stage: 'processing', providerId: '556', target: '31' });
   });
 
   it('reports a lost connection when the grant or its publish permission is gone', async () => {

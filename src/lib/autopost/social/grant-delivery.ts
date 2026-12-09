@@ -115,7 +115,15 @@ export async function advanceGrantDelivery(state: Delivery, job: GrantJob, save:
       throw new SocialApiError('rejected', false, false, 'caption_too_long');
     }
     let target: string | undefined;
-    if (platform === 'pinterest') {
+    if (platform === 'pinterest' && state.target) {
+      // The board chosen in the composer: still there and still public, or the post stops with a clear reason.
+      target = state.target;
+      await new PinterestVideo(access.token, access.scope ?? '').checkBoard({ id: target, privacy: 'PUBLIC' }).catch(error => {
+        // Checked by field: instanceof is not reliable in the standalone bundle.
+        const status = (error as { status?: unknown } | null)?.status;
+        throw typeof status === 'number' && status !== 404 ? providerError(error, false) : new SocialApiError('rejected', false, false, 'pinterest_board_unavailable');
+      });
+    } else if (platform === 'pinterest') {
       const { boards } = await new PinterestVideo(access.token, access.scope ?? '').boards().catch(error => { throw providerError(error, false); });
       target = boards.find(board => board.privacy === 'PUBLIC')?.id;
       if (!target) throw new SocialApiError('rejected', false, false, 'pinterest_no_board');

@@ -14,6 +14,8 @@ const log = createLogger('autopost-posts');
 const PostFields = {
   madeForKids: z.boolean().optional(),
   tikTokOptions: TikTokSettings.optional(),
+  /** Pinterest: the board the Pin goes to; without it the first public board. */
+  pinterestBoardId: z.string().regex(/^\d{1,30}$/).optional(),
   channelId: z.string().min(1).max(100),
   description: z.string().max(6000).optional(),
   visibility: z.enum(['public', 'unlisted', 'private']).default('public'),

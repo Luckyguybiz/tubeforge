@@ -2,7 +2,7 @@ import type { MobileChannel, MobilePost } from '@/lib/autopost/present';
 import type { billingState } from '@/lib/autopost/billing/present';
 
 export const STUDIO_API = '/api/v1/autopost-web';
-export const platformLabel = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', bluesky: 'Bluesky', threads: 'Threads', linkedin: 'LinkedIn' } as const;
+export const platformLabel = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', bluesky: 'Bluesky', threads: 'Threads', linkedin: 'LinkedIn', pinterest: 'Pinterest' } as const;
 export const MAX_UPLOAD_BYTES = 2 * 1024 ** 3;
 /** Bluesky video posts: BLUESKY_VIDEO_BYTES and BLUESKY_VIDEO_SECONDS of social/bluesky-video.ts (server only), kept equal by a test. */
 export const BLUESKY_UPLOAD_BYTES = 300_000_000;
@@ -12,13 +12,15 @@ export const THREADS_UPLOAD_BYTES = 1_000_000_000;
 export const THREADS_UPLOAD_SECONDS = 300;
 /** LinkedIn member videos: MP4 from 75 KB to 500 MB and 3 seconds to 30 minutes (social/linkedin-media-limits.ts). */
 export const LINKEDIN_UPLOAD_SECONDS: readonly [number, number] = [3, 1800];
+/** Pinterest video Pins: 4 seconds to 15 minutes (checkNetworkDuration of service.ts). */
+export const PINTEREST_UPLOAD_SECONDS: readonly [number, number] = [4, 900];
 export const isStudioVideo = (file: File) => file.size > 0 && file.size <= MAX_UPLOAD_BYTES && /\.(mp4|mov|webm)$/i.test(file.name);
 export type ComposerStart = { file?: File; channelId?: string; day?: string };
-/** The studio composer shows YouTube, Instagram, TikTok, Facebook Page, Bluesky, Threads and LinkedIn channels; other networks are managed in the phone app or as studio grants. */
-export type StudioChannel = Omit<MobileChannel, 'platform'> & { platform: 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin'; available: boolean };
+/** The studio composer shows YouTube, Instagram, TikTok, Facebook Page, Bluesky, Threads, LinkedIn and Pinterest channels; other networks are managed in the phone app or as studio grants. */
+export type StudioChannel = Omit<MobileChannel, 'platform'> & { platform: 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin' | 'pinterest'; available: boolean };
 export type StudioNetworks = Record<StudioChannel['platform'], boolean>;
 export type StudioTelegram = { canConnect: boolean; bot: string | null; identity: { name: string; username: string | null } | null; channels: { id: string; title: string; username: string | null }[] };
-export type StudioData = { telegram?: StudioTelegram; instagramLogin?: 'instagram' | 'facebook'; tiktokWebConnect?: boolean; pinterest?: { canConnect: boolean; accountIds: string[] }; vimeo?: { canConnect: boolean; accountIds: string[] }; mastodon?: { canConnect: boolean; accountIds: string[] }; networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };
+export type StudioData = { telegram?: StudioTelegram; instagramLogin?: 'instagram' | 'facebook'; tiktokWebConnect?: boolean; pinterestTrial?: boolean; vimeo?: { canConnect: boolean; accountIds: string[] }; mastodon?: { canConnect: boolean; accountIds: string[] }; networks: StudioNetworks; channels: StudioChannel[]; posts: MobilePost[] };
 
 /** GET /billing as the browser receives it. */
 export type StudioBilling = Awaited<ReturnType<typeof billingState>>;

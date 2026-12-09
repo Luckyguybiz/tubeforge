@@ -3,7 +3,6 @@ import type { StudioLanguage } from '../market-locales';
 
 import { useEffect, useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
-import { PinterestBoards } from './PinterestBoards';
 import { MastodonComposer } from './MastodonComposer';
 import { VimeoComposer } from './VimeoComposer';
 import { VimeoIcon } from './VimeoIcon';
@@ -25,8 +24,7 @@ const channelRemoveCopy = {
 export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
-const secretBoardsLabel = {ru:'Включить секретные доски',en:'Include secret boards',es:'Incluir tableros secretos','pt-br':'Incluir pastas secretas',de:'Geheime Pinnwände einbeziehen',fr:'Inclure les tableaux secrets'};
-/** Disconnect label of the Pinterest and Vimeo studio grants. */
+/** Disconnect label of the Vimeo studio grants. */
 const grantRemoval = {
   ru: 'Отключить в студии', en: 'Disconnect from studio', es: 'Desconectar del estudio',
   'pt-br': 'Desconectar do estúdio', de: 'Vom Studio trennen', fr: 'Déconnecter du studio',
@@ -62,9 +60,19 @@ const continueWithFacebook: Record<Language, string> = {
   ru: 'Продолжить через Facebook', en: 'Continue with Facebook', es: 'Continuar con Facebook',
   'pt-br': 'Continuar com o Facebook', de: 'Mit Facebook fortfahren', fr: 'Continuer avec Facebook',
 };
+/** Pinterest Trial access: Pins are visible only to their author until Pinterest approves Standard access. */
+const pinterestTrialNote: Record<Language, string> = {
+  ru: 'Пока Pinterest в пробном доступе, пины видите только вы.',
+  en: 'While Pinterest access is in trial, only you can see your Pins.',
+  es: 'Mientras el acceso a Pinterest esté en prueba, solo tú verás tus pines.',
+  'pt-br': 'Enquanto o acesso ao Pinterest estiver em teste, só você verá seus Pins.',
+  de: 'Solange der Pinterest-Zugang in der Testphase ist, siehst nur du deine Pins.',
+  fr: 'Tant que l’accès à Pinterest est en essai, vous seul voyez vos épingles.',
+};
 const connectedIcon: Record<StudioNetwork, string> = {
   youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]', facebook: 'bg-[#e8f0fe] text-[#1559c9]',
   bluesky: 'bg-[#e6f1ff] text-[#0b62c4]', threads: 'bg-[#efefef] text-[#101010]', linkedin: 'bg-[#e8f1fa] text-[#0a66c2]',
+  pinterest: 'bg-[#fdecee] text-[#bd081c]',
 };
 /** Bluesky accounts outside bsky.social sign in on their own server, found from the handle. */
 const blueskyServerCopy: Record<Language, { summary: string; label: string; hint: string }> = {
@@ -82,7 +90,7 @@ const copy = {
     addVideo: 'Добавить ролик', connect: 'Подключить', reconnect: 'Подключить заново', opening: 'Открываем',
     connected: 'Подключён', lost: 'Требуется подключение', limited: 'Доступ ограничен', review: 'Пока недоступно для этого кабинета',
     queued: 'В расписании', next: 'Следующий выход', paused: 'На паузе', off: 'Расписание выключено',
-    youtube: 'Видео и Shorts', instagram: "Для Reels нужен профессиональный аккаунт Instagram, связанный со страницей Facebook.", tiktok: 'Короткие видео', facebook: 'Reels на страницах Facebook, которыми вы управляете.', bluesky: 'Посты с видео в вашем аккаунте Bluesky.', threads: 'Видео в вашем профиле Threads.', linkedin: 'Видео в вашем профиле LinkedIn.',
+    youtube: 'Видео и Shorts', instagram: "Для Reels нужен профессиональный аккаунт Instagram, связанный со страницей Facebook.", tiktok: 'Короткие видео', facebook: 'Reels на страницах Facebook, которыми вы управляете.', bluesky: 'Посты с видео в вашем аккаунте Bluesky.', threads: 'Видео в вашем профиле Threads.', linkedin: 'Видео в вашем профиле LinkedIn.', pinterest: 'Видео-пины на ваших публичных досках.',
   },
   en: {
     schedule: 'Edit schedule', yours: 'My channels', add: 'Connect a platform', another: "Add another", count: "Connected channels", first: 'Connect your first channel',
@@ -90,7 +98,7 @@ const copy = {
     addVideo: 'Add video', connect: 'Connect', reconnect: 'Reconnect', opening: 'Opening',
     connected: 'Connected', lost: 'Reconnect required', limited: 'Limited access', review: 'Not yet available in this workspace',
     queued: 'Scheduled', next: 'Next to publish', paused: 'Paused', off: 'Scheduling is off',
-    youtube: 'Videos and Shorts', instagram: "Reels require a professional Instagram account linked to a Facebook Page.", tiktok: 'Short videos', facebook: 'Reels on Facebook Pages you manage.', bluesky: 'Video posts on your Bluesky account.', threads: 'Video posts on your Threads profile.', linkedin: 'Video posts on your LinkedIn profile.',
+    youtube: 'Videos and Shorts', instagram: "Reels require a professional Instagram account linked to a Facebook Page.", tiktok: 'Short videos', facebook: 'Reels on Facebook Pages you manage.', bluesky: 'Video posts on your Bluesky account.', threads: 'Video posts on your Threads profile.', linkedin: 'Video posts on your LinkedIn profile.', pinterest: 'Video Pins on your public boards.',
   },
   es: {
     schedule: "Editar calendario", yours: "Mis canales", add: "Conectar una plataforma", another: "Añadir otro", count: "Canales conectados", first: "Conecta tu primer canal",
@@ -98,7 +106,7 @@ const copy = {
     addVideo: "Añadir vídeo", connect: "Conectar", reconnect: "Volver a conectar", opening: "Abriendo",
     connected: "Conectado", lost: "Vuelve a conectar", limited: "Acceso limitado", review: "Todavía no disponible en este espacio",
     queued: "Programado", next: "Próxima publicación", paused: "En pausa", off: "Programación desactivada",
-    youtube: "Vídeos y Shorts", instagram: "Para publicar reels necesitas una cuenta profesional de Instagram vinculada a una página de Facebook.", tiktok: "Vídeos cortos", facebook: "Reels en las páginas de Facebook que administras.", bluesky: "Publicaciones con vídeo en tu cuenta de Bluesky.", threads: "Publicaciones con vídeo en tu perfil de Threads.", linkedin: "Publicaciones con vídeo en tu perfil de LinkedIn.",
+    youtube: "Vídeos y Shorts", instagram: "Para publicar reels necesitas una cuenta profesional de Instagram vinculada a una página de Facebook.", tiktok: "Vídeos cortos", facebook: "Reels en las páginas de Facebook que administras.", bluesky: "Publicaciones con vídeo en tu cuenta de Bluesky.", threads: "Publicaciones con vídeo en tu perfil de Threads.", linkedin: "Publicaciones con vídeo en tu perfil de LinkedIn.", pinterest: "Pines de vídeo en tus tableros públicos.",
   },
   "pt-br": {
     schedule: "Editar agenda", yours: "Meus canais", add: "Conectar uma plataforma", another: "Adicionar outro", count: "Canais conectados", first: "Conecte seu primeiro canal",
@@ -106,7 +114,7 @@ const copy = {
     addVideo: "Adicionar vídeo", connect: "Conectar", reconnect: "Reconectar", opening: "Abrindo",
     connected: "Conectado", lost: "Reconexão necessária", limited: "Acesso limitado", review: "Ainda indisponível neste espaço",
     queued: "Agendado", next: "Próxima publicação", paused: "Em pausa", off: "Agendamento desativado",
-    youtube: "Vídeos e Shorts", instagram: "Para publicar reels, conecte uma conta profissional do Instagram vinculada a uma Página do Facebook.", tiktok: "Vídeos curtos", facebook: "Reels nas Páginas do Facebook que você gerencia.", bluesky: "Posts com vídeo na sua conta do Bluesky.", threads: "Posts com vídeo no seu perfil do Threads.", linkedin: "Posts com vídeo no seu perfil do LinkedIn.",
+    youtube: "Vídeos e Shorts", instagram: "Para publicar reels, conecte uma conta profissional do Instagram vinculada a uma Página do Facebook.", tiktok: "Vídeos curtos", facebook: "Reels nas Páginas do Facebook que você gerencia.", bluesky: "Posts com vídeo na sua conta do Bluesky.", threads: "Posts com vídeo no seu perfil do Threads.", linkedin: "Posts com vídeo no seu perfil do LinkedIn.", pinterest: "Pins de vídeo nas suas pastas públicas.",
   },
   de: {
     schedule: "Zeitplan bearbeiten", yours: "Meine Kanäle", add: "Plattform verbinden", another: "Weiteren hinzufügen", count: "Verbundene Kanäle", first: "Verbinde deinen ersten Kanal",
@@ -114,7 +122,7 @@ const copy = {
     addVideo: "Video hinzufügen", connect: "Verbinden", reconnect: "Erneut verbinden", opening: "Wird geöffnet",
     connected: "Verbunden", lost: "Erneut verbinden", limited: "Eingeschränkter Zugriff", review: "In diesem Arbeitsbereich noch nicht verfügbar",
     queued: "Geplant", next: "Nächste Veröffentlichung", paused: "Pausiert", off: "Zeitplan ausgeschaltet",
-    youtube: "Videos und Shorts", instagram: "Für Reels brauchst du ein professionelles Instagram-Konto, das mit einer Facebook-Seite verknüpft ist.", tiktok: "Kurzvideos", facebook: "Reels auf Facebook-Seiten, die du verwaltest.", bluesky: "Videobeiträge in deinem Bluesky-Konto.", threads: "Videobeiträge in deinem Threads-Profil.", linkedin: "Videobeiträge in deinem LinkedIn-Profil.",
+    youtube: "Videos und Shorts", instagram: "Für Reels brauchst du ein professionelles Instagram-Konto, das mit einer Facebook-Seite verknüpft ist.", tiktok: "Kurzvideos", facebook: "Reels auf Facebook-Seiten, die du verwaltest.", bluesky: "Videobeiträge in deinem Bluesky-Konto.", threads: "Videobeiträge in deinem Threads-Profil.", linkedin: "Videobeiträge in deinem LinkedIn-Profil.", pinterest: "Video-Pins auf deinen öffentlichen Pinnwänden.",
   },
   fr: {
     schedule: "Modifier le calendrier", yours: "Mes chaînes", add: "Associer une plateforme", another: "Ajouter une chaîne", count: "Chaînes associées", first: "Associez votre première chaîne",
@@ -122,7 +130,7 @@ const copy = {
     addVideo: "Ajouter une vidéo", connect: "Associer", reconnect: "Reconnecter", opening: "Ouverture",
     connected: "Connectée", lost: "Reconnexion nécessaire", limited: "Accès limité", review: "Pas encore disponible dans cet espace",
     queued: "Planifiée", next: "Prochaine publication", paused: "En pause", off: "Programmation désactivée",
-    youtube: "Vidéos et Shorts", instagram: "Pour publier des reels, utilisez un compte Instagram professionnel associé à une Page Facebook.", tiktok: "Vidéos courtes", facebook: "Reels sur les Pages Facebook que vous gérez.", bluesky: "Publications vidéo sur votre compte Bluesky.", threads: "Publications vidéo sur votre profil Threads.", linkedin: "Publications vidéo sur votre profil LinkedIn.",
+    youtube: "Vidéos et Shorts", instagram: "Pour publier des reels, utilisez un compte Instagram professionnel associé à une Page Facebook.", tiktok: "Vidéos courtes", facebook: "Reels sur les Pages Facebook que vous gérez.", bluesky: "Publications vidéo sur votre compte Bluesky.", threads: "Publications vidéo sur votre profil Threads.", linkedin: "Publications vidéo sur votre profil LinkedIn.", pinterest: "Épingles vidéo sur vos tableaux publics.",
   },
 };
 
@@ -143,8 +151,8 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
 }
 
 export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
-  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'pinterest' | 'vimeo' | null; refresh: () => void;
-  connect: (platform: StudioNetwork | 'mastodon' | 'pinterest' | 'vimeo', includeSecretBoards?:boolean, handle?: string) => void; create: (channelId: string) => void;
+  lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'vimeo' | null; refresh: () => void;
+  connect: (platform: StudioNetwork | 'mastodon' | 'vimeo', includeSecretBoards?: boolean, handle?: string) => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
@@ -159,14 +167,14 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   }[lang];
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState<'mastodon' | 'pinterest' | 'vimeo' | null>(null);
+  const [removeError, setRemoveError] = useState<'mastodon' | 'vimeo' | null>(null);
   const [asking, setAsking] = useState<{ text: string; run: () => void } | null>(null);
-  function disconnect(platform: 'mastodon' | 'pinterest' | 'vimeo', accountId: string) {
+  function disconnect(platform: 'mastodon' | 'vimeo', accountId: string) {
     if (removing) return;
     if (platform === 'vimeo') setAsking({ text: vimeoCopy[lang].confirmRemove, run: () => void removeAccount(platform, accountId) });
     else void removeAccount(platform, accountId);
   }
-  async function removeAccount(platform: 'mastodon' | 'pinterest' | 'vimeo', accountId: string) {
+  async function removeAccount(platform: 'mastodon' | 'vimeo', accountId: string) {
     setRemoving(accountId);
     setRemoveError(null);
     try {
@@ -192,10 +200,9 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       setChannelError({ id: channel.id, text: error instanceof StudioError && error.code === 'upload_in_progress' ? r.uploading : r.error });
     } finally { setRemoving(null); }
   }
-  const [secretBoards,setSecretBoards]=useState(false);
   const [blueskyHandle, setBlueskyHandle] = useState('');
   const first = data.channels.length === 0;
-  const networks = data.networks ?? { youtube: true, facebook: false, instagram: false, tiktok: false, bluesky: false, threads: false, linkedin: false };
+  const networks = data.networks ?? { youtube: true, facebook: false, instagram: false, tiktok: false, bluesky: false, threads: false, linkedin: false, pinterest: false };
   const tiktokPending = data.tiktokWebConnect === false;
   const pending = tiktokPendingCopy[lang];
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -247,7 +254,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         {first && <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#526078]">{c.intro}</p>}
       </div>
       <ul className="divide-y divide-[#e5eaf1]">
-        {(Object.keys(platformLabel) as StudioNetwork[]).map(platform => {
+        {/* Pinterest stays hidden from everyone but testers until Pinterest grants Standard access. */}
+        {(Object.keys(platformLabel) as StudioNetwork[]).filter(platform => platform !== 'pinterest' || networks.pinterest).map(platform => {
           const enabled = networks[platform];
           const count = data.channels.filter(channel => channel.platform === platform && channel.connection === 'ok' && channel.available).length;
           const name = platformLabel[platform];
@@ -262,6 +270,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
             <div className="min-w-0"><h3 className="!text-base font-semibold">{name}</h3>
               <p id={count ? undefined : instagramHintId} className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
               {instagramHintId && count > 0 && <p id={instagramHintId} className="text-xs leading-5 text-[#526078]">{instagramHint}</p>}
+              {platform === 'pinterest' && data.pinterestTrial !== false && <p className="text-xs leading-5 text-[#526078]">{pinterestTrialNote[lang]}</p>}
             </div>
             {waiting ? <a href={IPHONE_APP_URL} target="_blank" rel="noopener noreferrer"
               className={'inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 ' + focus}>{pending.link}</a>
@@ -308,20 +317,6 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         {data.mastodon?.canConnect && <MastodonComposer accountId={id} lang={lang} />}
       </li>)}</ul>
       {removeError === 'mastodon' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
-    </section>}
-    {data.pinterest && (data.pinterest.canConnect || data.pinterest.accountIds.length > 0) && <section aria-labelledby="studio-pinterest" className="rounded-2xl bg-white p-5">
-      <h2 id="studio-pinterest" className="!text-xl font-semibold">Pinterest</h2>
-      {data.pinterest.canConnect && <><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={secretBoards} onChange={event=>setSecretBoards(event.target.checked)} />{secretBoardsLabel[lang]}</label>
-      <button type="button" disabled={!!opening} onClick={()=>connect('pinterest',secretBoards)} className={'min-h-11 font-semibold text-[#214bbb] '+focus}>
-        {opening==='pinterest'?c.opening:data.pinterest.accountIds.length?c.another:c.connect}
-      </button></>}
-      <ul className="divide-y divide-slate-200">{data.pinterest.accountIds.map(id=><li key={id} className="py-2">
-        <span className="text-sm">Pinterest · #{id.replace(/^pinterest:/,'')}</span>
-        <button type="button" disabled={!!removing} onClick={()=>void disconnect('pinterest',id)}
-          aria-label={grantRemoval[lang]+' '+id} className={'ml-3 min-h-11 text-sm font-semibold text-[#214bbb] '+focus}>{grantRemoval[lang]}</button>
-        {data.pinterest?.canConnect && <PinterestBoards key={id} accountId={id} lang={lang} />}
-      </li>)}</ul>
-      {removeError === 'pinterest' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}
     </section>}
     {data.vimeo && (data.vimeo.canConnect || data.vimeo.accountIds.length > 0) && <section aria-labelledby="studio-vimeo" className="rounded-2xl bg-white p-5">
       <div className="flex items-center justify-between gap-3">

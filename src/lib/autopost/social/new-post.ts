@@ -3,7 +3,7 @@ import { socialToken } from './tokens';
 import type { Delivery } from './delivery';
 
 export async function prepareSocialPost(userId: string, channel: { id: string; platform: string }, input: {
-  title: string; description: string; visibility: string; durationSec: number | null; tikTokOptions?: unknown;
+  title: string; description: string; visibility: string; durationSec: number | null; tikTokOptions?: unknown; pinterestBoardId?: string;
 }): Promise<Delivery | null> {
   if (channel.platform === 'YOUTUBE') return null;
   if (channel.platform === 'INSTAGRAM') {
@@ -18,6 +18,8 @@ export async function prepareSocialPost(userId: string, channel: { id: string; p
   if (channel.platform in open) {
     // These APIs publish publicly; a private choice would silently become public, so refuse it.
     if (input.visibility !== 'public') throw new SocialApiError('rejected', false, false, 'public_only');
+    // The chosen Pinterest board is kept as the delivery target; grant-delivery.ts checks it is still a public board.
+    if (channel.platform === 'PINTEREST' && input.pinterestBoardId) return { platform: 'pinterest', stage: 'new', target: input.pinterestBoardId };
     return { platform: open[channel.platform as keyof typeof open], stage: 'new' };
   }
   if (channel.platform !== 'TIKTOK') throw new SocialApiError('rejected', false, false, 'unsupported_platform');
