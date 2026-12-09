@@ -1,0 +1,169 @@
+import type { HelpCopy } from './en-ru';
+
+export const ptBr: HelpCopy = {
+  title: 'Central de ajuda',
+  lead: 'Como conectar cada rede ao Auto Post Scheduler, o que você precisa antes de começar e o que fazer se algo der errado.',
+  metaDescription: 'Guias passo a passo para conectar YouTube, Instagram, TikTok, Páginas do Facebook, Bluesky e Threads ao Auto Post Scheduler.',
+  labels: {
+    need: 'O que você precisa', steps: 'Como conectar', check: 'Confira se deu certo', errors: 'Se algo der errado',
+    disconnect: 'Desconectar', openStudio: 'Abrir o estúdio', allGuides: 'Todos os guias', general: 'Antes de começar',
+    support: 'Ainda travado?', supportLead: 'Escreva para support@tubeforge.co ou use o formulário de suporte. Conte qual é a rede e a mensagem exata que apareceu.',
+  },
+  general: [
+    'Você conecta as contas no estúdio: Canais e, em seguida, a rede desejada. A rede abre a própria janela de login, e a conta em que você estiver logado ali é a que será conectada. Se você gerencia várias contas, confira qual está ativa antes de continuar.',
+    'O plano gratuito inclui 3 canais conectados. Quando ele enche, o estúdio avisa: Seu plano não tem espaço para outro canal. Desconecte um canal ou escolha um plano maior em Planos.',
+    'Os vídeos podem ser MP4, MOV ou WebM, de até 2 GB. Depois, cada rede aplica os próprios limites, que estão no guia dela.',
+    'O horário agendado precisa estar a pelo menos 15 minutos de distância. Próximo horário livre usa a agenda do canal que você define em Editar agenda.',
+    'Só publicamos o que você mesmo agenda. Ao desconectar um canal, revogamos nosso acesso e removemos do estúdio os vídeos agendados dele. O que já foi publicado continua na rede.',
+  ],
+  networks: {
+    youtube: {
+      name: 'YouTube',
+      summary: 'Envie vídeos e Shorts para um canal do YouTube que é seu ou que você gerencia.',
+      need: [
+        'Uma conta do Google com um canal do YouTube. Uma conta do Google sem canal não pode ser conectada.',
+        'Acesso de proprietário ou gerente ao canal, se ele pertencer a uma Conta de marca.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e escolha YouTube (ou Adicionar outro, se você já tiver um canal).',
+        'Faça login com o Google e escolha o canal que quer usar.',
+        'Permita os dois acessos solicitados: gerenciar seus vídeos do YouTube e ver sua conta do YouTube. Sem eles, não conseguimos enviar vídeos nem mostrar o canal.',
+        'Você volta ao estúdio e o canal aparece em Meus canais com o status Conectado.',
+      ],
+      check: [
+        'O nome e a imagem do canal em Meus canais são os mesmos do seu canal do YouTube.',
+        'Adicionar vídeo abre o editor com este canal selecionado.',
+      ],
+      errors: [
+        { problem: 'Conecte o YouTube novamente e permita o envio de vídeos.', fix: 'Na tela do Google, a permissão de envio não foi marcada. Conecte de novo e deixe as duas caixas marcadas.' },
+        { problem: 'Conecte o YouTube novamente e permita o acesso aos dados do seu canal.', fix: 'A permissão de visualização não foi concedida. Conecte de novo e permita.' },
+        { problem: 'Nenhum canal compatível foi encontrado na conta selecionada.', fix: 'A conta do Google não tem um canal do YouTube. Crie um em youtube.com ou entre com a conta do Google que é dona do canal.' },
+        { problem: 'O canal já está vinculado a outro perfil do TubeForge.', fix: 'Um canal só pode ser vinculado a um perfil. Entre nesse perfil e desconecte o canal por lá primeiro.' },
+        { problem: 'Um vídeo passou para o próximo horário por causa do limite diário.', fix: 'O YouTube limita quantos envios os aplicativos podem fazer por dia. O estúdio guarda o vídeo e o publica no próximo horário livre.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado do canal. Você também pode remover o acesso na sua conta do Google, na seção de segurança, em apps de terceiros com acesso à conta (security.google.com/settings/security/permissions).',
+      ],
+    },
+    instagram: {
+      name: 'Instagram',
+      summary: 'Publique reels em uma conta profissional do Instagram.',
+      need: [
+        'Uma conta profissional do Instagram: comercial ou de criador. Contas pessoais não publicam por meio de aplicativos. Você pode mudar de graça no app do Instagram: Configurações, Tipo de conta e ferramentas, Mudar para conta profissional.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e escolha Instagram.',
+        'Entre no Instagram na janela que abrir e permita o acesso solicitado.',
+        'Você volta ao estúdio e a conta aparece em Meus canais.',
+      ],
+      check: [
+        'O nome da conta em Meus canais é o mesmo do seu usuário do Instagram.',
+        'Adicionar vídeo abre o editor com esta conta selecionada.',
+      ],
+      errors: [
+        { problem: 'Conecte uma conta profissional do Instagram para publicar reels.', fix: 'A conta é pessoal. Mude para comercial ou de criador no app do Instagram e conecte de novo.' },
+        { problem: 'Conecte a plataforma novamente, selecione a conta desejada e conceda as permissões solicitadas.', fix: 'Algumas permissões foram desativadas na tela do Instagram. Conecte de novo e mantenha todas ativadas.' },
+        { problem: 'A conta errada foi conectada.', fix: 'O Instagram conecta a conta em que você está logado neste navegador. Desconecte, troque de conta em instagram.com e conecte novamente.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado da conta. Você também pode remover o aplicativo no Instagram, em Configurações, na parte de aplicativos e sites.',
+      ],
+    },
+    tiktok: {
+      name: 'TikTok',
+      summary: 'Publique vídeos no seu perfil do TikTok com as opções que o TikTok exige.',
+      need: [
+        'Uma conta do TikTok em que você consiga entrar neste navegador.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e escolha TikTok.',
+        'Entre no TikTok e permita o acesso solicitado.',
+        'Você volta ao estúdio e o perfil aparece em Meus canais.',
+      ],
+      check: [
+        'Ao adicionar um vídeo, o editor mostra seu apelido no TikTok e a duração máxima que o TikTok permite para sua conta.',
+      ],
+      errors: [
+        { problem: 'O vídeo é mais longo do que o TikTok permite.', fix: 'O editor mostra o limite que o TikTok dá para a sua conta. Corte o vídeo ou escolha outro.' },
+        { problem: 'A publicação não aparece na hora.', fix: 'O TikTok leva alguns minutos para processar cada vídeo antes de ele aparecer no seu perfil.' },
+        { problem: 'Quem pode ver a publicação, comentários, duetos e a declaração de conteúdo de marca.', fix: 'O TikTok exige que você escolha isso em cada publicação. O editor pergunta antes de publicar.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado do perfil. Você também pode remover o acesso no TikTok, nas configurações de privacidade e segurança, no gerenciamento de permissões de aplicativos.',
+      ],
+    },
+    facebook: {
+      name: 'Páginas do Facebook',
+      summary: 'Publique reels em Páginas do Facebook que você gerencia.',
+      need: [
+        'Uma Página do Facebook em que você tenha controle total (acesso do Facebook com permissão para criar conteúdo). Perfis pessoais não podem ser conectados, só Páginas.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e clique em Continue with Facebook.',
+        'O Facebook pergunta quais Páginas compartilhar. Escolha a opção de aceitar só as Páginas atuais e marque as que quiser, ou permita todas as Páginas.',
+        'Revise o pedido de acesso: criar e gerenciar conteúdo na sua Página, ler o conteúdo publicado na Página e mostrar a lista de Páginas que você gerencia. Clique em Salvar.',
+        'Você volta ao estúdio e cada Página escolhida aparece em Meus canais.',
+      ],
+      check: [
+        'Todas as Páginas que você escolheu estão em Meus canais, com nome e imagem.',
+        'Antes de agendar, o editor pede que você confirme que o reel será público na Página selecionada.',
+      ],
+      errors: [
+        { problem: 'Nenhuma Página do Facebook foi encontrada. Reconecte e selecione pelo menos uma Página que você gerencia.', fix: 'Nenhuma Página foi marcada na tela do Facebook, ou você ainda não gerencia uma Página. Crie uma Página ou conecte de novo e marque-a.' },
+        { problem: 'Falta uma Página depois de conectar.', fix: 'Conecte de novo, clique em Editar configurações na tela do Facebook e marque essa Página.' },
+        { problem: 'A publicação parou de funcionar.', fix: 'Sua função na Página mudou ou o acesso foi removido no Facebook. Reconecte a Página em Canais.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado da Página. Você também pode remover o Auto Post Scheduler no Facebook, em Configurações e privacidade, Configurações, Integrações de negócios.',
+      ],
+    },
+    bluesky: {
+      name: 'Bluesky',
+      summary: 'Publique vídeos na sua conta do Bluesky.',
+      need: [
+        'Uma conta do Bluesky. Contas em outros servidores também funcionam: você precisa do usuário completo, por exemplo name.example.com.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e escolha Bluesky. Para uma conta em outro servidor, abra Conta do Bluesky em outro servidor? e informe seu usuário.',
+        'Entre no seu servidor do Bluesky e permita o acesso.',
+        'Você volta ao estúdio e a conta aparece em Meus canais.',
+      ],
+      check: [
+        'O usuário que aparece em Meus canais é o seu.',
+      ],
+      errors: [
+        { problem: 'Nenhuma conta do Bluesky foi encontrada com esse usuário. Confira, por exemplo name.bsky.social.', fix: 'Confira se o usuário está escrito certo, por exemplo name.bsky.social, e tente novamente.' },
+        { problem: 'Você entrou em outra conta do Bluesky, não na informada. Reconecte e entre nessa conta.', fix: 'O servidor entrou em uma conta diferente do usuário que você digitou. Saia dela por lá ou informe o usuário da conta que você usou.' },
+        { problem: 'O Bluesky aceita vídeos de até 300 MB e 10 minutos.', fix: 'O vídeo passa desse limite. Corte ou comprima o arquivo e envie de novo.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado da conta. Isso também encerra a nossa sessão no seu servidor do Bluesky.',
+      ],
+    },
+    threads: {
+      name: 'Threads',
+      summary: 'Publique vídeos com texto no seu perfil do Threads.',
+      need: [
+        'Um perfil do Threads. Ele é criado no app do Threads com a sua conta do Instagram.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e escolha Threads.',
+        'Entre no Threads na janela que abrir e permita o acesso ao seu perfil e à publicação.',
+        'Você volta ao estúdio e o perfil aparece em Meus canais como @usuário, com a foto.',
+      ],
+      check: [
+        'O @usuário em Meus canais é o seu.',
+        'Ao adicionar um vídeo, o editor conta o texto até 500 caracteres e pede que você confirme que o post será público.',
+        'Depois da publicação, o Histórico mostra um link para o post no Threads.',
+      ],
+      errors: [
+        { problem: 'Reconexão necessária', fix: 'O Threads não aceita mais o nosso acesso: ele expirou ou o app foi removido nas configurações do Threads. Toque em Reconectar ao lado do perfil e entre de novo.' },
+        { problem: 'O Threads aceita vídeos MP4 e MOV de até 1 GB e 5 minutos.', fix: 'Corte ou comprima o vídeo, ou exporte em MP4, e escolha de novo.' },
+        { problem: 'O texto passa de 500 caracteres.', fix: 'O Threads permite 500 caracteres por post, e o contador abaixo do texto mostra quantos restam. Encurte o título e a descrição.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado do perfil. Você também pode remover o app no Threads: Configurações, Conta, Permissões de sites.',
+      ],
+    },
+  },
+};

@@ -9,6 +9,8 @@ import { LandingEffects, LanguageMenu, PricingPlans } from './LandingClient';
 import { appStoreUrl, fill, landingModel, type LandingModel } from './landing-model';
 import { companyOperator, instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
 import { NetworkMark } from './NetworkMark';
+import { helpCopy, helpPath } from './help-copy';
+import { isStudioLanguage } from './market-locales';
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A5BFF]';
 const link = `rounded font-semibold text-[#2A5BFF] underline-offset-4 hover:underline ${focus}`;
@@ -338,6 +340,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
             <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#3D4352]" aria-label={messages.documents}>
               <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'privacy')}>{messages.privacy}</a>
               <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'terms')}>{messages.terms}</a>
+              <a className={`rounded hover:underline ${focus}`} href={isStudioLanguage(locale) ? helpPath(locale) : helpPath('ru')}>{isStudioLanguage(locale) ? helpCopy[locale].title : 'Анықтама'}</a>
               <a className={`rounded hover:underline ${focus}`} href={support}>{messages.support}</a>
               <a className={`rounded hover:underline ${focus}`} href={productDocumentPath(locale, 'delete-account')}>{messages.delete}</a>
             </nav>

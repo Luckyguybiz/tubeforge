@@ -1,0 +1,169 @@
+import type { HelpCopy } from './en-ru';
+
+export const fr: HelpCopy = {
+  title: 'Centre d’aide',
+  lead: 'Comment associer chaque réseau à Auto Post Scheduler, ce qu’il faut prévoir avant de commencer et que faire en cas de problème.',
+  metaDescription: 'Guides pas à pas pour associer YouTube, Instagram, TikTok, les Pages Facebook, Bluesky et Threads à Auto Post Scheduler.',
+  labels: {
+    need: 'Ce dont vous avez besoin', steps: 'Comment associer', check: 'Vérifiez que ça a marché', errors: 'En cas de problème',
+    disconnect: 'Déconnecter', openStudio: 'Ouvrir le studio', allGuides: 'Tous les guides', general: 'Avant de commencer',
+    support: 'Toujours bloqué ?', supportLead: 'Écrivez à support@tubeforge.co ou utilisez le formulaire d’assistance. Indiquez-nous le réseau et le message exact que vous avez vu.',
+  },
+  general: [
+    'Vous associez vos comptes dans le studio : Chaînes, puis le réseau voulu. Le réseau ouvre sa propre fenêtre de connexion, et c’est le compte auquel vous y êtes connecté qui est associé. Si vous gérez plusieurs comptes, vérifiez lequel est actif avant de continuer.',
+    'Le forfait gratuit inclut 3 chaînes associées. Quand il est plein, le studio affiche : Votre forfait n’a plus de place pour une autre chaîne. Déconnectez une chaîne ou choisissez un forfait plus grand dans Forfaits.',
+    'Les vidéos peuvent être au format MP4, MOV ou WebM, jusqu’à 2 Go. Ensuite, chaque réseau applique ses propres limites, indiquées dans son guide.',
+    'L’heure programmée doit se situer au moins 15 minutes plus tard. Prochain créneau libre utilise le calendrier de la chaîne que vous définissez avec Modifier le calendrier.',
+    'Nous ne publions que ce que vous programmez vous-même. Si vous déconnectez une chaîne, nous révoquons notre accès et retirons du studio ses vidéos programmées. Ce qui est déjà publié reste sur le réseau.',
+  ],
+  networks: {
+    youtube: {
+      name: 'YouTube',
+      summary: 'Mettez en ligne des vidéos et des Shorts sur une chaîne YouTube qui vous appartient ou que vous gérez.',
+      need: [
+        'Un compte Google avec une chaîne YouTube. Un compte Google sans chaîne ne peut pas être associé.',
+        'Un accès de propriétaire ou de gestionnaire à la chaîne si elle appartient à un compte de marque.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et choisissez YouTube (ou Ajouter une chaîne si vous en avez déjà une).',
+        'Connectez-vous avec Google et choisissez la chaîne à utiliser.',
+        'Autorisez les deux accès demandés : gérer vos vidéos YouTube et consulter votre compte YouTube. Sans eux, nous ne pouvons ni mettre en ligne de vidéos ni afficher la chaîne.',
+        'Vous revenez dans le studio et la chaîne apparaît dans Mes chaînes avec le statut Connectée.',
+      ],
+      check: [
+        'Le nom et l’image de la chaîne dans Mes chaînes correspondent à votre chaîne YouTube.',
+        'Ajouter une vidéo ouvre l’éditeur avec cette chaîne sélectionnée.',
+      ],
+      errors: [
+        { problem: 'Reconnectez YouTube et autorisez la mise en ligne de vidéos.', fix: 'Sur l’écran Google, l’autorisation de mise en ligne n’était pas cochée. Associez de nouveau la chaîne et laissez les deux cases cochées.' },
+        { problem: 'Reconnectez YouTube et autorisez la consultation des informations de votre chaîne.', fix: 'L’autorisation de consultation n’a pas été accordée. Associez de nouveau la chaîne et accordez-la.' },
+        { problem: 'Aucune chaîne compatible trouvée dans le compte sélectionné.', fix: 'Le compte Google n’a pas de chaîne YouTube. Créez-en une sur youtube.com ou connectez-vous avec le compte Google propriétaire de la chaîne.' },
+        { problem: 'La chaîne est déjà associée à un autre profil TubeForge.', fix: 'Une chaîne ne peut être associée qu’à un seul profil. Connectez-vous à ce profil et déconnectez d’abord la chaîne à cet endroit.' },
+        { problem: 'Une vidéo a été décalée au créneau suivant à cause de la limite quotidienne.', fix: 'YouTube limite le nombre de mises en ligne que les applications peuvent faire par jour. Le studio conserve la vidéo et la publie au prochain créneau libre.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté de la chaîne. Vous pouvez aussi retirer l’accès dans votre compte Google, dans la section sécurité, rubrique des applications tierces ayant accès au compte (security.google.com/settings/security/permissions).',
+      ],
+    },
+    instagram: {
+      name: 'Instagram',
+      summary: 'Publiez des reels sur un compte Instagram professionnel.',
+      need: [
+        'Un compte Instagram professionnel : Entreprise ou Créateur. Les comptes personnels ne peuvent pas publier via des applications. Vous pouvez changer gratuitement dans l’application Instagram : Paramètres, Type de compte et outils, Passer à un compte professionnel.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et choisissez Instagram.',
+        'Connectez-vous à Instagram dans la fenêtre qui s’ouvre et autorisez l’accès demandé.',
+        'Vous revenez dans le studio et le compte apparaît dans Mes chaînes.',
+      ],
+      check: [
+        'Le nom du compte dans Mes chaînes correspond à votre nom d’utilisateur Instagram.',
+        'Ajouter une vidéo ouvre l’éditeur avec ce compte sélectionné.',
+      ],
+      errors: [
+        { problem: 'Connectez un compte Instagram professionnel pour publier des reels.', fix: 'Le compte est personnel. Passez-le en Entreprise ou Créateur dans l’application Instagram, puis associez-le de nouveau.' },
+        { problem: 'Reconnectez la plateforme, sélectionnez le compte souhaité et accordez les autorisations demandées.', fix: 'Certaines autorisations ont été désactivées sur l’écran Instagram. Associez de nouveau le compte et laissez-les activées.' },
+        { problem: 'Ce n’est pas le bon compte qui a été associé.', fix: 'Instagram associe le compte auquel vous êtes connecté dans ce navigateur. Déconnectez-le, changez de compte sur instagram.com, puis recommencez.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté du compte. Vous pouvez aussi retirer l’application dans Instagram, dans les paramètres, rubrique des applications et sites web.',
+      ],
+    },
+    tiktok: {
+      name: 'TikTok',
+      summary: 'Publiez des vidéos sur votre profil TikTok avec les options exigées par TikTok.',
+      need: [
+        'Un compte TikTok auquel vous pouvez vous connecter dans ce navigateur.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et choisissez TikTok.',
+        'Connectez-vous à TikTok et autorisez l’accès demandé.',
+        'Vous revenez dans le studio et le profil apparaît dans Mes chaînes.',
+      ],
+      check: [
+        'Quand vous ajoutez une vidéo, l’éditeur affiche votre pseudo TikTok et la durée maximale que TikTok autorise pour votre compte.',
+      ],
+      errors: [
+        { problem: 'La vidéo est plus longue que ce que TikTok autorise.', fix: 'L’éditeur affiche la limite fixée par TikTok pour votre compte. Raccourcissez la vidéo ou choisissez-en une autre.' },
+        { problem: 'La publication n’apparaît pas tout de suite.', fix: 'TikTok traite chaque vidéo pendant quelques minutes avant qu’elle s’affiche sur votre profil.' },
+        { problem: 'Qui peut voir la publication, les commentaires, les duos et la déclaration de contenu de marque.', fix: 'TikTok exige de les choisir pour chaque publication. L’éditeur vous les demande avant de publier.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté du profil. Vous pouvez aussi retirer l’accès dans TikTok, dans les paramètres de confidentialité et de sécurité, rubrique des autorisations des applications.',
+      ],
+    },
+    facebook: {
+      name: 'Pages Facebook',
+      summary: 'Publiez des reels sur les Pages Facebook que vous gérez.',
+      need: [
+        'Une Page Facebook sur laquelle vous avez le contrôle total (accès Facebook avec le droit de créer du contenu). Les profils personnels ne peuvent pas être associés, seulement les Pages.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et cliquez sur Continue with Facebook.',
+        'Facebook demande quelles Pages partager. Choisissez l’option qui n’autorise que les Pages actuelles et cochez celles que vous voulez, ou autorisez toutes les Pages.',
+        'Vérifiez la demande d’accès : créer et gérer du contenu sur votre Page, lire le contenu publié sur la Page, afficher la liste des Pages que vous gérez. Cliquez sur Enregistrer.',
+        'Vous revenez dans le studio et chaque Page choisie apparaît dans Mes chaînes.',
+      ],
+      check: [
+        'Toutes les Pages que vous avez choisies figurent dans Mes chaînes avec leur nom et leur image.',
+        'Avant de programmer, l’éditeur vous demande de confirmer que le reel sera public sur la Page sélectionnée.',
+      ],
+      errors: [
+        { problem: 'Aucune Page Facebook trouvée. Reconnectez-vous et sélectionnez au moins une Page que vous gérez.', fix: 'Aucune Page n’a été cochée sur l’écran Facebook, ou vous ne gérez pas encore de Page. Créez une Page ou associez de nouveau le compte et cochez-la.' },
+        { problem: 'Une Page manque après l’association.', fix: 'Associez de nouveau le compte, choisissez Modifier les paramètres sur l’écran Facebook et cochez cette Page.' },
+        { problem: 'La publication ne fonctionne plus.', fix: 'Votre rôle sur la Page a changé ou l’accès a été retiré dans Facebook. Reconnectez la Page depuis Chaînes.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté de la Page. Vous pouvez aussi retirer Auto Post Scheduler dans Facebook, dans Paramètres et confidentialité, Paramètres, Intégrations professionnelles.',
+      ],
+    },
+    bluesky: {
+      name: 'Bluesky',
+      summary: 'Publiez des vidéos sur votre compte Bluesky.',
+      need: [
+        'Un compte Bluesky. Les comptes sur d’autres serveurs fonctionnent aussi : il vous faut votre pseudo complet, par exemple name.example.com.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et choisissez Bluesky. Pour un compte sur un autre serveur, ouvrez Compte Bluesky sur un autre serveur ? et saisissez votre pseudo.',
+        'Connectez-vous sur votre serveur Bluesky et autorisez l’accès.',
+        'Vous revenez dans le studio et le compte apparaît dans Mes chaînes.',
+      ],
+      check: [
+        'Le pseudo affiché dans Mes chaînes est le vôtre.',
+      ],
+      errors: [
+        { problem: 'Aucun compte Bluesky ne correspond à ce pseudo. Vérifiez-le, par exemple name.bsky.social.', fix: 'Vérifiez l’orthographe du pseudo, par exemple name.bsky.social, puis réessayez.' },
+        { problem: 'Vous vous êtes connecté à un autre compte Bluesky que celui indiqué. Reconnectez-vous avec ce compte.', fix: 'Le serveur vous a connecté à un autre compte que le pseudo saisi. Déconnectez-vous à cet endroit ou saisissez le pseudo du compte que vous avez utilisé.' },
+        { problem: 'Bluesky accepte les vidéos jusqu’à 300 Mo et 10 minutes.', fix: 'La vidéo dépasse cette limite. Raccourcissez-la ou compressez-la, puis mettez-la de nouveau en ligne.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté du compte. Cela met aussi fin à notre session sur votre serveur Bluesky.',
+      ],
+    },
+    threads: {
+      name: 'Threads',
+      summary: 'Publiez des vidéos avec du texte sur votre profil Threads.',
+      need: [
+        'Un profil Threads. Il se crée dans l’app Threads avec votre compte Instagram.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et choisissez Threads.',
+        'Connectez-vous à Threads dans la fenêtre qui s’ouvre et autorisez l’accès à votre profil et à la publication.',
+        'Vous revenez au studio et le profil apparaît dans Mes chaînes sous la forme @nom, avec sa photo.',
+      ],
+      check: [
+        'Le @nom dans Mes chaînes est bien le vôtre.',
+        'Quand vous ajoutez une vidéo, l’éditeur compte le texte jusqu’à 500 caractères et vous demande de confirmer que la publication sera publique.',
+        'Après la publication, l’Historique affiche un lien vers la publication sur Threads.',
+      ],
+      errors: [
+        { problem: 'Reconnexion nécessaire', fix: 'Threads n’accepte plus notre accès : il a expiré ou l’app a été retirée dans les paramètres de Threads. Cliquez sur Reconnecter à côté du profil et reconnectez-vous.' },
+        { problem: 'Threads accepte les vidéos MP4 et MOV jusqu’à 1 Go et 5 minutes.', fix: 'Raccourcissez ou compressez la vidéo, ou exportez-la en MP4, puis choisissez-la à nouveau.' },
+        { problem: 'Le texte dépasse 500 caractères.', fix: 'Threads autorise 500 caractères par publication, et le compteur sous le texte indique combien il en reste. Raccourcissez le titre et la description.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté du profil. Vous pouvez aussi retirer l’app dans Threads : Paramètres, Compte, Autorisations des sites web.',
+      ],
+    },
+  },
+};

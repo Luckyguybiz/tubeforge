@@ -195,6 +195,7 @@ describe('rendered landing', () => {
     expect(doc.querySelector('a[href="https://policies.google.com/privacy"]')).not.toBeNull();
     expect(html).toContain('Britikov Group, Inc.');
     expect(html).toContain('1111B S Governors Ave, STE 39182, Dover, DE 19904');
+    expect(doc.querySelector('a[href*="/help"]')).not.toBeNull();
     expect(doc.querySelectorAll('[aria-pressed]')).toHaveLength(2);
     expect(doc.querySelector('[aria-pressed="true"]')?.textContent).toBe(landingCopy[locale].pricing.yearly);
     expect(doc.querySelectorAll('#faq details summary').length).toBeGreaterThanOrEqual(6);

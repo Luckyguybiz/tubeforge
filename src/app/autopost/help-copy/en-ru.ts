@@ -1,0 +1,349 @@
+export type HelpNetwork = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads';
+export type HelpGuide = {
+  name: string; summary: string;
+  need: string[]; steps: string[]; check: string[];
+  errors: { problem: string; fix: string }[];
+  disconnect: string[];
+};
+export type HelpCopy = {
+  title: string; lead: string; metaDescription: string;
+  labels: { need: string; steps: string; check: string; errors: string; disconnect: string; openStudio: string; allGuides: string; general: string; support: string; supportLead: string };
+  general: string[];
+  networks: Record<HelpNetwork, HelpGuide>;
+};
+
+export const en: HelpCopy = {
+  title: 'Help center',
+  lead: 'How to connect each network to Auto Post Scheduler, what you need before you start, and what to do if something goes wrong.',
+  metaDescription: 'Step by step guides for connecting YouTube, Instagram, TikTok, Facebook Pages, Bluesky and Threads to Auto Post Scheduler.',
+  labels: {
+    need: 'What you need', steps: 'How to connect', check: 'Check that it worked', errors: 'If something goes wrong',
+    disconnect: 'Disconnect', openStudio: 'Open the studio', allGuides: 'All guides', general: 'Before you start',
+    support: 'Still stuck?', supportLead: 'Write to support@tubeforge.co or use the support form. Tell us the network and the exact message you saw.',
+  },
+  general: [
+    'You connect accounts in the studio: Channels, then the network you want. The network opens its own sign-in window, and the account you are signed in to there is the one that gets connected. If you manage several accounts, check which one is active before you continue.',
+    'The Free plan includes 3 connected channels. When it is full the studio says: Your plan has no room for another channel. Disconnect a channel you no longer use or choose a larger plan in Plans.',
+    'Videos can be MP4, MOV or WebM, up to 2 GB. Each network then applies its own limits, listed in its guide.',
+    'A scheduled time must be at least 15 minutes away. Next available slot uses the channel schedule you set with Edit schedule.',
+    'We only publish what you schedule yourself. Disconnecting a channel revokes our access and removes its scheduled videos from the studio. What is already published stays on the network.',
+  ],
+  networks: {
+    youtube: {
+      name: 'YouTube',
+      summary: 'Upload videos and Shorts to a YouTube channel you own or manage.',
+      need: [
+        'A Google account with a YouTube channel. A Google account without a channel cannot be connected.',
+        'Owner or Manager access to the channel if it belongs to a Brand Account.',
+      ],
+      steps: [
+        'In the studio open Channels and choose YouTube (or Add another if you already have one).',
+        'Sign in with Google and pick the channel you want to use.',
+        'Allow both requested permissions: managing your YouTube videos and viewing your YouTube account. Without them we cannot upload or show the channel.',
+        'You return to the studio and the channel appears in My channels with the status Connected.',
+      ],
+      check: [
+        'The channel name and picture in My channels match your YouTube channel.',
+        'Add video opens the composer with this channel selected.',
+      ],
+      errors: [
+        { problem: 'Connect YouTube again and allow video uploads.', fix: 'On the Google screen the upload permission was not ticked. Connect again and leave both boxes ticked.' },
+        { problem: 'Connect YouTube again and allow access to view your channel.', fix: 'The view permission was not granted. Connect again and allow it.' },
+        { problem: 'No eligible channel was found in the selected account.', fix: 'The Google account has no YouTube channel. Create one on youtube.com, or sign in with the Google account that owns the channel.' },
+        { problem: 'This channel is already linked to a different TubeForge profile.', fix: 'One channel can be linked to one profile. Sign in to that profile and disconnect the channel there first.' },
+        { problem: 'A video moved to the next slot because of the daily limit.', fix: 'YouTube limits how many uploads apps can make per day. The studio keeps the video and publishes it in the next free slot.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the channel. You can also remove access in your Google Account under Third-party apps with account access (security.google.com/settings/security/permissions).',
+      ],
+    },
+    instagram: {
+      name: 'Instagram',
+      summary: 'Publish Reels to an Instagram professional account.',
+      need: [
+        'An Instagram professional account: Business or Creator. Personal accounts cannot publish through apps. You can switch for free in the Instagram app: Settings, Account type and tools, Switch to professional account.',
+      ],
+      steps: [
+        'In the studio open Channels and choose Instagram.',
+        'Sign in to Instagram in the window that opens and allow the requested access.',
+        'You return to the studio and the account appears in My channels.',
+      ],
+      check: [
+        'The account name in My channels matches your Instagram username.',
+        'Add video opens the composer with this account selected.',
+      ],
+      errors: [
+        { problem: 'Connect a professional Instagram account to publish Reels.', fix: 'The account is personal. Switch it to Business or Creator in the Instagram app and connect again.' },
+        { problem: 'Reconnect the platform, select the account you want to use, and grant the requested permissions.', fix: 'Some permissions were turned off on the Instagram screen. Connect again and keep them on.' },
+        { problem: 'The wrong account was connected.', fix: 'Instagram connects the account you are signed in to in this browser. Disconnect it, switch accounts on instagram.com, then connect again.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the account. You can also remove the app in Instagram: Settings, Website permissions, Apps and websites.',
+      ],
+    },
+    tiktok: {
+      name: 'TikTok',
+      summary: 'Post videos to your TikTok profile with the options TikTok requires.',
+      need: [
+        'A TikTok account you can sign in to in this browser.',
+      ],
+      steps: [
+        'In the studio open Channels and choose TikTok.',
+        'Sign in to TikTok and allow the requested access.',
+        'You return to the studio and the profile appears in My channels.',
+      ],
+      check: [
+        'When you add a video, the composer shows your TikTok nickname and the longest video TikTok allows for your account.',
+      ],
+      errors: [
+        { problem: 'The video is longer than TikTok allows.', fix: 'The composer shows the limit TikTok gives for your account. Trim the video or choose another one.' },
+        { problem: 'The post does not appear right away.', fix: 'TikTok processes each video for a few minutes before it shows on your profile.' },
+        { problem: 'Who can see the post, comments, duets and the branded content declaration.', fix: 'TikTok requires you to choose these for every post. The composer asks for them before publishing.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the profile. You can also remove access in TikTok: Settings and privacy, Security and permissions, Manage app permissions.',
+      ],
+    },
+    facebook: {
+      name: 'Facebook Pages',
+      summary: 'Publish Reels to Facebook Pages you manage.',
+      need: [
+        'A Facebook Page where you have full control (Facebook access with the right to create content). Personal profiles cannot be connected, only Pages.',
+      ],
+      steps: [
+        'In the studio open Channels and click Continue with Facebook.',
+        'Facebook asks which Pages to share. Choose Opt in to current Pages only and tick the Pages you want, or allow all Pages.',
+        'Review the access request: create and manage content on your Page, read content posted on the Page, show a list of the Pages you manage. Click Save.',
+        'You return to the studio and each chosen Page appears in My channels.',
+      ],
+      check: [
+        'Every Page you chose is in My channels with its name and picture.',
+        'Before scheduling, the composer asks you to confirm that the Reel will be public on the selected Page.',
+      ],
+      errors: [
+        { problem: 'No Facebook Page was found. Reconnect and select at least one Page you manage.', fix: 'Pages were not selected on the Facebook screen, or you do not manage a Page yet. Create a Page or connect again and tick it.' },
+        { problem: 'A Page is missing after connecting.', fix: 'Connect again, choose Edit settings on the Facebook screen and tick that Page.' },
+        { problem: 'Publishing stopped working.', fix: 'Your role on the Page changed or access was removed in Facebook. Reconnect the Page from Channels.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the Page. You can also remove Auto Post Scheduler in Facebook: Settings and privacy, Settings, Business integrations.',
+      ],
+    },
+    bluesky: {
+      name: 'Bluesky',
+      summary: 'Post videos to your Bluesky account.',
+      need: [
+        'A Bluesky account. Accounts on other servers work too: you need your full handle, for example name.example.com.',
+      ],
+      steps: [
+        'In the studio open Channels and choose Bluesky. For an account on another server, open Bluesky account on another server and enter your handle.',
+        'Sign in on your Bluesky server and allow access.',
+        'You return to the studio and the account appears in My channels.',
+      ],
+      check: [
+        'The handle in My channels is yours.',
+      ],
+      errors: [
+        { problem: 'No Bluesky account was found for this handle. Check it, for example name.bsky.social.', fix: 'Type the full handle without @. For an account on another server use its own address, for example name.example.com.' },
+        { problem: 'You signed in to a different Bluesky account than the one you entered. Reconnect and sign in to that account.', fix: 'Your Bluesky server opened the account you were already signed in to. Sign out there first, or enter the handle of the account you signed in to.' },
+        { problem: 'Bluesky accepts videos up to 300 MB and 10 minutes long.', fix: 'Shorten or compress the video and choose it again.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the account. This also ends our session on your Bluesky server.',
+      ],
+    },
+    threads: {
+      name: 'Threads',
+      summary: 'Post videos with text to your Threads profile.',
+      need: [
+        'A Threads profile. You create it in the Threads app with your Instagram account.',
+      ],
+      steps: [
+        'In the studio open Channels and choose Threads.',
+        'Sign in to Threads in the window that opens and allow access to your profile and to publishing.',
+        'You return to the studio and the profile appears in My channels as @username with its picture.',
+      ],
+      check: [
+        'The @username in My channels is yours.',
+        'When you add a video, the composer counts the text up to 500 characters and asks you to confirm that the post will be public.',
+        'After publishing, History has a link to the post on Threads.',
+      ],
+      errors: [
+        { problem: 'Reconnect required', fix: 'Threads no longer accepts our access: it expired, or the app was removed in Threads settings. Press Reconnect next to the profile and sign in again.' },
+        { problem: 'Threads accepts MP4 and MOV videos up to 1 GB and 5 minutes long.', fix: 'Trim or compress the video, or export it as MP4, and choose it again.' },
+        { problem: 'The text is longer than 500 characters.', fix: 'Threads allows 500 characters per post, and the counter under the text shows how many are left. Shorten the title and description.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the profile. You can also remove the app in Threads: Settings, Account, Website permissions.',
+      ],
+    },
+  },
+};
+
+export const ru: HelpCopy = {
+  title: 'Справка',
+  lead: 'Как подключить каждую сеть к «Автопостингу видео», что подготовить заранее и что делать, если что-то не получилось.',
+  metaDescription: 'Пошаговые инструкции: как подключить YouTube, Instagram, TikTok, страницы Facebook, Bluesky и Threads к «Автопостингу видео».',
+  labels: {
+    need: 'Что понадобится', steps: 'Как подключить', check: 'Как проверить', errors: 'Если не получилось',
+    disconnect: 'Как отключить', openStudio: 'Открыть студию', allGuides: 'Все инструкции', general: 'Перед началом',
+    support: 'Не помогло?', supportLead: 'Напишите на support@tubeforge.co или через форму поддержки. Укажите сеть и точный текст сообщения, которое вы увидели.',
+  },
+  general: [
+    'Аккаунты подключаются в студии: «Каналы», затем нужная сеть. Сеть открывает своё окно входа и подключает тот аккаунт, в который вы вошли в этом браузере. Если у вас несколько аккаунтов, проверьте, какой из них открыт, прежде чем продолжать.',
+    'На бесплатном тарифе можно подключить 3 канала. Когда места закончились, студия так и пишет. Отключите ненужный канал или выберите тариф больше в разделе «Тарифы».',
+    'Видео принимаются в MP4, MOV и WebM размером до 2 ГБ. Дальше действуют ограничения самой сети, они указаны в инструкции по ней.',
+    'Время публикации должно быть не раньше чем через 15 минут. «Ближайший свободный слот» берёт расписание канала, которое вы задаёте кнопкой «Настроить расписание».',
+    'Мы публикуем только то, что вы сами запланировали. При отключении канала доступ отзывается, а запланированные для него ролики удаляются из студии. Уже опубликованное остаётся в сети.',
+  ],
+  networks: {
+    youtube: {
+      name: 'YouTube',
+      summary: 'Загрузка роликов и Shorts на ваш канал YouTube.',
+      need: [
+        'Аккаунт Google с каналом YouTube. Аккаунт без канала подключить нельзя.',
+        'Роль владельца или менеджера, если канал принадлежит аккаунту бренда.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и выберите YouTube (или «Добавить ещё», если канал уже есть).',
+        'Войдите в Google и выберите нужный канал.',
+        'Разрешите оба доступа: управление роликами YouTube и просмотр аккаунта YouTube. Без них мы не сможем загружать видео и показывать канал.',
+        'Вы вернётесь в студию, канал появится в разделе «Мои каналы» со статусом «Подключён».',
+      ],
+      check: [
+        'Название и картинка канала в «Моих каналах» совпадают с YouTube.',
+        'Кнопка «Добавить ролик» открывает форму с этим каналом.',
+      ],
+      errors: [
+        { problem: 'Подключите YouTube ещё раз и разрешите загрузку видео.', fix: 'На экране Google не была отмечена загрузка роликов. Подключите заново и оставьте обе галочки.' },
+        { problem: 'Подключите YouTube ещё раз и разрешите просмотр сведений о канале.', fix: 'Не выдан доступ к просмотру. Подключите заново и разрешите его.' },
+        { problem: 'В выбранном аккаунте не найден подходящий канал.', fix: 'У аккаунта Google нет канала YouTube. Создайте его на youtube.com или войдите в аккаунт, которому канал принадлежит.' },
+        { problem: 'Этот канал уже связан с другим профилем TubeForge.', fix: 'Один канал связывается с одним профилем. Войдите в тот профиль и сначала отключите канал там.' },
+        { problem: 'Ролик перенесён на следующий слот из-за суточного лимита.', fix: 'YouTube ограничивает число загрузок через приложения в сутки. Студия сохранит ролик и опубликует его в ближайший свободный слот.' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом с каналом. Ещё доступ можно отозвать в аккаунте Google: «Сторонние приложения с доступом к аккаунту» (security.google.com/settings/security/permissions).',
+      ],
+    },
+    instagram: {
+      name: 'Instagram',
+      summary: 'Публикация Reels в профессиональный аккаунт Instagram.',
+      need: [
+        'Профессиональный аккаунт Instagram: «Бизнес» или «Автор». Личные аккаунты не публикуют через приложения. Переключиться можно бесплатно в приложении Instagram: «Настройки», «Тип аккаунта и инструменты», «Переключиться на профессиональный аккаунт».',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и выберите Instagram.',
+        'Войдите в Instagram в открывшемся окне и разрешите запрошенный доступ.',
+        'Вы вернётесь в студию, аккаунт появится в «Моих каналах».',
+      ],
+      check: [
+        'Имя аккаунта в «Моих каналах» совпадает с вашим именем в Instagram.',
+        'Кнопка «Добавить ролик» открывает форму с этим аккаунтом.',
+      ],
+      errors: [
+        { problem: 'Для Reels подключите профессиональный аккаунт Instagram.', fix: 'Аккаунт личный. Переключите его на «Бизнес» или «Автор» в приложении Instagram и подключите заново.' },
+        { problem: 'Подключите площадку заново, выберите нужный аккаунт и подтвердите запрошенные разрешения.', fix: 'На экране Instagram были выключены некоторые разрешения. Подключите заново и оставьте их включёнными.' },
+        { problem: 'Подключился не тот аккаунт.', fix: 'Instagram подключает аккаунт, в который вы вошли в этом браузере. Отключите его, смените аккаунт на instagram.com и подключите снова.' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом с аккаунтом. Ещё приложение можно удалить в Instagram: «Настройки», «Разрешения для сайтов», «Приложения и сайты».',
+      ],
+    },
+    tiktok: {
+      name: 'TikTok',
+      summary: 'Публикация роликов в профиль TikTok с настройками, которые требует TikTok.',
+      need: [
+        'Аккаунт TikTok, в который можно войти в этом браузере.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и выберите TikTok.',
+        'Войдите в TikTok и разрешите запрошенный доступ.',
+        'Вы вернётесь в студию, профиль появится в «Моих каналах».',
+      ],
+      check: [
+        'При добавлении ролика форма показывает ваш ник в TikTok и максимальную длительность, которую TikTok разрешает вашему аккаунту.',
+      ],
+      errors: [
+        { problem: 'Ролик длиннее, чем разрешает TikTok.', fix: 'Форма показывает лимит, который TikTok выдаёт вашему аккаунту. Обрежьте ролик или выберите другой.' },
+        { problem: 'Пост появляется не сразу.', fix: 'TikTok несколько минут обрабатывает каждое видео, прежде чем оно появится в профиле.' },
+        { problem: 'Кто видит пост, комментарии, дуэты и отметка о рекламе.', fix: 'TikTok требует выбирать это для каждого поста. Форма спрашивает их перед публикацией.' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом с профилем. Ещё доступ можно отозвать в TikTok: «Настройки и конфиденциальность», «Безопасность и разрешения», «Управление разрешениями приложений».',
+      ],
+    },
+    facebook: {
+      name: 'Страницы Facebook',
+      summary: 'Публикация Reels на страницы Facebook, которыми вы управляете.',
+      need: [
+        'Страница Facebook, где у вас полный доступ (доступ Facebook с правом создавать контент). Подключаются только страницы, личные профили нельзя.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и нажмите «Continue with Facebook».',
+        'Facebook спросит, какие страницы открыть. Выберите «Только текущие страницы» и отметьте нужные или разрешите все страницы.',
+        'Проверьте запрос доступа: создание и управление контентом страницы, чтение опубликованного на странице, список страниц, которыми вы управляете. Нажмите «Сохранить».',
+        'Вы вернётесь в студию, каждая выбранная страница появится в «Моих каналах».',
+      ],
+      check: [
+        'Все выбранные страницы есть в «Моих каналах» с названием и картинкой.',
+        'Перед планированием форма просит подтвердить, что Reel будет опубликован открыто на выбранной странице.',
+      ],
+      errors: [
+        { problem: 'Страница Facebook не найдена. Подключите заново и отметьте хотя бы одну страницу, которой вы управляете.', fix: 'На экране Facebook не отмечены страницы или у вас ещё нет страницы. Создайте страницу или подключите заново и отметьте её.' },
+        { problem: 'После подключения не хватает страницы.', fix: 'Подключите заново, на экране Facebook нажмите «Изменить настройки» и отметьте эту страницу.' },
+        { problem: 'Публикация перестала работать.', fix: 'Ваша роль на странице изменилась или доступ отозван в Facebook. Подключите страницу заново в «Каналах».' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом со страницей. Ещё приложение можно удалить в Facebook: «Настройки и конфиденциальность», «Настройки», «Бизнес-интеграции».',
+      ],
+    },
+    bluesky: {
+      name: 'Bluesky',
+      summary: 'Публикация видео в ваш аккаунт Bluesky.',
+      need: [
+        'Аккаунт Bluesky. Аккаунты на других серверах тоже подходят, нужен полный адрес, например name.example.com.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и выберите Bluesky. Для аккаунта на другом сервере раскройте «Аккаунт Bluesky на другом сервере?» и введите адрес.',
+        'Войдите на своём сервере Bluesky и разрешите доступ.',
+        'Вы вернётесь в студию, аккаунт появится в «Моих каналах».',
+      ],
+      check: [
+        'Адрес аккаунта в «Моих каналах» ваш.',
+      ],
+      errors: [
+        { problem: 'Аккаунт Bluesky с таким именем не найден. Проверьте имя пользователя, например name.bsky.social.', fix: 'Введите полное имя без @. Для аккаунта на другом сервере укажите его адрес, например name.example.com.' },
+        { problem: 'Вход выполнен в другой аккаунт Bluesky, не в указанный. Подключите заново и войдите в нужный аккаунт.', fix: 'Сервер Bluesky открыл аккаунт, в который вы уже были вошли. Сначала выйдите там или введите имя того аккаунта, в который вошли.' },
+        { problem: 'Bluesky принимает видео до 300 МБ и до 10 минут.', fix: 'Сократите или сожмите ролик и выберите его снова.' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом с аккаунтом. Заодно завершается наша сессия на вашем сервере Bluesky.',
+      ],
+    },
+    threads: {
+      name: 'Threads',
+      summary: 'Публикация видео с текстом в ваш профиль Threads.',
+      need: [
+        'Профиль Threads. Он создаётся в приложении Threads через аккаунт Instagram.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и выберите Threads.',
+        'Войдите в Threads в открывшемся окне и разрешите доступ к профилю и публикации.',
+        'Вы вернётесь в студию, профиль появится в «Моих каналах» как @имя с картинкой.',
+      ],
+      check: [
+        '@имя в «Моих каналах» ваше.',
+        'При добавлении ролика форма считает текст до 500 символов и просит подтвердить, что пост будет открытым.',
+        'После публикации в «Истории» появится ссылка на пост в Threads.',
+      ],
+      errors: [
+        { problem: 'Требуется подключение', fix: 'Threads больше не принимает наш доступ: он истёк или приложение удалено в настройках Threads. Нажмите «Подключить заново» рядом с профилем и войдите снова.' },
+        { problem: 'Threads принимает видео MP4 и MOV до 1 ГБ и до 5 минут.', fix: 'Обрежьте или сожмите ролик либо сохраните его в MP4 и выберите снова.' },
+        { problem: 'Текст длиннее 500 символов.', fix: 'Threads разрешает 500 символов в посте, счётчик под текстом показывает остаток. Сократите название и описание.' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом с профилем. Ещё приложение можно удалить в Threads: «Настройки», «Аккаунт», «Разрешения для сайтов».',
+      ],
+    },
+  },
+};
