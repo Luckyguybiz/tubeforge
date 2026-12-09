@@ -1,4 +1,4 @@
-export type HelpNetwork = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads';
+export type HelpNetwork = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin';
 export type HelpGuide = {
   name: string; summary: string;
   need: string[]; steps: string[]; check: string[];
@@ -15,7 +15,7 @@ export type HelpCopy = {
 export const en: HelpCopy = {
   title: 'Help center',
   lead: 'How to connect each network to Auto Post Scheduler, what you need before you start, and what to do if something goes wrong.',
-  metaDescription: 'Step by step guides for connecting YouTube, Instagram, TikTok, Facebook Pages, Bluesky and Threads to Auto Post Scheduler.',
+  metaDescription: 'Step by step guides for connecting YouTube, Instagram, TikTok, Facebook Pages, Bluesky, Threads and LinkedIn to Auto Post Scheduler.',
   labels: {
     need: 'What you need', steps: 'How to connect', check: 'Check that it worked', errors: 'If something goes wrong',
     disconnect: 'Disconnect', openStudio: 'Open the studio', allGuides: 'All guides', general: 'Before you start',
@@ -177,13 +177,38 @@ export const en: HelpCopy = {
         'Channels, Disconnect next to the profile. You can also remove the app in Threads: Settings, Account, Website permissions.',
       ],
     },
+    linkedin: {
+      name: 'LinkedIn',
+      summary: 'Post videos with text to your personal LinkedIn profile.',
+      need: [
+        'A personal LinkedIn profile. Company Pages cannot be connected yet.',
+      ],
+      steps: [
+        'In the studio open Channels and choose LinkedIn.',
+        'Sign in to LinkedIn in the window that opens and allow Auto Post Scheduler to use your name, photo and to post on your behalf.',
+        'You return to the studio and the profile appears in My channels with your name and photo.',
+      ],
+      check: [
+        'The name in My channels is yours.',
+        'When you add a video, the composer counts the text up to 3000 characters and asks you to confirm that the post will be public on your profile.',
+        'After publishing, History has a link to the post on LinkedIn.',
+      ],
+      errors: [
+        { problem: 'Reconnect required', fix: 'LinkedIn access lasts 60 days and then expires. It also stops if you remove the app in LinkedIn settings. Press Reconnect next to the profile and sign in again.' },
+        { problem: 'LinkedIn accepts MP4 videos from 75 KB to 500 MB and from 3 seconds to 30 minutes long.', fix: 'Export the video as MP4, trim or compress it to fit these limits and choose it again.' },
+        { problem: 'The text is longer than 3000 characters.', fix: 'LinkedIn allows 3000 characters per post, and the counter under the text shows how many are left. Shorten the title and description.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the profile. You can also remove the app in LinkedIn on the Permitted services page: linkedin.com/psettings/permitted-services.',
+      ],
+    },
   },
 };
 
 export const ru: HelpCopy = {
   title: 'Справка',
   lead: 'Как подключить каждую сеть к «Автопостингу видео», что подготовить заранее и что делать, если что-то не получилось.',
-  metaDescription: 'Пошаговые инструкции: как подключить YouTube, Instagram, TikTok, страницы Facebook, Bluesky и Threads к «Автопостингу видео».',
+  metaDescription: 'Пошаговые инструкции: как подключить YouTube, Instagram, TikTok, страницы Facebook, Bluesky, Threads и LinkedIn к «Автопостингу видео».',
   labels: {
     need: 'Что понадобится', steps: 'Как подключить', check: 'Как проверить', errors: 'Если не получилось',
     disconnect: 'Как отключить', openStudio: 'Открыть студию', allGuides: 'Все инструкции', general: 'Перед началом',
@@ -343,6 +368,31 @@ export const ru: HelpCopy = {
       ],
       disconnect: [
         '«Каналы», кнопка «Отключить» рядом с профилем. Ещё приложение можно удалить в Threads: «Настройки», «Аккаунт», «Разрешения для сайтов».',
+      ],
+    },
+    linkedin: {
+      name: 'LinkedIn',
+      summary: 'Публикация видео с текстом в ваш личный профиль LinkedIn.',
+      need: [
+        'Личный профиль LinkedIn. Страницы компаний пока подключить нельзя.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и выберите LinkedIn.',
+        'Войдите в LinkedIn в открывшемся окне и разрешите доступ к имени и фото и публикацию от вашего имени.',
+        'Вы вернётесь в студию, профиль появится в «Моих каналах» с вашим именем и фото.',
+      ],
+      check: [
+        'Имя в «Моих каналах» ваше.',
+        'При добавлении ролика форма считает текст до 3000 символов и просит подтвердить, что пост будет открытым в вашем профиле.',
+        'После публикации в «Истории» появится ссылка на пост в LinkedIn.',
+      ],
+      errors: [
+        { problem: 'Требуется подключение', fix: 'Доступ LinkedIn действует 60 дней, потом истекает. Ещё он прекращается, если удалить приложение в настройках LinkedIn. Нажмите «Подключить заново» рядом с профилем и войдите снова.' },
+        { problem: 'LinkedIn принимает видео MP4 от 75 КБ до 500 МБ и от 3 секунд до 30 минут.', fix: 'Сохраните ролик в MP4, обрежьте или сожмите его под эти пределы и выберите снова.' },
+        { problem: 'Текст длиннее 3000 символов.', fix: 'LinkedIn разрешает 3000 символов в посте, счётчик под текстом показывает остаток. Сократите название и описание.' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом с профилем. Ещё приложение можно удалить в LinkedIn на странице разрешённых сервисов: linkedin.com/psettings/permitted-services.',
       ],
     },
   },

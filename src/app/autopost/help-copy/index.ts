@@ -8,7 +8,7 @@ import { fr } from './fr';
 export type { HelpCopy, HelpNetwork, HelpGuide } from './en-ru';
 
 /** Guides in the order the studio lists the networks. */
-export const helpNetworks: readonly HelpNetwork[] = ['youtube', 'instagram', 'tiktok', 'facebook', 'bluesky', 'threads'];
+export const helpNetworks: readonly HelpNetwork[] = ['youtube', 'instagram', 'tiktok', 'facebook', 'bluesky', 'threads', 'linkedin'];
 
 export function isHelpNetwork(value: string): value is HelpNetwork {
   return helpNetworks.some(network => network === value);

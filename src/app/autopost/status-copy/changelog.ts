@@ -16,32 +16,32 @@ export const changelog: ChangelogEntry[] = [
     items: {
       en: [
         'Help center with a step-by-step guide for connecting each network in the studio.',
-        'Bluesky in the web studio.',
+        'Bluesky and LinkedIn in the web studio.',
         'Disconnecting a channel asks for confirmation on the page. A channel whose access ended shows Reconnect required.',
       ],
       ru: [
         'Справка с пошаговой инструкцией подключения каждой соцсети в студии.',
-        'Bluesky в веб-студии.',
+        'Bluesky и LinkedIn в веб-студии.',
         'Отключение канала подтверждается на самой странице. Канал, у которого закончился доступ, показывает, что его нужно переподключить.',
       ],
       es: [
         'Centro de ayuda con una guía paso a paso para conectar cada red en el estudio.',
-        'Bluesky en el estudio web.',
+        'Bluesky y LinkedIn en el estudio web.',
         'Desconectar un canal pide confirmación en la propia página. Un canal cuyo acceso terminó muestra que hay que volver a conectarlo.',
       ],
       'pt-br': [
         'Central de ajuda com um guia passo a passo para conectar cada rede no estúdio.',
-        'Bluesky no estúdio web.',
+        'Bluesky e LinkedIn no estúdio web.',
         'Desconectar um canal pede confirmação na própria página. Um canal cujo acesso terminou mostra que é preciso reconectar.',
       ],
       de: [
         'Hilfe-Center mit einer Schritt-für-Schritt-Anleitung zum Verbinden jedes Netzwerks im Studio.',
-        'Bluesky im Web-Studio.',
+        'Bluesky und LinkedIn im Web-Studio.',
         'Das Trennen eines Kanals wird direkt auf der Seite bestätigt. Ein Kanal mit abgelaufenem Zugang zeigt, dass er neu verbunden werden muss.',
       ],
       fr: [
         "Centre d'aide avec un guide pas à pas pour connecter chaque réseau dans le studio.",
-        'Bluesky dans le studio web.',
+        'Bluesky et LinkedIn dans le studio web.',
         "La déconnexion d'une chaîne se confirme sur la page même. Une chaîne dont l'accès a expiré indique qu'il faut la reconnecter.",
       ],
     },

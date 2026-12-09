@@ -3,7 +3,7 @@ import type { HelpCopy } from './en-ru';
 export const ptBr: HelpCopy = {
   title: 'Central de ajuda',
   lead: 'Como conectar cada rede ao Auto Post Scheduler, o que você precisa antes de começar e o que fazer se algo der errado.',
-  metaDescription: 'Guias passo a passo para conectar YouTube, Instagram, TikTok, Páginas do Facebook, Bluesky e Threads ao Auto Post Scheduler.',
+  metaDescription: 'Guias passo a passo para conectar YouTube, Instagram, TikTok, Páginas do Facebook, Bluesky, Threads e LinkedIn ao Auto Post Scheduler.',
   labels: {
     need: 'O que você precisa', steps: 'Como conectar', check: 'Confira se deu certo', errors: 'Se algo der errado',
     disconnect: 'Desconectar', openStudio: 'Abrir o estúdio', allGuides: 'Todos os guias', general: 'Antes de começar',
@@ -163,6 +163,31 @@ export const ptBr: HelpCopy = {
       ],
       disconnect: [
         'Canais, Desconectar ao lado do perfil. Você também pode remover o app no Threads: Configurações, Conta, Permissões de sites.',
+      ],
+    },
+    linkedin: {
+      name: 'LinkedIn',
+      summary: 'Publique vídeos com texto no seu perfil pessoal do LinkedIn.',
+      need: [
+        'Um perfil pessoal do LinkedIn. Páginas de empresa ainda não podem ser conectadas.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e escolha LinkedIn.',
+        'Entre no LinkedIn na janela que abrir e permita o acesso ao seu nome e foto e a publicação em seu nome.',
+        'Você volta ao estúdio e o perfil aparece em Meus canais com o seu nome e foto.',
+      ],
+      check: [
+        'O nome em Meus canais é o seu.',
+        'Ao adicionar um vídeo, o editor conta o texto até 3000 caracteres e pede que você confirme que o post será público no seu perfil.',
+        'Depois da publicação, o Histórico mostra um link para o post no LinkedIn.',
+      ],
+      errors: [
+        { problem: 'Reconexão necessária', fix: 'O acesso do LinkedIn vale por 60 dias e depois expira. Ele também acaba se você remover o app nas configurações do LinkedIn. Toque em Reconectar ao lado do perfil e entre de novo.' },
+        { problem: 'O LinkedIn aceita vídeos MP4 de 75 KB a 500 MB e de 3 segundos a 30 minutos.', fix: 'Exporte o vídeo em MP4, corte ou comprima até esses limites e escolha de novo.' },
+        { problem: 'O texto passa de 3000 caracteres.', fix: 'O LinkedIn permite 3000 caracteres por post, e o contador abaixo do texto mostra quantos restam. Encurte o título e a descrição.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado do perfil. Você também pode remover o app no LinkedIn, na página de serviços permitidos: linkedin.com/psettings/permitted-services.',
       ],
     },
   },

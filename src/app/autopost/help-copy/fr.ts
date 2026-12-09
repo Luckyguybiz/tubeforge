@@ -3,7 +3,7 @@ import type { HelpCopy } from './en-ru';
 export const fr: HelpCopy = {
   title: 'Centre d’aide',
   lead: 'Comment associer chaque réseau à Auto Post Scheduler, ce qu’il faut prévoir avant de commencer et que faire en cas de problème.',
-  metaDescription: 'Guides pas à pas pour associer YouTube, Instagram, TikTok, les Pages Facebook, Bluesky et Threads à Auto Post Scheduler.',
+  metaDescription: 'Guides pas à pas pour associer YouTube, Instagram, TikTok, les Pages Facebook, Bluesky, Threads et LinkedIn à Auto Post Scheduler.',
   labels: {
     need: 'Ce dont vous avez besoin', steps: 'Comment associer', check: 'Vérifiez que ça a marché', errors: 'En cas de problème',
     disconnect: 'Déconnecter', openStudio: 'Ouvrir le studio', allGuides: 'Tous les guides', general: 'Avant de commencer',
@@ -163,6 +163,31 @@ export const fr: HelpCopy = {
       ],
       disconnect: [
         'Chaînes, Déconnecter à côté du profil. Vous pouvez aussi retirer l’app dans Threads : Paramètres, Compte, Autorisations des sites web.',
+      ],
+    },
+    linkedin: {
+      name: 'LinkedIn',
+      summary: 'Publiez des vidéos avec du texte sur votre profil LinkedIn personnel.',
+      need: [
+        'Un profil LinkedIn personnel. Les pages d’entreprise ne peuvent pas encore être associées.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et choisissez LinkedIn.',
+        'Connectez-vous à LinkedIn dans la fenêtre qui s’ouvre et autorisez l’accès à votre nom et à votre photo ainsi que la publication en votre nom.',
+        'Vous revenez au studio et le profil apparaît dans Mes chaînes avec votre nom et votre photo.',
+      ],
+      check: [
+        'Le nom dans Mes chaînes est bien le vôtre.',
+        'Quand vous ajoutez une vidéo, l’éditeur compte le texte jusqu’à 3000 caractères et vous demande de confirmer que la publication sera publique sur votre profil.',
+        'Après la publication, l’Historique affiche un lien vers la publication sur LinkedIn.',
+      ],
+      errors: [
+        { problem: 'Reconnexion nécessaire', fix: 'L’accès LinkedIn dure 60 jours, puis expire. Il s’arrête aussi si vous retirez l’app dans les paramètres de LinkedIn. Cliquez sur Reconnecter à côté du profil et reconnectez-vous.' },
+        { problem: 'LinkedIn accepte les vidéos MP4 de 75 Ko à 500 Mo et de 3 secondes à 30 minutes.', fix: 'Exportez la vidéo en MP4, raccourcissez-la ou compressez-la dans ces limites, puis choisissez-la à nouveau.' },
+        { problem: 'Le texte dépasse 3000 caractères.', fix: 'LinkedIn autorise 3000 caractères par publication, et le compteur sous le texte indique combien il en reste. Raccourcissez le titre et la description.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté du profil. Vous pouvez aussi retirer l’app dans LinkedIn, sur la page des services autorisés : linkedin.com/psettings/permitted-services.',
       ],
     },
   },

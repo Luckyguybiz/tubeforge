@@ -3,7 +3,7 @@ import type { HelpCopy } from './en-ru';
 export const de: HelpCopy = {
   title: 'Hilfecenter',
   lead: 'So verbindest du jedes Netzwerk mit Auto Post Scheduler, was du vorher brauchst und was du tun kannst, wenn etwas nicht klappt.',
-  metaDescription: 'Schritt-für-Schritt-Anleitungen, um YouTube, Instagram, TikTok, Facebook-Seiten, Bluesky und Threads mit Auto Post Scheduler zu verbinden.',
+  metaDescription: 'Schritt-für-Schritt-Anleitungen, um YouTube, Instagram, TikTok, Facebook-Seiten, Bluesky, Threads und LinkedIn mit Auto Post Scheduler zu verbinden.',
   labels: {
     need: 'Was du brauchst', steps: 'So verbindest du', check: 'Prüfe, ob es geklappt hat', errors: 'Wenn etwas nicht klappt',
     disconnect: 'Trennen', openStudio: 'Studio öffnen', allGuides: 'Alle Anleitungen', general: 'Bevor du anfängst',
@@ -163,6 +163,31 @@ export const de: HelpCopy = {
       ],
       disconnect: [
         'Kanäle, Trennen neben dem Profil. Du kannst die App auch in Threads entfernen: Einstellungen, Konto, Website-Berechtigungen.',
+      ],
+    },
+    linkedin: {
+      name: 'LinkedIn',
+      summary: 'Videos mit Text in deinem persönlichen LinkedIn-Profil veröffentlichen.',
+      need: [
+        'Ein persönliches LinkedIn-Profil. Unternehmensseiten lassen sich noch nicht verbinden.',
+      ],
+      steps: [
+        'Öffne im Studio Kanäle und wähle LinkedIn.',
+        'Melde dich im geöffneten Fenster bei LinkedIn an und erlaube den Zugriff auf Name und Foto und das Posten in deinem Namen.',
+        'Du kehrst ins Studio zurück und das Profil erscheint unter Meine Kanäle mit deinem Namen und Foto.',
+      ],
+      check: [
+        'Der Name unter Meine Kanäle ist deiner.',
+        'Wenn du ein Video hinzufügst, zählt der Editor den Text bis 3000 Zeichen und bittet dich zu bestätigen, dass der Beitrag in deinem Profil öffentlich ist.',
+        'Nach dem Veröffentlichen steht im Verlauf ein Link zum Beitrag auf LinkedIn.',
+      ],
+      errors: [
+        { problem: 'Erneut verbinden', fix: 'Der LinkedIn-Zugriff gilt 60 Tage und läuft dann ab. Er endet auch, wenn du die App in den LinkedIn-Einstellungen entfernst. Klicke neben dem Profil auf Erneut verbinden und melde dich wieder an.' },
+        { problem: 'LinkedIn akzeptiert MP4-Videos von 75 KB bis 500 MB und von 3 Sekunden bis 30 Minuten.', fix: 'Exportiere das Video als MP4, kürze oder komprimiere es auf diese Grenzen und wähle es erneut.' },
+        { problem: 'Der Text ist länger als 3000 Zeichen.', fix: 'LinkedIn erlaubt 3000 Zeichen pro Beitrag, der Zähler unter dem Text zeigt, wie viele übrig sind. Kürze Titel und Beschreibung.' },
+      ],
+      disconnect: [
+        'Kanäle, Trennen neben dem Profil. Du kannst die App auch in LinkedIn auf der Seite der erlaubten Dienste entfernen: linkedin.com/psettings/permitted-services.',
       ],
     },
   },
