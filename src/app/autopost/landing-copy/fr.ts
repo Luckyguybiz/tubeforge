@@ -37,8 +37,8 @@ export const fr: LandingCopy = {
       many: '{networks} attendent la validation des plateformes elles-mêmes, le code est prêt.',
       other: '{networks} attendent la validation des plateformes elles-mêmes, le code est prêt.',
     },
-    soonRest: 'Les autres arrivent avec la prochaine mise à jour.',
-    soonRestOnly: { one: 'Il arrive avec la prochaine mise à jour.', many: 'Ils arrivent avec la prochaine mise à jour.', other: 'Ils arrivent avec la prochaine mise à jour.' },
+    soonRest: 'Les autres ouvriront une fois les tests terminés.',
+    soonRestOnly: { one: 'Il ouvrira une fois les tests terminés.', many: 'Ils ouvriront une fois les tests terminés.', other: 'Ils ouvriront une fois les tests terminés.' },
     soonFooter: 'Dès qu’un réseau ouvre, il apparaît dans votre liste de chaînes.',
   },
   how: {

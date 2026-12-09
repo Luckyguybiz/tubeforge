@@ -36,8 +36,8 @@ export const es: LandingCopy = {
       many: '{networks} esperan la aprobación de las propias plataformas; el código ya está listo.',
       other: '{networks} esperan la aprobación de las propias plataformas; el código ya está listo.',
     },
-    soonRest: 'El resto llegará en la próxima actualización.',
-    soonRestOnly: { one: 'Llegará en la próxima actualización.', many: 'Llegarán en la próxima actualización.', other: 'Llegarán en la próxima actualización.' },
+    soonRest: 'El resto se abrirá cuando terminen las pruebas.',
+    soonRestOnly: { one: 'Se abrirá cuando terminen las pruebas.', many: 'Se abrirán cuando terminen las pruebas.', other: 'Se abrirán cuando terminen las pruebas.' },
     soonFooter: 'Cuando una red se abra, aparecerá en tu lista de canales.',
   },
   how: {

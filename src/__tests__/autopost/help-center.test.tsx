@@ -1,10 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import HelpIndex from '@/app/autopost/[language]/help/page';
 import HelpGuidePage from '@/app/autopost/[language]/help/[network]/page';
 import { helpCopy, helpNetworks, helpPath } from '@/app/autopost/help-copy';
 import { studioLanguages } from '@/app/autopost/market-locales';
 import { statusCopy } from '@/app/autopost/status-copy';
+import HelpRedirect from '@/app/autopost/help/page';
+import HelpGuideRedirect from '@/app/autopost/help/[network]/page';
 
 const dash = /[–—]/;
 const html = async (el: Promise<React.ReactElement>) => {
@@ -33,20 +35,58 @@ describe('help center', () => {
     expect(doc.body.textContent).not.toMatch(dash);
   });
 
-  it.each(studioLanguages)('says in %s that TikTok web sign-in waits for TikTok until the flag opens it', async lang => {
-    const before = process.env.AUTOPOST_TIKTOK_WEB;
-    try {
-      delete process.env.AUTOPOST_TIKTOK_WEB;
-      let doc = await html(HelpGuidePage({ params: Promise.resolve({ language: lang, network: 'tiktok' }) }));
-      expect(doc.querySelector('[data-note="tiktok-web"]')?.textContent).toBe(statusCopy[lang].tiktokWeb);
-      doc = await html(HelpGuidePage({ params: Promise.resolve({ language: lang, network: 'youtube' }) }));
-      expect(doc.querySelector('[data-note="tiktok-web"]')).toBeNull();
-      process.env.AUTOPOST_TIKTOK_WEB = 'true';
-      doc = await html(HelpGuidePage({ params: Promise.resolve({ language: lang, network: 'tiktok' }) }));
-      expect(doc.querySelector('[data-note="tiktok-web"]')).toBeNull();
-    } finally {
-      if (before === undefined) delete process.env.AUTOPOST_TIKTOK_WEB; else process.env.AUTOPOST_TIKTOK_WEB = before;
-    }
+  const guideDoc = (lang: (typeof studioLanguages)[number], network: (typeof helpNetworks)[number]) =>
+    html(HelpGuidePage({ params: Promise.resolve({ language: lang, network }) }));
+  const tiktokApp = () => {
+    vi.stubEnv('AUTH_SECRET', 'a'.repeat(40));
+    vi.stubEnv('AUTOPOST_TIKTOK_CLIENT_KEY', 'key');
+    vi.stubEnv('AUTOPOST_TIKTOK_CLIENT_SECRET', 'secret');
+  };
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(studioLanguages)('says in %s what TikTok waits for and never sends people to a closed phone app', async lang => {
+    for (const flag of ['AUTOPOST_TIKTOK_WEB', 'AUTOPOST_TIKTOK_PUBLIC', 'AUTOPOST_TIKTOK_WEB_PUBLIC', 'AUTOPOST_SOCIAL_TEST_USER_IDS']) vi.stubEnv(flag, '');
+    tiktokApp();
+    // Closed everywhere: the note does not promise the phone app.
+    let doc = await guideDoc(lang, 'tiktok');
+    expect(doc.querySelector('[data-note="tiktok-web"]')?.textContent).toBe(statusCopy[lang].tiktokPending);
+    // Open in the phone app, web sign-in still waits.
+    vi.stubEnv('AUTOPOST_TIKTOK_PUBLIC', 'true');
+    doc = await guideDoc(lang, 'tiktok');
+    expect(doc.querySelector('[data-note="tiktok-web"]')?.textContent).toBe(statusCopy[lang].tiktokWeb);
+    // Web sign-in approved but open to testers only: the guide still says the network is closed.
+    vi.stubEnv('AUTOPOST_TIKTOK_WEB', 'true');
+    doc = await guideDoc(lang, 'tiktok');
+    expect(doc.querySelector('[data-note="tiktok-web"]')).toBeNull();
+    expect(doc.querySelector('[data-note="network-closed"]')?.textContent).toBe(statusCopy[lang].closedGuide.replace('{name}', helpCopy[lang].networks.tiktok.name));
+    // Open to everyone: no note at all.
+    vi.stubEnv('AUTOPOST_TIKTOK_WEB_PUBLIC', 'true');
+    doc = await guideDoc(lang, 'tiktok');
+    expect(doc.querySelector('[role="note"]')).toBeNull();
+  });
+
+  it.each(studioLanguages)('marks in %s the guides of networks closed to the public and leaves open ones alone', async lang => {
+    for (const flag of ['AUTOPOST_SOCIAL_TEST_USER_IDS', 'AUTOPOST_INSTAGRAM_DIRECT_PUBLIC', 'AUTOPOST_INSTAGRAM_PUBLIC', 'AUTOPOST_LINKEDIN_PUBLIC']) vi.stubEnv(flag, '');
+    vi.stubEnv('AUTH_SECRET', 'a'.repeat(40));
+    vi.stubEnv('AUTOPOST_LINKEDIN_CLIENT_ID', 'id');
+    vi.stubEnv('AUTOPOST_LINKEDIN_CLIENT_SECRET', 'secret');
+    let doc = await guideDoc(lang, 'instagram');
+    const name = helpCopy[lang].networks.instagram.name;
+    expect(doc.querySelector('[data-note="network-closed"]')?.textContent).toBe(statusCopy[lang].closedGuide.replace('{name}', name));
+    expect(doc.querySelector('[data-note="network-closed"]')?.textContent).not.toMatch(dash);
+    doc = await guideDoc(lang, 'linkedin');
+    expect(doc.querySelector('[data-note="network-closed"]')).not.toBeNull();
+    vi.stubEnv('AUTOPOST_LINKEDIN_PUBLIC', 'true');
+    doc = await guideDoc(lang, 'linkedin');
+    expect(doc.querySelector('[role="note"]')).toBeNull();
+    doc = await guideDoc(lang, 'youtube');
+    expect(doc.querySelector('[role="note"]')).toBeNull();
+  });
+
+  it('opens the English help center from an address without a language', async () => {
+    expect(() => HelpRedirect()).toThrow(/NEXT_REDIRECT/);
+    await expect(HelpGuideRedirect({ params: Promise.resolve({ network: 'tiktok' }) })).rejects.toThrow(/NEXT_REDIRECT/);
+    await expect(HelpGuideRedirect({ params: Promise.resolve({ network: 'nope' }) })).rejects.toThrow(/NEXT_(HTTP_ERROR_FALLBACK|NOT_FOUND)/);
   });
 
   it('keeps every language in step with English', () => {

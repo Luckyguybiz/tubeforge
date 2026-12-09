@@ -35,8 +35,8 @@ export const de: LandingCopy = {
       one: '{networks} wartet auf die Freigabe durch die Plattform selbst, der Code ist fertig.',
       other: '{networks} warten auf die Freigabe durch die Plattformen selbst, der Code ist fertig.',
     },
-    soonRest: 'Die übrigen kommen mit dem nächsten Update.',
-    soonRestOnly: { one: 'Es kommt mit dem nächsten Update.', other: 'Sie kommen mit dem nächsten Update.' },
+    soonRest: 'Die übrigen öffnen wir, sobald die Tests abgeschlossen sind.',
+    soonRestOnly: { one: 'Es öffnet, sobald die Tests abgeschlossen sind.', other: 'Sie öffnen, sobald die Tests abgeschlossen sind.' },
     soonFooter: 'Sobald ein Netzwerk freigeschaltet ist, erscheint es in deiner Kanalliste.',
   },
   how: {

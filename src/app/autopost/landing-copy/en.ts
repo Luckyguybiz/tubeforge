@@ -35,8 +35,8 @@ export const en: LandingCopy = {
       one: '{networks} is waiting for approval from the network itself; the code is ready.',
       other: '{networks} are waiting for approval from the networks themselves; the code is ready.',
     },
-    soonRest: 'The rest arrive in the next update.',
-    soonRestOnly: { one: 'It arrives in the next update.', other: 'They arrive in the next update.' },
+    soonRest: 'The rest open once testing is done.',
+    soonRestOnly: { one: 'It opens once testing is done.', other: 'They open once testing is done.' },
     soonFooter: 'When a network opens, it shows up in your channel list.',
   },
   how: {

@@ -5,11 +5,12 @@ import { landingMessages } from '../../../landing-content';
 import { helpCopy, helpNetworks, helpPath, isHelpNetwork } from '../../../help-copy';
 import { HelpShell, NetworkIcon, helpFocus, studioChannelsHref } from '../../../help-copy/HelpShell';
 import { statusCopy } from '../../../status-copy';
-import { tiktokWebConnectOpen } from '@/lib/autopost/social/config';
+import { PUBLIC_VISITOR } from '@/lib/autopost/platform-list';
+import { socialEnabled, studioSocialEnabled, tiktokWebConnectOpen } from '@/lib/autopost/social/config';
 
 type Props = { params: Promise<{ language: string; network: string }> };
 export const dynamicParams = false;
-/** The TikTok note follows AUTOPOST_TIKTOK_WEB; a flag flipped with pm2 --update-env shows up within five minutes. */
+/** The notes follow the network flags; a flag flipped with pm2 --update-env shows up within five minutes. */
 export const revalidate = 300;
 export const generateStaticParams = () => studioLanguages.flatMap(language => helpNetworks.map(network => ({ language, network })));
 
@@ -31,13 +32,19 @@ const section = 'mt-9 max-w-[70ch] border-t border-[#e4e9f1] pt-6';
 export default async function HelpGuidePage({ params }: Props) {
   const { lang, network, c, guide } = await resolve(params);
   const labels = await landingMessages(lang);
+  // A guide must not read as if the network were open while it waits for the platform: the note says who can use it.
+  const status = statusCopy[lang];
+  const note = network === 'youtube' ? null
+    : network === 'tiktok' && !tiktokWebConnectOpen()
+      ? { id: 'tiktok-web', text: socialEnabled('tiktok', PUBLIC_VISITOR) ? status.tiktokWeb : status.tiktokPending }
+      : studioSocialEnabled(network, PUBLIC_VISITOR) ? null : { id: 'network-closed', text: status.closedGuide.replace('{name}', guide.name) };
   return <HelpShell lang={lang} languageLabel={labels.language} supportLabel={labels.support} pathFor={code => helpPath(code, network)}>
     <article className="mx-auto my-8 max-w-4xl rounded-3xl bg-white px-5 py-8 sm:px-12 sm:py-12">
       <a href={helpPath(lang)} className={'inline-flex min-h-11 items-center text-sm font-semibold text-[#214bbb] underline-offset-2 hover:underline ' + helpFocus}>← {c.labels.allGuides}</a>
       <div className="mt-4 flex items-center gap-4"><NetworkIcon network={network} />
         <h1 className="break-words !text-4xl font-semibold tracking-tight sm:!text-5xl">{guide.name}</h1></div>
       <p className="mt-4 max-w-[62ch] text-lg leading-relaxed text-[#334866]">{guide.summary}</p>
-      {network === 'tiktok' && !tiktokWebConnectOpen() && <p role="note" data-note="tiktok-web" className="mt-5 max-w-[62ch] rounded-xl bg-[#fff4df] p-4 leading-relaxed text-[#5c3b00]">{statusCopy[lang].tiktokWeb}</p>}
+      {note && <p role="note" data-note={note.id} className="mt-5 max-w-[62ch] rounded-xl bg-[#fff4df] p-4 leading-relaxed text-[#5c3b00]">{note.text}</p>}
 
       <section className={section} aria-labelledby="need"><h2 id="need" className="!text-xl font-semibold">{c.labels.need}</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">{guide.need.map(item => <li key={item}>{item}</li>)}</ul></section>

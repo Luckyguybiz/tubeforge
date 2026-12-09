@@ -132,7 +132,7 @@ describe('networks on the landing', () => {
     expect(ru.connectBody).toBe('Войдите по коду из письма и подключите YouTube, Telegram, X или другую сеть. На бесплатном тарифе до трёх каналов.');
     expect(ru.features.map(item => item.id)).toEqual(['slots', 'batch', 'status', 'caption', 'devices']);
     expect(ru.features[1].body).toBe('Загрузите до 100 видео за раз на тарифе Solo. Название берётся из имени файла и правится в одно касание.');
-    expect(ru.soonText).toBe('TikTok, Instagram, Threads, Facebook и Pinterest ждут одобрения самих площадок, код уже готов. Остальные выйдут в следующем обновлении. Когда сеть откроется, она появится в вашем списке каналов.');
+    expect(ru.soonText).toBe('TikTok, Instagram, Threads, Facebook и Pinterest ждут одобрения самих площадок, код уже готов. Остальные откроем после проверки. Когда сеть откроется, она появится в вашем списке каналов.');
     expect(ru.faq.find(item => item.id === 'buffer')?.answer).toBe('Мы делаем только видео: Shorts, вертикальные ролики и длинные видео. Расписание по слотам, пачки роликов и статус каждой публикации. И площадки, до которых другие планировщики редко доходят: Telegram, Viber, LINE, Discord, Ghost, Mastodon.');
     const [free, solo, studio] = ru.pricing.plans;
     expect(free.items).toEqual(['3 канала', '10 роликов в очереди', 'Пачка до 5 видео', 'Статистика за 7 дней', 'X на платных тарифах']);

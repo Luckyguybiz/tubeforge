@@ -16,6 +16,10 @@ export interface StatusCopy {
   where: { web: string; app: string };
   notices: string;
   tiktokWeb: string;
+  /** TikTok is closed in the phone app too: the audit is still running. */
+  tiktokPending: string;
+  /** "{name}" is replaced with the network name; shown on a guide while the network is closed to the public. */
+  closedGuide: string;
   /** "{names}" is replaced with the list of networks that wait for approval. */
   reviewWaiting: string;
   changelogTitle: string;
@@ -43,6 +47,8 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
     where: { web: 'Web studio', app: 'Phone app' },
     notices: 'Notices',
     tiktokWeb: 'TikTok sign-in on the website opens once TikTok approves our web access. You can connect TikTok in the phone app now.',
+    tiktokPending: 'TikTok is still reviewing our app. It opens in the phone app and on the website as soon as the approval arrives.',
+    closedGuide: '{name} is not open to everyone yet: we are waiting for the platform to approve our access. This guide applies once it opens.',
     reviewWaiting: 'Waiting for approval from the network itself: {names}.',
     changelogTitle: "What's new",
     changelogMeta: 'New features and fixes in Auto Post Scheduler, newest first.',
@@ -67,6 +73,8 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
     where: { web: 'Веб-студия', app: 'Приложение' },
     notices: 'Объявления',
     tiktokWeb: 'Вход в TikTok на сайте откроется, когда TikTok одобрит веб-доступ. В приложении TikTok подключается уже сейчас.',
+    tiktokPending: 'TikTok ещё проверяет наше приложение. Откроем TikTok в приложении и на сайте, как только придёт одобрение.',
+    closedGuide: 'Сеть {name} пока открыта не всем: ждём, когда площадка одобрит наш доступ. Инструкция пригодится, когда сеть откроется.',
     reviewWaiting: 'Ждут одобрения самой соцсети: {names}.',
     changelogTitle: 'Что нового',
     changelogMeta: 'Новые функции и исправления Автопостинга видео, сначала свежие.',
@@ -91,6 +99,8 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
     where: { web: 'Estudio web', app: 'App móvil' },
     notices: 'Avisos',
     tiktokWeb: 'El inicio de sesión de TikTok en el sitio se abrirá cuando TikTok apruebe nuestro acceso web. Ya puedes conectar TikTok en la app móvil.',
+    tiktokPending: 'TikTok todavía está revisando nuestra app. Se abrirá en la app móvil y en el sitio en cuanto llegue la aprobación.',
+    closedGuide: '{name} todavía no está abierto para todos: esperamos a que la plataforma apruebe nuestro acceso. Esta guía servirá cuando se abra.',
     reviewWaiting: 'Esperan la aprobación de la propia red: {names}.',
     changelogTitle: 'Novedades',
     changelogMeta: 'Nuevas funciones y correcciones de Auto Post Scheduler, primero las más recientes.',
@@ -115,6 +125,8 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
     where: { web: 'Estúdio web', app: 'App no celular' },
     notices: 'Avisos',
     tiktokWeb: 'O login do TikTok no site abre quando o TikTok aprovar nosso acesso web. Você já pode conectar o TikTok no app do celular.',
+    tiktokPending: 'O TikTok ainda está analisando nosso app. Ele abre no app do celular e no site assim que a aprovação chegar.',
+    closedGuide: '{name} ainda não está aberto para todos: aguardamos a plataforma aprovar nosso acesso. Este guia vale assim que abrir.',
     reviewWaiting: 'Aguardando a aprovação da própria rede: {names}.',
     changelogTitle: 'Novidades',
     changelogMeta: 'Novos recursos e correções do Auto Post Scheduler, os mais recentes primeiro.',
@@ -139,6 +151,8 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
     where: { web: 'Web-Studio', app: 'Handy-App' },
     notices: 'Hinweise',
     tiktokWeb: 'Die TikTok-Anmeldung auf der Website öffnet, sobald TikTok unseren Webzugang freigibt. In der Handy-App kannst du TikTok schon jetzt verbinden.',
+    tiktokPending: 'TikTok prüft unsere App noch. Sobald die Freigabe da ist, öffnen wir TikTok in der Handy-App und auf der Website.',
+    closedGuide: '{name} ist noch nicht für alle offen: Wir warten auf die Freigabe der Plattform. Diese Anleitung gilt, sobald es so weit ist.',
     reviewWaiting: 'Warten auf die Freigabe durch das Netzwerk selbst: {names}.',
     changelogTitle: 'Neuigkeiten',
     changelogMeta: 'Neue Funktionen und Korrekturen in Auto Post Scheduler, die neuesten zuerst.',
@@ -163,6 +177,8 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
     where: { web: 'Studio web', app: 'Appli mobile' },
     notices: 'Annonces',
     tiktokWeb: "La connexion TikTok sur le site ouvrira quand TikTok aura approuvé notre accès web. Vous pouvez déjà connecter TikTok dans l'appli mobile.",
+    tiktokPending: "TikTok examine encore notre appli. La connexion ouvrira dans l'appli mobile et sur le site dès que l'approbation arrivera.",
+    closedGuide: "{name} n'est pas encore ouvert à tous : nous attendons que la plateforme approuve notre accès. Ce guide servira dès l'ouverture.",
     reviewWaiting: "En attente de l'approbation du réseau lui-même : {names}.",
     changelogTitle: 'Nouveautés',
     changelogMeta: "Nouvelles fonctions et corrections d'Auto Post Scheduler, les plus récentes d'abord.",

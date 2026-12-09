@@ -36,8 +36,8 @@ export const ptBr: LandingCopy = {
       many: '{networks} aguardam a aprovação das próprias plataformas; o código já está pronto.',
       other: '{networks} aguardam a aprovação das próprias plataformas; o código já está pronto.',
     },
-    soonRest: 'As demais chegam na próxima atualização.',
-    soonRestOnly: { one: 'Ela chega na próxima atualização.', many: 'Elas chegam na próxima atualização.', other: 'Elas chegam na próxima atualização.' },
+    soonRest: 'As demais abrem quando os testes terminarem.',
+    soonRestOnly: { one: 'Ela abre quando os testes terminarem.', many: 'Elas abrem quando os testes terminarem.', other: 'Elas abrem quando os testes terminarem.' },
     soonFooter: 'Quando uma rede abrir, ela aparece na sua lista de canais.',
   },
   how: {
