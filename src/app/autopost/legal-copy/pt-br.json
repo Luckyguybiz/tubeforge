@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Política de privacidade",
     "shortTitle": "Privacidade",
-    "revision": "Revisão de 8 de dezembro de 2026",
+    "revision": "Revisão de 9 de dezembro de 2026",
     "lead": [
       "O Auto Post Scheduler publica seus vídeos nos canais conectados de acordo com a agenda. Esta página explica quais dados são necessários, onde são armazenados e como excluí-los.",
       "O serviço é operado por TubeForge. Neste documento, “nós” se refere a TubeForge."
@@ -45,6 +45,27 @@
           {
             "kind": "text",
             "text": "Na demonstração, todos os dados são fictícios e permanecem no telefone. Nada é enviado ao servidor."
+          }
+        ]
+      },
+      {
+        "heading": "Estatísticas de uso",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Para entender onde o app é difícil de usar e o que dá errado, podemos coletar estatísticas de uso anônimas pelo PostHog (PostHog Inc., EUA), que as processa em nosso nome."
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Quais telas são abertas e quais ações são feitas: login, conexão de uma rede, adição de um vídeo.",
+              "Dados técnicos: versão do app, modelo e sistema do aparelho, idioma e um identificador de instalação aleatório.",
+              "Erros do app: o tipo de erro e onde ele ocorreu no código, sem o texto da mensagem."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "As estatísticas não incluem seu e-mail, nome, títulos e descrições dos vídeos, links nem tokens. Não criamos perfis pessoais com elas, não determinamos a localização pelo endereço IP e não as usamos para publicidade."
           }
         ]
       },

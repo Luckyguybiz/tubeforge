@@ -26,7 +26,7 @@ const contacts = [
 export const autopostPrivacy = {
   en: {
     title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 8 December 2026',
+    revision: 'Revised 9 December 2026',
     sections: [
       {
         heading: 'Data we use',
@@ -34,6 +34,14 @@ export const autopostPrivacy = {
           'TubeForge runs Auto Post Scheduler. The app uses your email address to send a sign-in code and manage your account. Your phone keeps a sign-in key in secure storage and saves settings such as language and appearance. The app does not ask for your contacts or location. Demo data stays on the device.',
           "When you sign in with Apple, we receive an identifier specific to our service and an email address if Apple supplies one. If you hide your email, we see a relay address. Our server stores the link to your account and Apple tokens for sign-in and to revoke access when you delete your account.",
           'We use the videos you select, their titles, descriptions, thumbnails and duration, your channel rules and schedule, and upload status and history. Service logs may record request times and results, IP addresses and errors. We use this information to provide the app, troubleshoot it and protect the service.',
+        ],
+      },
+      {
+        heading: 'Usage statistics',
+        paragraphs: [
+          'To see where the app is hard to use and what breaks, we may collect anonymous usage statistics through PostHog (PostHog Inc., USA), which processes them on our behalf.',
+          'This covers which screens are opened and which actions are taken (signing in, connecting a network, adding a video), technical details (app version, device model and system, language and a random installation ID) and app errors (the error type and where it happened in the code, without the message text).',
+          'Usage statistics never include your email, name, video titles or descriptions, links or tokens. We do not build personal profiles from them, do not determine location from the IP address and do not use them for advertising.',
         ],
       },
       {
@@ -97,7 +105,7 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 8 декабря 2026',
+    revision: 'Редакция от 9 декабря 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
@@ -105,6 +113,14 @@ export const autopostPrivacy = {
           'TubeForge управляет приложением «Автопостинг видео». Почта нужна, чтобы отправить код для входа и вести аккаунт. Телефон хранит ключ входа в защищённом хранилище, а также настройки языка и оформления. Приложение не запрашивает контакты и геопозицию. Данные демо остаются на устройстве.',
           "При входе через Apple мы получаем идентификатор, который Apple выдаёт нашему сервису, и адрес электронной почты, если Apple его передаёт. Если вы скрываете почту, мы видим адрес для переадресации. Сервер хранит связь с вашим аккаунтом и токены Apple для входа и отзыва доступа при удалении аккаунта.",
           'Мы обрабатываем выбранные вами ролики, их названия, описания, обложки и длительность, правила и расписание канала, состояние и историю загрузок. В технических журналах могут храниться время и результат запросов, IP-адреса и ошибки. Эти сведения нужны для работы приложения, исправления сбоев и защиты сервиса.',
+        ],
+      },
+      {
+        heading: 'Статистика использования',
+        paragraphs: [
+          'Чтобы понимать, где приложение неудобно и что ломается, мы можем собирать обезличенную статистику через сервис PostHog (PostHog Inc., США), который обрабатывает её по нашему поручению.',
+          'Это открытые экраны и выполненные действия (вход, подключение сети, добавление ролика), технические сведения (версия приложения, модель и система устройства, язык, случайный идентификатор установки) и ошибки приложения (тип ошибки и место в коде, без текста сообщения).',
+          'В статистику не попадают почта, имя, названия и описания роликов, ссылки и токены. Мы не строим по ней профили людей, не определяем местоположение по IP-адресу и не используем её для рекламы.',
         ],
       },
       {
