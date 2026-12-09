@@ -53,7 +53,8 @@ export function blueskyClientMetadata() {
     client_id: BLUESKY_CLIENT_ID,
     application_type: 'web',
     client_name: 'Auto Post Scheduler',
-    client_uri: 'https://tubeforge.co/autopost',
+    // Authorization servers require client_uri to be a parent URL of client_id (the product page is linked from there).
+    client_uri: 'https://tubeforge.co',
     logo_uri: 'https://tubeforge.co/autopost/icon.png',
     tos_uri: 'https://tubeforge.co/autopost/en/terms',
     policy_uri: 'https://tubeforge.co/autopost/en/privacy',

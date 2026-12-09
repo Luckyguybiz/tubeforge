@@ -121,6 +121,9 @@ describe('connecting Bluesky from the phone app', () => {
     expect(res.headers.get('content-type')).toContain('application/json');
     const doc = await res.json();
     expect(doc.client_id).toBe(BLUESKY_CLIENT_ID);
+    // bsky.social refuses PAR with invalid_client_metadata unless client_uri is a parent URL of client_id.
+    expect(BLUESKY_CLIENT_ID.startsWith(doc.client_uri.replace(/\/?$/, '/'))).toBe(true);
+    for (const key of ['logo_uri', 'tos_uri', 'policy_uri', 'client_uri']) expect(new URL(doc[key]).origin).toBe(new URL(BLUESKY_CLIENT_ID).origin);
     expect(JSON.stringify(doc)).not.toContain(pending.dpopKey.d);
     vi.stubEnv('AUTOPOST_BLUESKY_CLIENT_KEYS', '');
     expect(clientMetadata().status).toBe(404);
