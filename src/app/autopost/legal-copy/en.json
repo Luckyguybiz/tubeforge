@@ -153,11 +153,11 @@
           },
           {
             "kind": "text",
-            "text": "From each network we receive the account or channel identifier, name, picture, the permissions you granted and access tokens. We use them only to show which account is connected, list destinations you pick (such as a Pinterest board or a Facebook Page), publish the videos and captions you confirm and check the result. For Threads we request threads_basic to show your profile name and threads_content_publish to publish the posts you schedule. We do not read private messages, follower lists or other people's content, and we do not request advertising access."
+            "text": "From each network we receive the account or channel identifier, name, picture, the permissions you granted and access tokens. We use them only to show which account is connected, list destinations you pick (such as a Pinterest board or a Facebook Page), publish the videos and captions you confirm and check the result. For Threads we request threads_basic to show your profile name and threads_content_publish to publish the posts you schedule. For Facebook Pages we request pages_show_list to list the Pages you choose, pages_read_engagement to show each Page name and picture and check the status of the Reels we publish, and pages_manage_posts to publish the Reels you schedule. We do not read private messages, follower lists or other people's content, and we do not request advertising access."
           },
           {
             "kind": "text",
-            "text": "Access tokens are encrypted on our server. Disconnecting a channel deletes its saved tokens. You can also remove Auto Post Scheduler in the network's own settings; for Threads, open Settings, Account, Website permissions. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data, we delete the Threads connection we store and give Meta a confirmation code you can quote to us."
+            "text": "Access tokens are encrypted on our server. Disconnecting a channel deletes its saved tokens. You can also remove Auto Post Scheduler in the network's own settings; for Threads, open Settings, Account, Website permissions. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data from Threads or Instagram, we delete the access tokens we store for that connection and give Meta a confirmation code you can quote to us. For Facebook Pages, remove Auto Post Scheduler in Facebook Settings, Business integrations, and disconnect the Pages in the studio."
           },
           {
             "kind": "links",
