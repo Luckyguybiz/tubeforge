@@ -254,6 +254,15 @@ const facebookNoPage: Record<Language, string> = {
   de: 'Keine Facebook-Seite gefunden. Verbinde erneut und wähle mindestens eine Seite aus, die du verwaltest.',
   fr: 'Aucune Page Facebook trouvée. Reconnectez-vous et sélectionnez au moins une Page que vous gérez.',
 };
+/** Bluesky sign-in problems: the typed handle, an unanswered server, a sign-in to another account than the typed one. */
+const blueskyErrors: Record<Language, { handle: string; provider: string; otherAccount: string }> = {
+  ru: { handle: 'Аккаунт Bluesky с таким именем не найден. Проверьте имя пользователя, например name.bsky.social.', provider: 'Bluesky не ответил. Попробуйте через минуту.', otherAccount: 'Вход выполнен в другой аккаунт Bluesky, не в указанный. Подключите заново и войдите в нужный аккаунт.' },
+  en: { handle: 'No Bluesky account was found for this handle. Check it, for example name.bsky.social.', provider: 'Bluesky did not answer. Try again in a minute.', otherAccount: 'You signed in to a different Bluesky account than the one you entered. Reconnect and sign in to that account.' },
+  es: { handle: 'No se encontró ninguna cuenta de Bluesky con ese usuario. Revísalo, por ejemplo name.bsky.social.', provider: 'Bluesky no respondió. Inténtalo de nuevo en un minuto.', otherAccount: 'Iniciaste sesión en otra cuenta de Bluesky, no en la indicada. Vuelve a conectar e inicia sesión en esa cuenta.' },
+  'pt-br': { handle: 'Nenhuma conta do Bluesky foi encontrada com esse usuário. Confira, por exemplo name.bsky.social.', provider: 'O Bluesky não respondeu. Tente novamente em um minuto.', otherAccount: 'Você entrou em outra conta do Bluesky, não na informada. Reconecte e entre nessa conta.' },
+  de: { handle: 'Für dieses Handle wurde kein Bluesky-Konto gefunden. Prüfe es, zum Beispiel name.bsky.social.', provider: 'Bluesky hat nicht geantwortet. Versuche es in einer Minute erneut.', otherAccount: 'Du hast dich bei einem anderen Bluesky-Konto angemeldet als angegeben. Verbinde erneut und melde dich bei diesem Konto an.' },
+  fr: { handle: 'Aucun compte Bluesky ne correspond à ce pseudo. Vérifiez-le, par exemple name.bsky.social.', provider: 'Bluesky n’a pas répondu. Réessayez dans une minute.', otherAccount: 'Vous vous êtes connecté à un autre compte Bluesky que celui indiqué. Reconnectez-vous avec ce compte.' },
+};
 const vimeoUploadPending: Record<Language, string> = {
   ru: 'Vimeo ещё не одобрил загрузку для приложения. Подключите Vimeo после одобрения.',
   en: 'Vimeo has not approved uploads for this app yet. Connect Vimeo once it is approved.',
@@ -279,7 +288,7 @@ function safePlatformUrl(value: string | null) {
   if (!value) return null;
   try {
     const url = new URL(value);
-    if (url.protocol === 'https:' && ['www.youtube.com', 'www.instagram.com', 'www.tiktok.com', 'www.facebook.com'].includes(url.hostname)) return url.href;
+    if (url.protocol === 'https:' && ['www.youtube.com', 'www.instagram.com', 'www.tiktok.com', 'www.facebook.com', 'bsky.app'].includes(url.hostname)) return url.href;
   } catch { /* The queue can contain historical external links. */ }
   return null;
 }
@@ -432,6 +441,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     : reason === 'channel_taken' ? c.connectionTaken
     : reason === 'vimeo_upload_pending' ? vimeoUploadPending[lang]
     : reason === 'facebook_no_page' ? facebookNoPage[lang]
+    : reason === 'bluesky_other_account' ? blueskyErrors[lang].otherAccount
     : reason === 'plan_limit' ? channelPlanLimit[lang]
     : reason === 'no_channel' || reason === 'social_no_channel' ? c.connectionMissing : c.connectionFailed;
   const startVideo = (initial: ComposerStart = {}) => {
@@ -446,7 +456,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     return () => window.removeEventListener('pageshow', reset);
   }, []);
 
-  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo', includeSecretBoards = false) {
+  async function connect(platform: StudioNetwork | 'mastodon' | 'linkedin' | 'pinterest' | 'threads' | 'vimeo', includeSecretBoards = false, handle?: string) {
     if (openingRef.current) return;
     openingRef.current = true;
     setOpening(platform);
@@ -454,13 +464,17 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     try {
       const { authorizationUrl } = await studioRequest<{ authorizationUrl: string }>('/connect', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ platform, lang, ...(platform === 'pinterest' ? {includeSecretBoards} : {}), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
+        body: JSON.stringify({ platform, lang, ...(platform === 'pinterest' ? {includeSecretBoards} : {}), ...(platform === 'bluesky' && handle ? { handle } : {}),
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
       });
       window.location.assign(authorizationUrl);
     } catch (e) {
       openingRef.current = false;
       setOpening(null);
-      setConnectError(e instanceof StudioError && e.code === 'rate_limited' ? c.connectionBusy : c.connectionFailed);
+      const code = e instanceof StudioError ? e.code : '';
+      setConnectError(code === 'rate_limited' ? c.connectionBusy
+        : platform === 'bluesky' && code === 'handle_not_found' ? blueskyErrors[lang].handle
+        : platform === 'bluesky' && code === 'provider_error' ? blueskyErrors[lang].provider : c.connectionFailed);
     }
   }
 

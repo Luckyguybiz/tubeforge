@@ -7,6 +7,11 @@ import { GET as threadsCallback } from '@/app/api/v1/auth/threads/callback/route
 import { GET as pinterestCallback } from '@/app/api/v1/auth/pinterest/callback/route';
 import { GET as vimeoCallback } from '@/app/api/v1/auth/vimeo/callback/route';
 import { GET as mastodonCallback } from '@/app/api/v1/auth/mastodon/callback/route';
+import { GET as blueskyCallback } from '@/app/api/v1/auth/bluesky/callback/route';
+import { IdentityError } from '@/lib/autopost/social/atproto-identity';
+import { newDpopKey } from '@/lib/autopost/social/bluesky-oauth';
+import { BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS } from '@/lib/autopost/social/bluesky-video';
+import { BLUESKY_UPLOAD_BYTES, BLUESKY_UPLOAD_SECONDS } from '@/app/autopost/studio/studio-api';
 import { consumeStudioState } from '@/lib/autopost/studio-connection';
 import { handleConnectCallback, signState, connectCallbackUrl } from '@/lib/autopost/youtube-connect';
 import { completeSocialConnection } from '@/lib/autopost/social/connect';
@@ -16,7 +21,11 @@ const m = vi.hoisted(() => ({
   session: vi.fn(), limit: vi.fn(), tokens: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
   key: vi.fn(), channel: { findUnique: vi.fn(), upsert: vi.fn() }, account: { findUnique: vi.fn(), upsert: vi.fn(), createMany: vi.fn() },
   external: vi.fn(), audit: vi.fn().mockResolvedValue({}), settings: vi.fn(), reconnect: vi.fn(),
-  social: vi.fn(), socialAccount: vi.fn(),
+  social: vi.fn(), socialAccount: vi.fn(), blueskyStart: vi.fn(), blueskyFinish: vi.fn(),
+}));
+vi.mock('@/lib/autopost/social/bluesky-oauth', async (load) => ({
+  ...await load<typeof import('@/lib/autopost/social/bluesky-oauth')>(),
+  startBlueskyAuthorization: m.blueskyStart, finishBlueskyAuthorization: m.blueskyFinish,
 }));
 vi.mock('@/server/auth', () => ({ auth: m.session }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: m.limit }));
@@ -32,8 +41,20 @@ vi.mock('@/server/db', () => {
 });
 
 const origin = 'https://tubeforge.co';
-function start(platform = 'youtube', from = origin) {
-  return POST(eligibleRequest(origin + '/api/v1/autopost-web/connect', { method: 'POST', headers: { origin: from }, body: JSON.stringify({ platform, timezone: 'Asia/Almaty' }) }));
+function start(platform = 'youtube', from = origin, extra: Record<string, unknown> = {}) {
+  return POST(eligibleRequest(origin + '/api/v1/autopost-web/connect', { method: 'POST', headers: { origin: from }, body: JSON.stringify({ platform, timezone: 'Asia/Almaty', ...extra }) }));
+}
+const BLUESKY_DID = 'did:plc:abcdefghijklmnopqrstuvwx';
+const BLUESKY_ISSUER = 'https://bsky.social';
+const blueskyPending = { issuer: BLUESKY_ISSUER, tokenEndpoint: BLUESKY_ISSUER + '/oauth/token', revocationEndpoint: BLUESKY_ISSUER + '/oauth/revoke',
+  did: null, verifier: 'pkce-verifier-fixture', kid: 'k1', dpopKey: newDpopKey() };
+function blueskyReturn(state: string, query = 'code=provider-code&iss=' + encodeURIComponent(BLUESKY_ISSUER)) {
+  return blueskyCallback(new Request(origin + '/api/v1/auth/bluesky/callback?state=' + encodeURIComponent(state) + '&' + query));
+}
+async function oauthBluesky() {
+  const res = await start('bluesky');
+  expect(res.status).toBe(200);
+  return m.blueskyStart.mock.calls.at(-1)![1] as string;
 }
 async function oauthState(platform = 'youtube') {
   const res = await start(platform);
@@ -65,6 +86,17 @@ beforeEach(() => {
   m.reconnect.mockResolvedValue(undefined);
   m.audit.mockResolvedValue({});
   m.account.upsert.mockResolvedValue({ id: 'account-id' });
+  vi.stubEnv('AUTOPOST_BLUESKY_CLIENT_KEYS', '{"kid":"k1"}');
+  m.blueskyStart.mockImplementation(async (_account: string | null, state: string) => ({
+    authorizationUrl: BLUESKY_ISSUER + '/oauth/authorize?client_id=' + encodeURIComponent('https://tubeforge.co/api/v1/auth/bluesky/client-metadata.json')
+      + '&request_uri=urn%3Aietf%3Aparams%3Aoauth%3Arequest_uri%3Afixture&test_state=' + state,
+    pending: blueskyPending,
+  }));
+  m.blueskyFinish.mockResolvedValue({
+    identity: { remoteId: BLUESKY_DID, title: 'Alice', thumbnail: null, accessToken: 'at-1', refreshToken: 'rt-1', expiresAt: 2_000_000_000, scope: 'atproto transition:generic' },
+    session: { v: 1, did: BLUESKY_DID, pds: 'https://pds.example', issuer: BLUESKY_ISSUER, tokenEndpoint: blueskyPending.tokenEndpoint,
+      revocationEndpoint: blueskyPending.revocationEndpoint, kid: 'k1', dpopKey: blueskyPending.dpopKey },
+  });
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -240,6 +272,61 @@ describe('channel connection from Auto Post Studio', () => {
     const target = location(await completeSocialConnection(callback(url.searchParams.get('state')!), 'facebook'));
     expect([target.pathname, target.searchParams.get('platform'), target.searchParams.get('reason')]).toEqual(['/autopost/studio', 'facebook', 'facebook_no_page']);
     expect(m.channel.upsert).not.toHaveBeenCalled();
+  });
+  it('signs a Bluesky account in from the studio with the PKCE verifier and DPoP key sealed to the studio state', async () => {
+    const res = await start('bluesky');
+    expect(res.status).toBe(200);
+    const url = new URL((await res.json()).authorizationUrl);
+    expect([url.origin, url.pathname]).toEqual([BLUESKY_ISSUER, '/oauth/authorize']);
+    const [account, state] = m.blueskyStart.mock.calls[0];
+    expect(account).toBeNull();
+    expect(state).toMatch(/^studio\.[a-f0-9]{64}$/);
+    // Only a hash of the state is the key; the sign-in secrets are sealed, never stored readable.
+    const stored = m.tokens.create.mock.calls[0][0].data;
+    expect(stored.token).not.toContain(state);
+    expect(stored.identifier).toContain('"pending":"soc1.');
+    expect(stored.identifier).not.toContain('pkce-verifier-fixture');
+    expect(stored.identifier).not.toContain(String(blueskyPending.dpopKey.d));
+
+    m.session.mockResolvedValueOnce({ user: { id: 'other' } });
+    expect(location(await blueskyReturn(state)).searchParams.get('reason')).toBe('signed_out');
+    expect(m.blueskyFinish).not.toHaveBeenCalled();
+    const target = location(await blueskyReturn(state));
+    expect([target.pathname, target.searchParams.get('view'), target.searchParams.get('platform'), target.searchParams.get('status')])
+      .toEqual(['/autopost/studio', 'channels', 'bluesky', 'ok']);
+    expect(m.blueskyFinish).toHaveBeenCalledWith(blueskyPending, 'provider-code', BLUESKY_ISSUER);
+    expect(m.channel.upsert.mock.calls[0][0].create).toMatchObject({ userId: 'owner', platform: 'BLUESKY', title: 'Alice' });
+    const tokens = m.account.upsert.mock.calls[0][0].create;
+    expect(tokens).toMatchObject({ userId: 'owner', token_type: 'DPoP', session_state: 'https://tubeforge.co/api/v1/auth/bluesky/client-metadata.json' });
+    expect([tokens.access_token, tokens.refresh_token, tokens.id_token].every((value: string) => value.startsWith('soc1.'))).toBe(true);
+    expect(m.audit.mock.calls[0][0].data).toMatchObject({ action: 'autopost.bluesky.connect', metadata: { via: 'studio' } });
+    expect(location(await blueskyReturn(state)).searchParams.get('reason')).toBe('expired');
+    expect(m.blueskyFinish).toHaveBeenCalledOnce();
+  });
+  it('starts Bluesky from a typed handle and explains unknown handles, refusals and a different account', async () => {
+    expect((await start('instagram', origin, { handle: 'alice.example.com' })).status).toBe(400);
+    expect((await start('bluesky', origin, { handle: 'alice.example.com' })).status).toBe(200);
+    expect(m.blueskyStart.mock.calls[0][0]).toBe('alice.example.com');
+    m.blueskyStart.mockRejectedValueOnce(new IdentityError('handle_not_found'));
+    const unknown = await start('bluesky', origin, { handle: 'nobody.example.com' });
+    expect([unknown.status, (await unknown.json()).error?.code ?? null]).toEqual([400, 'handle_not_found']);
+    m.blueskyStart.mockRejectedValueOnce(new Error('par 503'));
+    expect((await start('bluesky')).status).toBe(502);
+    expect(m.tokens.create).toHaveBeenCalledOnce();
+
+    let state = await oauthBluesky();
+    expect(location(await blueskyReturn(state, 'error=access_denied&iss=' + encodeURIComponent(BLUESKY_ISSUER))).searchParams.get('reason')).toBe('cancelled');
+    state = await oauthBluesky();
+    m.blueskyFinish.mockRejectedValueOnce(new Error('bluesky_other_account'));
+    expect(location(await blueskyReturn(state)).searchParams.get('reason')).toBe('bluesky_other_account');
+    expect(m.channel.upsert).not.toHaveBeenCalled();
+  });
+  it('keeps Bluesky closed in the studio without client keys and matches the server video limits', async () => {
+    vi.stubEnv('AUTOPOST_BLUESKY_CLIENT_KEYS', '');
+    expect((await start('bluesky')).status).toBe(403);
+    expect(studioSocialEnabled('bluesky', 'owner')).toBe(false);
+    expect(m.blueskyStart).not.toHaveBeenCalled();
+    expect([BLUESKY_UPLOAD_BYTES, BLUESKY_UPLOAD_SECONDS]).toEqual([BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS]);
   });
   it('preserves an existing channel when it belongs to another workspace', async () => {
     const state = await oauthState('instagram');

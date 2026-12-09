@@ -208,6 +208,20 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
     if (!studioCode) return back(studio.returnTo, { status: 'error', reason: 'provider_error' });
     return back(studio.returnTo, await connectChannels(studioInput, { code: studioCode, iss: query.get('iss') }));
   }
+  if (platform === 'bluesky' && isStudioState(state, 'bluesky')) {
+    // Studio sign-in: the state is bound to the signed-in browser session, the PKCE verifier and DPoP key were sealed to it.
+    const studio = await consumeStudioState(state, 'bluesky');
+    if (studio instanceof NextResponse) return studio;
+    if (query.get('error')) return back(studio.returnTo, { status: 'error', reason: 'cancelled' });
+    const studioCode = query.get('code');
+    let pending: z.infer<typeof BlueskyPendingSchema> | null = null;
+    try { pending = studio.pending ? BlueskyPendingSchema.parse(JSON.parse(studio.pending)) : null; }
+    catch { pending = null; }
+    if (!pending) return back(studio.returnTo, { status: 'error', reason: 'expired' });
+    if (!studioCode) return back(studio.returnTo, { status: 'error', reason: 'provider_error' });
+    return back(studio.returnTo, await connectChannels({ ...studio, apiKeyId: null, platform, bluesky: pending },
+      { code: studioCode, iss: query.get('iss') }));
+  }
   const stateShape = platform === 'misskey' ? MISSKEY_SESSION : platform === 'smugmug' ? SMUGMUG_REQUEST_TOKEN : /^[a-f0-9]{64}$/;
   if (!state || !stateShape.test(state)) return new NextResponse('Invalid connection state', { status: 400 });
   const digest = hash(state);

@@ -13,7 +13,7 @@ const channel: StudioChannel = {
   lastPublishedAt: null, createdAt: '2026-11-01T10:00:00.000Z',
   rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
 };
-const data: StudioData = { networks: { youtube: true, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
+const data: StudioData = { networks: { youtube: true, bluesky: false, facebook: false, instagram: false, tiktok: false }, channels: [channel], posts: [] };
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function() { this.open = true; };
@@ -63,6 +63,27 @@ describe('browser publishing workspace', () => {
     expect(description).toHaveValue('a'.repeat(2195) + '😀');
     fireEvent.change(description, { target: { value: ' ' } });
     expect(count).toHaveTextContent('2 / 2200');
+  });
+
+  it('counts Bluesky graphemes, keeps videos within 300 MB and asks to confirm a public post', async () => {
+    const bluesky = { ...channel, id: 'bsky-1', platform: 'bluesky' as const };
+    const upload = vi.spyOn(studioApi, 'uploadStudioVideo').mockResolvedValue({ fileId: 'fixture' });
+    const create = vi.spyOn(studioApi, 'studioRequest').mockResolvedValue({ post: { id: 'saved' } });
+    const large = new File(['v'], 'big.mp4', { type: 'video/mp4' });
+    Object.defineProperty(large, 'size', { value: 300_000_001 });
+    render(<Composer lang="ru" channels={[bluesky]} initial={{ file: large, channelId: bluesky.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    const count = document.getElementById('studio-caption-count')!;
+    fireEvent.change(screen.getByLabelText('Название'), { target: { value: 'Т' } });
+    // A flag and an emoji with a skin tone count as one character each on Bluesky.
+    fireEvent.change(screen.getByRole('textbox', { name: /Описание/ }), { target: { value: '🇰🇿👍🏽' + 'a'.repeat(295) } });
+    expect(count).toHaveTextContent('300 / 300');
+    expect(screen.getByText('Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в выбранном аккаунте Bluesky.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox'));
+    const submit = screen.getByRole('button', { name: /Запланировать/ });
+    fireEvent.click(submit);
+    expect(screen.getAllByText('Bluesky принимает видео до 300 МБ и до 10 минут.').length).toBeGreaterThan(0);
+    expect(upload).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('keeps a video and its settings available to retry when storage is temporarily full', async () => {
@@ -196,7 +217,7 @@ describe('browser publishing workspace', () => {
     const second = { ...channel, id: 'test-yt-2', title: 'Scenic Routes' };
     const lost = { ...channel, id: 'test-yt-3', title: 'Old channel', connection: 'lost' as const };
     render(<ChannelsPanel refresh={vi.fn()} onRulesSaved={vi.fn()} lang="en" data={{ ...data, channels: [channel, second, lost],
-      networks: { youtube: true, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
+      networks: { youtube: true, bluesky: false, facebook: false, instagram: true, tiktok: false } }} create={vi.fn()} connect={connect} opening={null} />);
     expect(screen.getByText('Connected channels · 2')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Connect Instagram' }));
     expect(connect).toHaveBeenCalledWith('instagram');

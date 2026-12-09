@@ -32,7 +32,7 @@ export default async function AutopostStudioPage({ searchParams }: StudioProps) 
     if (loginLanguage) query.set('lang', loginLanguage);
     if (params.view === 'channels' && params.status === 'error') {
       query.set('status', 'error');
-      const reasons = ['cancelled', 'signed_out', 'expired', 'scope_missing', 'read_scope_missing', 'social_scope_missing', 'channel_taken', 'no_channel', 'social_no_channel', 'facebook_no_page', 'plan_limit'];
+      const reasons = ['cancelled', 'signed_out', 'expired', 'scope_missing', 'read_scope_missing', 'social_scope_missing', 'channel_taken', 'no_channel', 'social_no_channel', 'facebook_no_page', 'bluesky_other_account', 'plan_limit'];
       query.set('reason', typeof params.reason === 'string' && reasons.includes(params.reason) ? params.reason : 'provider_error');
     }
     const returnTo = '/autopost/studio' + (query.size ? '?' + query.toString() : '');

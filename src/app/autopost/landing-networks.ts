@@ -36,7 +36,7 @@ const catalog: Entry[] = [
   { id: 'telegram', name: 'Telegram', web: v => telegramStudioConfig(v) !== null, app: v => telegramStudioConfig(v) !== null, liveApp: true },
   { id: 'x', name: 'X', app: v => xConfig(v) !== null },
   { id: 'linkedin', name: 'LinkedIn', web: v => studioGrantConfig('linkedin', v) !== null, app: v => studioGrantConfig('linkedin', v) !== null },
-  { id: 'bluesky', name: 'Bluesky', app: blueskyEnabled },
+  { id: 'bluesky', name: 'Bluesky', web: blueskyEnabled, app: blueskyEnabled },
   { id: 'mastodon', name: 'Mastodon', web: v => mastodonStudioConfig(v) !== null, app: mastodonAppEnabled },
   { id: 'tumblr', name: 'Tumblr', app: v => tumblrConfig(v) !== null },
   { id: 'discord', name: 'Discord', app: discordEnabled },

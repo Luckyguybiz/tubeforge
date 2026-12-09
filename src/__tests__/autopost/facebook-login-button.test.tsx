@@ -4,7 +4,7 @@ import {ChannelsPanel} from '@/app/autopost/studio/ChannelsPanel';
 
 function facebookRow(facebook: boolean) {
   const html=renderToStaticMarkup(<ChannelsPanel lang="en"
-    data={{networks:{youtube:true,instagram:true,tiktok:false,facebook},channels:[],posts:[]}}
+    data={{networks:{youtube:true,bluesky:false,instagram:true,tiktok:false,facebook},channels:[],posts:[]}}
     connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
   const doc=new DOMParser().parseFromString(html,'text/html');
   return Array.from(doc.querySelectorAll('li')).find(el=>el.querySelector('h3')?.textContent==='Facebook');

@@ -86,8 +86,8 @@ describe('landing copy', () => {
 describe('networks on the landing', () => {
   it('reads the public flags, never tester access', () => {
     const state = landingNetworks(false);
-    expect(state.live.map(item => item.id)).toEqual(['youtube', 'telegram', 'linkedin', 'mastodon']);
-    expect(state.update.map(item => item.id)).toEqual(['x', 'bluesky', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line']);
+    expect(state.live.map(item => item.id)).toEqual(['youtube', 'telegram', 'linkedin', 'bluesky', 'mastodon']);
+    expect(state.update.map(item => item.id)).toEqual(['x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line']);
     expect(state.soon.map(item => item.id)).toEqual(['tiktok', 'instagram', 'threads', 'facebook', 'pinterest', 'vimeo', 'vk', 'smugmug', 'nostr', 'peertube', 'lemmy']);
     expect(state.phone.map(item => item.id)).toEqual(['youtube', 'telegram']);
 
@@ -100,7 +100,7 @@ describe('networks on the landing', () => {
     expect(landingNetworks(true).live.map(item => item.id)).not.toContain('x');
     expect(landingNetworks(true).soon.map(item => item.id)).toContain('x');
     vi.stubEnv('AUTOPOST_TELEGRAM_PUBLIC', '');
-    expect(landingNetworks(false).live.map(item => item.id)).toEqual(['youtube', 'linkedin', 'mastodon']);
+    expect(landingNetworks(false).live.map(item => item.id)).toEqual(['youtube', 'linkedin', 'bluesky', 'mastodon']);
   });
 
   it('opens a network without a rebuild when its flag changes', () => {
@@ -143,15 +143,15 @@ describe('networks on the landing', () => {
 
   it('says only what works today when the live iPhone version has only YouTube and Telegram', () => {
     const ru = landingModel('ru', landingNetworks(false));
-    expect(ru.networksHeading).toBe('4 площадки работают уже сейчас');
-    expect(ru.surfaces).toBe('В веб-студии: YouTube, Telegram, LinkedIn и Mastodon. В приложении для iPhone: YouTube и Telegram.');
+    expect(ru.networksHeading).toBe('5 площадок работают уже сейчас');
+    expect(ru.surfaces).toBe('В веб-студии: YouTube, Telegram, LinkedIn, Bluesky и Mastodon. В приложении для iPhone: YouTube и Telegram.');
     expect(ru.features.map(item => item.id)).toEqual(['slots', 'status', 'devices']);
     expect(ru.addBody).toBe(landingCopy.ru.how.addBodySingle);
     expect(ru.pricing.plans.flatMap(plan => plan.items).join(' ')).not.toMatch(/X|Пачка|Статистика|участник/);
     expect(ru.pricing.note).not.toContain('X');
-    expect(ru.mock.map(row => row.network)).toEqual(['youtube', 'telegram', 'linkedin', 'mastodon']);
+    expect(ru.mock.map(row => row.network)).toEqual(['youtube', 'telegram', 'linkedin', 'bluesky', 'mastodon']);
     expect(ru.faq.find(item => item.id === 'buffer')?.answer).toMatch(/Telegram, Mastodon\.$/);
-    expect(ru.faq.find(item => item.id === 'tiktok')?.answer).toMatch(/Сейчас работают: YouTube, Telegram, LinkedIn и Mastodon\.$/);
+    expect(ru.faq.find(item => item.id === 'tiktok')?.answer).toMatch(/Сейчас работают: YouTube, Telegram, LinkedIn, Bluesky и Mastodon\.$/);
   });
 });
 

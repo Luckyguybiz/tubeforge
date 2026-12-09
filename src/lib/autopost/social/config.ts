@@ -3,9 +3,9 @@ export function socialPlatform(value: string): value is SocialPlatform {
   return value === 'instagram' || value === 'tiktok' || value === 'facebook';
 }
 /** Channel networks the web studio composer publishes to; the rest are managed from the phone app. */
-export type StudioChannelNetwork = 'instagram' | 'tiktok' | 'facebook';
+export type StudioChannelNetwork = 'instagram' | 'tiktok' | 'facebook' | 'bluesky';
 export function studioChannelNetwork(value: string): value is StudioChannelNetwork {
-  return value === 'instagram' || value === 'tiktok' || value === 'facebook';
+  return value === 'instagram' || value === 'tiktok' || value === 'facebook' || value === 'bluesky';
 }
 /** Networks whose app channel reuses the studio OAuth grant: one Account row serves both. */
 export type GrantChannelPlatform = 'threads' | 'linkedin' | 'pinterest';
@@ -142,7 +142,9 @@ export function blueskyEnabled(userId: string): boolean {
   const open = isSocialTester(userId) || process.env.AUTOPOST_BLUESKY_PUBLIC === 'true';
   return Boolean(userId) && open && Boolean(process.env.AUTOPOST_BLUESKY_CLIENT_KEYS?.trim()) && (process.env.AUTH_SECRET?.length ?? 0) >= 32;
 }
-export function studioSocialEnabled(platform: SocialPlatform | StudioGrantPlatform, userId: string): boolean {
+export function studioSocialEnabled(platform: SocialPlatform | StudioGrantPlatform | 'bluesky', userId: string): boolean {
+  // Bluesky has no central app review: the studio follows the phone app gate (testers, then AUTOPOST_BLUESKY_PUBLIC).
+  if (platform === 'bluesky') return blueskyEnabled(userId);
   if (platform === 'mastodon' || platform === 'linkedin' || platform === 'pinterest' || platform === 'threads' || platform === 'vimeo') return Boolean(studioGrantConfig(platform,userId));
   return socialEnabled(platform, userId) && (platform !== 'tiktok' || isSocialTester(userId) || process.env.AUTOPOST_TIKTOK_WEB_PUBLIC === 'true');
 }
