@@ -6,6 +6,11 @@
  */
 export type Plural = { other: string; zero?: string; one?: string; two?: string; few?: string; many?: string };
 
+/** Networks with a limit or a condition worth naming before a person connects them. */
+export type LimitedNetwork =
+  | 'telegram' | 'x' | 'linkedin' | 'bluesky' | 'mastodon' | 'tumblr' | 'discord' | 'wordpress' | 'blogger' | 'ghost'
+  | 'misskey' | 'pixelfed' | 'viber' | 'line';
+
 export interface LandingCopy {
   meta: {
     /** Title when more networks work than the {networks} named in it. */
@@ -48,6 +53,14 @@ export interface LandingCopy {
     /** Used when no closed network waits for a review; plural by the number of closed networks. */
     soonRestOnly: Plural;
     soonFooter: string;
+    /** What each live network accepts. The numbers repeat the limits in src/lib/autopost (a test keeps them equal). */
+    limits: {
+      title: string;
+      /** The cap of the app itself, before any network. */
+      any: string;
+      /** One or two short sentences per network, without its name. */
+      items: Record<LimitedNetwork, string>;
+    };
   };
   how: {
     title: string;

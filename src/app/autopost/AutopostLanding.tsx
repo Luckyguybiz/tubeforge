@@ -214,6 +214,20 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
           {model.networks.live.map(item => <li key={item.id} className="flex min-h-16 items-center gap-3 rounded-2xl bg-[#F5F6F8] px-4 py-3 font-semibold"><NetworkMark network={item.id} size={26} />{item.name}</li>)}
         </ul>
         <p className="mt-5 max-w-3xl text-sm leading-relaxed text-[#4A5161]">{model.surfaces}</p>
+        {model.limits.length > 0 && <details id="network-limits" className="group mt-6 max-w-3xl rounded-2xl bg-[#F5F6F8] px-5">
+          <summary className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded text-[15px] font-semibold [&::-webkit-details-marker]:hidden ${focus}`}>
+            {c.networks.limits.title}<ChevronDown size={18} aria-hidden className="shrink-0 text-[#5F6675] motion-safe:transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="pb-5 text-[15px] leading-relaxed text-[#4A5161]">
+            <p>{c.networks.limits.any}</p>
+            <dl className="mt-3 grid gap-2.5">
+              {model.limits.map(item => <div key={item.id} className="sm:flex sm:gap-4">
+                <dt className="shrink-0 font-semibold text-[#0B0D12] sm:w-28">{item.name}</dt>
+                <dd>{item.text}</dd>
+              </div>)}
+            </dl>
+          </div>
+        </details>}
         {model.networks.update.length > 0 && <div className="mt-14">
           <h3 className="!text-xl font-semibold tracking-tight">{c.networks.updateTitle}</h3>
           <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#4A5161]">{c.networks.updateBody}</p>

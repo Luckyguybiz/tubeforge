@@ -10,6 +10,14 @@ import { landingMeta, landingModel, plural } from '@/app/autopost/landing-model'
 import { iosAllNetworks, landingNetworks } from '@/app/autopost/landing-networks';
 import { marketLang, marketLocales } from '@/app/autopost/market-locales';
 import { PLAN_LIMITS, PLAN_PRICES, TRIAL_DAYS } from '@/lib/autopost/billing/plans';
+import { BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS } from '@/lib/autopost/social/bluesky-video';
+import { DISCORD_TRANSCODE_SECONDS } from '@/lib/autopost/social/discord-video';
+import { DISCORD_FILE_BYTES } from '@/lib/autopost/social/discord-webhook';
+import { fitsLinkedInDuration, fitsLinkedInFile } from '@/lib/autopost/social/linkedin-media-limits';
+import { TELEGRAM_VIDEO_LIMIT } from '@/lib/autopost/social/telegram';
+import { LINE_VIDEO_BYTES, VIBER_VIDEO_BYTES, VIBER_VIDEO_SECONDS } from '@/lib/autopost/social/token-limits';
+import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from '@/lib/autopost/social/tumblr-post';
+import { X_VIDEO_SECONDS } from '@/lib/autopost/social/x-post';
 
 const app = join(process.cwd(), 'src/app/autopost');
 const secret = 'x'.repeat(40);
@@ -152,6 +160,65 @@ describe('networks on the landing', () => {
     expect(ru.mock.map(row => row.network)).toEqual(['youtube', 'telegram', 'linkedin', 'bluesky', 'mastodon']);
     expect(ru.faq.find(item => item.id === 'buffer')?.answer).toMatch(/Telegram, Mastodon\.$/);
     expect(ru.faq.find(item => item.id === 'tiktok')?.answer).toMatch(/Сейчас работают: YouTube, Telegram, LinkedIn, Bluesky и Mastodon\.$/);
+  });
+});
+
+describe('limits by network', () => {
+  it('names a limit only for a network that is live', () => {
+    const model = landingModel('en');
+    const live = new Set(model.networks.live.map(item => item.id));
+    expect(model.limits.map(item => item.id)).toEqual(
+      ['telegram', 'x', 'linkedin', 'bluesky', 'mastodon', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line']);
+    for (const item of model.limits) expect(live.has(item.id), item.id).toBe(true);
+    expect(model.limits.find(item => item.id === 'blogger')).toEqual({ id: 'blogger', name: 'Blogger', text: landingCopy.en.networks.limits.items.blogger });
+    useFlags({ ...productionFlags, AUTOPOST_VIBER_PUBLIC: 'false', AUTOPOST_BLOGGER_PUBLIC: 'false' });
+    const closed = landingModel('en').limits.map(item => item.id);
+    expect(closed).not.toContain('viber');
+    expect(closed).not.toContain('blogger');
+    expect(closed).toContain('line');
+  });
+
+  it('drops the web studio note once Mastodon opens on the phone', () => {
+    const state = landingNetworks();
+    expect(state.live.find(item => item.id === 'mastodon')).toMatchObject({ web: true, app: false });
+    const opened = { ...state, live: state.live.map(item => item.id === 'mastodon' ? { ...item, app: true } : item) };
+    expect(landingModel('en', opened).limits.some(item => item.id === 'mastodon')).toBe(false);
+  });
+
+  it.each(marketLocales)('keeps the numbers of the %s copy equal to the limits in the code', locale => {
+    const { any, items } = landingCopy[locale].networks.limits;
+    const has = (text: string, value: number) => expect(text, `${value} in "${text}"`).toMatch(new RegExp(`(^|\\D)${value}(\\D|$)`));
+    has(any, 2);
+    has(items.telegram, TELEGRAM_VIDEO_LIMIT / 1024 ** 2);
+    has(items.x, X_VIDEO_SECONDS / 60);
+    expect(fitsLinkedInFile('mp4', 500_000_000) && !fitsLinkedInFile('mp4', 500_000_001) && !fitsLinkedInFile('mov', 1_000_000)).toBe(true);
+    expect(fitsLinkedInDuration(30 * 60) && !fitsLinkedInDuration(30 * 60 + 1)).toBe(true);
+    has(items.linkedin, 500);
+    has(items.linkedin, 30);
+    expect(items.linkedin).toContain('MP4');
+    has(items.bluesky, BLUESKY_VIDEO_BYTES / 1e6);
+    has(items.bluesky, BLUESKY_VIDEO_SECONDS / 60);
+    has(items.tumblr, TUMBLR_VIDEO_BYTES / 1e6);
+    has(items.tumblr, TUMBLR_VIDEO_SECONDS / 60);
+    has(items.discord, DISCORD_FILE_BYTES / 1024 ** 2);
+    has(items.discord, DISCORD_TRANSCODE_SECONDS / 60);
+    has(items.viber, VIBER_VIDEO_BYTES / 1e6);
+    has(items.viber, VIBER_VIDEO_SECONDS / 60);
+    has(items.line, LINE_VIDEO_BYTES / 1e6);
+    expect(items.mastodon).toContain('mastodon.social');
+    expect(items.wordpress).toContain('WordPress.com');
+  });
+
+  it.each(marketLocales)('shows the limits of the live networks on the %s page, closed until opened', async locale => {
+    const page = { locale, messages: await landingMessages(locale, false) };
+    const doc = new DOMParser().parseFromString(renderToStaticMarkup(createElement(AutopostLanding, { page, androidDownload: false })), 'text/html');
+    const block = doc.querySelector('#networks details#network-limits');
+    expect(block).not.toBeNull();
+    expect(block!.hasAttribute('open')).toBe(false);
+    expect(block!.querySelector('summary')?.textContent).toBe(landingCopy[locale].networks.limits.title);
+    const model = landingModel(locale);
+    expect([...block!.querySelectorAll('dt')].map(node => node.textContent)).toEqual(model.limits.map(item => item.name));
+    expect([...block!.querySelectorAll('dd')].map(node => node.textContent)).toEqual(model.limits.map(item => item.text));
   });
 });
 

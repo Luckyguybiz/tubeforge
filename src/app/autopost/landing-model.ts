@@ -156,6 +156,13 @@ export function landingModel(locale: MarketLocale, networks: NetworkState = land
       ? fill(copy.networks.surfacesPhoneAll, { web: listText(locale, names(networks.web)) })
       : fill(copy.networks.surfaces, { web: listText(locale, names(networks.web)), phone: listText(locale, names(networks.phone)) });
 
+  // A limit is named only for a network a visitor can use today. Mastodon's note is about the web studio alone.
+  const limitTexts: Partial<Record<LandingNetwork, string>> = copy.networks.limits.items;
+  const limits = networks.live.flatMap(item => {
+    const text = limitTexts[item.id];
+    return text && !(item.id === 'mastodon' && item.app) ? [{ id: item.id, name: item.name, text }] : [];
+  });
+
   const review = networks.soon.filter(item => item.review);
   const rest = networks.soon.filter(item => !item.review);
   const soonText = networks.soon.length ? [
@@ -199,6 +206,7 @@ export function landingModel(locale: MarketLocale, networks: NetworkState = land
     mock,
     networksHeading: plural(locale, copy.networks.heading, networks.live.length),
     surfaces,
+    limits,
     soonText,
     connectBody: fill(copy.how.connectBody, { networks: live.slice(0, 3).join(', ') }),
     addBody: networks.appUpdateLive ? copy.how.addBody : copy.how.addBodySingle,
