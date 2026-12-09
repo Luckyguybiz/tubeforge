@@ -105,6 +105,14 @@ describe('browser publishing workspace', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('names the Threads video formats under the file picker once a Threads channel is chosen', () => {
+    const threads = { ...channel, id: 'threads:31', title: '@demo', platform: 'threads' as const };
+    render(<Composer lang="en" channels={[threads]} initial={{ channelId: threads.id }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText('Threads accepts MP4 and MOV videos up to 1 GB and 5 minutes long.')).toBeInTheDocument();
+    expect(screen.queryByText('MP4, MOV or WebM, up to 2 GB')).toBeNull();
+    expect(document.querySelector('input[data-field="video"]')?.getAttribute('accept')).toBe('video/mp4,video/quicktime,.mp4,.mov');
+  });
+
   it('keeps a video and its settings available to retry when storage is temporarily full', async () => {
     const file = new File(['fixture'], 'coast.mp4', { type: 'video/mp4' });
     const upload = vi.spyOn(studioApi, 'uploadStudioVideo')

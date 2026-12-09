@@ -157,14 +157,15 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   onRulesSaved: (channel: StudioChannel) => void;
 }) {
   const c = copy[lang];
-  const instagramHint = data.instagramLogin === 'instagram' ? {
+  // Instagram Login (the production sign-in) needs only a professional account; the Facebook Login fallback also needs a Page.
+  const instagramHint = data.instagramLogin === 'facebook' ? c.instagram : {
     ru: 'Для Reels подключите профессиональный аккаунт Instagram.',
     en: 'Connect a professional Instagram account to publish Reels.',
     es: 'Conecta una cuenta profesional de Instagram para publicar reels.',
     'pt-br': 'Conecte uma conta profissional do Instagram para publicar reels.',
     de: 'Verbinde ein professionelles Instagram-Konto, um Reels zu veröffentlichen.',
     fr: 'Connectez un compte Instagram professionnel pour publier des reels.',
-  }[lang] : c.instagram;
+  }[lang];
   const [editing, setEditing] = useState<StudioChannel | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<'linkedin' | 'mastodon' | 'pinterest' | 'vimeo' | null>(null);
