@@ -198,6 +198,9 @@ export default function middleware(req: NextRequest) {
     "/tools/youtube-description-generator": "/tools/ai-description-generator",
     "/tools/youtube-thumbnail-size": "/tools/thumbnail-size-guide",
     "/tools/youtube-downloader": "/tools/video-inspector",
+    // December 2026: TikTok Content Sharing Guidelines forbid tools that download TikTok videos
+    // or strip its watermark. The page is retired; the API route answers 410.
+    "/tools/tiktok-downloader": "/tools",
   };
   const redirectTo = TOOL_REDIRECTS[pathname];
   if (redirectTo) {
