@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type Row = Record<string, unknown> & { id: string; userId: string; source: string; externalId: string; status: string; periodEnd: Date | null; plan: string };
 const state = vi.hoisted(() => ({ subs: [] as Row[], events: new Set<string>(), users: new Set<string>(['u1', 'u2']), channels: 0, queue: 0 }));
 
+vi.mock('@/lib/env', () => ({ env: { AUTH_SECRET: 'a'.repeat(40) } }));
 vi.mock('@/server/db', () => {
   const subs = {
     findMany: vi.fn(async ({ where }: { where: { userId: string } }) => state.subs.filter(s => s.userId === where.userId && s.status !== 'expired')),
@@ -23,7 +24,7 @@ vi.mock('@/server/db', () => {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (state.events.has(where.id) ? { id: where.id } : null)),
       create: vi.fn(async ({ data }: { data: { id: string } }) => { state.events.add(data.id); }),
     },
-    user: { findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (state.users.has(where.id) ? { id: where.id } : null)) },
+    user: { findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (state.users.has(where.id) ? { id: where.id, email: where.id + '@example.com' } : null)) },
     channel: { count: vi.fn(async () => state.channels) },
     uploadJob: { count: vi.fn(async () => state.queue) },
     auditLog: { create: vi.fn(async () => ({})) },
@@ -114,6 +115,18 @@ describe('limits', () => {
   it('stops the eleventh queued video on Free', async () => {
     state.queue = 10;
     await expect(assertPlanRoom('u1', 'queue', 1, undefined, now)).rejects.toMatchObject({ code: 'plan_limit' });
+  });
+
+  it('lets the review account connect every network it tests while others stay limited', async () => {
+    vi.stubEnv('AUTOPOST_REVIEW_EMAIL', 'U2@example.com');
+    vi.stubEnv('AUTOPOST_REVIEW_CODE', '123456');
+    state.channels = 8; state.queue = 40;
+    await expect(assertPlanRoom('u2', 'channels', 3, undefined, now)).resolves.toBeUndefined();
+    await expect(assertPlanRoom('u2', 'queue', 1, undefined, now)).resolves.toBeUndefined();
+    await expect(assertPlanRoom('u1', 'channels', 1, undefined, now)).rejects.toMatchObject({ code: 'plan_limit' });
+    expect((await currentPlan('u2', now)).plan).toBe('FREE');
+    vi.stubEnv('AUTOPOST_REVIEW_CODE', '');
+    await expect(assertPlanRoom('u2', 'channels', 1, undefined, now)).rejects.toMatchObject({ code: 'plan_limit' });
   });
 
   it('does nothing while limits are switched off', async () => {

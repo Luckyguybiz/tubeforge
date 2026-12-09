@@ -84,8 +84,22 @@ export function planLimitError(limit: PlanLimitName, plan: AutopostPlan, allowed
  * Throws plan_limit when one more channel or queued video would go over
  * the plan. `adding` is how many new items the caller is about to create.
  */
+/**
+ * The store and Meta reviewers' account (review.ts) connects every network under review in one sitting, so channel
+ * and queue limits do not stop it. Its plan and purchase screens stay as they are for any other Free account.
+ */
+async function isReviewAccount(userId: string) {
+  if (!process.env.AUTOPOST_REVIEW_EMAIL) return false;
+  const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!user?.email) return false;
+  // Loaded on demand: review.ts pulls in the email code helpers and their environment checks.
+  const { isReviewEmail } = await import('../review');
+  return isReviewEmail(user.email);
+}
+
 export async function assertPlanRoom(userId: string, kind: 'channels' | 'queue', adding = 1, client: Reader = db, now = new Date()) {
   if (!limitsEnforced() || adding <= 0) return;
+  if (await isReviewAccount(userId)) return;
   const { plan, limits } = await currentPlan(userId, now, client);
   const allowed = limits[kind];
   if (allowed === null) return;

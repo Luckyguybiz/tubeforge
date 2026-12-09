@@ -238,6 +238,14 @@ const tabStatus: Record<Tab, MobilePost['status'][]> = {
   stock: ['ready'],
   history: ['published', 'cancelled'],
 };
+const channelPlanLimit: Record<Language, string> = {
+  ru: 'На вашем тарифе закончились места для каналов. Отключите один из каналов или выберите тариф больше в разделе «Тарифы».',
+  en: 'Your plan has no room for another channel. Disconnect a channel or choose a larger plan in Plans.',
+  es: 'Tu plan no tiene espacio para otro canal. Desconecta un canal o elige un plan mayor en Planes.',
+  'pt-br': 'Seu plano não tem espaço para outro canal. Desconecte um canal ou escolha um plano maior em Planos.',
+  de: 'Dein Tarif hat keinen Platz für einen weiteren Kanal. Trenne einen Kanal oder wähle unter Tarife einen größeren Tarif.',
+  fr: 'Votre forfait n’a plus de place pour une autre chaîne. Déconnectez une chaîne ou choisissez un forfait plus grand dans Forfaits.',
+};
 const facebookNoPage: Record<Language, string> = {
   ru: 'Страница Facebook не найдена. Подключите заново и отметьте хотя бы одну страницу, которой вы управляете.',
   en: 'No Facebook Page was found. Reconnect and select at least one Page you manage.',
@@ -424,6 +432,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     : reason === 'channel_taken' ? c.connectionTaken
     : reason === 'vimeo_upload_pending' ? vimeoUploadPending[lang]
     : reason === 'facebook_no_page' ? facebookNoPage[lang]
+    : reason === 'plan_limit' ? channelPlanLimit[lang]
     : reason === 'no_channel' || reason === 'social_no_channel' ? c.connectionMissing : c.connectionFailed;
   const startVideo = (initial: ComposerStart = {}) => {
     setNotice('');
