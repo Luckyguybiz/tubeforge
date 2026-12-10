@@ -105,8 +105,8 @@ export function AdminPage() {
   const C = useThemeStore((s) => s.theme);
   const t = useLocaleStore((s) => s.t);
   const locale = useLocaleStore((s) => s.locale);
-  const ROLE_LABELS = useMemo(() => getRoleLabels(t), [t]);
-  const STATUS_LABELS = useMemo(() => getStatusLabels(t), [t]);
+  const _ROLE_LABELS = useMemo(() => getRoleLabels(t), [t]);
+  const _STATUS_LABELS = useMemo(() => getStatusLabels(t), [t]);
   const recharts = useRecharts();
 
   const [page, setPage] = useState(1);
@@ -1510,19 +1510,13 @@ const PLAN_COLORS: Record<string, string> = {
 interface AnalyticsDashboardProps {
   C: Theme;
   recharts: typeof import('recharts') | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   growthStats: { data?: any[]; isLoading: boolean };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   revenueStats: { data?: any[]; isLoading: boolean };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   planDistribution: { data?: any[]; isLoading: boolean };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   activeUsers: { data?: any; isLoading: boolean };
   totalUsers: number;
   paidUsers: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   userAnalytics?: { data?: any; isLoading: boolean };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   funnelData?: { data?: any[]; isLoading: boolean };
 }
 
@@ -1800,11 +1794,8 @@ interface AdminChartsProps {
   C: Theme;
   chartCardStyle: React.CSSProperties;
   chartTitleStyle: React.CSSProperties;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   growthStats: { data?: any[]; isLoading: boolean };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   planDistribution: { data?: any[]; isLoading: boolean };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   revenueStats: { data?: any[]; isLoading: boolean };
 }
 
@@ -1978,7 +1969,6 @@ function AdminCharts({ recharts: rc, C, chartCardStyle, chartTitleStyle, growthS
 
 interface RevenueDashboardProps {
   C: Theme;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   revenueOverview: { data?: any; isLoading: boolean; isError: boolean };
 }
 
@@ -2098,7 +2088,6 @@ function RevenueDashboard({ C, revenueOverview }: RevenueDashboardProps) {
 
 interface SystemHealthPanelProps {
   C: Theme;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   systemHealth: { data?: any; isLoading: boolean; isError: boolean };
 }
 
@@ -2219,7 +2208,6 @@ function SystemHealthPanel({ C, systemHealth }: SystemHealthPanelProps) {
 
 interface AuditLogPanelProps {
   C: Theme;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   auditLog: { data?: { logs: any[]; total: number; page: number; pages: number }; isLoading: boolean; isError: boolean };
   auditPage: number;
   setAuditPage: (page: number) => void;
@@ -2400,7 +2388,6 @@ function AuditLogPanel({ C, auditLog, auditPage, setAuditPage, onExport, isExpor
 
 interface BulkEmailPanelProps {
   C: Theme;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   sendBulkEmail: { mutate: (input: any) => void; isPending: boolean };
 }
 

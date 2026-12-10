@@ -190,7 +190,7 @@ Professional YouTube thumbnail that would get millions of clicks.
               quality: 'hd',
             }),
           });
-        } catch (e) {
+        } catch {
           await decrementAIUsage(ctx.session.user.id, ctx.db);
           throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI service error' });
         }
@@ -265,7 +265,7 @@ Be VERY specific about spatial positioning. Example: "Person photo occupying rig
             }],
           }),
         });
-      } catch (e) {
+      } catch {
         await decrementAIUsage(ctx.session.user.id, ctx.db, 2);
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI service error' });
       }
@@ -336,7 +336,7 @@ Be VERY specific about spatial positioning. Example: "Person photo occupying rig
               quality: 'hd',
             }),
           });
-        } catch (e) {
+        } catch {
           // Vision succeeded (1 credit consumed), refund only the DALL-E credit
           await decrementAIUsage(ctx.session.user.id, ctx.db);
           throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI service error' });
@@ -396,7 +396,7 @@ Return ONLY valid JSON, no markdown.`,
             }],
           }),
         });
-      } catch (e) {
+      } catch {
         await decrementAIUsage(ctx.session.user.id, ctx.db);
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI service error' });
       }
@@ -710,7 +710,7 @@ Make the scenes visually diverse and engaging.`,
             ],
           }),
         }, 60000);
-      } catch (e) {
+      } catch {
         await decrementAIUsage(ctx.session.user.id, ctx.db, 2);
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI service error. Please try again later.' });
       }
@@ -816,7 +816,7 @@ Break the text into short subtitles (max 2 lines, ~10 words). Timecodes must pre
             ],
           }),
         }, 60000);
-      } catch (e) {
+      } catch {
         await decrementAIUsage(ctx.session.user.id, ctx.db);
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI service error' });
       }
@@ -940,7 +940,7 @@ Break the text into short subtitles (max 2 lines, ~10 words). Timecodes must pre
               quality: 'hd',
             }),
           });
-        } catch (e) {
+        } catch {
           await decrementAIUsage(ctx.session.user.id, ctx.db);
           throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI service error' });
         }
@@ -1049,7 +1049,7 @@ Break the text into short subtitles (max 2 lines, ~10 words). Timecodes must pre
           },
           60000,
         );
-      } catch (e) {
+      } catch {
         await decrementAIUsage(ctx.session.user.id, ctx.db);
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'ElevenLabs service error' });
       }

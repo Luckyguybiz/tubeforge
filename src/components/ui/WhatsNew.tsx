@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { Z_INDEX } from '@/lib/constants';
@@ -53,7 +53,6 @@ const STORAGE_KEY = 'tubeforge_last_seen_version';
 
 /* ── Badge type colors ─────────────────────────────────────────────── */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function typeBadge(type: string, C: Record<string, any>, t: (k: string) => string): { bg: string; color: string; label: string } {
   switch (type) {
     case 'feature':

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import Link from "next/link";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/stores/useNotificationStore";
@@ -18,12 +17,10 @@ import {
   Users,
   DollarSign,
   TrendingUp,
-  Send,
   MessageCircle,
   Mail,
   Loader2,
   Star,
-  ExternalLink,
 } from "lucide-react";
 
 /* ── Translate-with-fallback ───────────────────────────── */

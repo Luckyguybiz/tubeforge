@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 const COMPARISONS = [
   { slug: "tubeforge-vs-vidiq", name: "vidIQ", tagline: "YouTube SEO & analytics" },

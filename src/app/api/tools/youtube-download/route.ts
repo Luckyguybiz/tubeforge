@@ -193,12 +193,12 @@ const analyzeSchema = z.object({
 });
 
 /* ── Power / emotional word lists ────────────────────────────────── */
-const POWER_WORDS = [
+const _POWER_WORDS = [
   'how', 'why', 'best', 'top', 'ultimate', 'guide', 'tutorial',
   'review', 'tips', 'secrets', 'free', 'new', 'easy', 'step',
   'complete', 'proven', 'hack', 'strategy', 'mistake', 'avoid',
 ];
-const EMOTIONAL_WORDS = [
+const _EMOTIONAL_WORDS = [
   'amazing', 'shocking', 'unbelievable', 'must', 'watch', 'never',
   'first', 'last', 'only', 'insane', 'incredible', 'epic',
 ];

@@ -11,7 +11,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // records the call order so we can assert it.
 function mockDb() {
   const callOrder: string[] = [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const makeModel = (name: string) => ({
     deleteMany: vi.fn(async (_args?: any) => {
       callOrder.push(`${name}.deleteMany`);

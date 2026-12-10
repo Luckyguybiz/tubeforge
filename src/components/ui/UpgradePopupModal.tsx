@@ -54,7 +54,7 @@ export function UpgradePopupModal({ userPlan }: { userPlan: string }) {
   const [annual, setAnnual] = useState(false);
   const [timeLeft, setTimeLeft] = useState('');
   const [expired, setExpired] = useState(false);
-  const C = useThemeStore((s) => s.theme);
+  const _C = useThemeStore((s) => s.theme);
 
   const createCheckout = trpc.billing.createCheckout.useMutation({
     onSuccess: (data) => {

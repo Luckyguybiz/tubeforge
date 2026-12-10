@@ -308,7 +308,6 @@ export function Mp4ToGif() {
             </button>
           </div>
           <div style={{ borderRadius: 10, overflow: 'hidden', background: '#000', textAlign: 'center' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={resultUrl} alt="GIF" style={{ maxWidth: '100%', maxHeight: 500, display: 'block', margin: '0 auto' }} />
           </div>
         </div>

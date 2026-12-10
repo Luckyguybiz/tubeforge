@@ -573,7 +573,6 @@ export const adminRouter = router({
           (ctx.db as Record<string, unknown> & typeof ctx.db).auditLog?.count?.() ?? 0,
         ]);
         return {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           logs: (logs as any[]) ?? [],
           total: (total as number) ?? 0,
           page,
@@ -693,7 +692,6 @@ export const adminRouter = router({
           take: 10000, // Safety cap
         }) ?? [];
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         return (logs as any[]).map((log: { id: string; userId: string | null; action: string; target: string | null; metadata: Record<string, unknown> | null; createdAt: Date }) => ({
           id: log.id,
           userId: log.userId ?? '',

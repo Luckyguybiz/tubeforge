@@ -97,7 +97,7 @@ interface FrameSlotProps {
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
 
-function FrameSlot({ label, value, C, accentCol, onChange, optional, aspectRatio }: FrameSlotProps) {
+function FrameSlot({ label, value, C, accentCol, onChange, optional, aspectRatio: _aspectRatio }: FrameSlotProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -367,8 +367,8 @@ export function EditorPage({ projectId = null }: { projectId?: string | null }) 
   const C = useThemeStore((s) => s.theme);
   const t = useLocaleStore((s) => s.t);
   const locale = useLocaleStore((s) => s.locale);
-  const router = useRouter();
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const _router = useRouter();
+  const _isMobile = useMediaQuery('(max-width: 768px)');
   const { canUseAI, remainingAI, plan } = usePlanLimits();
 
   const scenes = useEditorStore((s) => s.scenes);
@@ -423,12 +423,12 @@ export function EditorPage({ projectId = null }: { projectId?: string | null }) 
   const [showShortsModal, setShowShortsModal] = useState(false);
 
   // Sound toggle
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [_soundEnabled, _setSoundEnabled] = useState(true);
 
-  const [showElementsPanel, setShowElementsPanel] = useState(false);
-  const [showAtDropdown, setShowAtDropdown] = useState(false);
-  const [atDropdownPos, setAtDropdownPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
-  const elementsInputRef = useRef<HTMLInputElement>(null);
+  const [_showElementsPanel, _setShowElementsPanel] = useState(false);
+  const [_showAtDropdown, _setShowAtDropdown] = useState(false);
+  const [_atDropdownPos, _setAtDropdownPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const _elementsInputRef = useRef<HTMLInputElement>(null);
 
   // Progress & result
   const [showResult, setShowResult] = useState(false);

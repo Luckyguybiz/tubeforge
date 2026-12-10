@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import Image from "next/image";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { trpc } from "@/lib/trpc";
@@ -18,7 +17,6 @@ import {
   Wand2,
   X,
   Crown,
-  Lock,
   Pipette,
   Loader2,
 } from "lucide-react";
@@ -289,7 +287,7 @@ function BrandPreview({
 export function BrandKit() {
   const t = useLocaleStore((s) => s.t);
   const planInfo = usePlanLimits();
-  const router = useRouter();
+  const _router = useRouter();
 
   const [primary, setPrimary] = useState("#6366f1");
   const [secondary, setSecondary] = useState("#a855f7");

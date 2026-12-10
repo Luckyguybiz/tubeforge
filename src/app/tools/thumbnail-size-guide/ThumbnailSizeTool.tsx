@@ -178,7 +178,6 @@ export function ThumbnailSizeTool() {
         />
         {imageInfo ? (
           <div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageInfo.url}
               alt="Uploaded thumbnail"
@@ -318,7 +317,6 @@ export function ThumbnailSizeTool() {
                     border: "1px solid rgba(255,255,255,0.06)",
                   }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={imageInfo.url}
                     alt="Search preview"
@@ -356,7 +354,6 @@ export function ThumbnailSizeTool() {
                     border: "1px solid rgba(255,255,255,0.06)",
                   }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={imageInfo.url}
                     alt="Mobile feed preview"
@@ -405,7 +402,6 @@ export function ThumbnailSizeTool() {
                     border: "1px solid rgba(255,255,255,0.06)",
                   }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={imageInfo.url}
                     alt="Sidebar preview"

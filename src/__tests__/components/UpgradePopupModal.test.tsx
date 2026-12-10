@@ -14,7 +14,6 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 // ── Mock stores ────────────────────────────────────────────
 
@@ -65,7 +64,7 @@ vi.mock('@/lib/constants', () => ({
 }));
 
 import React from 'react';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { UpgradePopupModal } from '@/components/ui/UpgradePopupModal';
 
 /* ── Helpers ───────────────────────────────────────────────── */

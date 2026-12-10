@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import { ToolPageShell, ActionButton, UploadArea } from './ToolPageShell';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useLocaleStore } from '@/stores/useLocaleStore';
@@ -61,7 +61,6 @@ function ImagePreview({ src, alt, C, maxH = 400 }: { src: string; alt: string; C
       borderRadius: 14, overflow: 'hidden', border: `1px solid ${C.border}`,
       background: C.card, display: 'flex', justifyContent: 'center', alignItems: 'center',
     }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} style={{ width: '100%', maxHeight: maxH, objectFit: 'contain' }} />
     </div>
   );

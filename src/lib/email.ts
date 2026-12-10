@@ -23,7 +23,6 @@ function getResend() {
   if (!_resend) {
     const key = process.env.RESEND_API_KEY;
     if (!key) return null;
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Resend } = require('resend') as typeof import('resend');
     _resend = new Resend(key);
   }

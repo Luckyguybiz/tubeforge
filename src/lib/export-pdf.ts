@@ -46,7 +46,6 @@ function parseColor(color: string): [number, number, number] {
  * Get dash pattern for jsPDF line style.
  */
 function applyDashStyle(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   doc: any,
   style?: 'solid' | 'dashed' | 'dotted',
 ): void {
@@ -89,7 +88,6 @@ function getStarPoints(
  * canvas 2D context and add as an image to the PDF.
  */
 function renderViaCanvas(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   doc: any,
   el: CanvasElement,
   dpi: number,

@@ -805,7 +805,7 @@ export function FakeTextsGenerator() {
       const messageAppearFrames = Math.round(0.3 * fps);
       const finalHoldFrames = Math.round(1.5 * fps);
 
-      const totalFrames =
+      const _totalFrames =
         initialPauseFrames +
         validMessages.length * (typingFrames + messageAppearFrames) +
         finalHoldFrames;

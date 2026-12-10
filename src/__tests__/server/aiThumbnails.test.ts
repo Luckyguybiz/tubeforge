@@ -44,7 +44,6 @@ type Session = {
   expires: string;
 };
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 type MockFn = ReturnType<typeof vi.fn> & ((...args: any[]) => any);
 type MockDb = Record<string, Record<string, MockFn>>;
 type TRPCContext = { db: MockDb; session: Session };

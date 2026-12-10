@@ -26,7 +26,7 @@ function formatDate(dateStr: string | Date): string {
 export function MediaLibrary() {
   const C = useThemeStore((s) => s.theme);
   const t = useLocaleStore((s) => s.t);
-  const planInfo = usePlanLimits();
+  const _planInfo = usePlanLimits();
 
   const [tab, setTab] = useState<TabId>('my');
   const [search, setSearch] = useState('');

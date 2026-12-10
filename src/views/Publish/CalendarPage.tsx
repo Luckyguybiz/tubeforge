@@ -27,16 +27,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Loader2,
   ExternalLink,
   Image as ImageIcon,
   X,
-  ArrowLeft,
   ArrowRight,
-  LayoutGrid,
   List as ListIcon,
 } from "lucide-react";
 

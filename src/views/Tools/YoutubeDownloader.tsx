@@ -3,7 +3,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { ToolPageShell, ActionButton } from './ToolPageShell';
 import { useThemeStore } from '@/stores/useThemeStore';
-import type { Theme } from '@/lib/types';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 
 /* ── Types ─────────────────────────────────────────────────────────── */
@@ -421,7 +420,7 @@ export function YoutubeDownloader() {
       <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
     </svg>
   );
-  const rateIcon = (
+  const _rateIcon = (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
     </svg>

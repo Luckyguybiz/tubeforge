@@ -56,7 +56,6 @@ type Session = {
   expires: string;
 };
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 type MockDb = Record<string, any>;
 type TRPCContext = { db: MockDb; session: Session | null };
 

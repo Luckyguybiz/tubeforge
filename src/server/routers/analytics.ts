@@ -185,7 +185,7 @@ export const analyticsRouter = router({
         })
         .optional(),
     )
-    .query(async ({ ctx, input }) => {
+    .query(async ({ ctx: _ctx, input }) => {
       // For now, return the client-provided counters echoed back,
       // since there's no server-side usage tracking table yet.
       // In production this would merge with a server-side store.

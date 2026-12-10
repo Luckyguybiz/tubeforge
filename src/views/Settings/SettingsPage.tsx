@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signIn, signOut, useSession } from "next-auth/react";
@@ -206,7 +206,7 @@ export function SettingsPage() {
 
 /* ─────────────── PROFILE TAB ─────────────── */
 
-function ProfileTab({ session, t }: { session: ReturnType<typeof useSession>["data"]; t: (k: string) => string }) {
+function ProfileTab({ session: _session, t }: { session: ReturnType<typeof useSession>["data"]; t: (k: string) => string }) {
   const profile = trpc.user.getProfile.useQuery();
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);

@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
-import { useThemeStore } from "@/stores/useThemeStore";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/stores/useNotificationStore";
 import type { Locale } from "@/stores/useLocaleStore";
@@ -22,14 +20,11 @@ import {
   X,
   Maximize2,
   Lock,
-  Wand2,
   ChevronDown,
-  Square,
   Smartphone,
   Monitor,
   Loader2,
 } from "lucide-react";
-import { Skeleton } from "@/components/ui/Skeleton";
 
 /* ─────────────── Types & Constants ─────────────── */
 
@@ -104,7 +99,6 @@ interface SpeechRecognitionInstance {
   stop: () => void;
 }
 function createRecognition(): SpeechRecognitionInstance | null {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any;
   const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
   if (!SR) return null;
@@ -738,7 +732,6 @@ export function AiThumbnailsPage() {
                     : "border-transparent hover:border-brand-500/40",
                 )}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.url} alt={img.prompt} className="w-full h-full object-cover" loading="lazy" />
               </button>
             ))}
@@ -937,7 +930,6 @@ export function AiThumbnailsPage() {
           >
             <X className="size-5" />
           </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={fullscreenImage.url}
             alt={fullscreenImage.prompt}
@@ -1054,7 +1046,7 @@ function ResultDisplay({
   batch,
   onSelect,
   onFullscreen,
-  onDownload,
+  onDownload: _onDownload,
   t,
   imageRevealed,
 }: {
@@ -1072,7 +1064,6 @@ function ResultDisplay({
     <div className="flex-1 flex flex-col gap-4 py-2">
       {/* Hero image */}
       <div className={cn("relative w-full rounded-2xl bg-card border border-border overflow-hidden group transition-opacity", aspectClass, imageRevealed ? "opacity-100" : "opacity-0")}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={image.url} alt={image.prompt} className="w-full h-full object-cover" />
         {/* Hover overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4 gap-2">
@@ -1100,7 +1091,6 @@ function ResultDisplay({
                 image.id === img.id ? "border-brand-500 scale-105" : "border-transparent opacity-60 hover:opacity-100",
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img.url} alt={img.prompt} className="w-full h-full object-cover" />
             </button>
           ))}

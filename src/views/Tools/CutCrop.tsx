@@ -127,7 +127,6 @@ export function CutCrop() {
     return () => {
       if (videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const onMetadata = useCallback(() => {
@@ -363,7 +362,7 @@ export function CutCrop() {
 
   /* ---- thumbnail strip helper for a segment ---- */
   const thumbInterval = duration > 0 ? duration / THUMB_COUNT : 1;
-  const renderThumbStrip = (seg: Segment, segWidthPx: number) => {
+  const renderThumbStrip = (seg: Segment, _segWidthPx: number) => {
     if (thumbnails.length === 0) return null;
     // Determine which thumbnails fall within this segment
     const startIdx = Math.max(0, Math.floor(seg.startTime / thumbInterval));

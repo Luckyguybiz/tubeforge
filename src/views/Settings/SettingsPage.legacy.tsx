@@ -55,7 +55,7 @@ export function SettingsPage() {
   const isDark = useThemeStore((s) => s.isDark);
   const themeMode = useThemeStore((s) => s.mode);
   const setThemeMode = useThemeStore((s) => s.setMode);
-  const toggle = useThemeStore((s) => s.toggle);
+  const _toggle = useThemeStore((s) => s.toggle);
 
   const language = useLocaleStore((s) => s.locale);
   const setLanguage = useLocaleStore((s) => s.setLocale);
@@ -171,7 +171,7 @@ export function SettingsPage() {
   const cardBg = C.card;
   const cardBorder = C.border;
   const inputBg = C.surface;
-  const secondaryBtnBg = C.surface;
+  const _secondaryBtnBg = C.surface;
 
   /* ── Shared styles ──────────────────────────── */
 
@@ -2579,7 +2579,7 @@ function ChannelsSkeleton() {
 /** Wrapped section — Your Year in TubeForge */
 function WrappedSection({
   C,
-  isDark,
+  isDark: _isDark,
   sectionStyle,
   sectionHeaderStyle,
   sectionDescStyle,

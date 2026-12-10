@@ -25,7 +25,7 @@ const PROMPT_EXAMPLE_KEYS = [
   'thumbs.ai.example3',
 ];
 
-export function AIGeneratorView({ projectId }: { projectId: string | null }) {
+export function AIGeneratorView({ projectId: _projectId }: { projectId: string | null }) {
   const C = useThemeStore((s) => s.theme);
   const t = useLocaleStore((s) => s.t);
   const [isMobile, setIsMobile] = useState(false);

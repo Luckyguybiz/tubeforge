@@ -98,8 +98,8 @@ export const TopBar = memo(function TopBar() {
   const notifications = useNotificationStore((s) => s.notifications);
   const storeMarkRead = useNotificationStore((s) => s.markRead);
   const storeMarkAllRead = useNotificationStore((s) => s.markAllRead);
-  const showShortcuts = useNotificationStore((s) => s.showShortcuts);
-  const setShowShortcuts = useNotificationStore((s) => s.setShowShortcuts);
+  const _showShortcuts = useNotificationStore((s) => s.showShortcuts);
+  const _setShowShortcuts = useNotificationStore((s) => s.setShowShortcuts);
 
   const storeClearAll = useNotificationStore((s) => s.clearAll);
 
@@ -159,7 +159,7 @@ export const TopBar = memo(function TopBar() {
 
   const pageLabelKey = PAGE_LABEL_KEYS[current];
   const navItem = NAV.find((n) => n.id === current);
-  const pageLabel = pageLabelKey ? t(pageLabelKey) : navItem ? t(`nav.${navItem.id}`) : '';
+  const _pageLabel = pageLabelKey ? t(pageLabelKey) : navItem ? t(`nav.${navItem.id}`) : '';
 
   const btnBase: React.CSSProperties = { width: 36, height: 36, minWidth: 36, minHeight: 36, borderRadius: 18, border: 'none', background: 'transparent', color: C.sub, fontSize: 12, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit', position: 'relative', transition: 'background 0.15s cubic-bezier(0.2,0.8,0.4,1), transform 0.15s ease', flexShrink: 0 };
 

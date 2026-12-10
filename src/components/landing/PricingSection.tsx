@@ -217,7 +217,7 @@ export function PricingSection() {
             margin: "0 auto",
           }}
         >
-          {plans.map((plan, i) => (
+          {plans.map((plan, _i) => (
             <div
               key={plan.name}
               className="tf-reveal tf-pricing-card"

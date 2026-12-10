@@ -227,7 +227,6 @@ export default function FreeToolsPage() {
                 <div style={{ position: "absolute", width: 60, height: 60, borderRadius: "50%", background: "rgba(255,255,255,0.06)", top: -15, right: -5 }} className="tf-float-shape" />
                 <div style={{ position: "absolute", width: 30, height: 30, borderRadius: "50%", background: "var(--bg-secondary)", bottom: -8, left: "20%" }} className="tf-float-shape-rev" />
                 <div style={{ position: "relative", zIndex: 0 }}>{tool.icon}</div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/images/tools/${tool.href.split("/").pop()}.svg`}
                   alt=""

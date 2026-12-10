@@ -257,7 +257,6 @@ export const referralRouter = router({
       const updatedClaimed = [...(user.claimedMilestones ?? []), milestone];
 
       // Use a transaction to atomically update claimedMilestones and grant credits
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await ctx.db.$transaction(async (tx: any) => {
         // Mark milestone as claimed
         await tx.user.update({

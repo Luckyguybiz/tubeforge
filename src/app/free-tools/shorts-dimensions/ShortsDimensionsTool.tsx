@@ -153,7 +153,6 @@ export function ShortsDimensionsTool() {
                 >
                   <div style={{ width: 60, height: 4, borderRadius: 2, background: "rgba(255,255,255,0.3)" }} />
                 </div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageUrl}
                   alt="Shorts preview"

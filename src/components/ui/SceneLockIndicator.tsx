@@ -13,7 +13,7 @@ import { useThemeStore } from '@/stores/useThemeStore';
    ═══════════════════════════════════════════════════════════════════ */
 
 export function SceneLockIndicator({ sceneId }: { sceneId: string }) {
-  const C = useThemeStore((s) => s.theme);
+  const _C = useThemeStore((s) => s.theme);
   const sceneLocks = usePresenceStore((s) => s.sceneLocks);
   const selfUser = usePresenceStore((s) => s.selfUser);
 

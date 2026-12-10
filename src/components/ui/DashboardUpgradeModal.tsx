@@ -3,13 +3,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { trpc } from '@/lib/trpc';
-import { toast } from '@/stores/useNotificationStore';
 import { Z_INDEX } from '@/lib/constants';
 
 /* ── localStorage helpers (graceful fallback) ──────────── */
 
 const STORAGE_KEY = 'tubeforge_upgrade_modal_seen';
-const COUNTDOWN_KEY = 'tubeforge_upgrade_modal_deadline';
+const _COUNTDOWN_KEY = 'tubeforge_upgrade_modal_deadline';
 
 function safeGetItem(key: string): string | null {
   try {

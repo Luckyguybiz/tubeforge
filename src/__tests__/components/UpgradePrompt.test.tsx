@@ -5,7 +5,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 // Must mock stores and trpc before imports
 vi.mock('@/stores/useThemeStore', () => ({

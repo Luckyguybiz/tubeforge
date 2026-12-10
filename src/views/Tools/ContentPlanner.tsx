@@ -145,7 +145,7 @@ export function ContentPlanner({ embedded }: { embedded?: boolean } = {}) {
     contentItems, ideas, templates,
     filterStatus, filterType, sortOption,
     addContentItem, updateContentItem, deleteContentItem,
-    addIdea, updateIdea, deleteIdea, promoteIdea,
+    addIdea, updateIdea: _updateIdea, deleteIdea, promoteIdea,
     setFilterStatus, setFilterType, setSortOption,
     getItemsForDate, getFilteredItems,
   } = store;

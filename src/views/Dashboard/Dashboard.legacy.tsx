@@ -138,7 +138,7 @@ const FEATURE_ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
-const FREE_TOOL_META = [
+const _FREE_TOOL_META = [
   { titleKey: 'dashboard.tool.titleGenerator', href: '/free-tools/title-generator' },
   { titleKey: 'dashboard.tool.descriptionGenerator', href: '/free-tools/description-generator' },
   { titleKey: 'dashboard.tool.tagGenerator', href: '/free-tools/tag-generator' },

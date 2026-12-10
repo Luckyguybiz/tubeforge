@@ -1,7 +1,7 @@
 // This page intentionally uses dark theme (renders without app layout).
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
@@ -9,13 +9,11 @@ import {
   Users as UsersIcon,
   TrendingUp,
   Clock as ClockIcon,
-  ImageIcon,
   Search,
   Check,
   ArrowRight,
   ArrowLeft,
   Crown,
-  Zap,
   Rocket,
   PartyPopper,
 } from "lucide-react";
@@ -74,7 +72,7 @@ function ToolMark({ id, selected }: { id: string; selected: boolean }) {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: _session } = useSession();
 
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<QuizAnswers>({});

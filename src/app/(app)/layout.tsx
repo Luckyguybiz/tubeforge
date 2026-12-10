@@ -328,7 +328,7 @@ const TABS: TabDef[] = [
 
 function MobileBottomTabs({
   pathname,
-  C,
+  C: _C,
   t,
 }: {
   pathname: string;

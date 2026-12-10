@@ -901,7 +901,6 @@ function ReferralContent() {
                     flexShrink: 0,
                     padding: 8,
                   }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={qrDataUrl} alt="Referral QR Code" decoding="async" style={{ width: '100%', height: '100%', borderRadius: 8 }} />
                   </div>
                   <div style={{ flex: 1 }}>

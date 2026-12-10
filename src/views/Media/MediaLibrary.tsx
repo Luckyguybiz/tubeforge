@@ -61,7 +61,7 @@ function fileIcon(type: string) {
 
 export function MediaLibrary() {
   const t = useLocaleStore((s) => s.t);
-  const planInfo = usePlanLimits();
+  const _planInfo = usePlanLimits();
 
   const [tab, setTab] = useState<TabId>("my");
   const [search, setSearch] = useState("");
@@ -565,7 +565,7 @@ function Pagination({
   pages,
   onPrev,
   onNext,
-  t,
+  t: _t,
   infinite,
 }: {
   page: number;

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { uid } from '@/lib/utils';
 import { HistoryManager } from '@/lib/history';
-import { CANVAS_W, CANVAS_H, CANVAS_DEFAULT_BG, CANVAS_DEFAULT_DRAW_COLOR, CANVAS_DEFAULT_DRAW_SIZE, CANVAS_ZOOM_MIN, CANVAS_ZOOM_MAX, STICKY_NOTE_COLOR, STICKY_NOTE_TEXT_COLOR } from '@/lib/constants';
+import { CANVAS_W, CANVAS_H, CANVAS_DEFAULT_BG, CANVAS_DEFAULT_DRAW_COLOR, CANVAS_DEFAULT_DRAW_SIZE, CANVAS_ZOOM_MIN, CANVAS_ZOOM_MAX, STICKY_NOTE_COLOR } from '@/lib/constants';
 import { SHAPE_PATHS } from '@/lib/element-presets';
 import type { CanvasElement, AIResult } from '@/lib/types';
 
@@ -596,7 +596,7 @@ export const useThumbnailStore = create<ThumbnailState>((set, get) => ({
   },
 
   pasteStyle: () => {
-    const { copiedStyle, selIds, els } = get();
+    const { copiedStyle, selIds, els: _els } = get();
     if (!copiedStyle || selIds.length === 0) return;
     get().pushHistory();
     // Text-specific properties that should not be applied to non-text elements

@@ -23,7 +23,7 @@ vi.mock('@/lib/logger', () => ({
 
 /* ── Replicate webhook delivery logic ─────────────────────────── */
 
-const DELIVERY_TIMEOUT_MS = 5_000;
+const _DELIVERY_TIMEOUT_MS = 5_000;
 const MAX_RETRIES = 1;
 
 type WebhookEvent = 'video.completed' | 'project.created';

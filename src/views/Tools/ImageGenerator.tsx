@@ -64,7 +64,7 @@ let _idCounter = 0;
 export function ImageGenerator() {
   const C = useThemeStore((s) => s.theme);
   const t = useLocaleStore((s) => s.t);
-  const { canUseAI, remainingAI, plan } = usePlanLimits();
+  const { canUseAI, remainingAI, plan: _plan } = usePlanLimits();
 
   const [prompt, setPrompt] = useState('');
   const [style, setStyle] = useState<StyleId>('realistic');
@@ -334,7 +334,6 @@ export function ImageGenerator() {
                   border: `1px solid ${C.border}`,
                   background: C.surface,
                 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={activeImage.url}
                     alt={activeImage.prompt}
@@ -504,7 +503,6 @@ export function ImageGenerator() {
                       transition: 'all 0.2s ease',
                     }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={img.url}
                       alt={img.prompt}

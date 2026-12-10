@@ -4,8 +4,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 export function WaitingGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
-  const [gameOver, setGameOver] = useState(false);
-  const [started, setStarted] = useState(false);
+  const [_gameOver, setGameOver] = useState(false);
+  const [_started, setStarted] = useState(false);
 
   const playerY = useRef(0);
   const velocity = useRef(0);

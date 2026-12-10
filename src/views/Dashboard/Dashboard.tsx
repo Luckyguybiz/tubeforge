@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { useThemeStore } from "@/stores/useThemeStore";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { trpc } from "@/lib/trpc";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -20,8 +19,6 @@ import {
   Users,
   FolderOpen,
   Sparkles,
-  Wand2,
-  Video,
   Search,
   Calendar,
   Image as ImageIcon,

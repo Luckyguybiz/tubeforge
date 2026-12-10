@@ -113,7 +113,7 @@ describe('ToolPageShell', () => {
         <div>Content</div>
       </ToolPageShell>,
     );
-    const withoutSVGs = withoutCS.querySelectorAll('svg').length;
+    const _withoutSVGs = withoutCS.querySelectorAll('svg').length;
     const withoutDivs = withoutCS.querySelectorAll('div').length;
 
     const { container: withCS } = render(
@@ -121,7 +121,7 @@ describe('ToolPageShell', () => {
         <div>Content</div>
       </ToolPageShell>,
     );
-    const withSVGs = withCS.querySelectorAll('svg').length;
+    const _withSVGs = withCS.querySelectorAll('svg').length;
     const withDivs = withCS.querySelectorAll('div').length;
 
     // comingSoon adds a banner section with additional SVG and divs

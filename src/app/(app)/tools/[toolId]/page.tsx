@@ -13,7 +13,7 @@ interface Props {
   params: Promise<{ toolId: string }>;
 }
 
-function ComingSoon({ toolId }: { toolId: string }) {
+function ComingSoon({ toolId: _toolId }: { toolId: string }) {
   const C = useThemeStore((s) => s.theme);
   return (
     <div

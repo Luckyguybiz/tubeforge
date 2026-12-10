@@ -28,7 +28,6 @@ vi.mock('@/lib/logger', () => ({
 
 /* ── Types ────────────────────────────────────────────────────── */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 type MockDb = Record<string, any>;
 
 interface WebhookEvent {

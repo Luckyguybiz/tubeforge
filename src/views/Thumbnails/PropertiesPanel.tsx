@@ -1005,7 +1005,7 @@ function FontPicker({ C, value, onChange, inputStyle, labelStyle }: { C: Theme; 
 }
 
 // C1: Position inputs
-const PositionInputs = memo(function PositionInputs({ C, x, y, onChange, inputStyle, labelStyle }: { C: Theme; x: number; y: number; onChange: (p: Partial<CanvasElement>) => void; inputStyle: React.CSSProperties; labelStyle: React.CSSProperties }) {
+const PositionInputs = memo(function PositionInputs({ C: _C, x, y, onChange, inputStyle, labelStyle }: { C: Theme; x: number; y: number; onChange: (p: Partial<CanvasElement>) => void; inputStyle: React.CSSProperties; labelStyle: React.CSSProperties }) {
   return (
     <div style={{ display: 'flex', gap: 6 }}>
       <div style={{ flex: 1 }}><div style={labelStyle}>X</div><input type="number" value={Math.round(x)} onChange={(e) => onChange({ x: +e.target.value })} style={inputStyle} /></div>
@@ -1438,7 +1438,7 @@ function InlineColorSwatch({ C, value, onChange, width = 28, height = 24 }: { C:
 }
 
 // Element Notes/Comments — collapsible note field per element
-function ElementNotes({ C, el, updEl, labelStyle, inputStyle }: { C: Theme; el: CanvasElement; updEl: (id: string, patch: Partial<CanvasElement>) => void; labelStyle: React.CSSProperties; inputStyle: React.CSSProperties }) {
+function ElementNotes({ C, el, updEl, labelStyle: _labelStyle, inputStyle }: { C: Theme; el: CanvasElement; updEl: (id: string, patch: Partial<CanvasElement>) => void; labelStyle: React.CSSProperties; inputStyle: React.CSSProperties }) {
   const [expanded, setExpanded] = useState(!!el.note);
 
   return (
@@ -1921,7 +1921,7 @@ function EffectsSection({ C, sel, updEl, pushHistory, labelStyle }: {
 
 
 // Blend Mode dropdown
-function BlendModeSelect({ C, value, onChange, labelStyle, inputStyle }: { C: Theme; value: string | undefined; onChange: (v: string) => void; labelStyle: React.CSSProperties; inputStyle: React.CSSProperties }) {
+function BlendModeSelect({ C: _C, value, onChange, labelStyle, inputStyle }: { C: Theme; value: string | undefined; onChange: (v: string) => void; labelStyle: React.CSSProperties; inputStyle: React.CSSProperties }) {
   return (
     <div>
       <div style={labelStyle}>Blend Mode</div>
@@ -2243,7 +2243,7 @@ const LOCK_ICON = <svg width="13" height="13" viewBox="0 0 24 24" fill="none" st
 const UNLOCK_ICON = <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg>;
 const TRASH_ICON = <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>;
 
-const LayersPanel = memo(function LayersPanel({ els, selId, selIds, setSelId, delEl, updEl, C }: {
+const LayersPanel = memo(function LayersPanel({ els, selId: _selId, selIds, setSelId, delEl, updEl, C }: {
   els: CanvasElement[];
   selId: string | null;
   selIds: string[];

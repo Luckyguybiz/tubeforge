@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 export type MockFn = ReturnType<typeof vi.fn> & ((...args: any[]) => any);
 export type MockDb = Record<string, any>;
 

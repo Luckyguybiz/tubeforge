@@ -148,7 +148,7 @@ describe('Shape paths', () => {
   });
 
   it('all shape paths should be non-empty SVG path strings', () => {
-    for (const [key, path] of Object.entries(SHAPE_PATHS)) {
+    for (const [_key, path] of Object.entries(SHAPE_PATHS)) {
       expect(typeof path).toBe('string');
       expect(path.length).toBeGreaterThan(0);
       expect(path).toMatch(/^M/); // SVG paths start with M (moveto)

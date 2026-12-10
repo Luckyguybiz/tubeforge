@@ -131,7 +131,7 @@ export function BackgroundRemover() {
       setResultUrl(url);
       setProcessed(true);
       setViewMode('result');
-    } catch (err) {
+    } catch {
       setError(t('tools.bgRemover.processingError') || 'Processing failed. Please try another image.');
     } finally {
       setProcessing(false);

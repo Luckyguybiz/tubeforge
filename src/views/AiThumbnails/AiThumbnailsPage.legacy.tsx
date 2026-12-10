@@ -18,9 +18,9 @@ type TabId = 'scratch' | 'swap';
 type FormatId = '16:9' | '9:16';
 type StyleId = 'realistic' | 'anime' | 'cinematic' | 'minimalist' | '3d' | 'popart';
 
-const STYLE_OPTIONS: StyleId[] = ['realistic', 'cinematic', 'anime', 'minimalist', '3d', 'popart'];
+const _STYLE_OPTIONS: StyleId[] = ['realistic', 'cinematic', 'anime', 'minimalist', '3d', 'popart'];
 
-const LOCALE_TO_SPEECH_LANG: Record<Locale, string> = {
+const _LOCALE_TO_SPEECH_LANG: Record<Locale, string> = {
   en: 'en-US',
   ru: 'ru-RU',
   kk: 'kk-KZ',
@@ -91,7 +91,6 @@ interface SpeechRecognitionInstance {
 }
 
 function createRecognition(): SpeechRecognitionInstance | null {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const w = window as any;
   const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
   if (!SR) return null;
@@ -138,7 +137,7 @@ export function AiThumbnailsPage() {
   /* ── State ──────────────────────────────────────── */
   const [tab, setTab] = useState<TabId>('scratch');
   const [prompt, setPrompt] = useState('');
-  const [style, setStyle] = useState<StyleId>('realistic');
+  const [style, _setStyle] = useState<StyleId>('realistic');
   const [count, setCount] = useState<1 | 2 | 3>(1);
   const [format, setFormat] = useState<FormatId>('16:9');
   const [selectedImage, setSelectedImage] = useState<GeneratedImage | null>(null);
@@ -536,7 +535,6 @@ export function AiThumbnailsPage() {
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {uploadedPhoto && (
                   <div style={{ position: 'relative', width: 56, height: 56 }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={uploadedPhoto} alt="Face" style={{ width: 56, height: 56, borderRadius: 10, objectFit: 'cover', border: `2px solid ${ACCENT}` }} />
                     <button
                       onClick={() => setUploadedPhoto(null)}
@@ -968,7 +966,6 @@ export function AiThumbnailsPage() {
           ) : selectedImage ? (
             /* ═══ Generated result ═══ */
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: theme.bg }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedImage.url}
                 alt={selectedImage.prompt}
@@ -1034,7 +1031,6 @@ export function AiThumbnailsPage() {
                       boxShadow: isActive ? `0 0 10px ${ACCENT_GLOW}` : 'none',
                     }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={img.url} alt={`Variant ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   </button>
                 );
@@ -1061,7 +1057,6 @@ export function AiThumbnailsPage() {
                       background: theme.bg, outline: 'none', transition: 'all 0.2s ease',
                     }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={img.url} alt={img.prompt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                   </button>
                 );
@@ -1170,7 +1165,6 @@ export function AiThumbnailsPage() {
                         cursor: 'pointer', background: '#000', outline: 'none', transition: 'all 0.2s ease',
                       }}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={item.imageUrl} alt={item.prompt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     </button>
                   ))}

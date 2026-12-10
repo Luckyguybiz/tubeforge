@@ -26,7 +26,6 @@ import {
   Clapperboard,
   ImageOff,
   Volume2,
-  Download,
   RefreshCw,
   Sliders,
   Zap,

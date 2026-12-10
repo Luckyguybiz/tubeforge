@@ -16,7 +16,6 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 // ── Mocks ────────────────────────────────────────────────────
 
@@ -119,7 +118,7 @@ function mockBrokenLocalStorage() {
 // ── Imports (after mocks) ────────────────────────────────────
 
 import React from 'react';
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 
 import { DashboardUpgradeModal } from '@/components/ui/DashboardUpgradeModal';
 

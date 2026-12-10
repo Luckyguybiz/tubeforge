@@ -246,7 +246,7 @@ function analyzeImage(img: HTMLImageElement): AnalysisResult {
   };
 }
 
-function ScoreBar({ score, label }: { score: number; label: string }) {
+function ScoreBar({ score, label: _label }: { score: number; label: string }) {
   const color = score >= 80 ? "#34c759" : score >= 60 ? "#ff9f0a" : "#ff3b30";
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -366,7 +366,6 @@ export function ThumbnailCheckerTool() {
         />
         {imageUrl ? (
           <div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageUrl}
               alt="Uploaded thumbnail"

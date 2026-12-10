@@ -50,7 +50,7 @@ export function ThumbnailEditor({ projectId }: { projectId: string | null }) {
   const panStart = useRef({ x: 0, y: 0, px: 0, py: 0 });
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
   const canvasAreaRef = useRef<HTMLDivElement>(null);
-  const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const [_showDownloadMenu, setShowDownloadMenu] = useState(false);
   const [showSizeMenu, setShowSizeMenu] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -446,7 +446,7 @@ export function ThumbnailEditor({ projectId }: { projectId: string | null }) {
       // --- Smart spacing guides (equal-distance indicators) ---
       const SPACING_THRESH = 3;
       const others = els.filter((o) => o.id !== curDrag.id && o.type !== 'line' && o.type !== 'arrow' && o.type !== 'path' && o.visible !== false);
-      const dragL = nx, dragR = nx + dragEl.w, dragT = ny, dragB = ny + dragEl.h;
+      const _dragL = nx, _dragR = nx + dragEl.w, _dragT = ny, _dragB = ny + dragEl.h;
       const newSpacing: { axis: 'h' | 'v'; x: number; y: number; length: number; gap: number }[] = [];
 
       // Horizontal spacing: find pairs of elements with matching gaps on the horizontal axis
@@ -2535,7 +2535,7 @@ function QuickActionsBar({ C, selIds }: { C: ReturnType<typeof useThemeStore.get
 }
 
 /** AI Auto Arrange Button — sends elements to GPT for optimized layout */
-function AutoArrangeButton({ C, btnStyle, hover }: {
+function AutoArrangeButton({ C, btnStyle, hover: _hover }: {
   C: ReturnType<typeof useThemeStore.getState>['theme'];
   btnStyle: React.CSSProperties;
   hover: (e: React.MouseEvent, on: boolean) => void;
@@ -2793,7 +2793,7 @@ function ZoomPresetsDropdown({ zoom, C, smoothZoomRef }: {
 }
 
 /** Custom guide line — draggable magenta guide rendered on the canvas */
-function CustomGuideLineView({ guide, canvasW, canvasH, zoom, C }: {
+function CustomGuideLineView({ guide, canvasW, canvasH, zoom, C: _C }: {
   guide: { id: string; type: 'h' | 'v'; position: number };
   canvasW: number;
   canvasH: number;

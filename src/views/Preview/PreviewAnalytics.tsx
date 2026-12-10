@@ -135,7 +135,7 @@ function ActivityChart({
           width: '100%',
         }}
       >
-        {data.map((d, i) => {
+        {data.map((d, _i) => {
           const createdH = (d.created / maxVal) * 100;
           const updatedH = (d.updated / maxVal) * 100;
           const total = d.created + d.updated;

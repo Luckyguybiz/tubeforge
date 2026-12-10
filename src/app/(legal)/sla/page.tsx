@@ -2,7 +2,7 @@
 export default function SlaPage() {
 
 
-  const planCardStyle = (gradient: string): React.CSSProperties => ({
+  const planCardStyle = (_gradient: string): React.CSSProperties => ({
     padding: '24px',
     borderRadius: 16,
     border: `1px solid ${'var(--color-border)'}`,

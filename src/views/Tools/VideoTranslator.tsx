@@ -63,7 +63,7 @@ export function VideoTranslator() {
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState<PipelineStatus | ''>('');
   const [resultUrl, setResultUrl] = useState('');
-  const [jobId, setJobId] = useState('');
+  const [_jobId, setJobId] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   /* ── Refs ── */

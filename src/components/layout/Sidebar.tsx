@@ -298,7 +298,7 @@ function getNavGroups(t: (key: string) => string): NavGroup[] {
 
 /* ── Icon-to-gradient mapping ──────────────────────────────────────── */
 
-const ICON_GRADIENTS: Record<string, [string, string]> = {
+const _ICON_GRADIENTS: Record<string, [string, string]> = {
   dashboard: ['accent', 'pink'],
   editor: ['blue', 'cyan'],
   metadata: ['purple', 'blue'],

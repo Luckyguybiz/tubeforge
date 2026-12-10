@@ -30,7 +30,7 @@ const REMOVAL_METHODS: { id: RemovalMethod; label: string; desc: string }[] = [
 function boxBlur(imageData: ImageData, radius: number): ImageData {
   const { width, height, data } = imageData;
   const out = new Uint8ClampedArray(data);
-  const kSize = radius * 2 + 1;
+  const _kSize = radius * 2 + 1;
 
   // Horizontal pass
   for (let y = 0; y < height; y++) {

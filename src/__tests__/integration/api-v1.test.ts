@@ -58,7 +58,6 @@ vi.mock('@/server/db', () => ({
 
 /* ── Replicate API route logic ──────────────────────────────── */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 const { rateLimit } = await import('@/lib/rate-limit');
 const { lookupApiKey, incrementApiUsage } = await import('@/lib/api-keys');
@@ -171,7 +170,7 @@ async function handlePOST(req: MockRequest): Promise<JsonResponse> {
     return jsonResponse({ error: 'Unauthorized. Provide a valid Bearer token in the Authorization header.' }, 401);
   }
 
-  const { success, remaining, reset } = await rateLimit({ identifier: `api:v1:${userId}`, limit: 60, window: 60 });
+  const { success, remaining, reset: _reset } = await rateLimit({ identifier: `api:v1:${userId}`, limit: 60, window: 60 });
   if (!success) {
     return jsonResponse(
       { error: 'Rate limit exceeded. Max 60 requests per minute.' },

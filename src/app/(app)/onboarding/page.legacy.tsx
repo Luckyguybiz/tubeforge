@@ -92,7 +92,7 @@ function formatCountdown(seconds: number): string {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: _session } = useSession();
 
   const [step, setStep] = useState(0); // 0-3 = quiz, 4 = offer
   const [answers, setAnswers] = useState<QuizAnswers>({});

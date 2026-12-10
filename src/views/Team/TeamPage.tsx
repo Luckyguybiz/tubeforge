@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { trpc } from "@/lib/trpc";
@@ -23,7 +23,6 @@ import {
   Loader2,
   Plus,
   AlertTriangle,
-  Sparkles,
   Check,
 } from "lucide-react";
 

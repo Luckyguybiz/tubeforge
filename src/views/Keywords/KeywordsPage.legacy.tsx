@@ -870,9 +870,7 @@ interface ColumnDef {
   label: string;
   flex: number;
   align?: 'left' | 'center' | 'right';
-  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   format?: (v: any) => string;
-  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   render?: (v: any) => React.ReactNode;
 }
 
@@ -883,7 +881,6 @@ function KeywordTable({
   isDark,
 }: {
   columns: ColumnDef[];
-  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   rows: Record<string, any>[];
   C: ReturnType<typeof useThemeStore.getState>['theme'];
   isDark: boolean;
