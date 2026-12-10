@@ -204,14 +204,14 @@ export const es: HelpCopy = {
       steps: [
         'En el estudio abre Canales y pulsa Conectar en la sección Mastodon.',
         'Inicia sesión en mastodon.social y permite el acceso a tu perfil, a la subida de archivos multimedia y a la publicación.',
-        'Volverás al estudio y la cuenta aparecerá en la sección Mastodon como mastodon.social · # seguido de su número.',
+        'Volverás al estudio y la cuenta aparecerá en la sección Mastodon con su nombre, por ejemplo @nombre@mastodon.social.',
         'Para publicar, abre Programar vídeo debajo de la cuenta. Elige el vídeo, escribe el texto (hasta 500 caracteres) y la descripción del vídeo (hasta 1500 caracteres), indica una hora con al menos 5 minutos de margen y elige la audiencia: Seguidores, Sin listar o Público. Al principio está seleccionada la opción Seguidores.',
         'Pulsa Preparar vídeo y espera a que termine la subida. Después pulsa Confirmar programación. Tienes 30 minutos entre un paso y otro.',
       ],
       check: [
-        'En la sección Mastodon hay una línea que empieza por mastodon.social · #. El estudio muestra ahí el número de la cuenta, sin su nombre de usuario, así que antes de conectar comprueba que en mastodon.social tienes abierta la cuenta correcta.',
+        'En la sección Mastodon hay una línea con el nombre de la cuenta, por ejemplo @nombre@mastodon.social. El estudio pide el nombre a mastodon.social cada vez que abres Canales. Si no llega respuesta, la línea muestra mastodon.social · # y el número de la cuenta.',
         'Después de Confirmar programación, el estudio muestra Programado con la fecha y el número de la publicación programada.',
-        'La programación la guarda el propio mastodon.social, por eso el vídeo no aparece en el calendario ni en Historial del estudio. Para anularla, pulsa Cancelar vídeo programado debajo de esa línea. El botón sigue ahí hasta que pulses Volver a empezar, salgas de Canales o recargues la página.',
+        'La programación la guarda el propio mastodon.social, por eso el vídeo no aparece en el calendario ni en Historial del estudio. Para anularla, pulsa Cancelar vídeo programado. Para programar otro vídeo, pulsa Volver a empezar: los vídeos que siguen en espera pasan a la lista Programado, debajo del formulario, y siguen ahí después de recargar la página. La lista se guarda en este navegador, así que un vídeo programado desde otro dispositivo se cancela en el propio mastodon.social.',
       ],
       errors: [
         { problem: 'El canal ya está vinculado a otro perfil de TubeForge.', fix: 'Esta cuenta de mastodon.social está conectada en otro perfil de TubeForge. Desconéctala allí y después conéctala aquí.' },

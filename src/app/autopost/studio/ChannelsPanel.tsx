@@ -4,6 +4,8 @@ import type { StudioLanguage } from '../market-locales';
 import { useEffect, useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { MastodonComposer } from './MastodonComposer';
+import { forgetScheduled } from './mastodon-scheduled';
+import { useMastodonNames } from './useMastodonNames';
 import { VimeoComposer } from './VimeoComposer';
 import { VimeoIcon } from './VimeoIcon';
 import { TelegramPanel } from './TelegramPanel';
@@ -169,6 +171,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<'mastodon' | 'vimeo' | null>(null);
   const [asking, setAsking] = useState<{ text: string; run: () => void } | null>(null);
+  const mastodonNames = useMastodonNames(data.mastodon?.accountIds ?? []);
+  const mastodonName = (id: string) => mastodonNames[id] ? '@' + mastodonNames[id] + '@mastodon.social' : null;
   function disconnect(platform: 'mastodon' | 'vimeo', accountId: string) {
     if (removing) return;
     const text = (platform === 'vimeo' ? vimeoCopy : mastodonCopy)[lang].confirmRemove;
@@ -179,6 +183,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
     setRemoveError(null);
     try {
       await studioRequest('/'+platform+'/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accountId }) });
+      if (platform === 'mastodon') forgetScheduled(accountId);
       refresh();
     } catch { setRemoveError(platform); }
     finally { setRemoving(null); }
@@ -311,9 +316,9 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
       </div>
       <p className="text-sm text-[#526078]">{mastodonCopy[lang].access}</p>
       <ul className="divide-y divide-[#e5eaf1]">{data.mastodon.accountIds.map(id => <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-        <span className="break-all text-sm">{id.replace('mastodon.social:', 'mastodon.social · #')}</span>
+        <span className="break-all text-sm">{mastodonName(id) ?? id.replace('mastodon.social:', 'mastodon.social · #')}</span>
         <button type="button" disabled={!!removing} onClick={() => void disconnect('mastodon', id)}
-          aria-label={mastodonCopy[lang].disconnect + ' ' + id} className={'min-h-11 text-sm font-semibold text-[#214bbb] ' + focus}>{mastodonCopy[lang].disconnect}</button>
+          aria-label={mastodonCopy[lang].disconnect + ' ' + (mastodonName(id) ?? id)} className={'min-h-11 text-sm font-semibold text-[#214bbb] ' + focus}>{mastodonCopy[lang].disconnect}</button>
         {data.mastodon?.canConnect && <MastodonComposer accountId={id} lang={lang} />}
       </li>)}</ul>
       {removeError === 'mastodon' && <p role="alert" className="text-sm text-rose-800">{mastodonCopy[lang].error}</p>}

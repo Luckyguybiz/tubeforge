@@ -204,14 +204,14 @@ export const de: HelpCopy = {
       steps: [
         'Öffne im Studio Kanäle und klicke im Bereich Mastodon auf Verbinden.',
         'Melde dich auf mastodon.social an und erlaube den Zugriff auf dein Profil, das Hochladen von Medien und das Veröffentlichen von Beiträgen.',
-        'Du kehrst ins Studio zurück und das Konto erscheint im Bereich Mastodon als mastodon.social · # mit seiner Nummer.',
+        'Du kehrst ins Studio zurück und das Konto erscheint im Bereich Mastodon mit seinem Namen, zum Beispiel @name@mastodon.social.',
         'Zum Posten öffnest du unter dem Konto Video planen. Wähle das Video, schreibe den Beitragstext (bis 500 Zeichen) und die Videobeschreibung (bis 1500 Zeichen), lege einen Zeitpunkt mindestens 5 Minuten in der Zukunft fest und wähle die Sichtbarkeit: Follower, Nicht gelistet oder Öffentlich. Anfangs ist Follower ausgewählt.',
         'Klicke auf Video vorbereiten und warte, bis der Upload fertig ist. Klicke danach auf Planung bestätigen. Zwischen beiden Schritten hast du 30 Minuten Zeit.',
       ],
       check: [
-        'Im Bereich Mastodon steht eine Zeile, die mit mastodon.social · # beginnt. Das Studio zeigt dort die Nummer des Kontos ohne den Benutzernamen. Prüfe deshalb vor dem Verbinden, dass auf mastodon.social das richtige Konto geöffnet ist.',
+        'Im Bereich Mastodon steht eine Zeile mit dem Namen des Kontos, zum Beispiel @name@mastodon.social. Das Studio fragt den Namen bei mastodon.social ab, sobald du Kanäle öffnest. Kommt keine Antwort, zeigt die Zeile mastodon.social · # und die Nummer des Kontos.',
         'Nach Planung bestätigen zeigt das Studio Geplant mit dem Datum und der Nummer des geplanten Beitrags.',
-        'Den Zeitplan speichert mastodon.social selbst, deshalb erscheint das Video weder im Kalender noch im Verlauf des Studios. Zum Absagen klickst du unter dieser Zeile auf Geplantes Video absagen. Die Schaltfläche bleibt, bis du auf Neu beginnen klickst, Kanäle verlässt oder die Seite neu lädst.',
+        'Den Zeitplan speichert mastodon.social selbst, deshalb erscheint das Video weder im Kalender noch im Verlauf des Studios. Zum Absagen klickst du auf Geplantes Video absagen. Für ein weiteres Video klickst du auf Neu beginnen: Videos, die noch warten, wandern in die Liste Geplant unter dem Formular und bleiben dort auch nach dem Neuladen der Seite. Die Liste wird in diesem Browser gespeichert, ein auf einem anderen Gerät geplantes Video sagst du deshalb direkt auf mastodon.social ab.',
       ],
       errors: [
         { problem: 'Der Kanal ist bereits mit einem anderen TubeForge-Profil verbunden.', fix: 'Dieses mastodon.social-Konto ist mit einem anderen TubeForge-Profil verbunden. Trenne es dort und verbinde es danach hier.' },

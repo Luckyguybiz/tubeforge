@@ -222,14 +222,14 @@ export const en: HelpCopy = {
       steps: [
         'In the studio open Channels and press Connect in the Mastodon section.',
         'Sign in on mastodon.social and allow access to your profile, to uploading media and to publishing posts.',
-        'You return to the studio and the account appears in the Mastodon section as mastodon.social · # followed by its number.',
+        'You return to the studio and the account appears in the Mastodon section under its name, for example @name@mastodon.social.',
         'To post, open Schedule a video under the account. Choose the video, write the caption (up to 500 characters) and the video description (up to 1500 characters), set a time at least 5 minutes ahead and choose the audience: Followers, Unlisted or Public. Followers is selected at the start.',
         'Press Prepare video and wait for the upload to finish, then press Confirm schedule. You have 30 minutes between the two steps.',
       ],
       check: [
-        'The Mastodon section has a line that starts with mastodon.social · #. The studio shows the number of the account there and does not show its username, so before you connect make sure the right account is open on mastodon.social.',
+        'The Mastodon section has a line with the name of the account, for example @name@mastodon.social. The studio asks mastodon.social for the name each time you open Channels. If no answer comes, the line shows mastodon.social · # and the number of the account.',
         'After Confirm schedule the studio shows Scheduled with the date and the number of the scheduled post.',
-        'The schedule is kept by mastodon.social itself, so the video does not appear in the calendar or in History of the studio. To call it off, press Cancel scheduled video under that line. The button stays until you press Start again, leave Channels or reload the page.',
+        'The schedule is kept by mastodon.social itself, so the video does not appear in the calendar or in History of the studio. To call it off, press Cancel scheduled video. To schedule one more video, press Start again: videos that are still waiting move to the Scheduled list under the form and stay there after you reload the page. The list is kept in this browser, so a video scheduled from another device is cancelled on mastodon.social itself.',
       ],
       errors: [
         { problem: 'This channel is already linked to a different TubeForge profile.', fix: 'This mastodon.social account is connected in another TubeForge profile. Disconnect it there, then connect it here.' },
@@ -451,14 +451,14 @@ export const ru: HelpCopy = {
       steps: [
         'В студии откройте «Каналы» и нажмите «Подключить» в блоке Mastodon.',
         'Войдите на mastodon.social и разрешите доступ к профилю, загрузке медиафайлов и публикации постов.',
-        'Вы вернётесь в студию, аккаунт появится в блоке Mastodon строкой mastodon.social · # с номером.',
+        'Вы вернётесь в студию, аккаунт появится в блоке Mastodon под своим именем, например @name@mastodon.social.',
         'Чтобы опубликовать ролик, раскройте «Запланировать ролик» под аккаунтом. Выберите видео, напишите текст поста (до 500 символов) и описание видео (до 1500 символов), укажите время минимум на 5 минут позже текущего и выберите аудиторию: «Подписчики», «Без показа в общих лентах» или «Все». Изначально выбраны «Подписчики».',
         'Нажмите «Подготовить видео» и дождитесь конца загрузки, затем нажмите «Подтвердить расписание». На второй шаг есть 30 минут.',
       ],
       check: [
-        'В блоке Mastodon есть строка, которая начинается с mastodon.social · #. Студия показывает в ней номер аккаунта без имени пользователя, поэтому перед подключением убедитесь, что на mastodon.social открыт нужный аккаунт.',
+        'В блоке Mastodon есть строка с именем аккаунта, например @name@mastodon.social. Имя студия запрашивает у mastodon.social каждый раз, когда вы открываете «Каналы». Если ответ не пришёл, в строке будет mastodon.social · # и номер аккаунта.',
         'После «Подтвердить расписание» студия пишет «Запланировано», дату и номер запланированного поста.',
-        'Расписание хранит сам mastodon.social, поэтому ролика не будет в календаре и «Истории» студии. Чтобы отменить публикацию, нажмите «Отменить запланированный ролик» под этой строкой. Кнопка остаётся, пока вы не нажмёте «Начать заново», не уйдёте из «Каналов» или не обновите страницу.',
+        'Расписание хранит сам mastodon.social, поэтому ролика не будет в календаре и «Истории» студии. Чтобы отменить публикацию, нажмите «Отменить запланированный ролик». Чтобы запланировать ещё один ролик, нажмите «Начать заново»: ролики, которые ждут выхода, перейдут в список «Запланировано» под формой и останутся там после обновления страницы. Список хранится в этом браузере, поэтому ролик, запланированный с другого устройства, отменяется в самом mastodon.social.',
       ],
       errors: [
         { problem: 'Этот канал уже связан с другим профилем TubeForge.', fix: 'Этот аккаунт mastodon.social подключён в другом профиле TubeForge. Отключите его там, затем подключите здесь.' },

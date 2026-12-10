@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { StudioChannel } from '@/app/autopost/studio/studio-api';
 import { ChannelRail, ChannelsPanel } from '@/app/autopost/studio/ChannelsPanel';
@@ -18,7 +18,7 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.localStorage.clear(); });
 const confirmInDialog = async () => {
   await act(async () => { fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Disconnect' })); });
 };
@@ -120,8 +120,14 @@ const mastodonPanel = (lang: (typeof studioLanguages)[number], refresh = () => {
     mastodon: { canConnect: false, accountIds: ['mastodon.social:42'] } }}
   connect={() => {}} opening={null} create={() => {}} refresh={refresh} onRulesSaved={() => {}} />);
 
+/** The panel asks mastodon.social for the name of the account when the list opens; without a name the number stays. */
+const mastodonFetch = (name: string | null = null) => vi.fn(async (...[url]: [string, RequestInit?]) => /\/mastodon\/profile$/.test(url)
+  ? new Response(JSON.stringify(name ? { acct: name } : { error: { code: 'provider_error', message: 'No name' } }), { status: name ? 200 : 502 })
+  : new Response(JSON.stringify({ disconnected: true }), { status: 200 }));
+const disconnects = (fetch: ReturnType<typeof mastodonFetch>) => fetch.mock.calls.filter(call => /\/mastodon\/disconnect$/.test(call[0]));
+
 it('asks before it disconnects a Mastodon account and says what the studio can no longer do', async () => {
-  const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ disconnected: true }), { status: 200 }));
+  const fetch = mastodonFetch();
   vi.stubGlobal('fetch', fetch);
   const refresh = vi.fn();
   mastodonPanel('en', refresh);
@@ -129,21 +135,61 @@ it('asks before it disconnects a Mastodon account and says what the studio can n
   const dialog = screen.getByRole('alertdialog');
   expect(within(dialog).getByRole('heading').textContent).toBe('Disconnect this mastodon.social account from the studio?');
   expect(dialog.textContent).toContain('The studio will no longer be able to cancel scheduled posts.');
-  expect(fetch).not.toHaveBeenCalled();
+  expect(disconnects(fetch)).toHaveLength(0);
   await confirmInDialog();
-  expect(fetch.mock.calls[0][0]).toMatch(/\/mastodon\/disconnect$/);
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ accountId: 'mastodon.social:42' });
-  expect(refresh).toHaveBeenCalled();
+  expect(disconnects(fetch)).toHaveLength(1);
+  expect(JSON.parse(String(disconnects(fetch)[0][1]?.body))).toEqual({ accountId: 'mastodon.social:42' });
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
 });
 
 it('keeps the Mastodon account when the creator cancels', () => {
-  const fetch = vi.fn();
+  const fetch = mastodonFetch();
   vi.stubGlobal('fetch', fetch);
   mastodonPanel('en');
   fireEvent.click(screen.getByRole('button', { name: 'Disconnect mastodon.social:42' }));
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByRole('alertdialog')).toBeNull();
-  expect(fetch).not.toHaveBeenCalled();
+  expect(disconnects(fetch)).toHaveLength(0);
+});
+
+it('shows the name of the Mastodon account once mastodon.social answers, and its number until then', async () => {
+  const fetch = mastodonFetch('clip_maker');
+  vi.stubGlobal('fetch', fetch);
+  mastodonPanel('en');
+  expect(screen.getByText('mastodon.social · #42')).toBeTruthy();
+  expect(await screen.findByText('@clip_maker@mastodon.social')).toBeTruthy();
+  expect(screen.queryByText('mastodon.social · #42')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Disconnect @clip_maker@mastodon.social' })).toBeTruthy();
+  const asked = fetch.mock.calls.filter(call => /\/mastodon\/profile$/.test(call[0]));
+  expect(asked).toHaveLength(1);
+  expect(asked[0][1]?.method).toBe('POST');
+  expect(JSON.parse(String(asked[0][1]?.body))).toEqual({ accountId: 'mastodon.social:42' });
+});
+
+it('keeps the number when mastodon.social gives no name', async () => {
+  const fetch = mastodonFetch();
+  vi.stubGlobal('fetch', fetch);
+  mastodonPanel('en');
+  await waitFor(() => expect(fetch).toHaveBeenCalled());
+  await act(async () => {});
+  expect(screen.getByText('mastodon.social · #42')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Disconnect mastodon.social:42' })).toBeTruthy();
+});
+
+it('forgets the cancellation receipts kept in the browser once the Mastodon account is disconnected', async () => {
+  const key = 'autopost.mastodon.scheduled.mastodon.social:42';
+  const other = 'autopost.mastodon.scheduled.mastodon.social:43';
+  window.localStorage.setItem(key, JSON.stringify([{ scheduledId: '7', scheduledAt: '2035-01-10T10:00:00Z', cancelTicket: 'grant' }]));
+  window.localStorage.setItem(other, '[]');
+  vi.stubGlobal('fetch', mastodonFetch());
+  const refresh = vi.fn();
+  mastodonPanel('en', refresh);
+  fireEvent.click(screen.getByRole('button', { name: 'Disconnect mastodon.social:42' }));
+  expect(window.localStorage.getItem(key)).not.toBeNull();
+  await confirmInDialog();
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(window.localStorage.getItem(key)).toBeNull();
+  expect(window.localStorage.getItem(other)).toBe('[]');
 });
 
 it.each(studioLanguages)('asks about Mastodon with a question and a consequence in %s', lang => {

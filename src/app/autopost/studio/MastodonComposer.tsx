@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { StudioLanguage } from '../market-locales';
 import { isStudioVideo, StudioError, studioRequest } from './studio-api';
 import { storageFullMessage, useStudioUpload } from './useStudioUpload';
+import { changeScheduled, readScheduled, type ScheduledVideo } from './mastodon-scheduled';
 
 const labels = {
   en: ['Schedule a video','Video','Caption','Local time','Audience','Followers','Unlisted','Public','Prepare video','Confirm schedule','Processing. Check again to finish scheduling.','Scheduled','Choose a video and a time at least five minutes ahead.','Could not confirm this step. Try again.','Start again','Video description'],
@@ -15,20 +16,25 @@ const labels = {
 };
 
 const cancellation = {
-  en: ['Cancel scheduled video', 'Schedule cancelled', 'Cancellation unconfirmed. Check your Mastodon schedule.'],
-  ru: ['Отменить запланированный ролик', 'Публикация отменена', 'Отмена не подтверждена. Проверьте расписание в Mastodon.'],
-  es: ['Cancelar vídeo programado', 'Programación cancelada', 'Cancelación sin confirmar. Revisa la programación en Mastodon.'],
-  'pt-br': ['Cancelar vídeo agendado', 'Agendamento cancelado', 'Cancelamento não confirmado. Confira o agendamento no Mastodon.'],
-  de: ['Geplantes Video absagen', 'Planung aufgehoben', 'Aufhebung unbestätigt. Prüfe deine geplanten Beiträge auf Mastodon.'],
-  fr: ['Annuler la vidéo programmée', 'Programmation annulée', 'Annulation non confirmée. Vérifiez vos publications programmées sur Mastodon.'],
+  en: ['Cancel scheduled video', 'Schedule cancelled', 'Cancellation unconfirmed. Check your Mastodon schedule.', 'This list is kept in this browser. A video scheduled from another device is cancelled on mastodon.social.'],
+  ru: ['Отменить запланированный ролик', 'Публикация отменена', 'Отмена не подтверждена. Проверьте расписание в Mastodon.', 'Список хранится в этом браузере. Ролик, запланированный с другого устройства, отменяется в самом mastodon.social.'],
+  es: ['Cancelar vídeo programado', 'Programación cancelada', 'Cancelación sin confirmar. Revisa la programación en Mastodon.', 'Esta lista se guarda en este navegador. Un vídeo programado desde otro dispositivo se cancela en mastodon.social.'],
+  'pt-br': ['Cancelar vídeo agendado', 'Agendamento cancelado', 'Cancelamento não confirmado. Confira o agendamento no Mastodon.', 'Esta lista fica guardada neste navegador. Um vídeo agendado em outro dispositivo é cancelado no mastodon.social.'],
+  de: ['Geplantes Video absagen', 'Planung aufgehoben', 'Aufhebung unbestätigt. Prüfe deine geplanten Beiträge auf Mastodon.', 'Diese Liste wird in diesem Browser gespeichert. Ein auf einem anderen Gerät geplantes Video sagst du auf mastodon.social ab.'],
+  fr: ['Annuler la vidéo programmée', 'Programmation annulée', 'Annulation non confirmée. Vérifiez vos publications programmées sur Mastodon.', 'Cette liste est conservée dans ce navigateur. Une vidéo programmée depuis un autre appareil s’annule sur mastodon.social.'],
 };
 
 export function MastodonComposer({accountId, lang}: {accountId:string; lang:StudioLanguage}) {
   const [title, video, caption, localTime, audience, followers, unlisted, everyone, prepare, confirm, processing, scheduled, invalid, failed, restart, alt] = labels[lang];
   const [ticket, setTicket] = useState('');
   const [cancelTicket, setCancelTicket] = useState('');
-  const [cancelLabel, cancelled, unconfirmed] = cancellation[lang];
+  const [cancelLabel, cancelled, unconfirmed, keptHere] = cancellation[lang];
   const [receipt, setReceipt] = useState('');
+  const [currentId, setCurrentId] = useState('');
+  const [waiting, setWaiting] = useState<ScheduledVideo[]>([]);
+  const [listNote, setListNote] = useState('');
+  const [listError, setListError] = useState('');
+  const listId = useId();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
@@ -36,6 +42,11 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
   const storedVideo = useStudioUpload();
   const lock = useRef(false);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const showTime = (iso: string) => new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(iso));
+  // The schedule lives on mastodon.social. This browser keeps the cancellation receipts, so a reload does not lose them.
+  useEffect(() => { setWaiting(readScheduled(accountId)); }, [accountId]);
+  // The video whose receipt is on screen has its own button; the list holds the others.
+  const others = waiting.filter(item => item.scheduledId !== currentId);
   const send = <T,>(payload: object) => studioRequest<T>('/mastodon/schedule', {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
   });
@@ -69,7 +80,10 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
         if (result.status === 'processing') setMessage(processing);
         else {
           setCancelTicket(result.cancelTicket);
-          setReceipt(scheduled+' · '+new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(new Date(result.scheduledAt))+' · #'+result.scheduledId);
+          setCurrentId(result.scheduledId);
+          setWaiting(changeScheduled(accountId, waiting, videos => [...videos.filter(item => item.scheduledId !== result.scheduledId),
+            {scheduledId:result.scheduledId, scheduledAt:result.scheduledAt, cancelTicket:result.cancelTicket}]));
+          setReceipt(scheduled+' · '+showTime(result.scheduledAt)+' · #'+result.scheduledId);
         }
       }
     } catch (cause) {
@@ -84,25 +98,30 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
       setProgress(null);
     }
   }
-  async function cancel() {
-    if (lock.current || !cancelTicket) return;
+  async function cancel(target: {scheduledId:string; cancelTicket:string}, done: () => void, refused: (text: string) => void) {
+    if (lock.current || !target.cancelTicket) return;
     lock.current = true;
     setBusy(true);
     setError('');
+    setListError('');
+    setListNote('');
+    const forget = () => setWaiting(changeScheduled(accountId, waiting, videos => videos.filter(item => item.scheduledId !== target.scheduledId)));
     try {
-      const result = await send<{status:string}>({step:'cancel', accountId, cancelTicket, confirm:true});
+      const result = await send<{status:string}>({step:'cancel', accountId, cancelTicket:target.cancelTicket, confirm:true});
       if (result.status !== 'cancelled') throw new Error('Cancellation unconfirmed');
-      setReceipt(cancelled);
-      setCancelTicket('');
-    } catch {
-      setError(unconfirmed);
+      forget();
+      done();
+    } catch (cause) {
+      // A receipt this profile cannot open will never work here: it leaves the list, the video stays on Mastodon.
+      if ((cause as {code?: unknown} | null)?.code === 'invalid_ticket') forget();
+      refused(unconfirmed);
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
   const field = 'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base focus-visible:outline-blue-600';
-  return <details className="mt-2 w-full"><summary className="cursor-pointer py-2 text-sm font-semibold text-blue-700">{title}</summary>
+  return <div className="mt-2 w-full"><details className="w-full"><summary className="cursor-pointer py-2 text-sm font-semibold text-blue-700">{title}</summary>
     <form className="grid gap-3 pb-3" onSubmit={submit}>
       <fieldset disabled={busy || !!ticket || !!receipt} className="grid gap-3 text-sm">
         <label>{video}<input name="video" className={field} type="file" accept=".mp4,.mov,.webm" required /></label>
@@ -116,7 +135,20 @@ export function MastodonComposer({accountId, lang}: {accountId:string; lang:Stud
       {error && <p role="alert">{error}</p>}
       <p role="status">{receipt || message || (progress === null ? '' : progress+'%')}</p>
       {!receipt && <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white disabled:opacity-50">{ticket ? confirm : prepare}</button>}
-      {cancelTicket && <button type="button" disabled={busy} onClick={cancel} className="min-h-11 rounded-lg border border-slate-300 px-4">{cancelLabel}</button>}
-      {receipt && <button type="reset" disabled={busy} onClick={()=>{storedVideo.clear();setTicket('');setReceipt('');setCancelTicket('');setError('');setMessage('');}}>{restart}</button>}
-    </form></details>;
+      {cancelTicket && <button type="button" disabled={busy} onClick={() => void cancel({scheduledId:currentId, cancelTicket}, () => { setReceipt(cancelled); setCancelTicket(''); setCurrentId(''); }, setError)} className="min-h-11 rounded-lg border border-slate-300 px-4">{cancelLabel}</button>}
+      {receipt && <button type="reset" disabled={busy} onClick={()=>{storedVideo.clear();setTicket('');setReceipt('');setCancelTicket('');setCurrentId('');setError('');setMessage('');}}>{restart}</button>}
+    </form></details>
+    {others.length > 0 && <section aria-labelledby={listId} className="grid gap-2 pb-3 text-sm">
+      <p id={listId} className="font-semibold">{scheduled}</p>
+      <ul className="grid gap-2">{others.map(item => <li key={item.scheduledId} className="flex flex-wrap items-center justify-between gap-2">
+        <span id={listId+item.scheduledId}>{showTime(item.scheduledAt)} · #{item.scheduledId}</span>
+        <button type="button" disabled={busy} aria-describedby={listId+item.scheduledId}
+          onClick={() => void cancel(item, () => setListNote(cancelled+' · '+showTime(item.scheduledAt)), setListError)}
+          className="min-h-11 rounded-lg border border-slate-300 px-4">{cancelLabel}</button>
+      </li>)}</ul>
+      <p className="text-[#526078]">{keptHere}</p>
+    </section>}
+    {listError && <p role="alert" className="text-sm">{listError}</p>}
+    <p role="status" className="text-sm">{listNote}</p>
+  </div>;
 }

@@ -204,14 +204,14 @@ export const fr: HelpCopy = {
       steps: [
         'Dans le studio, ouvrez Chaînes et cliquez sur Associer dans la section Mastodon.',
         'Connectez-vous sur mastodon.social et autorisez l’accès à votre profil, à l’envoi de médias et à la publication.',
-        'Vous revenez au studio et le compte apparaît dans la section Mastodon sous la forme mastodon.social · # suivi de son numéro.',
+        'Vous revenez au studio et le compte apparaît dans la section Mastodon sous son nom, par exemple @nom@mastodon.social.',
         'Pour publier, ouvrez Programmer une vidéo sous le compte. Choisissez la vidéo, rédigez le texte (500 caractères maximum) et la description de la vidéo (1500 caractères maximum), indiquez un horaire au moins 5 minutes dans le futur et choisissez l’audience : Abonnés, Non répertoriée ou Tout le monde. L’option Abonnés est sélectionnée au départ.',
         'Cliquez sur Préparer la vidéo et attendez la fin de l’envoi, puis cliquez sur Confirmer la programmation. Vous disposez de 30 minutes entre les deux étapes.',
       ],
       check: [
-        'La section Mastodon contient une ligne qui commence par mastodon.social · #. Le studio y affiche le numéro du compte, sans son nom d’utilisateur : avant d’associer, vérifiez que le bon compte est ouvert sur mastodon.social.',
+        'La section Mastodon contient une ligne avec le nom du compte, par exemple @nom@mastodon.social. Le studio demande ce nom à mastodon.social chaque fois que vous ouvrez Chaînes. Sans réponse, la ligne affiche mastodon.social · # et le numéro du compte.',
         'Après Confirmer la programmation, le studio affiche Programmée avec la date et le numéro de la publication programmée.',
-        'La programmation est conservée par mastodon.social lui-même : la vidéo n’apparaît donc ni dans le calendrier ni dans l’Historique du studio. Pour l’annuler, cliquez sur Annuler la vidéo programmée sous cette ligne. Le bouton reste affiché tant que vous n’avez pas cliqué sur Recommencer, quitté Chaînes ou rechargé la page.',
+        'La programmation est conservée par mastodon.social lui-même : la vidéo n’apparaît donc ni dans le calendrier ni dans l’Historique du studio. Pour l’annuler, cliquez sur Annuler la vidéo programmée. Pour programmer une autre vidéo, cliquez sur Recommencer : les vidéos encore en attente passent dans la liste Programmée, sous le formulaire, et y restent après le rechargement de la page. La liste est conservée dans ce navigateur : une vidéo programmée depuis un autre appareil s’annule donc sur mastodon.social.',
       ],
       errors: [
         { problem: 'La chaîne est déjà associée à un autre profil TubeForge.', fix: 'Ce compte mastodon.social est associé à un autre profil TubeForge. Déconnectez-le là-bas, puis associez-le ici.' },

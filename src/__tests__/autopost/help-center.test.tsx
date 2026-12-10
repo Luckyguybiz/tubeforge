@@ -299,7 +299,7 @@ describe('help for Mastodon in the web studio', () => {
     const lines = [...studioSource('MastodonComposer.tsx').matchAll(new RegExp(`^  '?${lang}'?: \\[(.*)\\],$`, 'gm'))];
     const [form, cancellation] = lines.map(line => [...line[1].matchAll(/'([^']*)'/g)].map(word => word[1]));
     expect(form, lang).toHaveLength(16);
-    expect(cancellation, lang).toHaveLength(3);
+    expect(cancellation, lang).toHaveLength(4);
     return { form, cancellation };
   }
   const guidePage = (lang: Lang) => html(HelpGuidePage({ params: Promise.resolve({ language: lang, network: 'mastodon' }) }));

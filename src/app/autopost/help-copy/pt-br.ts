@@ -204,14 +204,14 @@ export const ptBr: HelpCopy = {
       steps: [
         'No estúdio, abra Canais e toque em Conectar na seção Mastodon.',
         'Entre no mastodon.social e permita o acesso ao seu perfil, ao envio de mídia e à publicação.',
-        'Você volta ao estúdio e a conta aparece na seção Mastodon como mastodon.social · # seguido do número dela.',
+        'Você volta ao estúdio e a conta aparece na seção Mastodon com o nome dela, por exemplo @nome@mastodon.social.',
         'Para publicar, abra Agendar vídeo abaixo da conta. Escolha o vídeo, escreva o texto (até 500 caracteres) e a descrição do vídeo (até 1500 caracteres), defina um horário com pelo menos 5 minutos de antecedência e escolha o público: Seguidores, Não listado ou Todos. No início, a opção marcada é Seguidores.',
         'Toque em Preparar vídeo e aguarde o envio terminar. Depois toque em Confirmar agendamento. Você tem 30 minutos entre um passo e outro.',
       ],
       check: [
-        'Na seção Mastodon há uma linha que começa com mastodon.social · #. O estúdio mostra ali o número da conta, sem o nome de usuário. Por isso, antes de conectar, confira se a conta certa está aberta no mastodon.social.',
+        'Na seção Mastodon há uma linha com o nome da conta, por exemplo @nome@mastodon.social. O estúdio pede o nome ao mastodon.social sempre que você abre Canais. Se a resposta não chegar, a linha mostra mastodon.social · # e o número da conta.',
         'Depois de Confirmar agendamento, o estúdio mostra Agendado com a data e o número do post agendado.',
-        'Quem guarda o agendamento é o próprio mastodon.social, então o vídeo não aparece no calendário nem no Histórico do estúdio. Para cancelar, toque em Cancelar vídeo agendado abaixo dessa linha. O botão fica ali até você tocar em Recomeçar, sair de Canais ou recarregar a página.',
+        'Quem guarda o agendamento é o próprio mastodon.social, então o vídeo não aparece no calendário nem no Histórico do estúdio. Para cancelar, toque em Cancelar vídeo agendado. Para agendar mais um vídeo, toque em Recomeçar: os vídeos que ainda aguardam passam para a lista Agendado, abaixo do formulário, e continuam ali depois de recarregar a página. A lista fica guardada neste navegador, então um vídeo agendado em outro dispositivo é cancelado no próprio mastodon.social.',
       ],
       errors: [
         { problem: 'O canal já está vinculado a outro perfil do TubeForge.', fix: 'Esta conta do mastodon.social está conectada em outro perfil do TubeForge. Desconecte lá e depois conecte aqui.' },
