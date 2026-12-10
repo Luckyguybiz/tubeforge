@@ -1,7 +1,8 @@
 /**
  * Destructive actions of the autopost app: disconnecting a channel and
- * deleting the whole account. Each one: audit row first, Google access
- * revoked, then data removed; account deletion also emails the owner.
+ * deleting the whole account. Each one: audit row first, access revoked at
+ * every network that lets an app revoke it, then data removed; account
+ * deletion also emails the owner.
  *
  * Money is never moved here. An account with a TubeForge plan, payouts or
  * referral earnings is not deleted through the app: the request is refused
@@ -12,6 +13,7 @@
  * names the store, so the app can tell the person to cancel it there.
  */
 import { createHash } from 'node:crypto';
+import type { Channel, ChannelPlatform } from '@prisma/client';
 import { db } from '@/server/db';
 import { activeSubscriptions } from './billing/entitlement';
 import { cancelWebSubscriptionsForDeletion } from './billing/stripe';
@@ -41,9 +43,81 @@ interface Who {
   userAgent: string | null;
 }
 
+/** The tokens of one channel grant, as disconnecting and account deletion load them. */
+interface ChannelGrant {
+  refresh_token: string | null;
+  access_token: string | null;
+  id_token: string | null;
+}
+
+/**
+ * Channels whose grant is revoked per channel at the network. Account deletion revokes these one channel at a time;
+ * YouTube, TikTok and Instagram grants are revoked there account-wide instead.
+ */
+const PER_CHANNEL_REVOCATION: ChannelPlatform[] = ['BLUESKY', 'VK', 'X', 'BLOGGER', 'MASTODON', 'PEERTUBE', 'LEMMY'];
+
+function grantProvider(platform: ChannelPlatform) {
+  return platform === 'YOUTUBE' ? 'google' : `autopost_${platform.toLowerCase()}`;
+}
+
+/**
+ * Ends the grants of one channel at its network, where the network lets an app do so. True when the network confirmed
+ * a revocation, or when a YouTube, TikTok or Instagram channel had no grant. Best effort: the caller deletes the rows
+ * either way.
+ */
+export async function revokeChannelGrants(userId: string, channel: Pick<Channel, 'id' | 'platform'>,
+  accounts: ChannelGrant[]): Promise<boolean> {
+  let revoked = accounts.length === 0;
+  // A Telegram channel has no per-channel grant to revoke: the shared bot stays until the owner removes it.
+  // Facebook Page tokens and the Threads, LinkedIn and Pinterest grants are also used by other Pages or by the studio:
+  // they are removed here, not revoked at the provider.
+  // A Bluesky session serves this one channel only: it is ended at the provider.
+  // Tumblr documents no token revocation route, so its grant is removed here only.
+  // A VK grant serves this one profile: its permissions are withdrawn at VK ID.
+  // An X grant serves this one account (X keeps one grant per person and app): its tokens are revoked at X.
+  // Misskey (MiAuth), Pixelfed and WordPress.com offer apps no revocation route for these tokens: the grant is removed
+  // here only, and the person can also revoke it in the network's own settings.
+  // A Blogger grant covers every blog of the Google account: it is revoked at Google with the last blog connected with it.
+  // A Discord channel keeps only its webhook URL (sealed); deleting the row forgets it. The webhook itself stays in
+  // Discord until a server admin deletes it.
+  // Viber channel tokens, Ghost Admin API keys and LINE channel access tokens were issued by the owner and may serve
+  // other tools: only our sealed copy is deleted. The Viber webhook we set stays until the channel sets another one.
+  // PeerTube and Lemmy sessions are ended on their server (revoke-token, logout). A Nostr channel keeps only our client
+  // key of the remote-signing session: deleting it ends what we can sign; the signer app lists the session until the
+  // person removes it there.
+  // A Mastodon channel's token is revoked on its server (POST /oauth/revoke) with our client there. The studio's
+  // mastodon.social grants are other rows (mastodon.social:<id>) and stay.
+  // SmugMug documents no route for an app to revoke its OAuth 1.0a token: the grant is removed here only, and the person
+  // can also revoke it in the SmugMug account settings. The album and the uploaded files stay on SmugMug.
+  if (channel.platform === 'BLUESKY') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeBlueskyGrant(userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'VK') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeVkGrant(userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'X') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeXGrant(userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'BLOGGER') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeBloggerGrant(userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'MASTODON') {
+    revoked = false;
+    for (const a of accounts) revoked = (await revokeMastodonGrant(userId, channel.id, a)) || revoked;
+  } else if (channel.platform === 'PEERTUBE' || channel.platform === 'LEMMY') {
+    revoked = false;
+    const revoke = channel.platform === 'PEERTUBE' ? revokePeertubeGrant : revokeLemmyGrant;
+    for (const a of accounts) revoked = (await revoke(userId, channel.id, a)) || revoked;
+  } else if (!['YOUTUBE', 'INSTAGRAM', 'TIKTOK'].includes(channel.platform)) revoked = false;
+  else for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
+    ? await revokeGoogleToken(a.refresh_token ?? a.access_token)
+    : await revokeSocialToken(channel.platform === 'TIKTOK' ? 'tiktok' : 'instagram', userId, channel.id, a.access_token)) || revoked;
+  return revoked;
+}
+
 export async function disconnectChannel(who: Who, channelId: string): Promise<{ revoked: boolean; jobsRemoved: number }> {
   const channel = await ownedChannel(who.userId, channelId);
-  const provider = channel.platform === 'YOUTUBE' ? 'google' : `autopost_${channel.platform.toLowerCase()}`;
+  const provider = grantProvider(channel.platform);
   const [accounts, jobs] = await Promise.all([
     db.account.findMany({
       where: { userId: who.userId, provider, providerAccountId: channel.id },
@@ -69,51 +143,7 @@ export async function disconnectChannel(who: Who, channelId: string): Promise<{ 
     },
   });
 
-  let revoked = accounts.length === 0;
-  // A Telegram channel has no per-channel grant to revoke: the shared bot stays until the owner removes it.
-  // Facebook Page tokens and the Threads, LinkedIn and Pinterest grants are also used by other Pages or by the studio:
-  // they are removed here, not revoked at the provider.
-  // A Bluesky session serves this one channel only: it is ended at the provider.
-  // Tumblr documents no token revocation route, so its grant is removed here only.
-  // A VK grant serves this one profile: its permissions are withdrawn at VK ID.
-  // An X grant serves this one account (X keeps one grant per person and app): its tokens are revoked at X.
-  // Misskey (MiAuth), Pixelfed and WordPress.com offer apps no revocation route for these tokens: the grant is removed
-  // here only, and the person can also revoke it in the network's own settings.
-  // A Blogger grant covers every blog of the Google account: it is revoked at Google with the last blog connected with it.
-  // A Discord channel keeps only its webhook URL (sealed); deleting the row forgets it. The webhook itself stays in
-  // Discord until a server admin deletes it.
-  // Viber channel tokens, Ghost Admin API keys and LINE channel access tokens were issued by the owner and may serve
-  // other tools: only our sealed copy is deleted. The Viber webhook we set stays until the channel sets another one.
-  // PeerTube and Lemmy sessions are ended on their server (revoke-token, logout). A Nostr channel keeps only our client
-  // key of the remote-signing session: deleting it ends what we can sign; the signer app lists the session until the
-  // person removes it there.
-  // A Mastodon channel's token is revoked on its server (POST /oauth/revoke) with our client there. The studio's
-  // mastodon.social grants are other rows (mastodon.social:<id>) and stay.
-  // SmugMug documents no route for an app to revoke its OAuth 1.0a token: the grant is removed here only, and the person
-  // can also revoke it in the SmugMug account settings. The album and the uploaded files stay on SmugMug.
-  if (channel.platform === 'BLUESKY') {
-    revoked = false;
-    for (const a of accounts) revoked = (await revokeBlueskyGrant(who.userId, channel.id, a)) || revoked;
-  } else if (channel.platform === 'VK') {
-    revoked = false;
-    for (const a of accounts) revoked = (await revokeVkGrant(who.userId, channel.id, a)) || revoked;
-  } else if (channel.platform === 'X') {
-    revoked = false;
-    for (const a of accounts) revoked = (await revokeXGrant(who.userId, channel.id, a)) || revoked;
-  } else if (channel.platform === 'BLOGGER') {
-    revoked = false;
-    for (const a of accounts) revoked = (await revokeBloggerGrant(who.userId, channel.id, a)) || revoked;
-  } else if (channel.platform === 'MASTODON') {
-    revoked = false;
-    for (const a of accounts) revoked = (await revokeMastodonGrant(who.userId, channel.id, a)) || revoked;
-  } else if (channel.platform === 'PEERTUBE' || channel.platform === 'LEMMY') {
-    revoked = false;
-    const revoke = channel.platform === 'PEERTUBE' ? revokePeertubeGrant : revokeLemmyGrant;
-    for (const a of accounts) revoked = (await revoke(who.userId, channel.id, a)) || revoked;
-  } else if (!['YOUTUBE', 'INSTAGRAM', 'TIKTOK'].includes(channel.platform)) revoked = false;
-  else for (const a of accounts) revoked = (channel.platform === 'YOUTUBE'
-    ? await revokeGoogleToken(a.refresh_token ?? a.access_token)
-    : await revokeSocialToken(channel.platform === 'TIKTOK' ? 'tiktok' : 'instagram', who.userId, channel.id, a.access_token)) || revoked;
+  const revoked = await revokeChannelGrants(who.userId, channel, accounts);
   if (accounts.length) await db.account.deleteMany({ where: { id: { in: accounts.map((a) => a.id) } } });
 
   // A file sent to several channels stays for the posts of the other channels.
@@ -207,6 +237,26 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
     select: { provider: true, providerAccountId: true, access_token: true } });
   for (const account of socialAccounts) await revokeSocialToken(account.provider === 'autopost_tiktok' ? 'tiktok' : 'instagram', user.id, account.providerAccountId, account.access_token);
 
+  // The other networks that let us revoke a grant end it per channel, as disconnecting that channel does. One channel
+  // at a time with its rows removed right after, so a Blogger grant shared by several blogs is revoked at Google with
+  // the last of them. A network that fails or refuses does not keep the account; its rows go all the same.
+  const perChannel = await db.channel.findMany({
+    where: { userId: user.id, platform: { in: PER_CHANNEL_REVOCATION } },
+    select: { id: true, platform: true },
+  });
+  let networkChannels = 0;
+  let networkRevoked = 0;
+  for (const channel of perChannel) {
+    const grants = await db.account.findMany({
+      where: { userId: user.id, provider: grantProvider(channel.platform), providerAccountId: channel.id },
+      select: { id: true, refresh_token: true, access_token: true, id_token: true },
+    });
+    if (!grants.length) continue;
+    networkChannels++;
+    if (await revokeChannelGrants(user.id, channel, grants).catch(() => false)) networkRevoked++;
+    await db.account.deleteMany({ where: { id: { in: grants.map((g) => g.id) } } });
+  }
+
   await forgetAccountEligibility(user.id);
   await removeUserMedia(user.id);
   // Cascades: accounts, sessions, channels, jobs, keys, settings, notifications.
@@ -219,6 +269,8 @@ export async function deleteAccount(who: Who, locale: 'ru' | 'en' | 'es' | 'de' 
       data: { locale, channels: user._count.channels },
     }).catch(() => undefined);
   }
-  log.info('Account deleted from the app', { channels: user._count.channels, jobs: user._count.uploadJobs, webCancelled, storeSubscription });
+  log.info('Account deleted from the app', {
+    channels: user._count.channels, jobs: user._count.uploadJobs, webCancelled, storeSubscription, networkChannels, networkRevoked,
+  });
   return { channels: user._count.channels, jobs: user._count.uploadJobs, webSubscriptionCancelled: webCancelled > 0, storeSubscription };
 }

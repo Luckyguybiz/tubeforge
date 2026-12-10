@@ -48,7 +48,7 @@ const db = {
   externalUser: { upsert: vi.fn() },
   uploadJob: { count: vi.fn(async () => 0), findFirst: vi.fn() },
   account: { findMany: vi.fn(async () => []) },
-  channel: { findFirst: vi.fn() },
+  channel: { findFirst: vi.fn(), findMany: vi.fn(async () => []) },
 };
 vi.mock('@/server/db', () => ({ db }));
 

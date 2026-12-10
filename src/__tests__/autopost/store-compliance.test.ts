@@ -57,7 +57,7 @@ vi.mock('@/server/db', () => ({ db: {
   apiKey: { updateMany: m.keysRevoke },
   auditLog: { create: m.audit },
   account: { findMany: vi.fn(async () => []) },
-  channel: { count: vi.fn(async () => 1) },
+  channel: { count: vi.fn(async () => 1), findMany: vi.fn(async () => []) },
   uploadJob: { count: vi.fn(async () => 0), findMany: vi.fn(async () => []) },
   verificationToken: { findUnique: vi.fn(async () => null), deleteMany: vi.fn(async () => ({ count: 0 })) },
   autopostSubscription: {
