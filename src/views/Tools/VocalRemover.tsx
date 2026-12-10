@@ -80,7 +80,7 @@ export function VocalRemover() {
           marginBottom: 8,
           letterSpacing: '-0.02em',
         }}>
-          '\uD83C\uDFB5 AI Vocal Remover'
+          {'\uD83C\uDFB5 AI Vocal Remover'}
         </h1>
         <p style={{
           fontSize: 15,
@@ -89,7 +89,7 @@ export function VocalRemover() {
           maxWidth: 600,
           margin: '0 auto',
         }}>
-          'Choose a service for AI-powered vocal and instrumental separation. Perfect for karaoke, remixes, and music practice.'
+          {'Choose a service for AI-powered vocal and instrumental separation. Perfect for karaoke, remixes, and music practice.'}
         </p>
       </div>
 
@@ -104,7 +104,7 @@ export function VocalRemover() {
         color: C.sub,
         lineHeight: 1.6,
       }}>
-        '\uD83D\uDCA1 Tip: LALAL.AI delivers the best separation quality. For musicians, we recommend Moises.ai (5-stem + chord detection). Adobe Podcast is a free option for speech cleanup.'
+        {'\uD83D\uDCA1 Tip: LALAL.AI delivers the best separation quality. For musicians, we recommend Moises.ai (5-stem + chord detection). Adobe Podcast is a free option for speech cleanup.'}
       </div>
 
       {/* Provider cards */}
@@ -187,7 +187,7 @@ export function VocalRemover() {
               display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
               marginTop: 14, fontSize: 13, fontWeight: 600, color: C.accent, gap: 6,
             }}>
-              'Visit'
+              {'Visit'}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M7 17l9.2-9.2M17 17V7H7" />
               </svg>
@@ -201,7 +201,7 @@ export function VocalRemover() {
         marginTop: 28, padding: '16px 20px', background: C.surface, borderRadius: 12,
         border: `1px solid ${C.border}`, fontSize: 13, color: C.dim, lineHeight: 1.6, textAlign: 'center',
       }}>
-        '\u2699\uFE0F Full vocal removal integration inside TubeForge \u2014 coming soon. Stay tuned!'
+        {'\u2699\uFE0F Full vocal removal integration inside TubeForge is coming soon. Stay tuned!'}
       </div>
     </div>
   );

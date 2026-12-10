@@ -115,17 +115,17 @@ export function Veo3Generator() {
         <h1 style={{
           fontSize: 28, fontWeight: 800, color: C.text, marginBottom: 8, letterSpacing: '-0.02em',
         }}>
-          '\ud83c\udfac AI Video Generation'
+          {'\ud83c\udfac AI Video Generation'}
         </h1>
         <p style={{ fontSize: 15, color: C.sub, lineHeight: 1.6, maxWidth: 600, margin: '0 auto' }}>
-          'Choose an AI service for video generation. From free models to professional-grade tools.'
+          {'Choose an AI service for video generation. From free models to professional-grade tools.'}
         </p>
       </div>
 
       {/* Style Presets */}
       <div style={{ marginBottom: 24 }}>
         <h2 style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 12 }}>
-          '\uD83C\uDFA8 Style Presets'
+          {'\uD83C\uDFA8 Style Presets'}
         </h2>
         <div style={{
           display: 'flex', flexWrap: 'wrap', gap: 8,
@@ -161,8 +161,8 @@ export function Veo3Generator() {
             fontSize: 13, color: C.sub,
           }}>
             {STYLE_PRESETS.find((s) => s.id === activePreset)?.desc}
-            {' \u2014 '}
-            'try any provider below for this style.'
+            {': '}
+            {'try any provider below for this style.'}
           </div>
         )}
       </div>
@@ -172,7 +172,7 @@ export function Veo3Generator() {
         padding: '14px 18px', background: `${C.blue}0a`, border: `1px solid ${C.blue}20`,
         borderRadius: 12, marginBottom: 28, fontSize: 13, color: C.sub, lineHeight: 1.6,
       }}>
-        '\ud83d\udca1 Tip: Google Veo 2 for free start. Runway ML for best quality. Kling AI for best value. Sora via ChatGPT Plus.'
+        {'\ud83d\udca1 Tip: Google Veo 2 for free start. Runway ML for best quality. Kling AI for best value. Sora via ChatGPT Plus.'}
       </div>
 
       {/* Provider cards */}
@@ -217,7 +217,7 @@ export function Veo3Generator() {
               ))}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginTop: 14, fontSize: 13, fontWeight: 600, color: C.accent, gap: 6 }}>
-              'Visit'
+              {'Visit'}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17l9.2-9.2M17 17V7H7" /></svg>
             </div>
           </a>
@@ -226,7 +226,7 @@ export function Veo3Generator() {
 
       {/* Bottom note */}
       <div style={{ marginTop: 28, padding: '16px 20px', background: C.surface, borderRadius: 12, border: `1px solid ${C.border}`, fontSize: 13, color: C.dim, lineHeight: 1.6, textAlign: 'center' }}>
-        '\u2699\ufe0f Full AI video generation integration inside TubeForge \u2014 coming soon. Stay tuned!'
+        {'\u2699\ufe0f Full AI video generation integration inside TubeForge is coming soon. Stay tuned!'}
       </div>
     </div>
   );

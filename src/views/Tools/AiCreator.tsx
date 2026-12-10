@@ -85,10 +85,10 @@ export function AiCreator() {
         <h1 style={{
           fontSize: 28, fontWeight: 800, color: C.text, marginBottom: 8, letterSpacing: '-0.02em',
         }}>
-          '\u270d\ufe0f AI Content Creator'
+          {'\u270d\ufe0f AI Content Creator'}
         </h1>
         <p style={{ fontSize: 15, color: C.sub, lineHeight: 1.6, maxWidth: 600, margin: '0 auto' }}>
-          'Choose an AI service for content creation. Great for marketing, blogs, and social media.'
+          {'Choose an AI service for content creation. Great for marketing, blogs, and social media.'}
         </p>
       </div>
 
@@ -97,7 +97,7 @@ export function AiCreator() {
         padding: '14px 18px', background: `${C.blue}0a`, border: `1px solid ${C.blue}20`,
         borderRadius: 12, marginBottom: 28, fontSize: 13, color: C.sub, lineHeight: 1.6,
       }}>
-        '\ud83d\udca1 Tip: Jasper for marketing copy. Canva AI for design + text. Writesonic for blog/SEO content.'
+        {'\ud83d\udca1 Tip: Jasper for marketing copy. Canva AI for design + text. Writesonic for blog/SEO content.'}
       </div>
 
       {/* Provider cards */}
@@ -142,7 +142,7 @@ export function AiCreator() {
               ))}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginTop: 14, fontSize: 13, fontWeight: 600, color: C.accent, gap: 6 }}>
-              'Visit'
+              {'Visit'}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17l9.2-9.2M17 17V7H7" /></svg>
             </div>
           </a>
@@ -151,7 +151,7 @@ export function AiCreator() {
 
       {/* Bottom note */}
       <div style={{ marginTop: 28, padding: '16px 20px', background: C.surface, borderRadius: 12, border: `1px solid ${C.border}`, fontSize: 13, color: C.dim, lineHeight: 1.6, textAlign: 'center' }}>
-        '\u2699\ufe0f Full AI content creation integration inside TubeForge \u2014 coming soon. Stay tuned!'
+        {'\u2699\ufe0f Full AI content creation integration inside TubeForge is coming soon. Stay tuned!'}
       </div>
     </div>
   );
