@@ -5,6 +5,10 @@ import { exchangeSocialCode, socialAuthorizationUrl, tikTokenRequest } from '@/l
 import { channelId, socialConfig, socialEnabled } from '@/lib/autopost/social/config';
 
 vi.mock('@/lib/env', () => ({ env: { AUTH_SECRET: 'fixture-auth', AUTH_GOOGLE_ID: 'fixture-id', AUTH_GOOGLE_SECRET: 'fixture-secret' } }));
+const appUsers = vi.hoisted(() => ({ remember: vi.fn() }));
+vi.mock('@/lib/autopost/social/meta-app-users', async (load) => ({
+  ...await load<typeof import('@/lib/autopost/social/meta-app-users')>(), rememberMetaAppUser: appUsers.remember,
+}));
 
 beforeEach(() => {
   vi.stubEnv('AUTH_SECRET', 'x'.repeat(40));
@@ -114,7 +118,7 @@ describe('social authorization', () => {
       if (endpoint.pathname.endsWith('/debug_token')) {
         expect(endpoint.searchParams.get('input_token')).toBe('long');
         const pages = [...new Set([...listedPages.map(page => page.id), '42'])];
-        return Response.json({ data: { is_valid: true, app_id: 'meta-client', granular_scopes: [
+        return Response.json({ data: { is_valid: true, app_id: 'meta-client', user_id: '10160000000000001', granular_scopes: [
           { scope: 'pages_show_list', target_ids: [...pages, '43'] },
           { scope: 'pages_read_engagement', target_ids: pages },
           { scope: 'instagram_basic', target_ids: ['101', ig] },
@@ -175,6 +179,32 @@ describe('social authorization', () => {
     });
     expect((await exchangeSocialCode('instagram', 'code')).map(account => account.remoteId)).toEqual(['123']);
     expect(reads).toEqual(['40', '42']);
+  });
+
+  it('keeps the app-scoped Facebook user id for Instagram accounts connected through Facebook Login', async () => {
+    appUsers.remember.mockReset().mockResolvedValue(undefined);
+    const pageReads = grantFor([listed], '123');
+    expect((await exchangeSocialCode('instagram', 'code')).map(account => account.remoteId)).toEqual(['101', '123']);
+    expect(pageReads).toEqual(['42']);
+    expect(appUsers.remember).toHaveBeenCalledWith('facebook', '10160000000000001', ['ig:101', 'ig:123']);
+  });
+
+  it('asks /me for the Facebook user id when the token inspection is unavailable, and connects without it if that fails', async () => {
+    appUsers.remember.mockReset().mockResolvedValue(undefined);
+    for (const [me, expected] of [[{ id: '10160000000000002' }, true], [{ error: { code: 1 } }, false]] as const) {
+      appUsers.remember.mockClear();
+      grantFor([listed], '101');
+      const provider = fetch;
+      vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+        const path = new URL(input).pathname;
+        if (path.endsWith('/debug_token')) return Response.json({ error: { code: 1 } }, { status: 500 });
+        if (path.endsWith('/me')) return Response.json(me, { status: 'error' in me ? 400 : 200 });
+        return provider(input, init);
+      });
+      expect((await exchangeSocialCode('instagram', 'code')).map(account => account.remoteId)).toEqual(['101']);
+      if (expected) expect(appUsers.remember).toHaveBeenCalledWith('facebook', '10160000000000002', ['ig:101']);
+      else expect(appUsers.remember).not.toHaveBeenCalled();
+    }
   });
 
   it.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('keeps both Instagram links and independent settings across real callbacks and disconnects', async () => {
@@ -303,6 +333,39 @@ describe('direct Instagram login', () => {
       'https://graph.instagram.com/v27.0/me']);
   });
 
+  function directLogin(me: Record<string, unknown>) {
+    const reads: string[] = [];
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(input);
+      if (url.pathname === '/oauth/access_token') return Response.json({ access_token: 'short', permissions: 'instagram_business_basic,instagram_business_content_publish' });
+      if (url.pathname === '/access_token') return Response.json({ access_token: 'long', expires_in: 5184000 });
+      reads.push(url.searchParams.get('fields') ?? '');
+      return Response.json(me);
+    });
+    return reads;
+  }
+
+  it('keeps the app-scoped id that Instagram deletion requests name, next to the account id, in the same profile read', async () => {
+    appUsers.remember.mockResolvedValue(undefined);
+    const reads = directLogin({ id: '26000000000000001', user_id: '17841400000000018', username: 'demo_ig' });
+    expect((await exchangeSocialCode('instagram', 'code')).map(a => a.remoteId)).toEqual(['17841400000000018']);
+    expect(reads).toHaveLength(1);
+    expect(reads[0].split(',')).toEqual(expect.arrayContaining(['id', 'user_id']));
+    expect(appUsers.remember).toHaveBeenCalledWith('instagram', '26000000000000001', ['ig:17841400000000018']);
+  });
+
+  it('connects as before when the app-scoped id is missing, malformed or cannot be kept', async () => {
+    for (const id of [undefined, 'not-a-number', 42]) {
+      appUsers.remember.mockReset();
+      directLogin({ id, user_id: '17841400000000018', username: 'demo_ig' });
+      expect((await exchangeSocialCode('instagram', 'code')).map(a => a.remoteId)).toEqual(['17841400000000018']);
+      expect(appUsers.remember).not.toHaveBeenCalled();
+    }
+    appUsers.remember.mockRejectedValue(new Error('database down'));
+    directLogin({ id: '26000000000000001', user_id: '17841400000000018', username: 'demo_ig' });
+    expect((await exchangeSocialCode('instagram', 'code')).map(a => a.remoteId)).toEqual(['17841400000000018']);
+  });
+
   it('refuses a profile-only grant before fetching any media credentials', async () => {
     const request = vi.fn(async () => Response.json({ access_token: 'short', permissions: ['instagram_business_basic'] }));
     vi.stubGlobal('fetch', request);
@@ -346,4 +409,52 @@ it.skipIf(!process.env.AUTOPOST_DISPATCH_TEST_DIR)('selects the stored grant and
   } finally {
     await db.user.delete({ where: { id: owner.id } });
   }
+});
+
+describe('Facebook Login for Pages', () => {
+  const FB_USER = '10160000000000001';
+  function pagesLogin(inspection: () => Response, me: () => Response) {
+    const reads: string[] = [];
+    vi.stubGlobal('fetch', async (input: string, init: RequestInit) => {
+      const url = new URL(input);
+      reads.push(url.pathname.split('/').slice(2).join('/'));
+      if (url.pathname.endsWith('/oauth/access_token')) return Response.json({ access_token: new URLSearchParams(String(init.body)).has('code') ? 'short' : 'long' });
+      if (url.pathname.endsWith('/me/permissions')) return Response.json({ data: ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'].map(permission => ({ permission, status: 'granted' })) });
+      if (url.pathname.endsWith('/me/accounts')) return Response.json({ data: [{ id: '500', name: 'Page', access_token: 'page-token', tasks: ['CREATE_CONTENT'] }] });
+      if (url.pathname.endsWith('/debug_token')) return inspection();
+      if (url.pathname.endsWith('/me')) {
+        expect(url.searchParams.get('fields')).toBe('id');
+        return me();
+      }
+      throw new Error('Unexpected endpoint ' + url.pathname);
+    });
+    return reads;
+  }
+  const inspected = (data: Record<string, unknown>) => () => Response.json({ data: { is_valid: true, app_id: 'meta-client', granular_scopes: [], ...data } });
+
+  it('keeps the app-scoped user id from the token inspection for every connected Page', async () => {
+    appUsers.remember.mockReset().mockResolvedValue(undefined);
+    const reads = pagesLogin(inspected({ user_id: FB_USER }), () => { throw new Error('not needed'); });
+    expect((await exchangeSocialCode('facebook', 'code')).map(page => page.remoteId)).toEqual(['500']);
+    expect(reads).not.toContain('me');
+    expect(appUsers.remember).toHaveBeenCalledWith('facebook', FB_USER, ['fb:500']);
+  });
+
+  it('reads the id from /me when the inspection gives none, and connects anyway when that fails too', async () => {
+    appUsers.remember.mockReset().mockResolvedValue(undefined);
+    pagesLogin(() => Response.json({ error: { code: 1 } }, { status: 500 }), () => Response.json({ id: FB_USER }));
+    expect((await exchangeSocialCode('facebook', 'code')).map(page => page.remoteId)).toEqual(['500']);
+    expect(appUsers.remember).toHaveBeenCalledWith('facebook', FB_USER, ['fb:500']);
+
+    appUsers.remember.mockReset();
+    for (const me of [() => Response.json({ error: { code: 190 } }, { status: 400 }), () => new Response('down', { status: 503 }), () => Response.json({ id: 'x' })]) {
+      pagesLogin(inspected({}), me);
+      expect((await exchangeSocialCode('facebook', 'code')).map(page => page.remoteId)).toEqual(['500']);
+    }
+    expect(appUsers.remember).not.toHaveBeenCalled();
+
+    appUsers.remember.mockRejectedValue(new Error('database down'));
+    pagesLogin(inspected({ user_id: FB_USER }), () => Response.json({ id: FB_USER }));
+    expect((await exchangeSocialCode('facebook', 'code')).map(page => page.remoteId)).toEqual(['500']);
+  });
 });
