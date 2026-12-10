@@ -4,7 +4,7 @@
  */
 import { NETWORK_TITLES, nameList, pushCopy, type PushLocale, type PushReason } from './copy';
 
-export type PushKind = 'published' | 'failed' | 'stock_low' | 'stock_empty' | 'network_open';
+export type PushKind = 'published' | 'failed' | 'stock_low' | 'stock_empty' | 'network_open' | 'access_ending';
 
 export interface PushEventLike {
   id: string;
@@ -35,7 +35,8 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
 
 export function wants(settings: NotificationSettings, kind: string): boolean {
   if (kind === 'published') return settings.published;
-  if (kind === 'failed') return settings.failed;
+  // A warning before the access of a channel ends belongs to the failures it prevents.
+  if (kind === 'failed' || kind === 'access_ending') return settings.failed;
   if (kind === 'stock_low' || kind === 'stock_empty') return settings.stockLow;
   // Asked for by hand, one network at a time («tell me when it opens»), so no switch turns it off.
   if (kind === 'network_open') return true;
@@ -63,7 +64,7 @@ export function channelLink(channelId: string): string {
 }
 
 export interface ComposedNotification {
-  kind: 'published' | 'failed' | 'stock' | 'network_open';
+  kind: 'published' | 'failed' | 'stock' | 'network_open' | 'access_ending';
   title: string;
   body: string;
   url: string;
@@ -120,6 +121,34 @@ export function composeNotifications(
       kind: 'stock',
       title: c.stockTitle,
       body: c.stockMany(stock.length, nameList(locale, stock.map(name), false)),
+      url: `${APP_SCHEME}channels`,
+    });
+  }
+
+  // Access that ends and that we cannot renew: one warning per channel, the nearest deadline wins.
+  const endingByChannel = new Map<string, PushEventLike>();
+  for (const e of events) {
+    if (e.kind !== 'access_ending' || !e.channelId) continue;
+    if (!endingByChannel.has(e.channelId) || e.reason === 'day') endingByChannel.set(e.channelId, e);
+  }
+  const ending = [...endingByChannel.values()];
+  if (ending.length === 1) {
+    const e = ending[0];
+    const network = NETWORK_TITLES[e.title ?? ''];
+    const text = e.reason === 'day' ? c.accessEndingDay : c.accessEndingWeek;
+    const who = channelName(e.channelId);
+    out.push({
+      kind: 'access_ending',
+      title: network ? c.accessEndingTitle(network) : c.accessEndingManyTitle,
+      body: who ? `${who}\n${text}` : text,
+      url: channelLink(e.channelId!),
+    });
+  } else if (ending.length > 1) {
+    const names = nameList(locale, ending.map((e) => channelName(e.channelId)).filter(Boolean), false);
+    out.push({
+      kind: 'access_ending',
+      title: c.accessEndingManyTitle,
+      body: names ? `${names}\n${c.accessEndingManyBody}` : c.accessEndingManyBody,
       url: `${APP_SCHEME}channels`,
     });
   }

@@ -2,6 +2,7 @@
  * JSON shapes of the /api/v1/mobile routes. The app maps them to its own
  * domain model (autopost-app: mobile/src/core/tubeforge/map.ts).
  */
+import { accessEndsAt } from './access-ending';
 import { grantFromOtherApp } from './social/grant-client';
 import type { AutopostChannel, Channel, UploadJob } from '@prisma/client';
 import type { Delivery } from './social/delivery';
@@ -43,6 +44,8 @@ export interface MobileChannel {
     | 'vk' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger'
     | 'nostr' | 'peertube' | 'lemmy' | 'mastodon' | 'smugmug';
   connection: 'ok' | 'lost';
+  /** When the access of the network ends and we cannot renew it (LinkedIn: 60 days). null: no end, or renewed by us. */
+  accessEndsAt: string | null;
   autopostEnabled: boolean;
   pausedUntil: string | null;
   rules: { slotTimes: string[]; weekdays: number[]; postsPerDay: number; minGapMinutes: number; timezone: string };
@@ -187,6 +190,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
       && a.scope?.split(/[ ,]+/).includes('w_member_social') === true
     : !!a.access_token;
   const tokens = new Map(accounts.map((a) => [a.providerAccountId, usable(a)]));
+  const ends = new Map(accounts.map((a) => [a.providerAccountId, accessEndsAt(a)]));
   const count = (id: string, status: UploadJob['status']) =>
     byStatus.find((r) => r.channelId === id && r.status === status)?._count._all ?? 0;
 
@@ -206,6 +210,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
         published7d: recent.find((r) => r.channelId === c.id)?._count._all ?? 0,
         nextPublishAt: next.find((r) => r.channelId === c.id)?._min.scheduledAt ?? null,
         lastPublishedAt: last.find((r) => r.channelId === c.id)?._max.completedAt ?? null,
+        accessEndsAt: ends.get(c.id) ?? null,
       }, now),
     );
   }
@@ -225,6 +230,7 @@ export function presentChannel(
     published7d: number;
     nextPublishAt: Date | null;
     lastPublishedAt: Date | null;
+    accessEndsAt?: Date | null;
   },
   now: Date,
 ): MobileChannel {
@@ -235,6 +241,7 @@ export function presentChannel(
     subscribers: c.subscribers > 0 ? c.subscribers : null,
     platform: c.platform.toLowerCase() as MobileChannel['platform'],
     connection: x.connection,
+    accessEndsAt: x.accessEndsAt?.toISOString() ?? null,
     autopostEnabled: s.autopostEnabled,
     pausedUntil: activePauseUntil(s.pausedUntil, now),
     rules: rulesOf(s),

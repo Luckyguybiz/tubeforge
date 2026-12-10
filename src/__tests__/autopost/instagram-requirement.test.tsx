@@ -22,7 +22,7 @@ it.each(studioLanguages)('explains the Page requirement of the Facebook Login fa
 
 it.each(['ok','lost'] as const)('keeps the prerequisite visible for an existing %s Instagram channel', connection => {
   const channel: StudioChannel = {
-    id:'ig-fixture', title:'Demo', platform:'instagram', thumbnail:null, subscribers:0, connection,
+    id:'ig-fixture', title:'Demo', platform:'instagram', thumbnail:null, subscribers:0, accessEndsAt:null, connection,
     available:true, autopostEnabled:true, pausedUntil:null, dailyCap:2, stockCount:0, scheduledCount:0,
     failedCount:0, quotaWaiting:0, published7d:0, nextPublishAt:null, lastPublishedAt:null,
     createdAt:'2026-11-01T00:00:00Z', rules:{slotTimes:[],weekdays:[],postsPerDay:2,minGapMinutes:40,timezone:'UTC'},

@@ -48,6 +48,11 @@ interface Copy {
   stockEmptyTitle: (channel: string) => string;
   stockEmptyBody: string;
   stockMany: (n: number, names: string) => string;
+  accessEndingTitle: (network: string) => string;
+  accessEndingWeek: string;
+  accessEndingDay: string;
+  accessEndingManyTitle: string;
+  accessEndingManyBody: string;
   networkOpenOne: (network: string) => string;
   networkOpenBody: string;
   networkOpenMany: string;
@@ -69,6 +74,11 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `У «${c}» закончились ролики`,
     stockEmptyBody: 'Канал замолчит, пока вы не добавите новые.',
     stockMany: (n, names) => `У ${n} ${ruPlural(n, 'канала', 'каналов', 'каналов')} роликов меньше чем на два дня: ${names}.`,
+    accessEndingTitle: (n) => `Доступ ${n} скоро закончится`,
+    accessEndingWeek: 'Через неделю канал отключится: сеть выдаёт доступ на ограниченный срок. Подключите его заново, чтобы ролики выходили без пропусков.',
+    accessEndingDay: 'Завтра канал отключится. Подключите его заново сегодня, чтобы ролики вышли по расписанию.',
+    accessEndingManyTitle: 'Доступ к каналам скоро закончится',
+    accessEndingManyBody: 'Подключите их заново, чтобы ролики выходили без пропусков.',
     networkOpenOne: (n) => `Можно подключать ${n}`,
     networkOpenBody: 'Сеть открылась. Подключите канал и ставьте ролики в расписание.',
     networkOpenMany: 'Открылись новые сети',
@@ -101,6 +111,11 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} has run out of videos`,
     stockEmptyBody: 'The channel will go quiet until you add more.',
     stockMany: (n, names) => `${n} channels have under two days of videos: ${names}.`,
+    accessEndingTitle: (n) => `${n} access ends soon`,
+    accessEndingWeek: 'The channel disconnects in a week: the network grants access for a limited time. Reconnect it so your videos keep going out.',
+    accessEndingDay: 'The channel disconnects tomorrow. Reconnect it today so your videos go out on schedule.',
+    accessEndingManyTitle: 'Channel access ends soon',
+    accessEndingManyBody: 'Reconnect them so your videos keep going out.',
     networkOpenOne: (n) => `${n} is now open`,
     networkOpenBody: 'Connect your account and start scheduling videos.',
     networkOpenMany: 'New networks are open',
@@ -133,6 +148,11 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} se ha quedado sin vídeos`,
     stockEmptyBody: 'El canal dejará de publicar hasta que añadas más.',
     stockMany: (n, names) => `A ${n} canales les quedan vídeos para menos de dos días: ${names}.`,
+    accessEndingTitle: (n) => `El acceso a ${n} termina pronto`,
+    accessEndingWeek: 'El canal se desconectará en una semana: la red da acceso por tiempo limitado. Vuelve a conectarlo para que tus vídeos sigan publicándose.',
+    accessEndingDay: 'El canal se desconectará mañana. Vuelve a conectarlo hoy para que tus vídeos salgan a su hora.',
+    accessEndingManyTitle: 'El acceso a tus canales termina pronto',
+    accessEndingManyBody: 'Vuelve a conectarlos para que tus vídeos sigan publicándose.',
     networkOpenOne: (n) => `${n} ya está disponible`,
     networkOpenBody: 'Conecta tu cuenta y empieza a programar vídeos.',
     networkOpenMany: 'Hay nuevas redes disponibles',
@@ -165,6 +185,11 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} hat keine Videos mehr`,
     stockEmptyBody: 'Der Kanal pausiert, bis du neue hinzufügst.',
     stockMany: (n, names) => `${n} Kanäle haben Videos für weniger als zwei Tage: ${names}.`,
+    accessEndingTitle: (n) => `Der Zugriff auf ${n} endet bald`,
+    accessEndingWeek: 'Der Kanal wird in einer Woche getrennt: Das Netzwerk gewährt den Zugriff nur für begrenzte Zeit. Verbinde ihn neu, damit deine Videos weiter erscheinen.',
+    accessEndingDay: 'Der Kanal wird morgen getrennt. Verbinde ihn heute neu, damit deine Videos pünktlich erscheinen.',
+    accessEndingManyTitle: 'Der Zugriff auf deine Kanäle endet bald',
+    accessEndingManyBody: 'Verbinde sie neu, damit deine Videos weiter erscheinen.',
     networkOpenOne: (n) => `${n} ist jetzt verfügbar`,
     networkOpenBody: 'Verbinde dein Konto und plane deine Videos.',
     networkOpenMany: 'Neue Netzwerke sind verfügbar',
@@ -197,6 +222,11 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} n’a plus de vidéos`,
     stockEmptyBody: 'La chaîne ne publiera plus tant que vous n’en ajoutez pas.',
     stockMany: (n, names) => `${n} chaînes ont des vidéos pour moins de deux jours : ${names}.`,
+    accessEndingTitle: (n) => `L’accès à ${n} expire bientôt`,
+    accessEndingWeek: 'La chaîne sera déconnectée dans une semaine : le réseau accorde l’accès pour une durée limitée. Reconnectez-la pour que vos vidéos continuent de sortir.',
+    accessEndingDay: 'La chaîne sera déconnectée demain. Reconnectez-la aujourd’hui pour que vos vidéos sortent à l’heure.',
+    accessEndingManyTitle: 'L’accès à vos chaînes expire bientôt',
+    accessEndingManyBody: 'Reconnectez-les pour que vos vidéos continuent de sortir.',
     networkOpenOne: (n) => `${n} est maintenant disponible`,
     networkOpenBody: 'Connectez votre compte et programmez vos vidéos.',
     networkOpenMany: 'De nouveaux réseaux sont disponibles',
@@ -229,6 +259,11 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} ficou sem vídeos`,
     stockEmptyBody: 'O canal vai parar de publicar até você adicionar mais.',
     stockMany: (n, names) => `${n} canais têm vídeos para menos de dois dias: ${names}.`,
+    accessEndingTitle: (n) => `O acesso ao ${n} termina em breve`,
+    accessEndingWeek: 'O canal será desconectado em uma semana: a rede concede acesso por tempo limitado. Conecte de novo para seus vídeos continuarem saindo.',
+    accessEndingDay: 'O canal será desconectado amanhã. Conecte de novo hoje para seus vídeos saírem no horário.',
+    accessEndingManyTitle: 'O acesso aos seus canais termina em breve',
+    accessEndingManyBody: 'Conecte de novo para seus vídeos continuarem saindo.',
     networkOpenOne: (n) => `${n} já está disponível`,
     networkOpenBody: 'Conecte sua conta e comece a agendar vídeos.',
     networkOpenMany: 'Novas redes disponíveis',

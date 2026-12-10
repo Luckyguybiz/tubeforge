@@ -5,7 +5,7 @@ import { ChannelRail, ChannelsPanel } from '@/app/autopost/studio/ChannelsPanel'
 import { studioLanguages } from '@/app/autopost/market-locales';
 
 const channel: StudioChannel = {
-  id: 'ig-1', title: 'Demo', platform: 'instagram', thumbnail: null, subscribers: 0, connection: 'ok',
+  id: 'ig-1', title: 'Demo', platform: 'instagram', thumbnail: null, subscribers: 0, accessEndsAt: null, connection: 'ok',
   available: true, autopostEnabled: true, pausedUntil: null, dailyCap: 2, stockCount: 0, scheduledCount: 0,
   failedCount: 0, quotaWaiting: 0, published7d: 0, nextPublishAt: null, lastPublishedAt: null,
   createdAt: '2026-11-01T00:00:00Z', rules: { slotTimes: [], weekdays: [], postsPerDay: 2, minGapMinutes: 40, timezone: 'UTC' },
