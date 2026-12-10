@@ -34,6 +34,16 @@ export async function probeGoogleGrant(
   client: { id: string; secret: string },
   fetcher: Fetcher = fetch,
 ): Promise<GrantProbe> {
+  const { state, status } = await refreshGoogleAccess(refreshToken, client, fetcher);
+  return { state, status };
+}
+
+/** The same refresh, also handing back the short-lived access token of an active grant (never stored here). */
+export async function refreshGoogleAccess(
+  refreshToken: string,
+  client: { id: string; secret: string },
+  fetcher: Fetcher = fetch,
+): Promise<GrantProbe & { accessToken?: string }> {
   let response: Response;
   try {
     response = await fetcher('https://oauth2.googleapis.com/token', {
@@ -52,7 +62,9 @@ export async function probeGoogleGrant(
   }
   if (response.ok) {
     const body = (await response.json().catch(() => null)) as { access_token?: unknown } | null;
-    return { state: typeof body?.access_token === 'string' ? 'active' : 'unknown', status: response.status };
+    return typeof body?.access_token === 'string' && body.access_token
+      ? { state: 'active', status: response.status, accessToken: body.access_token }
+      : { state: 'unknown', status: response.status };
   }
   const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
   if (response.status === 400 && body?.error === 'invalid_grant') return { state: 'revoked', status: 400 };
@@ -91,6 +103,32 @@ export async function channelsOfGrant(db: Db, grant: GoogleGrant): Promise<strin
   });
   const separate = new Set(withOwnGrant.map(a => a.providerAccountId));
   return channels.map(c => c.id).filter(id => !separate.has(id));
+}
+
+export interface ChannelGrant extends GoogleGrant {
+  refresh_token: string | null;
+  access_token: string | null;
+  id_token: string | null;
+}
+
+/**
+ * The reverse of channelsOfGrant: the grant a channel's YouTube data comes through. `own` is the channel's own
+ * Google row (even one whose tokens were removed); `grant` is the row that still holds a refresh token, if any.
+ */
+export async function grantOfChannel(db: Db, channel: { id: string; userId: string }):
+  Promise<{ own: ChannelGrant | null; grant: ChannelGrant | null }> {
+  const select = { id: true, userId: true, providerAccountId: true, refresh_token: true, access_token: true, id_token: true } as const;
+  const own = await db.account.findFirst({
+    where: { provider: 'google', providerAccountId: channel.id, userId: channel.userId },
+    select,
+  });
+  if (own) return { own, grant: own.refresh_token ? own : null };
+  const signIn = await db.account.findMany({
+    where: { provider: 'google', userId: channel.userId, refresh_token: { not: null } },
+    select,
+    orderBy: { id: 'asc' },
+  });
+  return { own: null, grant: signIn.find(a => !YOUTUBE_CHANNEL_ID.test(a.providerAccountId)) ?? null };
 }
 
 /** Removes the tokens of a revoked grant and the YouTube data of its channels, in one transaction. */
