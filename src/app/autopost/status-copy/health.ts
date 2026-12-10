@@ -9,11 +9,12 @@ export interface DeliveryCounts { done: number; failed: number }
 export interface DeliveryWindows { day: DeliveryCounts; week: DeliveryCounts }
 
 /**
- * What the page says about one period. Below DELIVERY_PERCENT_FROM posts there are only words, so the page gives away
- * neither a volume nor a percentage that one post would swing: `clean` (no failed post, also when nothing was
- * published) or `some`. From the threshold on it is the share of posts that went out, between 0 and 1.
+ * What we know about one period. `none`: nothing was published, so there is nothing to claim. Below
+ * DELIVERY_PERCENT_FROM posts there are only words, so the page gives away neither a volume nor a percentage that one
+ * post would swing: `clean` (posts went out, none failed) or `some`. From the threshold on it is the share of posts
+ * that went out, between 0 and 1.
  */
-export type DeliveryNote = { kind: 'clean' } | { kind: 'some' } | { kind: 'share'; share: number };
+export type DeliveryNote = { kind: 'none' } | { kind: 'clean' } | { kind: 'some' } | { kind: 'share'; share: number };
 export interface DeliveryHealth { day: DeliveryNote; week: DeliveryNote }
 
 export interface NetworkHealth {
@@ -76,8 +77,18 @@ const DAY_MS = 24 * 60 * 60_000;
 /** Rounded down to a tenth of a percent: 9999 of 10000 must not read as 100 % while a post failed. */
 export function deliveryNote({ done, failed }: DeliveryCounts): DeliveryNote {
   const total = done + failed;
+  if (total === 0) return { kind: 'none' };
   if (total >= DELIVERY_PERCENT_FROM) return { kind: 'share', share: Math.floor(done * 1000 / total) / 1000 };
   return failed > 0 ? { kind: 'some' } : { kind: 'clean' };
+}
+
+/**
+ * Whether a period is worth a line on the page. One network gets a line only when a post failed or the period is large
+ * enough for a share: "no failed posts" under a network nobody published to would be a claim without data, and the
+ * same words under some networks only would show which of them are in use. The queue as a whole (`whole`) may say it.
+ */
+export function deliveryTold(note: DeliveryNote, whole: boolean): boolean {
+  return note.kind === 'some' || note.kind === 'share' || (whole && note.kind === 'clean');
 }
 
 export interface HealthInput {
@@ -138,10 +149,31 @@ async function answers(url: string): Promise<boolean> {
   return false;
 }
 
+/** The mark of the phone app on its posts (AUTOPOST_REF in lib/autopost/service; a test keeps the two equal). */
+export const PHONE_APP_REF = 'autopost-app';
+
+/**
+ * Posts the queue should have taken by now. The processor takes a post whose time has come, and a post without a time
+ * unless the phone app owns it: the app keeps such posts in reserve until a slot opens, so they wait on purpose.
+ */
+export function lateWhere(now: Date) {
+  const before = { lt: new Date(now.getTime() - LATE_AFTER_MS) };
+  return { status: 'QUEUED' as const, OR: [
+    { scheduledAt: before },
+    { scheduledAt: null, createdAt: before, OR: [{ consumerRef: null }, { consumerRef: { not: PHONE_APP_REF } }] },
+  ] };
+}
+
+/**
+ * Uploads that run too long. A post YouTube has already accepted is left out: it waits for YouTube to confirm it,
+ * which may take up to a day and is not a fault of the queue.
+ */
+export function stuckWhere(now: Date) {
+  return { status: 'UPLOADING' as const, youtubeVideoId: null, startedAt: { lt: new Date(now.getTime() - STUCK_AFTER_MS) } };
+}
+
 async function measure(now: Date): Promise<ServiceHealth> {
   const networks = landingNetworks();
-  const late = { lt: new Date(now.getTime() - LATE_AFTER_MS) };
-  const lateWhere = { status: 'QUEUED' as const, OR: [{ scheduledAt: late }, { scheduledAt: null, createdAt: late }] };
   const day = new Date(now.getTime() - DAY_MS), week = new Date(now.getTime() - 7 * DAY_MS);
   const finished = (status: 'COMPLETED' | 'FAILED', since: Date) => db.uploadJob.groupBy({
     by: ['targetPlatform'], _count: { _all: true },
@@ -155,8 +187,8 @@ async function measure(now: Date): Promise<ServiceHealth> {
   });
   const [queueResult, probes] = await Promise.all([
     Promise.all([
-      db.uploadJob.groupBy({ by: ['targetPlatform'], where: lateWhere, _count: { _all: true } }),
-      db.uploadJob.count({ where: { status: 'UPLOADING', startedAt: { lt: new Date(now.getTime() - STUCK_AFTER_MS) } } }),
+      db.uploadJob.groupBy({ by: ['targetPlatform'], where: lateWhere(now), _count: { _all: true } }),
+      db.uploadJob.count({ where: stuckWhere(now) }),
       finished('COMPLETED', day), finished('FAILED', day), finished('COMPLETED', week), finished('FAILED', week),
     ]).then(value => ({ ok: true as const, value }), () => ({ ok: false as const })),
     Promise.all(networks.live.flatMap(item => {
