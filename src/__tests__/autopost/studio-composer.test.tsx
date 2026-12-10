@@ -299,7 +299,13 @@ describe('browser publishing workspace', () => {
   it('shows test-only Mastodon access and lets a former tester disconnect', async () => {
     const refresh = vi.fn();
     const connect = vi.fn();
-    const request = vi.spyOn(studioApi, 'studioRequest').mockRejectedValueOnce(new Error('provider unavailable')).mockResolvedValueOnce({});
+    let attempts = 0;
+    // The panel also asks for the name of the account. That request fails here, so the number stays in the list.
+    const request = vi.spyOn(studioApi, 'studioRequest').mockImplementation(async (path = '') => {
+      if (path !== '/mastodon/disconnect' || attempts++ === 0) throw new Error('provider unavailable');
+      return {};
+    });
+    const answerYes = () => fireEvent.click(within(screen.getByRole('alertdialog')).getAllByRole('button')[1]);
     const props = { refresh, connect, onRulesSaved: vi.fn(), lang: 'ru' as const, create: vi.fn(), opening: null };
     const { rerender } = render(<ChannelsPanel {...props} data={data} />);
     expect(screen.queryByRole('heading', {name:'Mastodon'})).toBeNull();
@@ -311,11 +317,15 @@ describe('browser publishing workspace', () => {
     expect(panel.queryByRole('button',{name:'Подключить'})).toBeNull();
     const remove = panel.getByRole('button',{name:'Отключить mastodon.social:42'});
     fireEvent.click(remove);
+    answerYes();
     expect(await panel.findByRole('alert')).toBeVisible();
     expect(refresh).not.toHaveBeenCalled();
     fireEvent.click(remove);
+    answerYes();
     await waitFor(()=>expect(refresh).toHaveBeenCalledTimes(1));
-    expect(request.mock.calls[1][1]?.body).toBe(JSON.stringify({accountId:'mastodon.social:42'}));
+    const sent = request.mock.calls.filter(call => call[0] === '/mastodon/disconnect');
+    expect(sent).toHaveLength(2);
+    expect(sent[1][1]?.body).toBe(JSON.stringify({accountId:'mastodon.social:42'}));
   });
   it('distinguishes first connections from adding a second channel and leaves unavailable networks inactive', () => {
     const connect = vi.fn();
