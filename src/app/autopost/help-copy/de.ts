@@ -9,6 +9,7 @@ export const de: HelpCopy = {
     need: 'Was du brauchst', steps: 'So verbindest du', check: 'Prüfe, ob es geklappt hat', errors: 'Wenn etwas nicht klappt',
     disconnect: 'Trennen', openStudio: 'Studio öffnen', allGuides: 'Alle Anleitungen', general: 'Bevor du anfängst',
     getApp: 'App herunterladen', appClosed: '{name} nimmt gerade keine neuen Verbindungen an. Diese Anleitung gilt, sobald das Netzwerk wieder offen ist.',
+    appTesters: 'In der Handy-App ist {name} vorerst nur für Tester geöffnet.',
     support: 'Es klappt immer noch nicht?', supportLead: 'Schreib an support@tubeforge.co oder nutze das Support-Formular. Nenne uns das Netzwerk und die genaue Meldung, die du gesehen hast.',
   },
   general: [
@@ -191,6 +192,38 @@ export const de: HelpCopy = {
       ],
       disconnect: [
         'Kanäle, Trennen neben dem Profil. Du kannst die App auch in LinkedIn auf der Seite der erlaubten Dienste entfernen: linkedin.com/psettings/permitted-services.',
+      ],
+    },
+    mastodon: {
+      name: 'Mastodon',
+      summary: 'Videos mit Text für dein Konto auf mastodon.social planen.',
+      need: [
+        'Ein Konto auf mastodon.social. Konten auf anderen Mastodon-Servern verbindet das Studio nicht.',
+        'Ein Video in MP4, MOV oder WebM bis 2 GB. mastodon.social hat zusätzlich eigene Grenzen für Größe und Format von Videos.',
+      ],
+      steps: [
+        'Öffne im Studio Kanäle und klicke im Bereich Mastodon auf Verbinden.',
+        'Melde dich auf mastodon.social an und erlaube den Zugriff auf dein Profil, das Hochladen von Medien und das Veröffentlichen von Beiträgen.',
+        'Du kehrst ins Studio zurück und das Konto erscheint im Bereich Mastodon als mastodon.social · # mit seiner Nummer.',
+        'Zum Posten öffnest du unter dem Konto Video planen. Wähle das Video, schreibe den Beitragstext (bis 500 Zeichen) und die Videobeschreibung (bis 1500 Zeichen), lege einen Zeitpunkt mindestens 5 Minuten in der Zukunft fest und wähle die Sichtbarkeit: Follower, Nicht gelistet oder Öffentlich. Anfangs ist Follower ausgewählt.',
+        'Klicke auf Video vorbereiten und warte, bis der Upload fertig ist. Klicke danach auf Planung bestätigen. Zwischen beiden Schritten hast du 30 Minuten Zeit.',
+      ],
+      check: [
+        'Im Bereich Mastodon steht eine Zeile, die mit mastodon.social · # beginnt. Das Studio zeigt dort die Nummer des Kontos ohne den Benutzernamen. Prüfe deshalb vor dem Verbinden, dass auf mastodon.social das richtige Konto geöffnet ist.',
+        'Nach Planung bestätigen zeigt das Studio Geplant mit dem Datum und der Nummer des geplanten Beitrags.',
+        'Den Zeitplan speichert mastodon.social selbst, deshalb erscheint das Video weder im Kalender noch im Verlauf des Studios. Zum Absagen klickst du unter dieser Zeile auf Geplantes Video absagen. Die Schaltfläche bleibt, bis du auf Neu beginnen klickst, Kanäle verlässt oder die Seite neu lädst.',
+      ],
+      errors: [
+        { problem: 'Der Kanal ist bereits mit einem anderen TubeForge-Profil verbunden.', fix: 'Dieses mastodon.social-Konto ist mit einem anderen TubeForge-Profil verbunden. Trenne es dort und verbinde es danach hier.' },
+        { problem: 'Wähle ein Video und einen Zeitpunkt mindestens fünf Minuten in der Zukunft.', fix: 'Das Studio nimmt MP4-, MOV- und WebM-Dateien bis 2 GB und einen Zeitpunkt, der mindestens 5 Minuten in der Zukunft liegt. Dieselbe Meldung erscheint, wenn seit Video vorbereiten mehr als 30 Minuten vergangen sind oder bis zum gewählten Zeitpunkt weniger als 5 Minuten bleiben: Bereite das Video erneut vor und wähle bei Bedarf einen späteren Zeitpunkt.' },
+        { problem: 'Das Video wird verarbeitet. Prüfe es erneut, um die Planung abzuschließen.', fix: 'mastodon.social verarbeitet das Video noch. Warte kurz und klicke erneut auf Planung bestätigen.' },
+        { problem: 'Bestätigung fehlgeschlagen. Versuche es erneut.', fix: 'mastodon.social hat den Schritt nicht bestätigt. Der Server lehnt Videos ab, die seine Grenzen für Größe und Format überschreiten, und jeden Schritt, wenn du der App in deinem Mastodon-Konto den Zugriff entzogen hast. Versuche es erneut. Kommt die Meldung wieder, komprimiere das Video oder verbinde das Konto über Weiteren hinzufügen neu. Außerdem nimmt das Studio höchstens 10 Videos in 10 Minuten zur Vorbereitung an.' },
+        { problem: 'Aufhebung unbestätigt. Prüfe deine geplanten Beiträge auf Mastodon.', fix: 'mastodon.social hat nicht bestätigt, dass der Beitrag aus dem Zeitplan entfernt wurde. Das Video kann also noch erscheinen. Klicke erneut auf Geplantes Video absagen.' },
+        { problem: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.', fix: 'Das Studio entfernt das Konto erst, wenn mastodon.social bestätigt, dass unser Zugriff beendet ist. Diesmal kam keine Bestätigung, deshalb steht das Konto weiter in der Liste. Lade die Seite neu und klicke erneut auf Trennen.' },
+      ],
+      disconnect: [
+        'Kanäle, Trennen neben dem Konto im Bereich Mastodon. Das Studio beendet zuerst seinen Zugriff auf mastodon.social und entfernt das Konto erst danach aus der Liste.',
+        'Das Trennen sagt bereits geplante Videos nicht ab. Soll ein Video nicht erscheinen, sage es vor dem Trennen ab.',
       ],
     },
     ...deAppGuides,

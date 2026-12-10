@@ -9,6 +9,7 @@ export const ptBr: HelpCopy = {
     need: 'O que você precisa', steps: 'Como conectar', check: 'Confira se deu certo', errors: 'Se algo der errado',
     disconnect: 'Desconectar', openStudio: 'Abrir o estúdio', allGuides: 'Todos os guias', general: 'Antes de começar',
     getApp: 'Baixar o app', appClosed: 'No momento, {name} está fechado para novas conexões. Este guia vale quando a rede voltar a abrir.',
+    appTesters: 'No app do celular, {name} está aberto por enquanto só para testadores.',
     support: 'Ainda travado?', supportLead: 'Escreva para support@tubeforge.co ou use o formulário de suporte. Conte qual é a rede e a mensagem exata que apareceu.',
   },
   general: [
@@ -191,6 +192,38 @@ export const ptBr: HelpCopy = {
       ],
       disconnect: [
         'Canais, Desconectar ao lado do perfil. Você também pode remover o app no LinkedIn, na página de serviços permitidos: linkedin.com/psettings/permitted-services.',
+      ],
+    },
+    mastodon: {
+      name: 'Mastodon',
+      summary: 'Agende vídeos com texto na sua conta do mastodon.social.',
+      need: [
+        'Uma conta no mastodon.social. O estúdio não conecta contas de outros servidores do Mastodon.',
+        'Um vídeo em MP4, MOV ou WebM de até 2 GB. O mastodon.social também tem os próprios limites de tamanho e formato de vídeo.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e toque em Conectar na seção Mastodon.',
+        'Entre no mastodon.social e permita o acesso ao seu perfil, ao envio de mídia e à publicação.',
+        'Você volta ao estúdio e a conta aparece na seção Mastodon como mastodon.social · # seguido do número dela.',
+        'Para publicar, abra Agendar vídeo abaixo da conta. Escolha o vídeo, escreva o texto (até 500 caracteres) e a descrição do vídeo (até 1500 caracteres), defina um horário com pelo menos 5 minutos de antecedência e escolha o público: Seguidores, Não listado ou Todos. No início, a opção marcada é Seguidores.',
+        'Toque em Preparar vídeo e aguarde o envio terminar. Depois toque em Confirmar agendamento. Você tem 30 minutos entre um passo e outro.',
+      ],
+      check: [
+        'Na seção Mastodon há uma linha que começa com mastodon.social · #. O estúdio mostra ali o número da conta, sem o nome de usuário. Por isso, antes de conectar, confira se a conta certa está aberta no mastodon.social.',
+        'Depois de Confirmar agendamento, o estúdio mostra Agendado com a data e o número do post agendado.',
+        'Quem guarda o agendamento é o próprio mastodon.social, então o vídeo não aparece no calendário nem no Histórico do estúdio. Para cancelar, toque em Cancelar vídeo agendado abaixo dessa linha. O botão fica ali até você tocar em Recomeçar, sair de Canais ou recarregar a página.',
+      ],
+      errors: [
+        { problem: 'O canal já está vinculado a outro perfil do TubeForge.', fix: 'Esta conta do mastodon.social está conectada em outro perfil do TubeForge. Desconecte lá e depois conecte aqui.' },
+        { problem: 'Escolha um vídeo e um horário com pelo menos cinco minutos de antecedência.', fix: 'O estúdio aceita arquivos MP4, MOV e WebM de até 2 GB e um horário com pelo menos 5 minutos de antecedência. A mesma mensagem aparece se já passaram mais de 30 minutos desde Preparar vídeo ou se faltam menos de 5 minutos para o horário escolhido: prepare o vídeo de novo e, se precisar, defina um horário mais tarde.' },
+        { problem: 'Processando. Verifique novamente para concluir.', fix: 'O mastodon.social ainda está processando o vídeo. Aguarde um pouco e toque em Confirmar agendamento de novo.' },
+        { problem: 'Não foi possível confirmar. Tente novamente.', fix: 'O mastodon.social não confirmou o passo. Ele recusa vídeos acima dos próprios limites de tamanho e formato, e qualquer passo se você revogou o acesso do app na sua conta do Mastodon. Tente de novo. Se a mensagem voltar, comprima o vídeo ou conecte a conta outra vez com Adicionar outro. Além disso, o estúdio aceita no máximo 10 vídeos para preparar em 10 minutos.' },
+        { problem: 'Cancelamento não confirmado. Confira o agendamento no Mastodon.', fix: 'O mastodon.social não confirmou que o post saiu do agendamento, então o vídeo ainda pode ser publicado. Toque em Cancelar vídeo agendado de novo.' },
+        { problem: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.', fix: 'O estúdio só remove a conta depois que o mastodon.social confirma que o nosso acesso terminou. Desta vez a confirmação não veio, por isso a conta continua na lista. Recarregue a página e toque em Desconectar de novo.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado da conta na seção Mastodon. O estúdio primeiro encerra o próprio acesso no mastodon.social e só depois remove a conta da lista.',
+        'Desconectar não cancela os vídeos já agendados. Se um vídeo não deve ser publicado, cancele antes de desconectar.',
       ],
     },
     ...ptBrAppGuides,

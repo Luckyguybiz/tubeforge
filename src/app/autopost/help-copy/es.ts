@@ -9,6 +9,7 @@ export const es: HelpCopy = {
     need: 'Qué necesitas', steps: 'Cómo conectar', check: 'Comprueba que funcionó', errors: 'Si algo sale mal',
     disconnect: 'Desconectar', openStudio: 'Abrir el estudio', allGuides: 'Todas las guías', general: 'Antes de empezar',
     getApp: 'Descargar la app', appClosed: '{name} no admite conexiones nuevas en este momento. Esta guía servirá cuando vuelva a abrirse.',
+    appTesters: 'En la app móvil, {name} está abierto por ahora solo para usuarios de prueba.',
     support: '¿Sigues atascado?', supportLead: 'Escribe a support@tubeforge.co o usa el formulario de soporte. Indícanos la red y el mensaje exacto que viste.',
   },
   general: [
@@ -191,6 +192,38 @@ export const es: HelpCopy = {
       ],
       disconnect: [
         'Canales, Desconectar junto al perfil. También puedes quitar la app en LinkedIn, en la página de servicios permitidos: linkedin.com/psettings/permitted-services.',
+      ],
+    },
+    mastodon: {
+      name: 'Mastodon',
+      summary: 'Programa vídeos con texto en tu cuenta de mastodon.social.',
+      need: [
+        'Una cuenta en mastodon.social. El estudio no conecta cuentas de otros servidores de Mastodon.',
+        'Un vídeo en MP4, MOV o WebM de hasta 2 GB. mastodon.social tiene además sus propios límites de tamaño y formato de vídeo.',
+      ],
+      steps: [
+        'En el estudio abre Canales y pulsa Conectar en la sección Mastodon.',
+        'Inicia sesión en mastodon.social y permite el acceso a tu perfil, a la subida de archivos multimedia y a la publicación.',
+        'Volverás al estudio y la cuenta aparecerá en la sección Mastodon como mastodon.social · # seguido de su número.',
+        'Para publicar, abre Programar vídeo debajo de la cuenta. Elige el vídeo, escribe el texto (hasta 500 caracteres) y la descripción del vídeo (hasta 1500 caracteres), indica una hora con al menos 5 minutos de margen y elige la audiencia: Seguidores, Sin listar o Público. Al principio está seleccionada la opción Seguidores.',
+        'Pulsa Preparar vídeo y espera a que termine la subida. Después pulsa Confirmar programación. Tienes 30 minutos entre un paso y otro.',
+      ],
+      check: [
+        'En la sección Mastodon hay una línea que empieza por mastodon.social · #. El estudio muestra ahí el número de la cuenta, sin su nombre de usuario, así que antes de conectar comprueba que en mastodon.social tienes abierta la cuenta correcta.',
+        'Después de Confirmar programación, el estudio muestra Programado con la fecha y el número de la publicación programada.',
+        'La programación la guarda el propio mastodon.social, por eso el vídeo no aparece en el calendario ni en Historial del estudio. Para anularla, pulsa Cancelar vídeo programado debajo de esa línea. El botón sigue ahí hasta que pulses Volver a empezar, salgas de Canales o recargues la página.',
+      ],
+      errors: [
+        { problem: 'El canal ya está vinculado a otro perfil de TubeForge.', fix: 'Esta cuenta de mastodon.social está conectada en otro perfil de TubeForge. Desconéctala allí y después conéctala aquí.' },
+        { problem: 'Elige un vídeo y una hora con al menos cinco minutos de margen.', fix: 'El estudio acepta archivos MP4, MOV y WebM de hasta 2 GB y una hora con al menos 5 minutos de margen. El mismo mensaje aparece si han pasado más de 30 minutos desde Preparar vídeo o si faltan menos de 5 minutos para la hora elegida: prepara el vídeo otra vez y, si hace falta, indica una hora posterior.' },
+        { problem: 'Procesando. Vuelve a comprobar para terminar.', fix: 'mastodon.social todavía está procesando el vídeo. Espera un poco y pulsa Confirmar programación de nuevo.' },
+        { problem: 'No se pudo confirmar. Inténtalo de nuevo.', fix: 'mastodon.social no confirmó el paso. Rechaza los vídeos que superan sus límites de tamaño y formato, y cualquier paso si has revocado el acceso de la app en tu cuenta de Mastodon. Inténtalo de nuevo. Si el mensaje se repite, comprime el vídeo o vuelve a conectar la cuenta con Añadir otro. Además, el estudio acepta como máximo 10 vídeos para preparar en 10 minutos.' },
+        { problem: 'Cancelación sin confirmar. Revisa la programación en Mastodon.', fix: 'mastodon.social no confirmó que la publicación saliera de su programación, así que el vídeo todavía puede publicarse. Pulsa Cancelar vídeo programado otra vez.' },
+        { problem: 'No se pudo confirmar la desconexión. Actualiza la página e inténtalo de nuevo.', fix: 'El estudio quita la cuenta solo cuando mastodon.social confirma que nuestro acceso ha terminado. Esta vez no llegó la confirmación, por eso la cuenta sigue en la lista. Recarga la página y pulsa Desconectar otra vez.' },
+      ],
+      disconnect: [
+        'Canales, Desconectar junto a la cuenta en la sección Mastodon. El estudio primero cierra su acceso en mastodon.social y solo después quita la cuenta de la lista.',
+        'Desconectar no cancela los vídeos ya programados. Si un vídeo no debe publicarse, cancélalo antes de desconectar.',
       ],
     },
     ...esAppGuides,

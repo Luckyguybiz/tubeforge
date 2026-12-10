@@ -7,7 +7,7 @@ import { HelpShell, NetworkIcon, appDownloadHref, helpFocus, studioChannelsHref 
 import { landingNetworks } from '../../../landing-networks';
 import { statusCopy } from '../../../status-copy';
 import { PUBLIC_VISITOR } from '@/lib/autopost/platform-list';
-import { socialEnabled, studioSocialEnabled, tiktokWebConnectOpen } from '@/lib/autopost/social/config';
+import { mastodonAppEnabled, socialEnabled, studioSocialEnabled, tiktokWebConnectOpen } from '@/lib/autopost/social/config';
 
 type Props = { params: Promise<{ language: string; network: string }> };
 export const dynamicParams = false;
@@ -36,13 +36,18 @@ export default async function HelpGuidePage({ params }: Props) {
   // A guide must not read as if the network were open while it waits for the platform: the note says who can use it.
   const status = statusCopy[lang];
   // A phone app network follows the public flags the landing reads. Its flag is ours to close, so the note does not
-  // speak of a platform review the way closedGuide does.
+  // speak of a platform review the way closedGuide does. Mastodon follows its studio flag like the other studio
+  // networks, but no platform reviews it either, so it takes the same plain words.
   const note = isAppHelpNetwork(network)
     ? (landingNetworks().live.some(item => item.id === network) ? null : { id: 'network-closed', text: c.labels.appClosed.replace('{name}', guide.name) })
     : network === 'youtube' ? null
     : network === 'tiktok' && !tiktokWebConnectOpen()
       ? { id: 'tiktok-web', text: socialEnabled('tiktok', PUBLIC_VISITOR) ? status.tiktokWeb : status.tiktokPending }
-      : studioSocialEnabled(network, PUBLIC_VISITOR) ? null : { id: 'network-closed', text: status.closedGuide.replace('{name}', guide.name) };
+      : studioSocialEnabled(network, PUBLIC_VISITOR) ? null
+      : { id: 'network-closed', text: (network === 'mastodon' ? c.labels.appClosed : status.closedGuide).replace('{name}', guide.name) };
+  // The phone app has a flag of its own for Mastodon (AUTOPOST_MASTODON_MOBILE_PUBLIC). Until it opens, the guide says
+  // who has the network there; the line leaves by itself when the flag opens.
+  const appTesters = network === 'mastodon' && !mastodonAppEnabled(PUBLIC_VISITOR) ? c.labels.appTesters.replace('{name}', guide.name) : null;
   const inStudio = connectsInStudio(network);
   return <HelpShell lang={lang} languageLabel={labels.language} supportLabel={labels.support} pathFor={code => helpPath(code, network)}>
     <article className="mx-auto my-8 max-w-4xl rounded-3xl bg-white px-5 py-8 sm:px-12 sm:py-12">
@@ -53,7 +58,8 @@ export default async function HelpGuidePage({ params }: Props) {
       {note && <p role="note" data-note={note.id} className="mt-5 max-w-[62ch] rounded-xl bg-[#fff4df] p-4 leading-relaxed text-[#5c3b00]">{note.text}</p>}
 
       <section className={section} aria-labelledby="need"><h2 id="need" className="!text-xl font-semibold">{c.labels.need}</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">{guide.need.map(item => <li key={item}>{item}</li>)}</ul></section>
+        <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">{guide.need.map(item => <li key={item}>{item}</li>)}
+          {appTesters && <li data-note="app-testers">{appTesters}</li>}</ul></section>
 
       <section className={section} aria-labelledby="steps"><h2 id="steps" className="!text-xl font-semibold">{c.labels.steps}</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed">{guide.steps.map(item => <li key={item}>{item}</li>)}</ol>

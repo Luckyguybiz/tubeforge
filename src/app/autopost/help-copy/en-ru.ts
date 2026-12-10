@@ -1,8 +1,8 @@
 import { enAppGuides } from './app-networks/en';
 import { ruAppGuides } from './app-networks/ru';
 
-/** Networks the web studio connects. */
-export type StudioHelpNetwork = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin';
+/** Networks the web studio connects. Mastodon is a block of its own there, for accounts on mastodon.social. */
+export type StudioHelpNetwork = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin' | 'mastodon';
 /** Networks that connect in the phone app. Telegram is the only one of them the web studio connects too. */
 export type AppHelpNetwork = 'telegram' | 'x' | 'tumblr' | 'discord' | 'wordpress' | 'blogger' | 'ghost' | 'misskey' | 'pixelfed' | 'viber' | 'line';
 export type HelpNetwork = StudioHelpNetwork | AppHelpNetwork;
@@ -14,7 +14,7 @@ export type HelpGuide = {
 };
 export type HelpCopy = {
   title: string; lead: string; metaDescription: string;
-  labels: { need: string; steps: string; check: string; errors: string; disconnect: string; openStudio: string; getApp: string; appClosed: string; allGuides: string; general: string; support: string; supportLead: string };
+  labels: { need: string; steps: string; check: string; errors: string; disconnect: string; openStudio: string; getApp: string; appClosed: string; appTesters: string; allGuides: string; general: string; support: string; supportLead: string };
   general: string[];
   networks: Record<HelpNetwork, HelpGuide>;
 };
@@ -27,6 +27,7 @@ export const en: HelpCopy = {
     need: 'What you need', steps: 'How to connect', check: 'Check that it worked', errors: 'If something goes wrong',
     disconnect: 'Disconnect', openStudio: 'Open the studio', allGuides: 'All guides', general: 'Before you start',
     getApp: 'Get the phone app', appClosed: '{name} is closed for new connections right now. This guide applies when it opens again.',
+    appTesters: 'In the phone app {name} is open to testers only for now.',
     support: 'Still stuck?', supportLead: 'Write to support@tubeforge.co or use the support form. Tell us the network and the exact message you saw.',
   },
   general: [
@@ -211,6 +212,38 @@ export const en: HelpCopy = {
         'Channels, Disconnect next to the profile. You can also remove the app in LinkedIn on the Permitted services page: linkedin.com/psettings/permitted-services.',
       ],
     },
+    mastodon: {
+      name: 'Mastodon',
+      summary: 'Schedule videos with text to your account on mastodon.social.',
+      need: [
+        'An account on mastodon.social. The studio does not connect accounts on other Mastodon servers.',
+        'A video in MP4, MOV or WebM up to 2 GB. mastodon.social also has its own limits on video size and format.',
+      ],
+      steps: [
+        'In the studio open Channels and press Connect in the Mastodon section.',
+        'Sign in on mastodon.social and allow access to your profile, to uploading media and to publishing posts.',
+        'You return to the studio and the account appears in the Mastodon section as mastodon.social · # followed by its number.',
+        'To post, open Schedule a video under the account. Choose the video, write the caption (up to 500 characters) and the video description (up to 1500 characters), set a time at least 5 minutes ahead and choose the audience: Followers, Unlisted or Public. Followers is selected at the start.',
+        'Press Prepare video and wait for the upload to finish, then press Confirm schedule. You have 30 minutes between the two steps.',
+      ],
+      check: [
+        'The Mastodon section has a line that starts with mastodon.social · #. The studio shows the number of the account there and does not show its username, so before you connect make sure the right account is open on mastodon.social.',
+        'After Confirm schedule the studio shows Scheduled with the date and the number of the scheduled post.',
+        'The schedule is kept by mastodon.social itself, so the video does not appear in the calendar or in History of the studio. To call it off, press Cancel scheduled video under that line. The button stays until you press Start again, leave Channels or reload the page.',
+      ],
+      errors: [
+        { problem: 'This channel is already linked to a different TubeForge profile.', fix: 'This mastodon.social account is connected in another TubeForge profile. Disconnect it there, then connect it here.' },
+        { problem: 'Choose a video and a time at least five minutes ahead.', fix: 'The studio takes MP4, MOV and WebM files up to 2 GB and a time at least 5 minutes from now. The same message appears when more than 30 minutes have passed since Prepare video, or when less than 5 minutes are left before the chosen time: prepare the video again and set a later time if needed.' },
+        { problem: 'Processing. Check again to finish scheduling.', fix: 'mastodon.social is still processing the video. Wait a little and press Confirm schedule again.' },
+        { problem: 'Could not confirm this step. Try again.', fix: 'mastodon.social did not confirm the step. It refuses videos over its own size and format limits, and any step once you have revoked the access of the app in your Mastodon account. Try again. If the message comes back, compress the video or connect the account again with Add another. The studio also takes at most 10 videos for preparation in 10 minutes.' },
+        { problem: 'Cancellation unconfirmed. Check your Mastodon schedule.', fix: 'mastodon.social did not confirm that the post left its schedule, so the video may still go out. Press Cancel scheduled video again.' },
+        { problem: 'Could not confirm disconnection. Refresh and try again.', fix: 'The studio removes the account only after mastodon.social confirms that our access has ended. This time no confirmation came, so the account stays in the list. Reload the page and press Disconnect again.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the account in the Mastodon section. The studio first ends its access on mastodon.social and only then removes the account from the list.',
+        'Disconnecting does not cancel videos that are already scheduled. If a video should not go out, cancel it before you disconnect.',
+      ],
+    },
     ...enAppGuides,
   },
 };
@@ -223,6 +256,7 @@ export const ru: HelpCopy = {
     need: 'Что понадобится', steps: 'Как подключить', check: 'Как проверить', errors: 'Если не получилось',
     disconnect: 'Как отключить', openStudio: 'Открыть студию', allGuides: 'Все инструкции', general: 'Перед началом',
     getApp: 'Скачать приложение', appClosed: 'Сейчас новые подключения {name} закрыты. Инструкция пригодится, когда сеть снова откроется.',
+    appTesters: 'В приложении на телефоне сеть {name} пока открыта только тестировщикам.',
     support: 'Не помогло?', supportLead: 'Напишите на support@tubeforge.co или через форму поддержки. Укажите сеть и точный текст сообщения, которое вы увидели.',
   },
   general: [
@@ -405,6 +439,38 @@ export const ru: HelpCopy = {
       ],
       disconnect: [
         '«Каналы», кнопка «Отключить» рядом с профилем. Ещё приложение можно удалить в LinkedIn на странице разрешённых сервисов: linkedin.com/psettings/permitted-services.',
+      ],
+    },
+    mastodon: {
+      name: 'Mastodon',
+      summary: 'Отложенная публикация видео с текстом в ваш аккаунт на mastodon.social.',
+      need: [
+        'Аккаунт на mastodon.social. Аккаунты на других серверах Mastodon студия не подключает.',
+        'Видео в MP4, MOV или WebM размером до 2 ГБ. У mastodon.social есть и свои ограничения на размер и формат видео.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и нажмите «Подключить» в блоке Mastodon.',
+        'Войдите на mastodon.social и разрешите доступ к профилю, загрузке медиафайлов и публикации постов.',
+        'Вы вернётесь в студию, аккаунт появится в блоке Mastodon строкой mastodon.social · # с номером.',
+        'Чтобы опубликовать ролик, раскройте «Запланировать ролик» под аккаунтом. Выберите видео, напишите текст поста (до 500 символов) и описание видео (до 1500 символов), укажите время минимум на 5 минут позже текущего и выберите аудиторию: «Подписчики», «Без показа в общих лентах» или «Все». Изначально выбраны «Подписчики».',
+        'Нажмите «Подготовить видео» и дождитесь конца загрузки, затем нажмите «Подтвердить расписание». На второй шаг есть 30 минут.',
+      ],
+      check: [
+        'В блоке Mastodon есть строка, которая начинается с mastodon.social · #. Студия показывает в ней номер аккаунта без имени пользователя, поэтому перед подключением убедитесь, что на mastodon.social открыт нужный аккаунт.',
+        'После «Подтвердить расписание» студия пишет «Запланировано», дату и номер запланированного поста.',
+        'Расписание хранит сам mastodon.social, поэтому ролика не будет в календаре и «Истории» студии. Чтобы отменить публикацию, нажмите «Отменить запланированный ролик» под этой строкой. Кнопка остаётся, пока вы не нажмёте «Начать заново», не уйдёте из «Каналов» или не обновите страницу.',
+      ],
+      errors: [
+        { problem: 'Этот канал уже связан с другим профилем TubeForge.', fix: 'Этот аккаунт mastodon.social подключён в другом профиле TubeForge. Отключите его там, затем подключите здесь.' },
+        { problem: 'Выберите видео и время минимум на пять минут позже текущего.', fix: 'Студия принимает файлы MP4, MOV и WebM до 2 ГБ и время минимум на 5 минут позже текущего. То же сообщение появляется, если после «Подготовить видео» прошло больше 30 минут или до выбранного времени осталось меньше 5 минут: подготовьте видео заново и при необходимости укажите время позже.' },
+        { problem: 'Видео обрабатывается. Нажмите ещё раз, чтобы завершить планирование.', fix: 'Сервер mastodon.social ещё обрабатывает видео. Подождите немного и снова нажмите «Подтвердить расписание».' },
+        { problem: 'Не удалось подтвердить действие. Повторите попытку.', fix: 'Сервер mastodon.social не подтвердил шаг. Он отклоняет видео, которое не проходит по его ограничениям на размер и формат, и любой шаг, если вы отозвали доступ приложения в своём аккаунте Mastodon. Повторите попытку. Если сообщение появляется снова, сожмите видео или подключите аккаунт заново кнопкой «Добавить ещё». Ещё студия принимает на подготовку не больше 10 видео за 10 минут.' },
+        { problem: 'Отмена не подтверждена. Проверьте расписание в Mastodon.', fix: 'Сервер mastodon.social не подтвердил, что пост убран из расписания, поэтому ролик всё ещё может выйти. Нажмите «Отменить запланированный ролик» ещё раз.' },
+        { problem: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.', fix: 'Студия убирает аккаунт только после того, как mastodon.social подтвердит, что наш доступ завершён. Подтверждения не было, поэтому аккаунт остался в списке. Обновите страницу и снова нажмите «Отключить».' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом с аккаунтом в блоке Mastodon. Студия сначала завершает свой доступ на mastodon.social и только потом убирает аккаунт из списка.',
+        'Отключение не отменяет уже запланированные ролики. Если ролик не должен выйти, отмените его до отключения.',
       ],
     },
     ...ruAppGuides,

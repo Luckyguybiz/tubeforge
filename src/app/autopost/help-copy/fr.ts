@@ -9,6 +9,7 @@ export const fr: HelpCopy = {
     need: 'Ce dont vous avez besoin', steps: 'Comment associer', check: 'Vérifiez que ça a marché', errors: 'En cas de problème',
     disconnect: 'Déconnecter', openStudio: 'Ouvrir le studio', allGuides: 'Tous les guides', general: 'Avant de commencer',
     getApp: 'Télécharger l’application', appClosed: 'Les nouvelles connexions à {name} sont fermées pour le moment. Ce guide s’appliquera à la réouverture.',
+    appTesters: 'Dans l’application mobile, {name} n’est ouvert pour l’instant qu’aux testeurs.',
     support: 'Toujours bloqué ?', supportLead: 'Écrivez à support@tubeforge.co ou utilisez le formulaire d’assistance. Indiquez-nous le réseau et le message exact que vous avez vu.',
   },
   general: [
@@ -191,6 +192,38 @@ export const fr: HelpCopy = {
       ],
       disconnect: [
         'Chaînes, Déconnecter à côté du profil. Vous pouvez aussi retirer l’app dans LinkedIn, sur la page des services autorisés : linkedin.com/psettings/permitted-services.',
+      ],
+    },
+    mastodon: {
+      name: 'Mastodon',
+      summary: 'Programmez des vidéos avec du texte sur votre compte mastodon.social.',
+      need: [
+        'Un compte sur mastodon.social. Le studio n’associe pas les comptes des autres serveurs Mastodon.',
+        'Une vidéo en MP4, MOV ou WebM de 2 Go maximum. mastodon.social applique en plus ses propres limites de taille et de format vidéo.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et cliquez sur Associer dans la section Mastodon.',
+        'Connectez-vous sur mastodon.social et autorisez l’accès à votre profil, à l’envoi de médias et à la publication.',
+        'Vous revenez au studio et le compte apparaît dans la section Mastodon sous la forme mastodon.social · # suivi de son numéro.',
+        'Pour publier, ouvrez Programmer une vidéo sous le compte. Choisissez la vidéo, rédigez le texte (500 caractères maximum) et la description de la vidéo (1500 caractères maximum), indiquez un horaire au moins 5 minutes dans le futur et choisissez l’audience : Abonnés, Non répertoriée ou Tout le monde. L’option Abonnés est sélectionnée au départ.',
+        'Cliquez sur Préparer la vidéo et attendez la fin de l’envoi, puis cliquez sur Confirmer la programmation. Vous disposez de 30 minutes entre les deux étapes.',
+      ],
+      check: [
+        'La section Mastodon contient une ligne qui commence par mastodon.social · #. Le studio y affiche le numéro du compte, sans son nom d’utilisateur : avant d’associer, vérifiez que le bon compte est ouvert sur mastodon.social.',
+        'Après Confirmer la programmation, le studio affiche Programmée avec la date et le numéro de la publication programmée.',
+        'La programmation est conservée par mastodon.social lui-même : la vidéo n’apparaît donc ni dans le calendrier ni dans l’Historique du studio. Pour l’annuler, cliquez sur Annuler la vidéo programmée sous cette ligne. Le bouton reste affiché tant que vous n’avez pas cliqué sur Recommencer, quitté Chaînes ou rechargé la page.',
+      ],
+      errors: [
+        { problem: 'La chaîne est déjà associée à un autre profil TubeForge.', fix: 'Ce compte mastodon.social est associé à un autre profil TubeForge. Déconnectez-le là-bas, puis associez-le ici.' },
+        { problem: 'Choisissez une vidéo et un horaire au moins cinq minutes dans le futur.', fix: 'Le studio accepte les fichiers MP4, MOV et WebM de 2 Go maximum et un horaire situé au moins 5 minutes dans le futur. Le même message apparaît si plus de 30 minutes se sont écoulées depuis Préparer la vidéo ou s’il reste moins de 5 minutes avant l’horaire choisi : préparez de nouveau la vidéo et, si nécessaire, indiquez un horaire plus tardif.' },
+        { problem: 'Traitement en cours. Vérifiez à nouveau pour terminer.', fix: 'mastodon.social traite encore la vidéo. Patientez un peu, puis cliquez de nouveau sur Confirmer la programmation.' },
+        { problem: 'Confirmation impossible. Réessayez.', fix: 'mastodon.social n’a pas confirmé l’étape. Le serveur refuse les vidéos qui dépassent ses limites de taille et de format, ainsi que toute étape si vous avez révoqué l’accès de l’app dans votre compte Mastodon. Réessayez. Si le message revient, compressez la vidéo ou associez de nouveau le compte avec Ajouter une chaîne. Par ailleurs, le studio accepte au plus 10 vidéos à préparer en 10 minutes.' },
+        { problem: 'Annulation non confirmée. Vérifiez vos publications programmées sur Mastodon.', fix: 'mastodon.social n’a pas confirmé que la publication a été retirée de sa programmation : la vidéo peut donc encore être publiée. Cliquez de nouveau sur Annuler la vidéo programmée.' },
+        { problem: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.', fix: 'Le studio ne retire le compte qu’une fois que mastodon.social a confirmé la fin de notre accès. Cette fois, la confirmation n’est pas arrivée : le compte reste donc dans la liste. Rechargez la page et cliquez de nouveau sur Déconnecter.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté du compte dans la section Mastodon. Le studio met d’abord fin à son accès sur mastodon.social, puis retire le compte de la liste.',
+        'La déconnexion n’annule pas les vidéos déjà programmées. Si une vidéo ne doit pas être publiée, annulez-la avant de déconnecter le compte.',
       ],
     },
     ...frAppGuides,
