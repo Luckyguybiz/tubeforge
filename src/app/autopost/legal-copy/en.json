@@ -117,7 +117,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "To work with YouTube the app uses YouTube API Services. By connecting a YouTube channel you agree to the YouTube Terms of Service. Data that passes through YouTube is handled by Google under the Google Privacy Policy."
+            "text": "To work with YouTube the app uses YouTube API Services. By using Auto Post Scheduler with YouTube, you agree to be bound by the YouTube Terms of Service. Data that passes through YouTube is handled by Google under the Google Privacy Policy."
           },
           {
             "kind": "text",
@@ -142,7 +142,7 @@
           },
           {
             "kind": "text",
-            "text": "On your behalf the app does only what you set up: it uploads videos, sets their title, description and publishing time, and reads statistics. Until a video is published you can edit it, move it or take it off the schedule."
+            "text": "When you connect a channel, Google gives us its ID, name, picture and subscriber count, and a sign-in token (id_token) with the email address, name and picture of your Google account, which we keep with the channel's access tokens. For each video we publish we keep its YouTube video ID and ask YouTube (videos.list) for its processing and privacy status to show whether publishing worked. We also read the public view, like and comment counts of published videos. On your behalf the app does only what you set up: it uploads videos and sets their title, description and publishing time. Until a video is published you can edit it, move it or take it off the schedule. We do not pass YouTube data to AI providers or advertisers."
           }
         ]
       },
@@ -197,12 +197,17 @@
               "VK: your user ID, first and last name, photo, the device identifier VK ID issues at sign-in, and access tokens.",
               "Bluesky: your DID, display name or handle, avatar, and the sign-in session with your server address and its key.",
               "Mastodon: your account ID, @username@server, avatar, your server address and its media limits, and an access token.",
-              "Telegram: your Telegram user ID, name and username, and the ID and title of each channel you add. We keep no Telegram token: our bot posts to the channels you add it to."
+              "Telegram: your Telegram user ID, name and username, and the ID and title of each channel you add. We keep no Telegram token: our bot posts to the channels you add it to.",
+              "Tumblr: the ID, name and picture of your main blog, where we publish, and an access token that we renew with a refresh token while the channel is connected.",
+              "Discord: the webhook URL you paste, stored encrypted, the IDs of the channel and server it posts to, and the name and picture of the webhook. We do not sign in to your Discord account. The webhook stays in Discord until you delete it in the channel settings, under Integrations, Webhooks.",
+              "WordPress.com: the ID, name and icon of the site you choose, the file types and upload size the site allows, and an access token that works only for that site.",
+              "Blogger: the list of your blogs (ID and name), so you can choose the blog for each post, and access tokens for publishing posts there.",
+              "Snapchat: if you connect a Snapchat public profile, we receive its ID, display name and picture, and access tokens with the snapchat-profile-api permission. We use them to show the connected profile, upload the video and caption you confirm, publish them as a Story or a Spotlight post and check the result. We do not read your messages or friends, do not use Snapchat data for advertising, profiling or training AI models, do not combine it with other data and do not share it with ad networks. We delete it right away when you disconnect the profile, delete your account or ask us to; backups follow the general schedule below. You can also remove the app in your Snapchat settings."
             ]
           },
           {
             "kind": "text",
-            "text": "We keep this data while the channel is connected and use it only to show the account and publish what you schedule."
+            "text": "We keep this data while the channel is connected and use it only to show the account and publish what you schedule. We do not use data from any network to train AI models or for advertising, and we do not sell it or pass it to ad networks."
           },
           {
             "kind": "links",
@@ -226,6 +231,18 @@
               {
                 "label": "X Privacy Policy",
                 "url": "https://x.com/privacy"
+              },
+              {
+                "label": "Vimeo Privacy Policy",
+                "url": "https://vimeo.com/legal/privacy/policy"
+              },
+              {
+                "label": "VK ID Privacy Policy",
+                "url": "https://id.vk.ru/privacy"
+              },
+              {
+                "label": "Snap Privacy Policy",
+                "url": "https://values.snap.com/privacy/privacy-policy"
               }
             ]
           }
@@ -243,7 +260,7 @@
             "items": [
               "YouTube, TikTok and Blogger: we also send Google or TikTok a request to revoke access. For Blogger, the request goes out when you disconnect the last blog of that Google account.",
               "X, VK, Bluesky and Mastodon: access is revoked at the network itself when you disconnect.",
-              "LinkedIn, Pinterest, Vimeo, Telegram and the other networks: disconnecting removes our access, because the tokens are deleted on our side. The app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel.",
+              "LinkedIn, Pinterest, Vimeo, Telegram and the other networks: disconnecting removes our access, because the tokens are deleted on our side. The app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel. For Discord, also delete the webhook in the channel settings, under Integrations, Webhooks.",
               "Instagram: disconnecting deletes the token on our side. To remove the app in Instagram as well, open Settings, Website permissions, Apps and websites.",
               "Threads: open Settings, Account, Website permissions.",
               "Facebook Pages: open Facebook Settings, Apps and websites (on some accounts the app is listed under Business integrations). Removing the app there ends our access, but the saved Page data stays with us until you disconnect the Pages in the app or studio or write to privacy@tubeforge.co."
@@ -251,14 +268,14 @@
           },
           {
             "kind": "text",
-            "text": "In your Google Account you can remove Auto Post Scheduler on the third-party access page. A daily check finds the removed access, and we delete the YouTube data of that channel within 7 days."
+            "text": "In your Google Account, open the page of apps with access to your account, find TubeForge in the list (that is the name Google shows for our app; Blogger access is listed as Auto Post Scheduler) and remove access. A daily check finds the removed access, and we delete the YouTube data of that channel within 7 days."
           },
           {
             "kind": "links",
             "items": [
               {
-                "label": "Third-party access in your Google Account",
-                "url": "https://myaccount.google.com/permissions"
+                "label": "Apps with access to your Google Account",
+                "url": "https://security.google.com/settings/security/permissions"
               }
             ]
           }
@@ -275,7 +292,7 @@
               "Data received from YouTube is refreshed or deleted within 30 days.",
               "When you delete your account, its data is deleted from our working database right away. At the same time, we ask Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy and Blogger to revoke our access, and the tokens of Instagram and the other networks are deleted on our side.",
               "Technical logs are kept for as long as it takes to investigate failures and protect the service.",
-              "Tokens are kept only on our server; tokens of all networks except YouTube are also encrypted. Database backups exist only to recover from failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one monthly copy for up to 6 months on a second server. We do not use them for anything else, and deleted data leaves them as the copies expire."
+              "Tokens are kept only on our server; tokens of all networks except YouTube are also encrypted. Database backups exist only to recover from failures. Full backups, which include Google tokens and YouTube data, are kept for at most 7 days. Longer-term backups are made without Google and YouTube data (Google and Blogger tokens, YouTube channel names, pictures, subscriber counts and video IDs are removed): they are kept up to 30 days, and the copy from the first day of each month up to 6 months. Backups are kept on our own servers and copied between them over encrypted SSH connections. We do not use them for anything else, and deleted data leaves them as the copies expire."
             ]
           },
           {
@@ -317,7 +334,7 @@
             "kind": "list",
             "items": [
               "The platforms you publish to: they receive the videos, titles and descriptions.",
-              "Providers that process data on our behalf: cloud storage for files and databases, and a notification delivery service. They may not use the data for their own purposes.",
+              "Providers that process data on our behalf: the hosting company of our servers, where files, the database and backups are kept, Resend, which sends sign-in codes by email, Expo, which delivers app notifications, and PostHog for the usage statistics described above. They may not use the data for their own purposes. We do not pass your data to AI providers.",
               "Public authorities, when the law requires it."
             ]
           }
@@ -381,7 +398,7 @@
   "terms": {
     "title": "Terms of Use",
     "shortTitle": "Terms",
-    "revision": "Revised 24 November 2026",
+    "revision": "Revised 10 December 2026",
     "lead": [
       "This is an agreement between you and TubeForge about using the Auto Post Scheduler app. By using the app you accept these terms. If you do not agree with them, do not use the app."
     ],
@@ -426,7 +443,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "The app works with YouTube through YouTube API Services. By connecting a YouTube channel you agree to the YouTube Terms of Service."
+            "text": "The app works with YouTube through YouTube API Services. By using Auto Post Scheduler with YouTube, you agree to be bound by the YouTube Terms of Service. Google handles YouTube data under the Google Privacy Policy."
           },
           {
             "kind": "links",
@@ -436,14 +453,120 @@
                 "url": "https://www.youtube.com/t/terms"
               },
               {
+                "label": "Google Privacy Policy",
+                "url": "https://policies.google.com/privacy"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "When you connect another network, you agree to its terms and must follow them, together with its community rules, for everything you publish there through the app. The terms of the networks the app works with:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
                 "label": "TikTok Terms of Service",
                 "url": "https://www.tiktok.com/legal/terms-of-service"
+              },
+              {
+                "label": "Meta Terms of Service",
+                "url": "https://www.facebook.com/legal/terms"
+              },
+              {
+                "label": "Instagram Terms of Use",
+                "url": "https://help.instagram.com/581066165581870"
+              },
+              {
+                "label": "Threads Terms of Use",
+                "url": "https://help.instagram.com/769983657850450"
+              },
+              {
+                "label": "Facebook Pages, Groups and Events Policies",
+                "url": "https://www.facebook.com/policies_center/pages_groups_events"
+              },
+              {
+                "label": "X Terms of Service",
+                "url": "https://x.com/en/tos"
+              },
+              {
+                "label": "X Rules",
+                "url": "https://help.x.com/en/rules-and-policies/x-rules"
+              },
+              {
+                "label": "X Automation Rules",
+                "url": "https://help.x.com/en/rules-and-policies/x-automation"
+              },
+              {
+                "label": "LinkedIn User Agreement",
+                "url": "https://www.linkedin.com/legal/user-agreement"
+              },
+              {
+                "label": "Pinterest Terms of Service",
+                "url": "https://policy.pinterest.com/en/terms-of-service"
+              },
+              {
+                "label": "Vimeo Terms of Service",
+                "url": "https://vimeo.com/legal"
+              },
+              {
+                "label": "VK ID Terms of Use",
+                "url": "https://id.vk.ru/terms"
+              },
+              {
+                "label": "Telegram Terms of Service",
+                "url": "https://telegram.org/tos"
+              },
+              {
+                "label": "Bluesky Terms of Service",
+                "url": "https://bsky.social/about/support/tos"
+              },
+              {
+                "label": "Tumblr Terms of Service",
+                "url": "https://www.tumblr.com/policy/en/terms-of-service"
+              },
+              {
+                "label": "Discord Terms of Service",
+                "url": "https://discord.com/terms"
+              },
+              {
+                "label": "Discord Community Guidelines",
+                "url": "https://discord.com/guidelines"
+              },
+              {
+                "label": "WordPress.com Terms of Service",
+                "url": "https://automattic.com/tos/"
               }
             ]
           },
           {
             "kind": "text",
             "text": "When you confirm a TikTok post, you authorize us to send the video, caption and selected settings to your connected TikTok account. TikTok’s terms and community rules apply to the post."
+          },
+          {
+            "kind": "text",
+            "text": "If you connect a Snapchat public profile, confirming a post authorizes us to send the video and caption to that profile as a Story or a Spotlight post. Snap's Terms of Service, the Snapchat Community Guidelines and the Spotlight terms apply to the post, including the rights to it that you grant Snap, and you are responsible for having the rights to everything in it, including music."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Snap Terms of Service",
+                "url": "https://www.snap.com/terms"
+              },
+              {
+                "label": "Snapchat Community Guidelines",
+                "url": "https://values.snap.com/policy/policy-community-guidelines"
+              },
+              {
+                "label": "Spotlight Terms",
+                "url": "https://www.snap.com/terms/spotlight-terms"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "On Mastodon, Misskey, Pixelfed, PeerTube and Lemmy, the rules of the server you post to apply as well. On Viber, LINE, Blogger, Ghost, SmugMug and Nostr, the terms of that service, or of the relays you publish to, apply in the same way."
           },
           {
             "kind": "text",
@@ -503,7 +626,16 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "How we handle data is described in the Privacy Policy. You can open it from the Profile section."
+            "text": "How we handle data is described in the Privacy Policy."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Privacy Policy",
+                "url": "/autopost/en/privacy"
+              }
+            ]
           }
         ]
       },

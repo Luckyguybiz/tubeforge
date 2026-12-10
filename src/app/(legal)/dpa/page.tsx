@@ -213,7 +213,7 @@ export default function DpaPage() {
             </tr>
             <tr>
               <td className="px-3 py-2 border-b border-border text-sm">Backups</td>
-              <td className="px-3 py-2 border-b border-border text-sm">Up to 90 days</td>
+              <td className="px-3 py-2 border-b border-border text-sm">Full backups with Google and YouTube data: up to 7 days. Backups without them: up to 30 days, monthly copies up to 6 months</td>
               <td className="px-3 py-2 border-b border-border text-sm">Legitimate interest</td>
             </tr>
           </tbody>

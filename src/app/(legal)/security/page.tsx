@@ -44,6 +44,10 @@ export default function SecurityPage() {
             social networks are encrypted with AES-256-GCM, except YouTube tokens. The database, files
             and backups are kept on our own servers, which only the service can reach, and backups are
             copied between servers over encrypted SSH connections.
+            Full backups, which include Google tokens and YouTube data, are kept for at most 7 days.
+            Longer-term backups are made without Google and YouTube data (Google and Blogger tokens,
+            YouTube channel names, pictures, subscriber counts and video IDs are removed) and are kept
+            up to 30 days, and the copy from the first day of each month up to 6 months.
           </li>
         </ul>
       </Section>

@@ -12,12 +12,29 @@ const tiktokPrivacy = 'https://www.tiktok.com/legal/privacy-policy';
 const tiktokTerms = 'https://www.tiktok.com/legal/terms-of-service';
 const googlePrivacy = 'https://policies.google.com/privacy';
 const googleUserDataPolicy = 'https://developers.google.com/terms/api-services-user-data-policy#limited-use';
-const googlePermissions = 'https://myaccount.google.com/permissions';
+const googlePermissions = 'https://security.google.com/settings/security/permissions';
 const metaPrivacy = 'https://www.facebook.com/privacy/policy';
 const threadsPrivacy = 'https://help.instagram.com/515230437301944';
 const pinterestPrivacy = 'https://policy.pinterest.com/privacy-policy';
 const linkedinPrivacy = 'https://www.linkedin.com/legal/privacy-policy';
 const xPrivacy = 'https://x.com/privacy';
+const vimeoPrivacy = 'https://vimeo.com/legal/privacy/policy';
+const vkPrivacy = 'https://id.vk.ru/privacy';
+const snapPrivacy = 'https://values.snap.com/privacy/privacy-policy';
+/** Terms of the networks the app publishes to, in the order the terms list them. */
+const networkTerms = [
+  ['tiktok', tiktokTerms], ['meta', 'https://www.facebook.com/legal/terms'], ['instagram', 'https://help.instagram.com/581066165581870'],
+  ['threads', 'https://help.instagram.com/769983657850450'], ['pages', 'https://www.facebook.com/policies_center/pages_groups_events'],
+  ['x', 'https://x.com/en/tos'], ['xRules', 'https://help.x.com/en/rules-and-policies/x-rules'],
+  ['xAutomation', 'https://help.x.com/en/rules-and-policies/x-automation'], ['linkedin', 'https://www.linkedin.com/legal/user-agreement'],
+  ['pinterest', 'https://policy.pinterest.com/en/terms-of-service'], ['vimeo', 'https://vimeo.com/legal'], ['vk', 'https://id.vk.ru/terms'],
+  ['telegram', 'https://telegram.org/tos'], ['bluesky', 'https://bsky.social/about/support/tos'],
+  ['tumblr', 'https://www.tumblr.com/policy/en/terms-of-service'], ['discord', 'https://discord.com/terms'],
+  ['discordGuidelines', 'https://discord.com/guidelines'], ['wordpress', 'https://automattic.com/tos/'],
+  ['snap', 'https://www.snap.com/terms'], ['snapGuidelines', 'https://values.snap.com/policy/policy-community-guidelines'],
+  ['spotlight', 'https://www.snap.com/terms/spotlight-terms'],
+] as const;
+const termsLinks = (labels: readonly string[]): LegalLink[] => networkTerms.map(([, href], i) => ({ label: labels[i], href }));
 const contacts = [
   { label: AUTOPOST_PRIVACY_EMAIL, href: `mailto:${AUTOPOST_PRIVACY_EMAIL}` },
   { label: AUTOPOST_SUPPORT_EMAIL, href: `mailto:${AUTOPOST_SUPPORT_EMAIL}` },
@@ -78,8 +95,12 @@ export const autopostPrivacy = {
           'Bluesky: your DID, display name or handle, avatar, and the sign-in session with your server address and its key.',
           'Mastodon: your account ID, @username@server, avatar, your server address and its media limits, and an access token.',
           'Telegram: your Telegram user ID, name and username, and the ID and title of each channel you add. We keep no Telegram token: our bot posts to the channels you add it to.',
-          'We keep this data while the channel is connected and use it only to show the account and publish what you schedule.',
-          'We do not sell data from these networks, use it to build advertising profiles or share it beyond the providers that host the service.',
+          'Tumblr: the ID, name and picture of your main blog, where we publish, and an access token that we renew with a refresh token while the channel is connected.',
+          'Discord: the webhook URL you paste, stored encrypted, the IDs of the channel and server it posts to, and the name and picture of the webhook. We do not sign in to your Discord account. The webhook stays in Discord until you delete it in the channel settings, under Integrations, Webhooks.',
+          'WordPress.com: the ID, name and icon of the site you choose, the file types and upload size the site allows, and an access token that works only for that site.',
+          'Blogger: the list of your blogs (ID and name), so you can choose the blog for each post, and access tokens for publishing posts there.',
+          'Snapchat: if you connect a Snapchat public profile, we receive its ID, display name and picture, and access tokens with the snapchat-profile-api permission. We use them to show the connected profile, upload the video and caption you confirm, publish them as a Story or a Spotlight post and check the result. We do not read your messages or friends, do not use Snapchat data for advertising, profiling or training AI models, do not combine it with other data and do not share it with ad networks. We delete it right away when you disconnect the profile, delete your account or ask us to; backups follow the general schedule below. You can also remove the app in your Snapchat settings.',
+          'We keep this data while the channel is connected and use it only to show the account and publish what you schedule. We do not use data from any network to train AI models or for advertising, and we do not sell it or pass it to ad networks.',
         ],
         links: [
           { label: 'Meta Privacy Policy', href: metaPrivacy },
@@ -87,14 +108,17 @@ export const autopostPrivacy = {
           { label: 'Pinterest Privacy Policy', href: pinterestPrivacy },
           { label: 'LinkedIn Privacy Policy', href: linkedinPrivacy },
           { label: 'X Privacy Policy', href: xPrivacy },
+          { label: 'Vimeo Privacy Policy', href: vimeoPrivacy },
+          { label: 'VK ID Privacy Policy', href: vkPrivacy },
+          { label: 'Snap Privacy Policy', href: snapPrivacy },
         ],
       },
       {
         heading: 'YouTube API Services and Google user data',
         paragraphs: [
-          'The app uses YouTube API Services. By connecting your channel, you agree to the YouTube Terms of Service. Google handles data according to the Google Privacy Policy.',
-          'When you connect a channel, TubeForge uses Google OAuth to get its ID, name and avatar. The connection also reads the subscriber count when available. TubeForge keeps channel data and encrypted authorization tokens on its server and uses the authorization to identify the channel and submit the videos and details you select for upload. Google receives those videos and publication settings. The app shows the upload result.',
-          'TubeForge uses Google data for the features described here. We do not sell this data or use it to build advertising profiles. Service providers process data as needed for hosting and email delivery. We may also disclose data when required by law.',
+          'The app uses YouTube API Services. By using Auto Post Scheduler with YouTube, you agree to be bound by the YouTube Terms of Service. Google handles data according to the Google Privacy Policy.',
+          'When you connect a channel, TubeForge uses Google OAuth to get its ID, name, avatar and subscriber count, and a Google sign-in token (id_token) with the email address, name and picture of your Google account, kept with the channel\'s authorization tokens. Tokens are kept only on our server. TubeForge uses the authorization to identify the channel and upload the videos and details you select; Google receives those videos and publication settings. For each published video we keep its YouTube video ID and check its processing and privacy status with videos.list, and we read public view, like and comment counts. The app shows the result.',
+          'TubeForge uses Google data for the features described here. We do not sell this data or use it to build advertising profiles. Our hosting provider, Resend (email) and Expo (app notifications) process data on our behalf as needed. Auto Post Scheduler sends no YouTube data to AI providers; the AI features of TubeForge web, described in section 2a, receive only what you send them. We may also disclose data when required by law.',
           'Auto Post Scheduler uses and transfers information received from Google APIs in accordance with the Google API Services User Data Policy, including the Limited Use requirements.',
         ],
         links: [
@@ -106,13 +130,13 @@ export const autopostPrivacy = {
       {
         heading: 'Revoking access, retention and deletion',
         paragraphs: [
-          'In the app or the web studio, open the channel and choose Disconnect. We delete the saved connection and tokens from our working database right away. For YouTube, TikTok and Blogger we also send Google or TikTok a request to revoke access; for Blogger, it goes out when you disconnect the last blog of that Google account. X, VK, Bluesky and Mastodon access is revoked at the network itself. For LinkedIn, Pinterest, Vimeo, Telegram and the other networks, disconnecting removes our access because the tokens are deleted on our side; the app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel.',
-          'In your Google Account you can remove Auto Post Scheduler on the third-party access page. A daily check finds the removed access, and we delete the YouTube data of that channel within 7 days. Data received from YouTube is refreshed or deleted within 30 days.',
+          'In the app or the web studio, open the channel and choose Disconnect. We delete the saved connection and tokens from our working database right away. For YouTube, TikTok and Blogger we also send Google or TikTok a request to revoke access; for Blogger, it goes out when you disconnect the last blog of that Google account. X, VK, Bluesky and Mastodon access is revoked at the network itself. For LinkedIn, Pinterest, Vimeo, Telegram and the other networks, disconnecting removes our access because the tokens are deleted on our side; the app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel. For Discord, also delete the webhook in the channel settings, under Integrations, Webhooks.',
+          'In your Google Account, open the page of apps with access to your account, find TubeForge in the list (that is the name Google shows for our app; Blogger access is listed as Auto Post Scheduler) and remove access. A daily check finds the removed access, and we delete the YouTube data of that channel within 7 days. Data received from YouTube is refreshed or deleted within 30 days.',
           'Use Profile > Delete account to delete your account, or use the web request below. Channel connections, saved videos, rules, the schedule and history are deleted from our working database right away. At the same time, we ask Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy and Blogger to revoke our access, and the tokens of Instagram and the other networks are deleted on our side. We keep a security audit record of the deletion. Videos already uploaded remain on the platforms, where you can manage them yourself.',
-          'Tokens are kept only on our server; tokens of all networks except YouTube are also encrypted. Database backups exist only to recover from failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one monthly copy for up to 6 months on a second server. We do not use them for anything else, and deleted data leaves them as the copies expire.',
+          'Tokens are kept only on our server; tokens of all networks except YouTube are also encrypted. Database backups exist only to recover from failures. Full backups, which include Google tokens and YouTube data, are kept for at most 7 days. Longer-term backups are made without Google and YouTube data (Google and Blogger tokens, YouTube channel names, pictures, subscriber counts and video IDs are removed): they are kept up to 30 days, and the copy from the first day of each month up to 6 months. Backups are kept on our own servers and copied between them over encrypted SSH connections. We do not use them for anything else, and deleted data leaves them as the copies expire.',
         ],
         links: [
-          { label: 'Manage access in your Google Account', href: googlePermissions },
+          { label: 'Apps with access to your Google Account', href: googlePermissions },
           { label: 'Request account and data deletion', href: '/delete-account' },
         ],
       },
@@ -179,8 +203,12 @@ export const autopostPrivacy = {
           'Bluesky: DID, отображаемое имя или хендл, аватар и сессия входа с адресом вашего сервера и её ключом.',
           'Mastodon: идентификатор аккаунта, @имя@сервер, аватар, адрес сервера и его ограничения на медиафайлы, токен доступа.',
           'Telegram: ваш идентификатор в Telegram, имя и имя пользователя, а также идентификатор и название каждого добавленного канала. Токена Telegram мы не храним: публикует наш бот в каналах, куда вы его добавили.',
-          'Эти данные хранятся, пока канал подключён, и нужны только чтобы показать аккаунт и опубликовать запланированное.',
-          'Мы не продаём данные из этих сетей, не строим по ним рекламные профили и не передаём их никому, кроме поставщиков, на которых работает сервис.',
+          'Tumblr: идентификатор, название и изображение вашего основного блога, куда мы публикуем, и токен доступа, который мы обновляем токеном обновления, пока канал подключён.',
+          'Discord: адрес вебхука, который вы вставили (хранится в зашифрованном виде), идентификаторы канала и сервера, куда он публикует, а также название и изображение вебхука. В ваш аккаунт Discord мы не входим. Вебхук остаётся в Discord, пока вы не удалите его в настройках канала (интеграции, вебхуки).',
+          'WordPress.com: идентификатор, название и значок выбранного сайта, допустимые на нём типы файлов и размер загрузки, а также токен доступа, который работает только для этого сайта.',
+          'Blogger: список ваших блогов (идентификатор и название), чтобы вы выбирали блог для каждой публикации, и токены доступа для публикации записей.',
+          'Snapchat: если вы подключите публичный профиль Snapchat, мы получим его идентификатор, отображаемое имя и изображение, а также токены доступа с разрешением snapchat-profile-api. Они нужны, чтобы показать подключённый профиль, загрузить подтверждённые вами ролик и подпись, опубликовать их как Story или в Spotlight и проверить результат. Мы не читаем ваши сообщения и список друзей, не используем данные Snapchat для рекламы, профилирования и обучения моделей ИИ, не объединяем их с другими данными и не передаём рекламным сетям. Мы сразу удаляем их, когда вы отключаете профиль, удаляете аккаунт или просите нас об этом; для резервных копий действует общий срок, указанный ниже. Приложение можно убрать и в настройках Snapchat.',
+          'Эти данные хранятся, пока канал подключён, и нужны только чтобы показать аккаунт и опубликовать запланированное. Данные ни одной сети мы не используем для обучения моделей ИИ и для рекламы, не продаём и не передаём рекламным сетям.',
         ],
         links: [
           { label: 'Политика конфиденциальности Meta', href: metaPrivacy },
@@ -188,14 +216,17 @@ export const autopostPrivacy = {
           { label: 'Политика конфиденциальности Pinterest', href: pinterestPrivacy },
           { label: 'Политика конфиденциальности LinkedIn', href: linkedinPrivacy },
           { label: 'Политика конфиденциальности X', href: xPrivacy },
+          { label: 'Политика конфиденциальности Vimeo', href: vimeoPrivacy },
+          { label: 'Политика конфиденциальности VK ID', href: vkPrivacy },
+          { label: 'Политика конфиденциальности Snap', href: snapPrivacy },
         ],
       },
       {
         heading: 'YouTube API Services и данные Google',
         paragraphs: [
-          'Приложение использует YouTube API Services. Подключая канал, вы принимаете Условия использования YouTube. Google обрабатывает данные по своей Политике конфиденциальности.',
-          'При подключении через Google OAuth TubeForge получает идентификатор, название и аватар канала. При подключении также считывается число подписчиков, если оно доступно. TubeForge хранит данные канала и зашифрованные токены на сервере и использует разрешение для определения канала и отправки выбранных вами роликов на загрузку. Google получает ролики и заданные вами параметры публикации. Приложение показывает результат загрузки.',
-          'TubeForge использует данные Google для описанных здесь функций. Мы не продаём эти данные и не строим по ним рекламные профили. Поставщики услуг обрабатывают данные для размещения сервиса и доставки писем. Мы также можем передать данные, если этого требует закон.',
+          'Приложение использует YouTube API Services. Пользуясь приложением «Автопостинг видео» (Auto Post Scheduler) с YouTube, вы соглашаетесь соблюдать Условия использования YouTube. Google обрабатывает данные по своей Политике конфиденциальности.',
+          'При подключении через Google OAuth TubeForge получает идентификатор, название, аватар и число подписчиков канала, а также токен входа Google (id_token) с почтой, именем и фото вашего аккаунта Google, который хранится вместе с токенами канала. Токены хранятся только на нашем сервере. TubeForge использует разрешение, чтобы определить канал и загрузить выбранные вами ролики и сведения о них; Google получает ролики и заданные вами параметры публикации. Для каждого опубликованного ролика мы храним его идентификатор на YouTube, проверяем статус обработки и видимости через videos.list и читаем открытые счётчики просмотров, лайков и комментариев. Приложение показывает результат.',
+          'TubeForge использует данные Google для описанных здесь функций. Мы не продаём эти данные и не строим по ним рекламные профили. По нашему поручению данные обрабатывают хостинг, Resend (почта) и Expo (уведомления приложения). Auto Post Scheduler не передаёт данные YouTube поставщикам ИИ; ИИ-функции TubeForge, описанные в разделе 2a, получают только то, что вы им отправляете. Мы также можем передать данные, если этого требует закон.',
           'Автопостинг видео использует и передаёт данные, полученные через API Google, в соответствии с Политикой в отношении пользовательских данных сервисов Google API, включая требования об ограниченном использовании (Limited Use).',
         ],
         links: [
@@ -207,13 +238,13 @@ export const autopostPrivacy = {
       {
         heading: 'Отзыв доступа, хранение и удаление',
         paragraphs: [
-          'В приложении или веб-студии откройте канал и выберите «Отключить». Мы сразу удаляем сохранённое подключение и токены из рабочей базы данных. Для YouTube, TikTok и Blogger мы также отправляем в Google или TikTok запрос на отзыв доступа; для Blogger он уходит, когда вы отключаете последний блог этого аккаунта Google. Доступ X, VK, Bluesky и Mastodon отзывается на стороне самой сети. Для LinkedIn, Pinterest, Vimeo, Telegram и остальных сетей отключение убирает наш доступ, потому что токены удаляются у нас; приложение может оставаться в настройках сети, пока вы не удалите его там. Для Telegram также удалите нашего бота из канала.',
-          'В аккаунте Google приложение можно удалить на странице доступа сторонних приложений. Ежедневная проверка находит закрытый доступ, и мы удаляем данные YouTube этого канала в течение 7 дней. Данные, полученные от YouTube, обновляются или удаляются в течение 30 дней.',
+          'В приложении или веб-студии откройте канал и выберите «Отключить». Мы сразу удаляем сохранённое подключение и токены из рабочей базы данных. Для YouTube, TikTok и Blogger мы также отправляем в Google или TikTok запрос на отзыв доступа; для Blogger он уходит, когда вы отключаете последний блог этого аккаунта Google. Доступ X, VK, Bluesky и Mastodon отзывается на стороне самой сети. Для LinkedIn, Pinterest, Vimeo, Telegram и остальных сетей отключение убирает наш доступ, потому что токены удаляются у нас; приложение может оставаться в настройках сети, пока вы не удалите его там. Для Telegram также удалите нашего бота из канала. Для Discord также удалите вебхук в настройках канала (интеграции, вебхуки).',
+          'В аккаунте Google откройте страницу приложений, у которых есть доступ к аккаунту, найдите в списке TubeForge (под этим именем Google показывает наше приложение; доступ Blogger называется Auto Post Scheduler) и закройте доступ. Ежедневная проверка находит закрытый доступ, и мы удаляем данные YouTube этого канала в течение 7 дней. Данные, полученные от YouTube, обновляются или удаляются в течение 30 дней.',
           'Чтобы удалить аккаунт, откройте «Профиль», затем «Удалить аккаунт», или отправьте запрос по ссылке ниже. Подключения, сохранённые ролики, правила, расписание и история сразу удаляются из рабочей базы данных. В тот же момент мы просим Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy и Blogger отозвать наш доступ, а токены Instagram и остальных сетей удаляем у себя. Запись об удалении сохраняется в журнале безопасности. Уже загруженные ролики остаются на площадках, где вы можете управлять ими сами.',
-          'Токены хранятся только на нашем сервере; токены всех сетей, кроме YouTube, дополнительно зашифрованы. Резервные копии базы данных нужны только для восстановления после сбоев: 7 ежедневных копий на основном сервере, а на втором сервере ежедневные копии до 30 дней и одна ежемесячная копия до 6 месяцев. Ни для чего другого мы их не используем, а удалённые данные исчезают из них, когда истекает срок копий.',
+          'Токены хранятся только на нашем сервере; токены всех сетей, кроме YouTube, дополнительно зашифрованы. Резервные копии базы данных нужны только для восстановления после сбоев. Полные копии, в которых есть токены Google и данные YouTube, хранятся не дольше 7 дней. Более долгие копии делаются без данных Google и YouTube (из них убраны токены Google и Blogger, названия, изображения и число подписчиков каналов YouTube и идентификаторы роликов): они хранятся до 30 дней, а копия за первое число каждого месяца до 6 месяцев. Копии лежат на наших собственных серверах и передаются между ними по зашифрованным SSH-соединениям. Ни для чего другого мы их не используем, а удалённые данные исчезают из них, когда истекает срок копий.',
         ],
         links: [
-          { label: 'Управление доступом в аккаунте Google', href: googlePermissions },
+          { label: 'Приложения с доступом к аккаунту Google', href: googlePermissions },
           { label: 'Запросить удаление аккаунта и данных', href: '/delete-account' },
         ],
       },
@@ -231,7 +262,7 @@ export const autopostPrivacy = {
 export const autopostTerms = {
   en: {
     title: 'Auto Post Scheduler terms of use',
-    revision: 'Revised 24 November 2026',
+    revision: 'Revised 10 December 2026',
     sections: [
       {
         heading: 'Using the app',
@@ -244,12 +275,15 @@ export const autopostTerms = {
         heading: 'Your videos and platform rules',
         paragraphs: [
           'Your videos, titles and descriptions remain yours. You let TubeForge store them and send them to the connected platform as needed for publication. You are responsible for the content and for having the necessary rights to the video, music and images.',
-          'By connecting a YouTube channel, you accept the YouTube Terms of Service. You agree to follow the platform rules, including its Community Guidelines and copyright rules. YouTube may reject or remove a video or limit a channel.',
+          'By using Auto Post Scheduler with YouTube, you agree to be bound by the YouTube Terms of Service. You agree to follow the platform rules, including its Community Guidelines and copyright rules. YouTube may reject or remove a video or limit a channel.',
+          'When you connect another network, you agree to its terms and must follow them, together with its community rules, for everything you publish there through the app. The terms of each network are linked below.',
           'When you confirm a TikTok post, you authorize us to send the video, caption and selected settings to your connected TikTok account. TikTok’s terms and community rules apply to the post.',
+          'If you connect a Snapchat public profile, confirming a post authorizes us to send the video and caption to that profile as a Story or a Spotlight post. Snap\'s Terms of Service, the Snapchat Community Guidelines and the Spotlight terms apply to the post, including the rights to it that you grant Snap, and you are responsible for having the rights to everything in it, including music.',
+          'On Mastodon, Misskey, Pixelfed, PeerTube and Lemmy, the rules of the server you post to apply as well. On Viber, LINE, Blogger, Ghost, SmugMug and Nostr, the terms of that service, or of the relays you publish to, apply in the same way.',
         ],
         links: [
           { label: 'YouTube Terms of Service', href: youtubeTerms },
-          { label: 'TikTok Terms of Service', href: tiktokTerms },
+          ...termsLinks(['TikTok Terms of Service', 'Meta Terms of Service', 'Instagram Terms of Use', 'Threads Terms of Use', 'Facebook Pages, Groups and Events Policies', 'X Terms of Service', 'X Rules', 'X Automation Rules', 'LinkedIn User Agreement', 'Pinterest Terms of Service', 'Vimeo Terms of Service', 'VK ID Terms of Use', 'Telegram Terms of Service', 'Bluesky Terms of Service', 'Tumblr Terms of Service', 'Discord Terms of Service', 'Discord Community Guidelines', 'WordPress.com Terms of Service', 'Snap Terms of Service', 'Snapchat Community Guidelines', 'Spotlight Terms']),
         ],
       },
       {
@@ -269,7 +303,7 @@ export const autopostTerms = {
   },
   ru: {
     title: 'Условия использования «Автопостинга видео»',
-    revision: 'Редакция от 24 ноября 2026',
+    revision: 'Редакция от 10 декабря 2026',
     sections: [
       {
         heading: 'Использование приложения',
@@ -282,12 +316,15 @@ export const autopostTerms = {
         heading: 'Ваши ролики и правила площадок',
         paragraphs: [
           'Ваши ролики, названия и описания остаются вашими. Вы разрешаете TubeForge хранить их и передавать на подключённую площадку для публикации. Вы отвечаете за содержимое и наличие прав на видео, музыку и изображения.',
-          'Подключая канал YouTube, вы принимаете Условия использования YouTube. Вы обязуетесь соблюдать правила площадки, в том числе правила сообщества и требования к авторским правам. YouTube может отклонить или удалить ролик или ограничить канал.',
+          'Пользуясь приложением «Автопостинг видео» (Auto Post Scheduler) с YouTube, вы соглашаетесь соблюдать Условия использования YouTube. Вы обязуетесь соблюдать правила площадки, в том числе правила сообщества и требования к авторским правам. YouTube может отклонить или удалить ролик или ограничить канал.',
+          'Подключая другую сеть, вы принимаете её условия и обязуетесь соблюдать их вместе с правилами сообщества во всём, что публикуете там через приложение. Условия каждой сети приведены по ссылкам ниже.',
           'Подтверждая публикацию в TikTok, вы разрешаете нам передать видео, подпись и выбранные настройки в подключённый аккаунт TikTok. К публикации применяются условия использования и правила сообщества TikTok.',
+          'Если вы подключите публичный профиль Snapchat, то, подтверждая публикацию, разрешаете нам передать ролик и подпись в этот профиль как Story или в Spotlight. К публикации применяются Условия использования Snap, Правила сообщества Snapchat и условия Spotlight, включая права на публикацию, которые вы предоставляете Snap. Вы отвечаете за права на всё, что в ней есть, в том числе на музыку.',
+          'В Mastodon, Misskey, Pixelfed, PeerTube и Lemmy действуют также правила сервера, на который вы публикуете. В Viber, LINE, Blogger, Ghost, SmugMug и Nostr так же действуют условия этого сервиса или ретрансляторов, через которые идёт публикация.',
         ],
         links: [
           { label: 'Условия использования YouTube', href: youtubeTerms },
-          { label: 'Условия использования TikTok', href: tiktokTerms },
+          ...termsLinks(['Условия использования TikTok', 'Условия использования Meta', 'Условия использования Instagram', 'Условия использования Threads', 'Правила Facebook для страниц, групп и мероприятий', 'Условия использования X', 'Правила X', 'Правила автоматизации X', 'Пользовательское соглашение LinkedIn', 'Условия использования Pinterest', 'Условия использования Vimeo', 'Пользовательское соглашение VK ID', 'Условия использования Telegram', 'Условия использования Bluesky', 'Условия использования Tumblr', 'Условия использования Discord', 'Правила сообщества Discord', 'Условия использования WordPress.com', 'Условия использования Snap', 'Правила сообщества Snapchat', 'Условия Spotlight']),
         ],
       },
       {

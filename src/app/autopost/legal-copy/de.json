@@ -117,7 +117,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Die App nutzt YouTube API Services. Wenn du einen YouTube-Kanal verbindest, stimmst du den YouTube-Nutzungsbedingungen zu. Google verarbeitet die über YouTube übertragenen Daten gemäß seiner Datenschutzerklärung."
+            "text": "Die App nutzt YouTube API Services. Wenn du Auto Post Scheduler mit YouTube nutzt, erklärst du dich mit den YouTube-Nutzungsbedingungen einverstanden und bist an sie gebunden. Google verarbeitet die über YouTube übertragenen Daten gemäß seiner Datenschutzerklärung."
           },
           {
             "kind": "text",
@@ -142,7 +142,7 @@
           },
           {
             "kind": "text",
-            "text": "Die App führt nur die von dir festgelegten Aktionen aus: Videos hochladen, Titel, Beschreibung und Zeitpunkt festlegen und Statistiken abrufen. Vor der Veröffentlichung kannst du ein Video bearbeiten, verschieben oder aus dem Zeitplan nehmen."
+            "text": "Wenn du einen Kanal verbindest, erhalten wir von Google seine ID, seinen Namen, sein Bild und die Abonnentenzahl sowie ein Anmeldetoken (id_token) mit E-Mail-Adresse, Name und Bild deines Google-Kontos, das wir zusammen mit den Zugriffstoken des Kanals speichern. Für jedes veröffentlichte Video speichern wir seine YouTube-Video-ID und fragen bei YouTube (videos.list) den Verarbeitungs- und Sichtbarkeitsstatus ab, um zu zeigen, ob die Veröffentlichung geklappt hat. Außerdem lesen wir die öffentlichen Zahlen zu Aufrufen, Likes und Kommentaren veröffentlichter Videos. Die App führt nur die von dir festgelegten Aktionen aus: Videos hochladen und Titel, Beschreibung und Zeitpunkt festlegen. Vor der Veröffentlichung kannst du ein Video bearbeiten, verschieben oder aus dem Zeitplan nehmen. YouTube-Daten geben wir weder an KI-Anbieter noch an Werbetreibende weiter."
           }
         ]
       },
@@ -197,12 +197,17 @@
               "VK: deine Benutzer-ID, Vor- und Nachname, Foto, die Gerätekennung, die VK ID bei der Anmeldung vergibt, und die Zugriffstoken.",
               "Bluesky: deine DID, dein Anzeigename oder Handle, dein Avatar und die Anmeldesitzung mit der Adresse deines Servers und ihrem Schlüssel.",
               "Mastodon: deine Konto-ID, @name@server, dein Avatar, die Adresse deines Servers und seine Grenzen für Medien sowie ein Zugriffstoken.",
-              "Telegram: deine Telegram-Benutzer-ID, Name und Benutzername sowie ID und Titel jedes Kanals, den du hinzufügst. Ein Telegram-Token speichern wir nicht: Unser Bot veröffentlicht in den Kanälen, denen du ihn hinzufügst."
+              "Telegram: deine Telegram-Benutzer-ID, Name und Benutzername sowie ID und Titel jedes Kanals, den du hinzufügst. Ein Telegram-Token speichern wir nicht: Unser Bot veröffentlicht in den Kanälen, denen du ihn hinzufügst.",
+              "Tumblr: ID, Name und Bild deines Hauptblogs, in dem wir veröffentlichen, und ein Zugriffstoken, das wir mit einem Aktualisierungstoken erneuern, solange der Kanal verbunden ist.",
+              "Discord: die Webhook-URL, die du einfügst, verschlüsselt gespeichert, die IDs des Kanals und Servers, in denen sie veröffentlicht, sowie Name und Bild des Webhooks. Wir melden uns nicht in deinem Discord-Konto an. Der Webhook bleibt in Discord, bis du ihn in den Kanaleinstellungen unter Integrationen, Webhooks löschst.",
+              "WordPress.com: ID, Name und Symbol der Website, die du auswählst, die dort erlaubten Dateitypen und die Uploadgröße sowie ein Zugriffstoken, das nur für diese Website gilt.",
+              "Blogger: die Liste deiner Blogs (ID und Name), damit du für jeden Beitrag den Blog auswählst, und Zugriffstoken, um dort Beiträge zu veröffentlichen.",
+              "Snapchat: Wenn du ein öffentliches Snapchat-Profil verbindest, erhalten wir seine ID, seinen Anzeigenamen und sein Bild sowie Zugriffstoken mit der Berechtigung snapchat-profile-api. Damit zeigen wir das verbundene Profil an, laden das von dir bestätigte Video mit Text hoch, veröffentlichen es als Story oder in Spotlight und prüfen das Ergebnis. Wir lesen weder deine Nachrichten noch deine Freunde, nutzen Snapchat-Daten nicht für Werbung, Profilbildung oder das Training von KI-Modellen, verknüpfen sie nicht mit anderen Daten und geben sie nicht an Werbenetzwerke weiter. Wir löschen sie sofort, wenn du das Profil trennst, dein Konto löschst oder uns darum bittest; für Backups gilt die allgemeine Frist unten. Du kannst die App auch in den Snapchat-Einstellungen entfernen."
             ]
           },
           {
             "kind": "text",
-            "text": "Wir speichern diese Daten, solange der Kanal verbunden ist, und nutzen sie nur, um das Konto anzuzeigen und deine geplanten Beiträge zu veröffentlichen."
+            "text": "Diese Daten speichern wir, solange der Kanal verbunden ist, und nutzen sie nur, um das Konto anzuzeigen und Geplantes zu veröffentlichen. Daten keines Netzwerks nutzen wir für das Training von KI-Modellen oder für Werbung, und wir verkaufen sie nicht und geben sie nicht an Werbenetzwerke weiter."
           },
           {
             "kind": "links",
@@ -226,6 +231,18 @@
               {
                 "label": "Datenschutzrichtlinie von X",
                 "url": "https://x.com/privacy"
+              },
+              {
+                "label": "Datenschutzerklärung von Vimeo",
+                "url": "https://vimeo.com/legal/privacy/policy"
+              },
+              {
+                "label": "Datenschutzerklärung von VK ID",
+                "url": "https://id.vk.ru/privacy"
+              },
+              {
+                "label": "Datenschutzerklärung von Snap",
+                "url": "https://values.snap.com/privacy/privacy-policy"
               }
             ]
           }
@@ -243,7 +260,7 @@
             "items": [
               "YouTube, TikTok und Blogger: Wir senden Google oder TikTok zusätzlich eine Anfrage zum Widerruf des Zugriffs. Bei Blogger geht die Anfrage raus, wenn du den letzten Blog dieses Google-Kontos trennst.",
               "X, VK, Bluesky und Mastodon: Der Zugriff wird beim Trennen direkt beim Netzwerk widerrufen.",
-              "LinkedIn, Pinterest, Vimeo, Telegram und die übrigen Netzwerke: Durch das Trennen entfernen wir unseren Zugriff, weil die Token bei uns gelöscht werden. Die App kann in den Einstellungen des Netzwerks sichtbar bleiben, bis du sie dort entfernst. Bei Telegram entferne außerdem unseren Bot aus dem Kanal.",
+              "LinkedIn, Pinterest, Vimeo, Telegram und die übrigen Netzwerke: Durch das Trennen entfernen wir unseren Zugriff, weil die Token bei uns gelöscht werden. Die App kann in den Einstellungen des Netzwerks sichtbar bleiben, bis du sie dort entfernst. Bei Telegram entferne außerdem unseren Bot aus dem Kanal. Bei Discord lösche außerdem den Webhook in den Kanaleinstellungen unter Integrationen, Webhooks.",
               "Instagram: Beim Trennen löschen wir das Token bei uns. Um die App auch in Instagram zu entfernen, öffne Einstellungen, Website-Berechtigungen, Apps und Websites.",
               "Threads: Öffne Einstellungen, Konto, Website-Berechtigungen.",
               "Facebook-Seiten: Öffne die Facebook-Einstellungen, Apps und Websites (bei manchen Konten steht die App unter Unternehmensintegrationen). Wenn du die App dort entfernst, endet unser Zugriff, die gespeicherten Seitendaten bleiben aber bei uns, bis du die Seiten in der App oder im Studio trennst oder an privacy@tubeforge.co schreibst."
@@ -251,14 +268,14 @@
           },
           {
             "kind": "text",
-            "text": "In deinem Google-Konto kannst du Auto Post Scheduler auf der Seite für Drittanbieterzugriff entfernen. Eine tägliche Prüfung erkennt den entzogenen Zugriff, und wir löschen die YouTube-Daten dieses Kanals innerhalb von 7 Tagen."
+            "text": "Öffne in deinem Google-Konto die Seite mit den Apps, die Zugriff auf dein Konto haben, suche in der Liste nach TubeForge (unter diesem Namen zeigt Google unsere App; der Zugriff für Blogger heißt Auto Post Scheduler) und entferne den Zugriff. Eine tägliche Prüfung erkennt den entzogenen Zugriff, und wir löschen die YouTube-Daten dieses Kanals innerhalb von 7 Tagen."
           },
           {
             "kind": "links",
             "items": [
               {
-                "label": "Drittanbieterzugriff im Google-Konto",
-                "url": "https://myaccount.google.com/permissions"
+                "label": "Apps mit Zugriff auf dein Google-Konto",
+                "url": "https://security.google.com/settings/security/permissions"
               }
             ]
           }
@@ -275,7 +292,7 @@
               "Von YouTube erhaltene Daten werden innerhalb von 30 Tagen aktualisiert oder gelöscht.",
               "Wenn du dein Konto löschst, werden seine Daten sofort aus unserer Arbeitsdatenbank gelöscht. Gleichzeitig bitten wir Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy und Blogger, unseren Zugriff zu widerrufen, und löschen bei uns die Token von Instagram und den übrigen Netzwerken.",
               "Technische Protokolle bleiben so lange gespeichert, wie es für die Untersuchung von Fehlern und den Schutz des Dienstes erforderlich ist.",
-              "Token liegen nur auf unserem Server; Token aller Netzwerke außer YouTube sind zusätzlich verschlüsselt. Datenbank-Backups dienen nur der Wiederherstellung nach Ausfällen: 7 tägliche Kopien auf dem Hauptserver sowie auf einem zweiten Server tägliche Kopien für bis zu 30 Tage und eine monatliche Kopie für bis zu 6 Monate. Für nichts anderes nutzen wir sie, und gelöschte Daten verschwinden daraus, sobald die Kopien ablaufen."
+              "Token liegen nur auf unserem Server; Token aller Netzwerke außer YouTube sind zusätzlich verschlüsselt. Datenbank-Backups dienen nur der Wiederherstellung nach Ausfällen. Vollständige Backups, die Google-Token und YouTube-Daten enthalten, bewahren wir höchstens 7 Tage auf. Länger aufbewahrte Backups entstehen ohne Google- und YouTube-Daten (Google- und Blogger-Token, Namen, Bilder und Abonnentenzahlen von YouTube-Kanälen sowie Video-IDs werden entfernt): Sie bleiben bis zu 30 Tage, die Kopie vom ersten Tag jedes Monats bis zu 6 Monate. Backups liegen auf unseren eigenen Servern und werden über verschlüsselte SSH-Verbindungen zwischen ihnen kopiert. Für nichts anderes nutzen wir sie, und gelöschte Daten verschwinden daraus, sobald die Kopien ablaufen."
             ]
           },
           {
@@ -317,7 +334,7 @@
             "kind": "list",
             "items": [
               "Die Plattformen, auf denen du veröffentlichst, erhalten Videos, Titel und Beschreibungen.",
-              "Auftragsdienstleister stellen Cloud-Speicher für Dateien und Datenbanken sowie einen Zustelldienst für Mitteilungen bereit. Sie dürfen die Daten nicht für eigene Zwecke verwenden.",
+              "Auftragsdienstleister, die Daten in unserem Auftrag verarbeiten: der Hoster unserer Server, auf denen Dateien, Datenbank und Backups liegen, Resend für den Versand der Anmeldecodes per E-Mail, Expo für die Zustellung der App-Mitteilungen und PostHog für die oben beschriebene Nutzungsstatistik. Sie dürfen die Daten nicht für eigene Zwecke verwenden. An KI-Anbieter geben wir deine Daten nicht weiter.",
               "Öffentliche Stellen, sofern gesetzlich vorgeschrieben."
             ]
           }
@@ -381,7 +398,7 @@
   "terms": {
     "title": "Nutzungsbedingungen",
     "shortTitle": "Bedingungen",
-    "revision": "Stand: 24. November 2026",
+    "revision": "Stand: 10. Dezember 2026",
     "lead": [
       "Dies ist eine Vereinbarung zwischen dir und TubeForge über die Nutzung von Auto Post Scheduler. Mit der Nutzung akzeptierst du diese Bedingungen. Wenn du nicht zustimmst, nutze die App nicht."
     ],
@@ -426,7 +443,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Die App nutzt YouTube API Services. Mit dem Verbinden eines YouTube-Kanals akzeptierst du die YouTube-Nutzungsbedingungen."
+            "text": "Die App arbeitet mit YouTube über YouTube API Services. Wenn du Auto Post Scheduler mit YouTube nutzt, erklärst du dich mit den YouTube-Nutzungsbedingungen einverstanden und bist an sie gebunden. Google verarbeitet YouTube-Daten gemäß seiner Datenschutzerklärung."
           },
           {
             "kind": "links",
@@ -436,14 +453,120 @@
                 "url": "https://www.youtube.com/t/terms"
               },
               {
+                "label": "Datenschutzerklärung von Google",
+                "url": "https://policies.google.com/privacy"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Wenn du ein weiteres Netzwerk verbindest, akzeptierst du seine Bedingungen und hältst sie zusammen mit seinen Community-Richtlinien bei allem ein, was du dort über die App veröffentlichst. Die Bedingungen der Netzwerke, mit denen die App arbeitet:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
                 "label": "Nutzungsbedingungen von TikTok",
                 "url": "https://www.tiktok.com/legal/terms-of-service"
+              },
+              {
+                "label": "Nutzungsbedingungen von Meta",
+                "url": "https://www.facebook.com/legal/terms"
+              },
+              {
+                "label": "Nutzungsbedingungen von Instagram",
+                "url": "https://help.instagram.com/581066165581870"
+              },
+              {
+                "label": "Nutzungsbedingungen von Threads",
+                "url": "https://help.instagram.com/769983657850450"
+              },
+              {
+                "label": "Richtlinien für Facebook-Seiten, -Gruppen und -Veranstaltungen",
+                "url": "https://www.facebook.com/policies_center/pages_groups_events"
+              },
+              {
+                "label": "Nutzungsbedingungen von X",
+                "url": "https://x.com/en/tos"
+              },
+              {
+                "label": "X-Regeln",
+                "url": "https://help.x.com/en/rules-and-policies/x-rules"
+              },
+              {
+                "label": "Automatisierungsregeln von X",
+                "url": "https://help.x.com/en/rules-and-policies/x-automation"
+              },
+              {
+                "label": "Nutzervereinbarung von LinkedIn",
+                "url": "https://www.linkedin.com/legal/user-agreement"
+              },
+              {
+                "label": "Nutzungsbedingungen von Pinterest",
+                "url": "https://policy.pinterest.com/en/terms-of-service"
+              },
+              {
+                "label": "Nutzungsbedingungen von Vimeo",
+                "url": "https://vimeo.com/legal"
+              },
+              {
+                "label": "Nutzungsbedingungen von VK ID",
+                "url": "https://id.vk.ru/terms"
+              },
+              {
+                "label": "Nutzungsbedingungen von Telegram",
+                "url": "https://telegram.org/tos"
+              },
+              {
+                "label": "Nutzungsbedingungen von Bluesky",
+                "url": "https://bsky.social/about/support/tos"
+              },
+              {
+                "label": "Nutzungsbedingungen von Tumblr",
+                "url": "https://www.tumblr.com/policy/en/terms-of-service"
+              },
+              {
+                "label": "Nutzungsbedingungen von Discord",
+                "url": "https://discord.com/terms"
+              },
+              {
+                "label": "Community-Richtlinien von Discord",
+                "url": "https://discord.com/guidelines"
+              },
+              {
+                "label": "Nutzungsbedingungen von WordPress.com",
+                "url": "https://automattic.com/tos/"
               }
             ]
           },
           {
             "kind": "text",
             "text": "Wenn du einen TikTok-Beitrag bestätigst, erlaubst du uns, das Video, den Beitragstext und die ausgewählten Einstellungen an dein verbundenes TikTok-Konto zu senden. Für den Beitrag gelten die Nutzungsbedingungen und Community-Richtlinien von TikTok."
+          },
+          {
+            "kind": "text",
+            "text": "Wenn du ein öffentliches Snapchat-Profil verbindest, erlaubst du uns mit der Bestätigung eines Beitrags, das Video und den Text als Story oder in Spotlight an dieses Profil zu senden. Für den Beitrag gelten die Nutzungsbedingungen von Snap, die Community-Richtlinien von Snapchat und die Spotlight-Bedingungen, einschließlich der Rechte daran, die du Snap einräumst, und du bist dafür verantwortlich, die Rechte an allem darin zu haben, auch an der Musik."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Nutzungsbedingungen von Snap",
+                "url": "https://www.snap.com/terms"
+              },
+              {
+                "label": "Community-Richtlinien von Snapchat",
+                "url": "https://values.snap.com/policy/policy-community-guidelines"
+              },
+              {
+                "label": "Spotlight-Bedingungen",
+                "url": "https://www.snap.com/terms/spotlight-terms"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Bei Mastodon, Misskey, Pixelfed, PeerTube und Lemmy gelten zusätzlich die Regeln des Servers, auf dem du veröffentlichst. Bei Viber, LINE, Blogger, Ghost, SmugMug und Nostr gelten ebenso die Bedingungen dieses Dienstes oder der Relays, über die du veröffentlichst."
           },
           {
             "kind": "text",
@@ -503,7 +626,16 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Die Datenschutzerklärung beschreibt unseren Umgang mit Daten. Du findest sie im Profil."
+            "text": "Die Datenschutzerklärung beschreibt unseren Umgang mit Daten."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Datenschutzerklärung",
+                "url": "/autopost/de/privacy"
+              }
+            ]
           }
         ]
       },

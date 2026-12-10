@@ -117,7 +117,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "O app usa os serviços da API do YouTube. Ao conectar um canal, você aceita os Termos de Serviço do YouTube. O Google trata os dados que passam pelo YouTube de acordo com sua Política de Privacidade."
+            "text": "Para trabalhar com o YouTube, o app usa os YouTube API Services. Ao usar o Auto Post Scheduler com o YouTube, você concorda em cumprir os Termos de Serviço do YouTube. O Google trata os dados que passam pelo YouTube de acordo com sua Política de Privacidade."
           },
           {
             "kind": "text",
@@ -142,7 +142,7 @@
           },
           {
             "kind": "text",
-            "text": "Em seu nome, o app só executa o que você configura: envia vídeos, define título, descrição e horário e consulta estatísticas. Antes da publicação, você pode editar, reagendar ou retirar o vídeo da agenda."
+            "text": "Ao conectar um canal, o Google nos passa o ID, o nome, a imagem e o número de inscritos dele, além de um token de login (id_token) com o e-mail, o nome e a foto da sua Conta do Google, que guardamos junto com os tokens de acesso do canal. De cada vídeo que publicamos, guardamos o ID do vídeo no YouTube e consultamos o YouTube (videos.list) sobre o status de processamento e de privacidade, para mostrar se a publicação deu certo. Também lemos os contadores públicos de visualizações, curtidas e comentários dos vídeos publicados. Em seu nome, o app só executa o que você configura: envia vídeos e define título, descrição e horário. Antes da publicação, você pode editar, reagendar ou retirar o vídeo da agenda. Não repassamos dados do YouTube a provedores de IA nem a anunciantes."
           }
         ]
       },
@@ -197,12 +197,17 @@
               "VK: seu ID de usuário, nome e sobrenome, foto, o identificador de dispositivo que o VK ID atribui no login e os tokens de acesso.",
               "Bluesky: seu DID, nome de exibição ou identificador, avatar e a sessão de login com o endereço do seu servidor e a chave dela.",
               "Mastodon: o ID da sua conta, @usuário@servidor, avatar, o endereço do seu servidor e os limites de mídia dele, e um token de acesso.",
-              "Telegram: seu ID de usuário no Telegram, nome e nome de usuário, e o ID e o título de cada canal que você adiciona. Não guardamos token do Telegram: quem publica é o nosso bot, nos canais aos quais você o adiciona."
+              "Telegram: seu ID de usuário no Telegram, nome e nome de usuário, e o ID e o título de cada canal que você adiciona. Não guardamos token do Telegram: quem publica é o nosso bot, nos canais aos quais você o adiciona.",
+              "Tumblr: o ID, o nome e a imagem do seu blog principal, onde publicamos, e um token de acesso que renovamos com um token de atualização enquanto o canal estiver conectado.",
+              "Discord: o URL do webhook que você cola, guardado criptografado, os IDs do canal e do servidor onde ele publica, e o nome e a imagem do webhook. Não entramos na sua conta do Discord. O webhook continua no Discord até você excluí-lo nas configurações do canal (Integrações, Webhooks).",
+              "WordPress.com: o ID, o nome e o ícone do site que você escolhe, os tipos de arquivo e o tamanho de upload que ele aceita, e um token de acesso que só funciona para esse site.",
+              "Blogger: a lista dos seus blogs (ID e nome), para você escolher o blog de cada publicação, e os tokens de acesso para publicar posts neles.",
+              "Snapchat: se você conectar um perfil público do Snapchat, recebemos o ID, o nome de exibição e a imagem dele, e tokens de acesso com a permissão snapchat-profile-api. Usamos esses dados para mostrar o perfil conectado, enviar o vídeo e a legenda que você confirma, publicá-los como Story ou no Spotlight e verificar o resultado. Não lemos suas mensagens nem seus amigos, não usamos dados do Snapchat para publicidade, criação de perfis ou treinamento de modelos de IA, não os combinamos com outros dados e não os compartilhamos com redes de anúncios. Excluímos esses dados na hora quando você desconecta o perfil, exclui sua conta ou nos pede; os backups seguem o prazo geral descrito abaixo. Você também pode remover o app nas configurações do Snapchat."
             ]
           },
           {
             "kind": "text",
-            "text": "Guardamos esses dados enquanto o canal estiver conectado e os usamos apenas para mostrar a conta e publicar o que você agenda."
+            "text": "Guardamos esses dados enquanto o canal estiver conectado e os usamos só para mostrar a conta e publicar o que você agenda. Não usamos dados de nenhuma rede para treinar modelos de IA nem para publicidade, e não os vendemos nem repassamos a redes de anúncios."
           },
           {
             "kind": "links",
@@ -226,6 +231,18 @@
               {
                 "label": "Política de Privacidade do X",
                 "url": "https://x.com/privacy"
+              },
+              {
+                "label": "Política de Privacidade do Vimeo",
+                "url": "https://vimeo.com/legal/privacy/policy"
+              },
+              {
+                "label": "Política de Privacidade do VK ID",
+                "url": "https://id.vk.ru/privacy"
+              },
+              {
+                "label": "Política de Privacidade da Snap",
+                "url": "https://values.snap.com/privacy/privacy-policy"
               }
             ]
           }
@@ -243,7 +260,7 @@
             "items": [
               "YouTube, TikTok e Blogger: também enviamos ao Google ou ao TikTok um pedido de revogação do acesso. No Blogger, o pedido é enviado quando você desconecta o último blog dessa Conta do Google.",
               "X, VK, Bluesky e Mastodon: o acesso é revogado na própria rede quando você desconecta.",
-              "LinkedIn, Pinterest, Vimeo, Telegram e as demais redes: desconectar remove nosso acesso, porque os tokens são excluídos do nosso lado. O app pode continuar listado nas configurações da rede até você removê-lo lá. No Telegram, remova também nosso bot do canal.",
+              "LinkedIn, Pinterest, Vimeo, Telegram e as demais redes: desconectar remove nosso acesso, porque os tokens são excluídos do nosso lado. O app pode continuar listado nas configurações da rede até você removê-lo lá. No Telegram, remova também nosso bot do canal. No Discord, exclua também o webhook nas configurações do canal (Integrações, Webhooks).",
               "Instagram: ao desconectar, excluímos o token do nosso lado. Para remover o app também no Instagram, abra Configurações, Permissões de sites, Apps e sites.",
               "Threads: abra Configurações, Conta, Permissões de sites.",
               "Páginas do Facebook: abra Configurações do Facebook, Apps e sites (em algumas contas o app aparece em Integrações comerciais). Remover o app ali encerra nosso acesso, mas os dados salvos das Páginas ficam conosco até você desconectar as Páginas no app ou no estúdio ou escrever para privacy@tubeforge.co."
@@ -251,14 +268,14 @@
           },
           {
             "kind": "text",
-            "text": "Na sua Conta do Google, você pode remover o Auto Post Scheduler na página de acesso de terceiros. Uma verificação diária encontra o acesso removido e excluímos os dados do YouTube desse canal em até 7 dias."
+            "text": "Na sua Conta do Google, abra a página de apps com acesso à sua conta, encontre TubeForge na lista (é o nome com que o Google mostra nosso app; o acesso do Blogger aparece como Auto Post Scheduler) e remova o acesso. Uma verificação diária encontra o acesso removido e excluímos os dados do YouTube desse canal em até 7 dias."
           },
           {
             "kind": "links",
             "items": [
               {
-                "label": "Acesso de terceiros à sua Conta do Google",
-                "url": "https://myaccount.google.com/permissions"
+                "label": "Apps com acesso à sua Conta do Google",
+                "url": "https://security.google.com/settings/security/permissions"
               }
             ]
           }
@@ -275,7 +292,7 @@
               "Os dados recebidos do YouTube são atualizados ou excluídos em até 30 dias.",
               "Ao excluir sua conta, os dados dela são excluídos na hora do nosso banco de dados de trabalho. No mesmo momento, pedimos ao Google, ao TikTok, ao X, ao VK, ao Bluesky, ao Mastodon, ao PeerTube, ao Lemmy e ao Blogger que revoguem nosso acesso, e excluímos do nosso lado os tokens do Instagram e das outras redes.",
               "Mantemos os registros técnicos pelo tempo necessário para investigar falhas e proteger o serviço.",
-              "Os tokens ficam só no nosso servidor; os de todas as redes, exceto o YouTube, também são criptografados. Os backups do banco de dados servem apenas para recuperação após falhas: 7 cópias diárias no servidor principal e, em um segundo servidor, cópias diárias por até 30 dias e uma cópia mensal por até 6 meses. Não usamos os backups para mais nada, e os dados excluídos saem deles à medida que as cópias expiram."
+              "Os tokens ficam só no nosso servidor; os de todas as redes, exceto o YouTube, também são criptografados. Os backups do banco de dados servem apenas para recuperação após falhas. Os backups completos, que incluem tokens do Google e dados do YouTube, ficam guardados por no máximo 7 dias. Os backups de prazo mais longo são feitos sem dados do Google e do YouTube (são retirados os tokens do Google e do Blogger, os nomes, imagens e números de inscritos dos canais do YouTube e os IDs dos vídeos): ficam guardados por até 30 dias, e a cópia do primeiro dia de cada mês, por até 6 meses. Os backups ficam nos nossos próprios servidores e são copiados entre eles por conexões SSH criptografadas. Não usamos os backups para mais nada, e os dados excluídos saem deles à medida que as cópias expiram."
             ]
           },
           {
@@ -317,7 +334,7 @@
             "kind": "list",
             "items": [
               "As plataformas nas quais você publica recebem os vídeos, títulos e descrições.",
-              "Os prestadores que tratam dados em nosso nome fornecem armazenamento em nuvem para arquivos e bancos de dados e um serviço de entrega de notificações. Não podem usar os dados para fins próprios.",
+              "Os prestadores que tratam dados em nosso nome: a empresa de hospedagem dos nossos servidores, onde ficam os arquivos, o banco de dados e os backups; a Resend, que envia os códigos de login por e-mail; a Expo, que entrega as notificações do app; e a PostHog, para as estatísticas descritas acima. Não podem usar os dados para fins próprios. Não repassamos seus dados a provedores de IA.",
               "Autoridades públicas, quando exigido por lei."
             ]
           }
@@ -381,7 +398,7 @@
   "terms": {
     "title": "Termos de uso",
     "shortTitle": "Termos",
-    "revision": "Revisão de 24 de novembro de 2026",
+    "revision": "Revisão de 10 de dezembro de 2026",
     "lead": [
       "Estes termos são um acordo entre você e TubeForge sobre o uso do app Auto Post Scheduler. Ao usá-lo, você aceita os termos. Se não concordar, não use o app."
     ],
@@ -426,7 +443,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "O app usa os serviços da API do YouTube. Ao conectar um canal do YouTube, você aceita os Termos de Serviço da plataforma."
+            "text": "O app trabalha com o YouTube por meio dos YouTube API Services. Ao usar o Auto Post Scheduler com o YouTube, você concorda em cumprir os Termos de Serviço do YouTube. O Google trata os dados do YouTube de acordo com sua Política de Privacidade."
           },
           {
             "kind": "links",
@@ -436,14 +453,120 @@
                 "url": "https://www.youtube.com/t/terms"
               },
               {
+                "label": "Política de Privacidade do Google",
+                "url": "https://policies.google.com/privacy"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Ao conectar outra rede, você aceita os termos dela e se compromete a cumpri-los, junto com as diretrizes da comunidade, em tudo o que publicar nela pelo app. Os termos das redes com que o app trabalha:"
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
                 "label": "Termos de Serviço do TikTok",
                 "url": "https://www.tiktok.com/legal/terms-of-service"
+              },
+              {
+                "label": "Termos de Serviço da Meta",
+                "url": "https://www.facebook.com/legal/terms"
+              },
+              {
+                "label": "Termos de Uso do Instagram",
+                "url": "https://help.instagram.com/581066165581870"
+              },
+              {
+                "label": "Termos de Uso do Threads",
+                "url": "https://help.instagram.com/769983657850450"
+              },
+              {
+                "label": "Políticas de Páginas, Grupos e Eventos do Facebook",
+                "url": "https://www.facebook.com/policies_center/pages_groups_events"
+              },
+              {
+                "label": "Termos de Serviço do X",
+                "url": "https://x.com/en/tos"
+              },
+              {
+                "label": "Regras do X",
+                "url": "https://help.x.com/en/rules-and-policies/x-rules"
+              },
+              {
+                "label": "Regras de automação do X",
+                "url": "https://help.x.com/en/rules-and-policies/x-automation"
+              },
+              {
+                "label": "Contrato do Usuário do LinkedIn",
+                "url": "https://www.linkedin.com/legal/user-agreement"
+              },
+              {
+                "label": "Termos de Serviço do Pinterest",
+                "url": "https://policy.pinterest.com/en/terms-of-service"
+              },
+              {
+                "label": "Termos de Serviço do Vimeo",
+                "url": "https://vimeo.com/legal"
+              },
+              {
+                "label": "Termos de Uso do VK ID",
+                "url": "https://id.vk.ru/terms"
+              },
+              {
+                "label": "Termos de Serviço do Telegram",
+                "url": "https://telegram.org/tos"
+              },
+              {
+                "label": "Termos de Serviço do Bluesky",
+                "url": "https://bsky.social/about/support/tos"
+              },
+              {
+                "label": "Termos de Serviço do Tumblr",
+                "url": "https://www.tumblr.com/policy/en/terms-of-service"
+              },
+              {
+                "label": "Termos de Serviço do Discord",
+                "url": "https://discord.com/terms"
+              },
+              {
+                "label": "Diretrizes da Comunidade do Discord",
+                "url": "https://discord.com/guidelines"
+              },
+              {
+                "label": "Termos de Serviço do WordPress.com",
+                "url": "https://automattic.com/tos/"
               }
             ]
           },
           {
             "kind": "text",
             "text": "Ao confirmar uma publicação no TikTok, você nos autoriza a enviar o vídeo, a legenda e as configurações escolhidas à sua conta vinculada do TikTok. A publicação está sujeita aos termos de serviço e às diretrizes da comunidade do TikTok."
+          },
+          {
+            "kind": "text",
+            "text": "Se você conectar um perfil público do Snapchat, ao confirmar uma publicação você nos autoriza a enviar o vídeo e a legenda para esse perfil como Story ou no Spotlight. A publicação está sujeita aos Termos de Serviço da Snap, às Diretrizes da Comunidade do Snapchat e aos termos do Spotlight, incluindo os direitos sobre ela que você concede à Snap, e você é responsável por ter os direitos de tudo o que ela contém, inclusive a música."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Termos de Serviço da Snap",
+                "url": "https://www.snap.com/terms"
+              },
+              {
+                "label": "Diretrizes da Comunidade do Snapchat",
+                "url": "https://values.snap.com/policy/policy-community-guidelines"
+              },
+              {
+                "label": "Termos do Spotlight",
+                "url": "https://www.snap.com/terms/spotlight-terms"
+              }
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "No Mastodon, Misskey, Pixelfed, PeerTube e Lemmy, também valem as regras do servidor onde você publica. No Viber, LINE, Blogger, Ghost, SmugMug e Nostr, valem da mesma forma os termos desse serviço ou dos relays onde você publica."
           },
           {
             "kind": "text",
@@ -503,7 +626,16 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "A Política de Privacidade explica como tratamos seus dados. Você pode abri-la no Perfil."
+            "text": "A Política de Privacidade explica como tratamos seus dados."
+          },
+          {
+            "kind": "links",
+            "items": [
+              {
+                "label": "Política de Privacidade",
+                "url": "/autopost/pt-br/privacy"
+              }
+            ]
           }
         ]
       },

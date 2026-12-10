@@ -3,8 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocaleStore } from "@/stores/useLocaleStore";
-import { YouTubeMark } from "@/components/YouTubeMark";
 import { independenceNote } from "@/app/autopost/market-locales";
+
+/** Plain-text attribution for the YouTube API Services, without the YouTube logo. */
+const youtubeApiNote: Record<string, string> = {
+  en: "Uses YouTube API Services",
+  ru: "Использует YouTube API Services",
+  es: "Usa YouTube API Services",
+  kk: "YouTube API Services пайдаланады",
+};
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   const t = useLocaleStore((s) => s.t);
@@ -25,16 +32,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         </Link>
         <article>{children}</article>
         <div className="mt-12 flex flex-col items-center gap-3">
-          <a
-            href="https://www.youtube.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="YouTube"
-            className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <YouTubeMark height={24} />
-            <span>Powered by YouTube</span>
-          </a>
+          <p className="text-center text-xs text-muted-foreground">{youtubeApiNote[locale] ?? youtubeApiNote.en}</p>
           <p className="text-center text-xs text-muted-foreground">
             {"©"} {new Date().getFullYear()} TubeForge. {t("legal.copyright")}
           </p>

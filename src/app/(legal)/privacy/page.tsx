@@ -9,7 +9,7 @@ export default function PrivacyPage() {
         Privacy Policy
       </h1>
       <p className="text-xs text-muted-foreground mb-4">
-        Effective date: March 20, 2026
+        Effective date: March 20, 2026 · Updated December 10, 2026
       </p>
 
       {/* Table of contents */}
@@ -113,12 +113,32 @@ export default function PrivacyPage() {
             Google Privacy Policy
           </a>.
         </p>
+        <p className="text-sm leading-relaxed text-muted-foreground mb-3">
+          TubeForge&apos;s use and transfer of information received from Google APIs to any other app
+          will adhere to the{' '}
+          <a href="https://developers.google.com/terms/api-services-user-data-policy#limited-use" target="_blank" rel="noopener noreferrer" className="text-brand-500">
+            Google API Services User Data Policy
+          </a>
+          , including the Limited Use requirements.
+        </p>
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">YouTube data we collect and process:</p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li>Channel name and profile information</li>
+          <li>Channel ID, name and profile picture</li>
           <li>Subscriber count</li>
           <li>Video statistics (views, likes, comments)</li>
+          <li>
+            YouTube Analytics data of your channel shown in the TubeForge dashboard: views, watch
+            time, average view percentage and subscribers gained
+          </li>
+          <li>
+            IDs of the videos uploaded through TubeForge and Auto Post Scheduler, and their
+            processing and privacy status, which we check with the YouTube videos.list method
+          </li>
+          <li>
+            The Google sign-in token (id_token) saved when you connect a channel, with the email
+            address, name and picture of your Google account
+          </li>
           <li>Upload capabilities and channel status</li>
           <li>OAuth access tokens and refresh tokens (kept only on our server)</li>
         </ul>
@@ -150,37 +170,33 @@ export default function PrivacyPage() {
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Derived metrics and AI processing:</p>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
-          TubeForge generates derived metrics from YouTube API data, including engagement scores,
-          posting-time recommendations, AI-generated thumbnails, titles, descriptions, and tags.
-          These derived metrics are visible only to the channel owner within the authenticated
-          dashboard. Derived metrics are not exported via public APIs, sold, shared with third
-          parties for advertising, or used to train generally available machine learning models.
+          TubeForge generates derived metrics from YouTube API data, such as engagement scores and
+          posting-time recommendations. These derived metrics are visible only to the channel owner
+          within the authenticated dashboard. Derived metrics are not exported via public APIs, sold,
+          shared with third parties for advertising, or used to train generally available machine
+          learning models.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
-          To generate AI features (thumbnails, copy, recommendations), YouTube channel metadata
-          (titles, descriptions, statistics) may be transmitted to our AI sub-processors,{' '}
-          <a href="https://openai.com/policies/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-brand-500">OpenAI</a>{' '}
-          and{' '}
-          <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-brand-500">Anthropic</a>,
-          under their respective enterprise data-processing agreements. AI providers do not retain
-          your YouTube data beyond what is required to process the request, and your data is not
-          used to train their general models.
+          The AI features of TubeForge (thumbnails, titles, descriptions, scripts) send AI providers
+          only what you enter in them: prompts, texts, images and, if you add one, a video link.
+          They do not receive YouTube API data such as your channel statistics or YouTube Analytics
+          data. Auto Post Scheduler sends no YouTube data to AI providers. On our behalf, YouTube
+          API data is processed only by our hosting provider and, for notifications about your
+          videos, by Resend (email) and Expo (app notifications). We do not share it with other
+          third parties, except where required by law.
         </p>
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Revoking access:</p>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
           You may revoke TubeForge&apos;s access to your YouTube data at any time. The fastest
           way is via &ldquo;Settings&rdquo; &rarr; &ldquo;Connected Accounts&rdquo; &rarr; &ldquo;Disconnect YouTube&rdquo;
-          inside TubeForge. You can also revoke access directly via the{' '}
+          inside TubeForge. You can also revoke access directly on the{' '}
           <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener noreferrer" className="text-brand-500">
             Google security settings page
-          </a>{' '}
-          or at{' '}
-          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-brand-500">
-            myaccount.google.com/permissions
-          </a>.
-          When you remove access there, a daily check finds it, and we delete the YouTube data
-          of that channel within 7 days.
+          </a>
+          : find TubeForge in the list and remove access (Blogger access is listed as
+          Auto Post Scheduler). When you remove access there, a daily check finds it, and
+          we delete the YouTube data of that channel within 7 days.
         </p>
       </div>
 
@@ -244,11 +260,11 @@ export default function PrivacyPage() {
             processing and does not use it to train its general models.
           </li>
           <li>
-            <strong className="text-foreground font-semibold">Anthropic</strong>: AI assistant (Atlas) and AI-derived metrics from
-            YouTube channel data. Channel metadata may be transmitted to Anthropic&apos;s
-            Claude API under an enterprise data-processing agreement. Anthropic does not
-            retain your data beyond request processing and does not use it to train its
-            general models. See{' '}
+            <strong className="text-foreground font-semibold">Anthropic</strong>: AI assistant (Atlas). Atlas is not available
+            at the moment, and no data is sent to Anthropic while it is not available. When it is,
+            it will receive what you ask it through Anthropic&apos;s Claude API under an enterprise
+            data-processing agreement. Anthropic does not retain your data beyond request
+            processing and does not use it to train its general models. See{' '}
             <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-brand-500">
               Anthropic Privacy Policy
             </a>.
@@ -285,10 +301,13 @@ export default function PrivacyPage() {
           personal data is deleted from our working systems right away, except for data we are
           required to retain under applicable law (for example, transaction records, kept for up
           to 7 years). Tokens are kept only on our server; tokens of networks other than YouTube are
-          also encrypted. Database backups exist only to recover from
-          failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one
-          monthly copy for up to 6 months on a second server. We do not use them for anything
-          else, and deleted data leaves them as the copies expire.
+          also encrypted. Database backups exist only to recover from failures. Full backups,
+          which include Google tokens and YouTube data, are kept for at most 7 days. Longer-term
+          backups are made without Google and YouTube data (Google and Blogger tokens, YouTube
+          channel names, pictures, subscriber counts and video IDs are removed): they are kept up
+          to 30 days, and the copy from the first day of each month up to 6 months. Backups are
+          kept on our own servers and copied between them over encrypted SSH connections. We do
+          not use them for anything else, and deleted data leaves them as the copies expire.
         </p>
       </div>
 
@@ -296,14 +315,15 @@ export default function PrivacyPage() {
       <div className="mb-9">
         <h2 id="faily-cookie" className="text-xl font-bold mb-3 tracking-tight scroll-mt-24">6. Cookies</h2>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
-          TubeForge uses the following types of cookies:
+          TubeForge uses the following cookies on tubeforge.co. Auto Post Scheduler pages,
+          including its web studio, set only the cookies listed in the Auto Post Scheduler
+          section above and do not set analytics cookies.
         </p>
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Essential (always active):</p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li>Authentication and session management (Auth.js)</li>
-          <li>CSRF protection</li>
-          <li>Cookie consent storage</li>
+          <li>Sign-in and session (Auth.js)</li>
+          <li>Protection of sign-in from forged requests</li>
         </ul>
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Analytics (consent required):</p>
@@ -311,6 +331,13 @@ export default function PrivacyPage() {
           <li>PostHog: session and device identifier</li>
           <li>Google Analytics: user identifier</li>
         </ul>
+        <p className="text-sm leading-relaxed text-muted-foreground mb-3">
+          The cookie banner appears on the TubeForge home page and in the TubeForge dashboard.
+          Analytics cookies can be set on those pages only after you accept them in the banner.
+          At the time of this update, PostHog and Google Analytics are switched off on our website,
+          so no analytics cookies are set. Your choice in the banner is kept in your browser&apos;s
+          local storage under tf-cookie-consent, not in a cookie.
+        </p>
 
         <table
           className="w-full border-collapse text-sm leading-relaxed text-muted-foreground mb-5"
@@ -325,32 +352,32 @@ export default function PrivacyPage() {
           </thead>
           <tbody>
             <tr className="border-b border-border">
-              <td className="px-3 py-2">next-auth.session-token</td>
+              <td className="px-3 py-2">__Secure-authjs.session-token</td>
               <td className="px-3 py-2">Essential</td>
-              <td className="px-3 py-2">up to 30 days</td>
-              <td className="px-3 py-2">User authentication</td>
+              <td className="px-3 py-2">up to 30 days after your last visit</td>
+              <td className="px-3 py-2">Keeps you signed in</td>
             </tr>
             <tr className="border-b border-border">
-              <td className="px-3 py-2">next-auth.csrf-token</td>
+              <td className="px-3 py-2">__Host-authjs.csrf-token</td>
               <td className="px-3 py-2">Essential</td>
               <td className="px-3 py-2">Session</td>
-              <td className="px-3 py-2">CSRF protection</td>
+              <td className="px-3 py-2">Protects sign-in from forged requests</td>
             </tr>
             <tr className="border-b border-border">
-              <td className="px-3 py-2">tf-cookie-consent</td>
+              <td className="px-3 py-2">__Secure-authjs.callback-url</td>
               <td className="px-3 py-2">Essential</td>
-              <td className="px-3 py-2">Permanent</td>
-              <td className="px-3 py-2">Cookie consent choice storage</td>
+              <td className="px-3 py-2">Session</td>
+              <td className="px-3 py-2">Remembers the page to return to after sign-in</td>
             </tr>
             <tr className="border-b border-border">
               <td className="px-3 py-2">ph_*</td>
-              <td className="px-3 py-2">Analytics</td>
+              <td className="px-3 py-2">Analytics, only after consent</td>
               <td className="px-3 py-2">1 year</td>
               <td className="px-3 py-2">PostHog: usage analytics</td>
             </tr>
             <tr className="border-b border-border">
               <td className="px-3 py-2">_ga, _ga_*</td>
-              <td className="px-3 py-2">Analytics</td>
+              <td className="px-3 py-2">Analytics, only after consent</td>
               <td className="px-3 py-2">2 years</td>
               <td className="px-3 py-2">Google Analytics: identifier</td>
             </tr>

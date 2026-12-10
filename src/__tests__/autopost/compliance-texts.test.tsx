@@ -51,8 +51,9 @@ describe('privacy policy in six languages', () => {
     const policy = policies[lang];
     const all = text(policy);
     expect(all).not.toMatch(/[\u2013\u2014]/);
-    expect(all).not.toMatch(/security\.google\.com/);
-    expect(all).toContain('https://myaccount.google.com/permissions');
+    expect(all).not.toMatch(/myaccount\.google\.com/);
+    expect(all).toContain('https://security.google.com/settings/security/permissions');
+    expect(all).toContain('TubeForge');
     expect(all).not.toMatch(/Facebook application settings|настройках приложений Facebook|Facebook-App-Einstellungen|aplicaciones de Facebook|aplicativos do Facebook|applications Facebook/);
     for (const section of policy.sections) for (const block of section.blocks) {
       for (const line of [block.text ?? '', ...(block.items ?? []).filter((item): item is string => typeof item === 'string')]) {
@@ -94,7 +95,8 @@ describe('privacy policy in six languages', () => {
 
   it('describes what is kept for each network', () => {
     const keep = policies.en.sections[7].blocks[4].items as string[];
-    expect(keep.map(item => item.split(':')[0])).toEqual(['LinkedIn', 'Pinterest', 'X', 'Vimeo', 'VK', 'Bluesky', 'Mastodon', 'Telegram']);
+    expect(keep.map(item => item.split(':')[0])).toEqual(['LinkedIn', 'Pinterest', 'X', 'Vimeo', 'VK', 'Bluesky', 'Mastodon', 'Telegram',
+      'Tumblr', 'Discord', 'WordPress.com', 'Blogger', 'Snapchat']);
     expect(keep[0]).toContain('60 days');
     expect(keep[7]).toMatch(/user ID, name and username, and the ID and title of each channel/);
   });
@@ -126,11 +128,11 @@ describe('privacy policy in six languages', () => {
   it('applies the same facts to the short copy on /privacy', () => {
     for (const lang of ['en', 'ru'] as const) {
       const copy = text(autopostPrivacy[lang]);
-      expect(copy).not.toMatch(/security\.google\.com|Facebook application settings|настройках приложений Facebook|[\u2013\u2014]/);
+      expect(copy).not.toMatch(/myaccount\.google\.com|Facebook application settings|настройках приложений Facebook|[\u2013\u2014]/);
       expect(copy).toContain('instagram_business_content_publish');
       expect(copy).toContain('__Secure-authjs.session-token');
       expect(copy.match(/ 6 (months|месяцев)/g)).toHaveLength(1);
-      expect(copy.replace(/[^.]*(refreshed or deleted|обновляются или удаляются)[^.]*\./g, '')).not.toMatch(thirtyDayDeletion);
+      expect(copy.replace(/[^.]*(refreshed or deleted|обновляются или удаляются|backups|копии)[^.]*\./g, '')).not.toMatch(thirtyDayDeletion);
     }
     expect(autopostPrivacy.en.revision).toBe('Revised 10 December 2026');
   });
