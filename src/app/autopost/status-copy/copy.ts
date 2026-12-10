@@ -14,6 +14,11 @@ export interface StatusCopy {
   /** "{name}" is replaced with the network name. */
   details: { queueDelayed: string; networkDelayed: string; networkDown: string };
   where: { web: string; app: string };
+  /**
+   * Publishing results under a network and under the queue. `line` joins a period with its result ("{period}", "{result}"),
+   * `share` takes "{share}" (a formatted percentage), `note` takes "{count}" (posts a period needs before a percentage shows).
+   */
+  delivery: { day: string; week: string; line: string; clean: string; some: string; share: string; note: string };
   notices: string;
   tiktokWeb: string;
   /** TikTok is closed in the phone app too: the audit is still running. */
@@ -45,6 +50,11 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       networkDown: 'The {name} API does not respond to us right now. Posts to {name} may be late.',
     },
     where: { web: 'Web studio', app: 'Phone app' },
+    delivery: {
+      day: 'Last 24 hours', week: 'Last 7 days', line: '{period}: {result}',
+      clean: 'no failed posts', some: 'some posts failed', share: '{share} of posts went out',
+      note: 'Publishing results come from our queue. We count every post that reached the network and every post that failed, including failures on the account side, such as lost access or a file over the network limit. A percentage appears once a period has at least {count} posts.',
+    },
     notices: 'Notices',
     tiktokWeb: 'TikTok sign-in on the website opens once TikTok approves our web access. You can connect TikTok in the phone app now.',
     tiktokPending: 'TikTok is still reviewing our app. It opens in the phone app and on the website as soon as the approval arrives.',
@@ -71,6 +81,11 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       networkDown: 'API {name} сейчас не отвечает. Публикации в {name} могут выйти с опозданием.',
     },
     where: { web: 'Веб-студия', app: 'Приложение' },
+    delivery: {
+      day: 'За 24 часа', week: 'За 7 дней', line: '{period}: {result}',
+      clean: 'сбоев публикации не было', some: 'часть публикаций не вышла', share: 'вышло {share} публикаций',
+      note: 'Результаты публикаций берутся из нашей очереди. Считаем каждую публикацию, которая дошла до соцсети, и каждую, которая не вышла, включая сбои на стороне аккаунта: потерянный доступ или файл больше предела соцсети. Проценты показываем, когда за период набралось не меньше {count} публикаций.',
+    },
     notices: 'Объявления',
     tiktokWeb: 'Вход в TikTok на сайте откроется, когда TikTok одобрит веб-доступ. В приложении TikTok подключается уже сейчас.',
     tiktokPending: 'TikTok ещё проверяет наше приложение. Откроем TikTok в приложении и на сайте, как только придёт одобрение.',
@@ -97,6 +112,11 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       networkDown: 'La API de {name} no nos responde ahora. Las publicaciones en {name} pueden retrasarse.',
     },
     where: { web: 'Estudio web', app: 'App móvil' },
+    delivery: {
+      day: 'Últimas 24 horas', week: 'Últimos 7 días', line: '{period}: {result}',
+      clean: 'sin publicaciones fallidas', some: 'algunas publicaciones fallaron', share: 'salió el {share} de las publicaciones',
+      note: 'Los resultados de publicación salen de nuestra cola. Contamos cada publicación que llegó a la red y cada una que falló, incluidos los fallos del lado de la cuenta, como un acceso perdido o un archivo que supera el límite de la red. El porcentaje aparece cuando un periodo reúne al menos {count} publicaciones.',
+    },
     notices: 'Avisos',
     tiktokWeb: 'El inicio de sesión de TikTok en el sitio se abrirá cuando TikTok apruebe nuestro acceso web. Ya puedes conectar TikTok en la app móvil.',
     tiktokPending: 'TikTok todavía está revisando nuestra app. Se abrirá en la app móvil y en el sitio en cuanto llegue la aprobación.',
@@ -123,6 +143,11 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       networkDown: 'A API do {name} não está respondendo agora. As publicações no {name} podem atrasar.',
     },
     where: { web: 'Estúdio web', app: 'App no celular' },
+    delivery: {
+      day: 'Últimas 24 horas', week: 'Últimos 7 dias', line: '{period}: {result}',
+      clean: 'nenhuma publicação falhou', some: 'algumas publicações falharam', share: '{share} das publicações saíram',
+      note: 'Os resultados de publicação vêm da nossa fila. Contamos cada publicação que chegou à rede e cada uma que falhou, incluindo falhas do lado da conta, como acesso perdido ou arquivo acima do limite da rede. A porcentagem aparece quando o período tem pelo menos {count} publicações.',
+    },
     notices: 'Avisos',
     tiktokWeb: 'O login do TikTok no site abre quando o TikTok aprovar nosso acesso web. Você já pode conectar o TikTok no app do celular.',
     tiktokPending: 'O TikTok ainda está analisando nosso app. Ele abre no app do celular e no site assim que a aprovação chegar.',
@@ -149,6 +174,11 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       networkDown: 'Die API von {name} antwortet uns gerade nicht. Beiträge auf {name} können sich verspäten.',
     },
     where: { web: 'Web-Studio', app: 'Handy-App' },
+    delivery: {
+      day: 'Letzte 24 Stunden', week: 'Letzte 7 Tage', line: '{period}: {result}',
+      clean: 'keine fehlgeschlagenen Beiträge', some: 'einige Beiträge sind fehlgeschlagen', share: '{share} der Beiträge sind erschienen',
+      note: 'Die Ergebnisse stammen aus unserer Warteschlange. Wir zählen jeden Beitrag, der das Netzwerk erreicht hat, und jeden fehlgeschlagenen, auch Fehler auf Kontoseite wie ein verlorener Zugang oder eine Datei über dem Limit des Netzwerks. Ein Prozentwert erscheint, sobald ein Zeitraum mindestens {count} Beiträge hat.',
+    },
     notices: 'Hinweise',
     tiktokWeb: 'Die TikTok-Anmeldung auf der Website öffnet, sobald TikTok unseren Webzugang freigibt. In der Handy-App kannst du TikTok schon jetzt verbinden.',
     tiktokPending: 'TikTok prüft unsere App noch. Sobald die Freigabe da ist, öffnen wir TikTok in der Handy-App und auf der Website.',
@@ -175,6 +205,11 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       networkDown: "L'API de {name} ne nous répond pas pour le moment. Les publications sur {name} peuvent être en retard.",
     },
     where: { web: 'Studio web', app: 'Appli mobile' },
+    delivery: {
+      day: 'Dernières 24 heures', week: '7 derniers jours', line: '{period} : {result}',
+      clean: 'aucune publication en échec', some: 'certaines publications ont échoué', share: '{share} des publications sont parties',
+      note: "Les résultats viennent de notre file de publication. Nous comptons chaque publication arrivée sur le réseau et chaque échec, y compris les échecs côté compte, comme un accès perdu ou un fichier au-delà de la limite du réseau. Un pourcentage apparaît dès qu'une période compte au moins {count} publications.",
+    },
     notices: 'Annonces',
     tiktokWeb: "La connexion TikTok sur le site ouvrira quand TikTok aura approuvé notre accès web. Vous pouvez déjà connecter TikTok dans l'appli mobile.",
     tiktokPending: "TikTok examine encore notre appli. La connexion ouvrira dans l'appli mobile et sur le site dès que l'approbation arrivera.",

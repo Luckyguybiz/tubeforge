@@ -10,9 +10,9 @@ vi.mock('@/app/autopost/status-copy/health', async importOriginal => ({
 
 import StatusPage from '@/app/autopost/[language]/status/page';
 import ChangelogPage from '@/app/autopost/[language]/changelog/page';
-import { summarizeHealth, NETWORK_LATE_LIMIT, QUEUE_LATE_LIMIT, QUEUE_STUCK_LIMIT } from '@/app/autopost/status-copy/health';
+import { deliveryNote, summarizeHealth, DELIVERY_PERCENT_FROM, NETWORK_LATE_LIMIT, QUEUE_LATE_LIMIT, QUEUE_STUCK_LIMIT } from '@/app/autopost/status-copy/health';
 import { changelog, changelogPath, statusCopy, statusPath } from '@/app/autopost/status-copy';
-import { studioLanguages } from '@/app/autopost/market-locales';
+import { marketLang, studioLanguages } from '@/app/autopost/market-locales';
 
 const dash = /[–—]/;
 const html = async (el: Promise<React.ReactElement>) => new DOMParser().parseFromString(renderToStaticMarkup(await el), 'text/html');
@@ -21,6 +21,11 @@ const networks = {
   live: [item('youtube', 'YouTube'), item('telegram', 'Telegram'), item('mastodon', 'Mastodon')],
   update: [], soon: [item('instagram', 'Instagram', true), item('tiktok', 'TikTok', true)], web: [], phone: [], appUpdateLive: true,
 };
+/** Posts that went out and posts that failed, for the last day and the last week. */
+const counts = (dayDone: number, dayFailed: number, weekDone = dayDone, weekFailed = dayFailed) =>
+  ({ day: { done: dayDone, failed: dayFailed }, week: { done: weekDone, failed: weekFailed } });
+const studioOnly = { ...networks, live: [...networks.live.slice(0, 2), { ...item('mastodon', 'Mastodon'), app: false }] };
+const placeholder = /\{(time|name|names|period|result|share|count)\}/;
 const base = { now: new Date('2026-12-09T17:30:00Z'), databaseOk: true, lateTotal: 0, stuckTotal: 0, lateByPlatform: {}, reachable: { youtube: true, telegram: true }, tiktokWebOpen: false, networks };
 
 describe('service health', () => {
@@ -57,6 +62,38 @@ describe('service health', () => {
   });
 });
 
+describe('publishing results', () => {
+  it('uses words below the sample threshold and a share rounded down from it', () => {
+    expect(deliveryNote({ done: 0, failed: 0 })).toEqual({ kind: 'clean' });
+    expect(deliveryNote({ done: DELIVERY_PERCENT_FROM - 1, failed: 0 })).toEqual({ kind: 'clean' });
+    expect(deliveryNote({ done: 1, failed: 1 })).toEqual({ kind: 'some' });
+    expect(deliveryNote({ done: DELIVERY_PERCENT_FROM - 2, failed: 1 })).toEqual({ kind: 'some' });
+    expect(deliveryNote({ done: DELIVERY_PERCENT_FROM, failed: 0 })).toEqual({ kind: 'share', share: 1 });
+    expect(deliveryNote({ done: DELIVERY_PERCENT_FROM - 1, failed: 1 })).toEqual({ kind: 'share', share: 0.99 });
+    // 9999 of 10000 is 99.99 %: it must not read as 100 % while a post failed.
+    expect(deliveryNote({ done: 9999, failed: 1 })).toEqual({ kind: 'share', share: 0.999 });
+  });
+
+  it('gives every network of the queue its own results and the queue the total of all platforms', () => {
+    const h = summarizeHealth({ ...base, delivered: { YOUTUBE: counts(2, 0, 150, 3), TELEGRAM: counts(1, 1), TIKTOK: counts(0, 0, 4, 0) } });
+    const of = (id: string) => h.networks.find(n => n.id === id)?.delivery;
+    expect(of('youtube')).toEqual({ day: { kind: 'clean' }, week: { kind: 'share', share: 0.98 } });
+    expect(of('telegram')).toEqual({ day: { kind: 'some' }, week: { kind: 'some' } });
+    expect(of('mastodon')).toEqual({ day: { kind: 'clean' }, week: { kind: 'clean' } });
+    // TikTok is closed to the public here, its posts still belong to the queue: 155 of 159 in the week.
+    expect(h.delivery).toEqual({ day: { kind: 'some' }, week: { kind: 'share', share: 0.974 } });
+  });
+
+  it('says nothing about a network that does not publish through the queue, or while the database is down', () => {
+    const h = summarizeHealth({ ...base, networks: studioOnly, delivered: { MASTODON: counts(5, 5) } });
+    expect(h.networks.find(n => n.id === 'mastodon')?.delivery).toBeNull();
+    expect(h.networks.find(n => n.id === 'youtube')?.delivery).toEqual({ day: { kind: 'clean' }, week: { kind: 'clean' } });
+    const down = summarizeHealth({ ...base, databaseOk: false, delivered: { YOUTUBE: counts(200, 0) } });
+    expect(down.delivery).toBeNull();
+    expect(down.networks.map(n => n.delivery)).toEqual([null, null, null]);
+  });
+});
+
 describe('status page', () => {
   beforeEach(() => { health.value = summarizeHealth(base); });
 
@@ -71,7 +108,7 @@ describe('status page', () => {
     expect(doc.body.textContent).toContain('Instagram');
     expect(doc.body.textContent).toContain('Britikov Group, Inc.');
     expect(doc.body.textContent).not.toMatch(dash);
-    expect(doc.body.textContent).not.toMatch(/\{(time|name|names)\}/);
+    expect(doc.body.textContent).not.toMatch(placeholder);
   });
 
   it('explains a network that does not answer and the late queue', async () => {
@@ -81,6 +118,68 @@ describe('status page', () => {
     expect(doc.querySelector('[role="status"]')?.textContent).toContain(statusCopy.en.someIssues);
     expect(doc.querySelector('[data-network="youtube"]')?.textContent).toContain('The YouTube API does not respond to us right now.');
     expect(doc.querySelector('[data-component="queue"]')?.textContent).toContain(statusCopy.en.details.queueDelayed);
+  });
+});
+
+describe('status page publishing results', () => {
+  const page = async (lang: (typeof studioLanguages)[number]) => html(StatusPage({ params: Promise.resolve({ language: lang }) }));
+  const line = (lang: (typeof studioLanguages)[number], period: 'day' | 'week', result: string) => {
+    const c = statusCopy[lang].delivery;
+    return c.line.replace('{period}', c[period]).replace('{result}', result);
+  };
+
+  it.each(studioLanguages)('uses words and keeps the volumes private for a small sample in %s', async lang => {
+    health.value = summarizeHealth({ ...base, delivered: { YOUTUBE: counts(7, 0, 31, 2) } });
+    const doc = await page(lang);
+    const c = statusCopy[lang].delivery;
+    const expected = line(lang, 'day', c.clean) + ' · ' + line(lang, 'week', c.some);
+    const row = doc.querySelector('[data-network="youtube"] [data-delivery]');
+    expect(row?.getAttribute('data-delivery')).toBe('clean some');
+    // The whole text of the line is the two periods in words: the 7, 31 and 2 behind them are not on the page.
+    expect(row?.textContent).toBe(expected);
+    expect(doc.querySelector('[data-component="queue"] [data-delivery]')?.textContent).toBe(expected);
+    // A week without a failed post covers its last day: one period is enough.
+    expect(doc.querySelector('[data-network="telegram"] [data-delivery]')?.getAttribute('data-delivery')).toBe('clean clean');
+    expect(doc.querySelector('[data-network="telegram"] [data-delivery]')?.textContent).toBe(line(lang, 'week', c.clean));
+    expect(doc.querySelector('[data-delivery-note]')?.textContent).toBe(c.note.replace('{count}', String(DELIVERY_PERCENT_FROM)));
+    expect(doc.body.textContent).not.toMatch(dash);
+    expect(doc.body.textContent).not.toMatch(placeholder);
+  });
+
+  it.each(studioLanguages)('shows a share once the period has enough posts in %s', async lang => {
+    health.value = summarizeHealth({ ...base, delivered: { YOUTUBE: counts(120, 1, 900, 9) } });
+    const doc = await page(lang);
+    const c = statusCopy[lang].delivery;
+    const percent = (share: number) => new Intl.NumberFormat(marketLang(lang), { style: 'percent', maximumFractionDigits: 1 }).format(share);
+    const row = doc.querySelector('[data-network="youtube"] [data-delivery]');
+    expect(row?.getAttribute('data-delivery')).toBe('share share');
+    // 120 of 121 is 99.17 %, 900 of 909 is 99.01 %: both rounded down to a tenth.
+    expect(row?.textContent).toBe(line(lang, 'day', c.share.replace('{share}', percent(0.991))) + ' · ' + line(lang, 'week', c.share.replace('{share}', percent(0.99))));
+    expect(doc.body.textContent).not.toMatch(dash);
+    expect(doc.body.textContent).not.toMatch(placeholder);
+  });
+
+  it('reads naturally in English and in Russian', async () => {
+    health.value = summarizeHealth({ ...base, delivered: { YOUTUBE: counts(120, 1, 300, 1), TELEGRAM: counts(1, 0, 4, 1) } });
+    const en = await page('en'), ru = await page('ru');
+    const text = (doc: Document, id: string) => doc.querySelector(`[data-network="${id}"] [data-delivery]`)?.textContent;
+    expect(text(en, 'youtube')).toBe('Last 24 hours: 99.1% of posts went out · Last 7 days: 99.6% of posts went out');
+    expect(text(en, 'telegram')).toBe('Last 24 hours: no failed posts · Last 7 days: some posts failed');
+    expect(text(en, 'mastodon')).toBe('Last 7 days: no failed posts');
+    expect(text(ru, 'youtube')).toMatch(/^За 24 часа: вышло 99,1\s%\sпубликаций · За 7 дней: вышло 99,6\s%\sпубликаций$/);
+    expect(text(ru, 'telegram')).toBe('За 24 часа: сбоев публикации не было · За 7 дней: часть публикаций не вышла');
+    expect(text(ru, 'mastodon')).toBe('За 7 дней: сбоев публикации не было');
+  });
+
+  it('leaves the results out for a network without queue data and when the database is down', async () => {
+    health.value = summarizeHealth({ ...base, networks: studioOnly });
+    let doc = await page('en');
+    expect(doc.querySelector('[data-network="mastodon"] [data-delivery]')).toBeNull();
+    expect(doc.querySelector('[data-network="youtube"] [data-delivery]')).not.toBeNull();
+    health.value = summarizeHealth({ ...base, databaseOk: false });
+    doc = await page('en');
+    expect(doc.querySelectorAll('[data-delivery]')).toHaveLength(0);
+    expect(doc.querySelector('[data-delivery-note]')).toBeNull();
   });
 });
 

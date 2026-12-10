@@ -6,7 +6,7 @@ import { helpCopy, helpPath } from '../../help-copy';
 import { HelpShell, helpFocus } from '../../help-copy/HelpShell';
 import { NetworkMark } from '../../NetworkMark';
 import { changelogPath, statusCopy, statusPath } from '../../status-copy';
-import { serviceHealth, type HealthState } from '../../status-copy/health';
+import { DELIVERY_PERCENT_FROM, serviceHealth, type DeliveryHealth, type DeliveryNote, type HealthState } from '../../status-copy/health';
 
 type Props = { params: Promise<{ language: string }> };
 /** Live checks: rendered per request, the checks themselves are shared for a minute (serviceHealth). */
@@ -47,6 +47,17 @@ export default async function StatusPage({ params }: Props) {
   const time = new Intl.DateTimeFormat(marketLang(lang), { timeStyle: 'short', timeZone: 'UTC', hourCycle: 'h23' }).format(health.checkedAt);
   const list = new Intl.ListFormat(marketLang(lang), { type: 'conjunction' });
   const row = 'flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4';
+  const percent = new Intl.NumberFormat(marketLang(lang), { style: 'percent', maximumFractionDigits: 1 });
+  const result = (note: DeliveryNote) => note.kind === 'share' ? fill(c.delivery.share, 'share', percent.format(note.share)) : c.delivery[note.kind];
+  const period = (label: string, note: DeliveryNote) => fill(fill(c.delivery.line, 'period', label), 'result', result(note));
+  /**
+   * Publishing results of the last day and week; nothing when we hold no results (see NetworkHealth.delivery).
+   * A week without a failed post covers its last day, so it is shown alone. The line sits under the row (basis-full),
+   * which keeps the state label beside the name on a phone.
+   */
+  const delivered = (d: DeliveryHealth | null, indent = '') => d && <span data-delivery={d.day.kind + ' ' + d.week.kind} className={'basis-full text-sm text-[#526078] ' + indent}>
+    {(d.week.kind === 'clean' ? '' : period(c.delivery.day, d.day) + ' · ') + period(c.delivery.week, d.week)}</span>;
+  const anyDelivery = health.delivery !== null || health.networks.some(n => n.delivery !== null);
 
   return <HelpShell lang={lang} languageLabel={labels.language} supportLabel={labels.support} pathFor={code => statusPath(code)}>
     <article className="mx-auto my-8 max-w-4xl rounded-3xl bg-white px-5 py-8 sm:px-12 sm:py-12">
@@ -66,6 +77,7 @@ export default async function StatusPage({ params }: Props) {
             <span><span className="block font-medium">{c.components.queue}</span>
               {health.queue === 'delayed' && <span className="mt-1 block text-sm text-[#526078]">{c.details.queueDelayed}</span>}</span>
             <State state={health.queue} label={c.states[health.queue]} />
+            {delivered(health.delivery)}
           </li>
         </ul>
       </section>
@@ -81,9 +93,11 @@ export default async function StatusPage({ params }: Props) {
                 {n.state !== 'operational' && <span className="mt-1 block text-sm text-[#526078]">{fill(n.state === 'down' ? c.details.networkDown : c.details.networkDelayed, 'name', n.name)}</span>}</span>
             </span>
             <State state={n.state} label={c.states[n.state]} />
+            {delivered(n.delivery, 'pl-12')}
           </li>)}
         </ul>
         {health.waiting.length > 0 && <p className="mt-4 max-w-[70ch] text-sm leading-relaxed text-[#526078]">{fill(c.reviewWaiting, 'names', list.format(health.waiting))}</p>}
+        {anyDelivery && <p data-delivery-note className="mt-4 max-w-[70ch] text-sm leading-relaxed text-[#526078]">{fill(c.delivery.note, 'count', String(DELIVERY_PERCENT_FROM))}</p>}
       </section>
 
       {health.tiktokWebPending && <section className="mt-10 max-w-[70ch] border-t border-[#e4e9f1] pt-6" aria-labelledby="notices">
