@@ -128,6 +128,19 @@ describe('OnboardingTour', () => {
     expect(screen.getByText('2 из 4')).toBeDefined();
   });
 
+  // A timer left behind fired after the test environment was gone and failed the whole CI run by chance.
+  it('leaves no timer running after it is removed from the page', () => {
+    vi.useFakeTimers();
+    try {
+      const view = render(<OnboardingTour />);
+      fireEvent.click(screen.getByText('Далее'));
+      view.unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('should show Назад button on second step', () => {
     render(<OnboardingTour />);
     fireEvent.click(screen.getByText('Далее'));

@@ -129,6 +129,16 @@ export function OnboardingTour() {
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
   const tooltipRef = useRef<HTMLDivElement>(null);
+  // The short "animating" flag is reset by a timer. The timer is cancelled when the tour leaves the page:
+  // otherwise it fires into a page that is already gone.
+  const animationTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopAnimation = useCallback(() => clearTimeout(animationTimer.current), []);
+  const animate = useCallback(() => {
+    setIsAnimating(true);
+    stopAnimation();
+    animationTimer.current = setTimeout(() => setIsAnimating(false), 300);
+  }, [stopAnimation]);
+  useEffect(() => stopAnimation, [stopAnimation]);
 
   // Fetch profile to check onboardingDone flag
   const profile = trpc.user.getProfile.useQuery(undefined, {
@@ -194,20 +204,18 @@ export function OnboardingTour() {
   }, [completeOnboarding]);
 
   const next = useCallback(() => {
-    setIsAnimating(true);
-    setTimeout(() => setIsAnimating(false), 300);
+    animate();
     setStep((s) => {
       if (s < STEP_DEFS.length - 1) return s + 1;
       complete();
       return s;
     });
-  }, [complete]);
+  }, [animate, complete]);
 
   const prev = useCallback(() => {
-    setIsAnimating(true);
-    setTimeout(() => setIsAnimating(false), 300);
+    animate();
     setStep((s) => Math.max(0, s - 1));
-  }, []);
+  }, [animate]);
 
   const skip = useCallback(() => {
     complete();
