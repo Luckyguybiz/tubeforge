@@ -24,7 +24,7 @@
               "Vídeos: archivos que subes, títulos, descripciones, miniaturas y duración.",
               "Calendario: días y horarios, reglas del canal, fecha de cada vídeo e historial de publicaciones.",
               "Estadísticas facilitadas por la plataforma: vistas, Me gusta, comentarios y número de suscriptores.",
-              "Los tokens de acceso a los canales se guardan cifrados en nuestro servidor y nunca en tu teléfono.",
+              "Los tokens de acceso a los canales se guardan solo en nuestro servidor y nunca en tu teléfono. Los de todas las redes, salvo YouTube, están cifrados; los de YouTube se guardan en nuestra base de datos, a la que solo accede el servicio.",
               "Una dirección del dispositivo para las notificaciones, si las autorizas.",
               "Registros técnicos: hora y resultado de las solicitudes al servidor, dirección IP, versión de la app y códigos de error."
             ]
@@ -275,7 +275,7 @@
               "Los datos recibidos de YouTube se actualizan o se eliminan en un plazo de 30 días.",
               "Al eliminar tu cuenta, sus datos se eliminan de inmediato de nuestra base de datos de trabajo. En ese momento se revoca el acceso en Google y TikTok y se elimina el token de Instagram.",
               "Conservamos los registros técnicos durante el tiempo necesario para investigar fallos y proteger el servicio.",
-              "Los tokens se guardan cifrados. Las copias de seguridad de la base de datos solo sirven para recuperarnos de fallos: 7 copias diarias en el servidor principal y, en un segundo servidor, copias diarias de hasta 30 días y una copia mensual de hasta 6 meses. No las usamos para nada más, y los datos eliminados desaparecen de ellas a medida que caducan las copias."
+              "Los tokens se guardan solo en nuestro servidor; los de todas las redes, salvo YouTube, además están cifrados. Las copias de seguridad de la base de datos solo sirven para recuperarnos de fallos: 7 copias diarias en el servidor principal y, en un segundo servidor, copias diarias de hasta 30 días y una copia mensual de hasta 6 meses. No las usamos para nada más, y los datos eliminados desaparecen de ellas a medida que caducan las copias."
             ]
           },
           {

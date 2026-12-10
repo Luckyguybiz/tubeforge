@@ -233,7 +233,8 @@ export default function DpaPage() {
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Technical measures:</p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li>Data encryption in transit (TLS 1.3) and at rest (AES-256)</li>
+          <li>Data encryption in transit (TLS 1.2 and 1.3)</li>
+          <li>Encryption at rest (AES-256-GCM) for access tokens of social networks other than YouTube</li>
           <li>OAuth 2.0 authentication (no passwords stored)</li>
           <li>Protection against CSRF, XSS, and SQL injection attacks</li>
           <li>Firewall and IP-based access restrictions</li>

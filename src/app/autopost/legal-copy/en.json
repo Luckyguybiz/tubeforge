@@ -24,7 +24,7 @@
               "Videos: the files you upload, their titles, descriptions, thumbnails and length.",
               "Schedule: publishing slots and days, channel rules, the publishing time of each video and the publishing history.",
               "Statistics provided by the platform: views, likes, comments and subscriber count.",
-              "Channel access tokens. They are kept encrypted on our server and never on your phone.",
+              "Channel access tokens. They are kept only on our server, never on your phone. Tokens of all networks except YouTube are encrypted; YouTube tokens are kept in our database, which only the service can reach.",
               "A device address for notifications, if you allowed them.",
               "Technical logs: the time and result of requests to the server, IP address, app version and error codes."
             ]
@@ -275,7 +275,7 @@
               "Data received from YouTube is refreshed or deleted within 30 days.",
               "When you delete your account, its data is deleted from our working database right away. At the same time, access at Google and TikTok is revoked and the Instagram token is deleted.",
               "Technical logs are kept for as long as it takes to investigate failures and protect the service.",
-              "Tokens are stored encrypted. Database backups exist only to recover from failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one monthly copy for up to 6 months on a second server. We do not use them for anything else, and deleted data leaves them as the copies expire."
+              "Tokens are kept only on our server; tokens of all networks except YouTube are also encrypted. Database backups exist only to recover from failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one monthly copy for up to 6 months on a second server. We do not use them for anything else, and deleted data leaves them as the copies expire."
             ]
           },
           {

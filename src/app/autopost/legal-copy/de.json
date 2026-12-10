@@ -24,7 +24,7 @@
               "Videos: hochgeladene Dateien, Titel, Beschreibungen, Vorschaubilder und Dauer.",
               "Zeitplan: Termine und Wochentage, Kanalregeln, Veröffentlichungszeit jedes Videos und Verlauf.",
               "Von der Plattform bereitgestellte Statistiken: Aufrufe, Likes, Kommentare und Abonnentenzahl.",
-              "Zugriffstoken für Kanäle werden verschlüsselt auf unserem Server und niemals auf deinem Telefon gespeichert.",
+              "Zugriffstoken für Kanäle werden nur auf unserem Server und niemals auf deinem Telefon gespeichert. Token aller Netzwerke außer YouTube sind verschlüsselt; YouTube-Token liegen in unserer Datenbank, auf die nur der Dienst zugreifen kann.",
               "Eine Geräteadresse für Mitteilungen, sofern du sie erlaubt hast.",
               "Technische Protokolle: Zeitpunkt und Ergebnis von Serveranfragen, IP-Adresse, App-Version und Fehlercodes."
             ]
@@ -275,7 +275,7 @@
               "Von YouTube erhaltene Daten werden innerhalb von 30 Tagen aktualisiert oder gelöscht.",
               "Wenn du dein Konto löschst, werden seine Daten sofort aus unserer Arbeitsdatenbank gelöscht. Gleichzeitig wird der Zugriff bei Google und TikTok widerrufen und das Instagram-Token gelöscht.",
               "Technische Protokolle bleiben so lange gespeichert, wie es für die Untersuchung von Fehlern und den Schutz des Dienstes erforderlich ist.",
-              "Token werden verschlüsselt gespeichert. Datenbank-Backups dienen nur der Wiederherstellung nach Ausfällen: 7 tägliche Kopien auf dem Hauptserver sowie auf einem zweiten Server tägliche Kopien für bis zu 30 Tage und eine monatliche Kopie für bis zu 6 Monate. Für nichts anderes nutzen wir sie, und gelöschte Daten verschwinden daraus, sobald die Kopien ablaufen."
+              "Token liegen nur auf unserem Server; Token aller Netzwerke außer YouTube sind zusätzlich verschlüsselt. Datenbank-Backups dienen nur der Wiederherstellung nach Ausfällen: 7 tägliche Kopien auf dem Hauptserver sowie auf einem zweiten Server tägliche Kopien für bis zu 30 Tage und eine monatliche Kopie für bis zu 6 Monate. Für nichts anderes nutzen wir sie, und gelöschte Daten verschwinden daraus, sobald die Kopien ablaufen."
             ]
           },
           {

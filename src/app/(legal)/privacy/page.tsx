@@ -120,7 +120,7 @@ export default function PrivacyPage() {
           <li>Subscriber count</li>
           <li>Video statistics (views, likes, comments)</li>
           <li>Upload capabilities and channel status</li>
-          <li>OAuth access tokens and refresh tokens (encrypted at rest)</li>
+          <li>OAuth access tokens and refresh tokens (kept only on our server)</li>
         </ul>
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Per-user data scoping:</p>
@@ -139,8 +139,8 @@ export default function PrivacyPage() {
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Storage and refresh tokens:</p>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
-          YouTube OAuth access tokens and refresh tokens are stored encrypted at rest (AES-256)
-          and used solely to access YouTube API Services on your behalf. Tokens are refreshed
+          YouTube OAuth access tokens and refresh tokens are kept only on our server, in a database
+          that only the service can reach, and used solely to access YouTube API Services on your behalf. Tokens are refreshed
           automatically while your account remains connected. When you disconnect your YouTube
           account or delete your TubeForge account, stored tokens and YouTube-derived data are
           deleted from our working database right away. When you disconnect the only channel
@@ -284,7 +284,8 @@ export default function PrivacyPage() {
           Data is stored for the entire duration of your account usage. Upon account deletion,
           personal data is deleted from our working systems right away, except for data we are
           required to retain under applicable law (for example, transaction records, kept for up
-          to 7 years). Tokens are stored encrypted. Database backups exist only to recover from
+          to 7 years). Tokens are kept only on our server; tokens of networks other than YouTube are
+          also encrypted. Database backups exist only to recover from
           failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one
           monthly copy for up to 6 months on a second server. We do not use them for anything
           else, and deleted data leaves them as the copies expire.
@@ -451,7 +452,8 @@ export default function PrivacyPage() {
           We implement organizational and technical measures to protect your data:
         </p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li>Data encryption in transit (TLS/HTTPS) and at rest</li>
+          <li>Data encryption in transit (TLS/HTTPS)</li>
+          <li>Encryption at rest for access tokens of social networks other than YouTube</li>
           <li>Authentication via OAuth 2.0: we do not store passwords</li>
           <li>Payment processing via Stripe (PCI-DSS Level 1)</li>
           <li>Regular database backups</li>

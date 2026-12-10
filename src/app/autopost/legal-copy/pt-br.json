@@ -24,7 +24,7 @@
               "Vídeos: arquivos enviados, títulos, descrições, miniaturas e duração.",
               "Agenda: dias e horários, regras do canal, data de cada vídeo e histórico de publicações.",
               "Estatísticas fornecidas pela plataforma: visualizações, curtidas, comentários e número de inscritos.",
-              "Os tokens de acesso aos canais ficam criptografados no nosso servidor e nunca no telefone.",
+              "Os tokens de acesso aos canais ficam só no nosso servidor e nunca no telefone. Os de todas as redes, exceto o YouTube, são criptografados; os do YouTube ficam no nosso banco de dados, que só o serviço acessa.",
               "Um endereço do dispositivo para notificações, caso você as autorize.",
               "Registros técnicos: horário e resultado das solicitações ao servidor, endereço IP, versão do app e códigos de erro."
             ]
@@ -275,7 +275,7 @@
               "Os dados recebidos do YouTube são atualizados ou excluídos em até 30 dias.",
               "Ao excluir sua conta, os dados dela são excluídos na hora do nosso banco de dados de trabalho. No mesmo momento, o acesso no Google e no TikTok é revogado e o token do Instagram é excluído.",
               "Mantemos os registros técnicos pelo tempo necessário para investigar falhas e proteger o serviço.",
-              "Os tokens são guardados criptografados. Os backups do banco de dados servem apenas para recuperação após falhas: 7 cópias diárias no servidor principal e, em um segundo servidor, cópias diárias por até 30 dias e uma cópia mensal por até 6 meses. Não usamos os backups para mais nada, e os dados excluídos saem deles à medida que as cópias expiram."
+              "Os tokens ficam só no nosso servidor; os de todas as redes, exceto o YouTube, também são criptografados. Os backups do banco de dados servem apenas para recuperação após falhas: 7 cópias diárias no servidor principal e, em um segundo servidor, cópias diárias por até 30 dias e uma cópia mensal por até 6 meses. Não usamos os backups para mais nada, e os dados excluídos saem deles à medida que as cópias expiram."
             ]
           },
           {

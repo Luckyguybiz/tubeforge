@@ -32,16 +32,18 @@ export default function SecurityPage() {
       </div>
 
       <Section id="encryption" title="1. Data Encryption">
-        <p>All data is protected by encryption at every level:</p>
+        <p>How data is encrypted:</p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
           <li>
             <strong className="text-foreground font-semibold">In transit:</strong> all traffic between your
-            browser and TubeForge servers is encrypted using TLS 1.3. We enforce HTTPS
+            browser and TubeForge servers is encrypted with TLS (versions 1.2 and 1.3). We enforce HTTPS
             on all pages and APIs without exception.
           </li>
           <li>
-            <strong className="text-foreground font-semibold">At rest:</strong> all data in the database
-            and file storage is encrypted using AES-256. Backups are also stored in encrypted form.
+            <strong className="text-foreground font-semibold">At rest:</strong> access tokens of connected
+            social networks are encrypted with AES-256-GCM, except YouTube tokens. The database, files
+            and backups are kept on our own servers, which only the service can reach, and backups are
+            copied between servers over encrypted SSH connections.
           </li>
         </ul>
       </Section>

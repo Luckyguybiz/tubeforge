@@ -24,7 +24,7 @@
               "Vidéos : fichiers que vous envoyez, titres, descriptions, miniatures et durée.",
               "Calendrier : créneaux et jours, règles de la chaîne, horaire de chaque vidéo et historique des publications.",
               "Statistiques fournies par la plateforme : vues, mentions J’aime, commentaires et nombre d’abonnés.",
-              "Les jetons d’accès aux chaînes sont conservés chiffrés sur notre serveur et jamais sur votre téléphone.",
+              "Les jetons d’accès aux chaînes sont conservés uniquement sur notre serveur, jamais sur votre téléphone. Ceux de tous les réseaux sauf YouTube sont chiffrés ; ceux de YouTube sont conservés dans notre base de données, accessible au seul service.",
               "Une adresse de l’appareil pour l’envoi de notifications, si vous les autorisez.",
               "Journaux techniques : heure et résultat des requêtes au serveur, adresse IP, version de l’application et codes d’erreur."
             ]
@@ -275,7 +275,7 @@
               "Les données reçues de YouTube sont actualisées ou supprimées sous 30 jours.",
               "Lorsque vous supprimez votre compte, ses données sont aussitôt supprimées de notre base de données de travail. Au même moment, l’accès est révoqué chez Google et TikTok, et le jeton Instagram est supprimé.",
               "Les journaux techniques sont conservés le temps nécessaire à l’analyse des incidents et à la protection du service.",
-              "Les jetons sont conservés chiffrés. Les sauvegardes de la base de données servent uniquement à la reprise après une panne : 7 copies quotidiennes sur le serveur principal et, sur un second serveur, des copies quotidiennes conservées jusqu’à 30 jours et une copie mensuelle conservée jusqu’à 6 mois. Nous ne les utilisons à aucune autre fin, et les données supprimées en disparaissent à l’expiration des copies."
+              "Les jetons sont conservés uniquement sur notre serveur ; ceux de tous les réseaux sauf YouTube sont en plus chiffrés. Les sauvegardes de la base de données servent uniquement à la reprise après une panne : 7 copies quotidiennes sur le serveur principal et, sur un second serveur, des copies quotidiennes conservées jusqu’à 30 jours et une copie mensuelle conservée jusqu’à 6 mois. Nous ne les utilisons à aucune autre fin, et les données supprimées en disparaissent à l’expiration des copies."
             ]
           },
           {
