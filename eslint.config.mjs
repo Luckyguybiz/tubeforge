@@ -24,7 +24,9 @@ const eslintConfig = [
     rules: {
       '@next/next/no-img-element': 'off',
       // Disable React Compiler rules (experimental, causes false positives)
-      'react-hooks/rules-of-hooks': 'warn',
+      // An error, not a warning: a hook after an early exit crashed the thumbnail editor on the live site
+      // (found on 10 December 2026). The type check does not see it, only this rule does.
+      'react-hooks/rules-of-hooks': 'error',
       'react-hooks/preserve-manual-memoization': 'off',
       'react-hooks/immutability': 'off',
       'react-hooks/purity': 'off',

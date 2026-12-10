@@ -21,6 +21,8 @@ const fallbackTheme = {
 export default function NotFound() {
   let C: typeof fallbackTheme;
   try {
+    // The hook runs on every render: the try block only guards against a store that throws.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     C = useThemeStore((s) => s.theme);
   } catch {
     C = fallbackTheme;

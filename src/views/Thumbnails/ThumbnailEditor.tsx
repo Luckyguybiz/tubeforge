@@ -284,22 +284,6 @@ export function ThumbnailEditor({ projectId }: { projectId: string | null }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const onMiddleUp = useCallback(() => { isPanning.current = false; }, []);
 
-  if (step === 'ai') return <AIGeneratorView projectId={projectId} />;
-  if (project.isLoading && projectId) return (
-    <div>
-      <Skeleton width="220px" height="28px" />
-      <div style={{ marginTop: 8 }}><Skeleton width="340px" height="16px" /></div>
-      <div style={{ marginTop: 24 }}><Skeleton width="100%" height="400px" rounded /></div>
-    </div>
-  );
-  if (project.error && projectId) return (
-    <div style={{ padding: 24, textAlign: 'center' }}>
-      <p style={{ color: C.accent, fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{t('thumbs.editor.loadError')}</p>
-      <p style={{ color: C.sub, fontSize: 12, marginBottom: 16 }}>{project.error.message}</p>
-      <button onClick={() => project.refetch()} style={{ padding: '8px 16px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('thumbs.editor.retry')}</button>
-    </div>
-  );
-
   const getCanvasCoords = (e: React.MouseEvent<HTMLDivElement | SVGElement> | React.TouchEvent<HTMLDivElement>) => {
     const target = (e.currentTarget as HTMLElement).closest('[data-canvas]') as HTMLElement ?? e.currentTarget;
     const rect = target.getBoundingClientRect();
@@ -1034,6 +1018,24 @@ export function ThumbnailEditor({ projectId }: { projectId: string | null }) {
     }
     return 8;
   }, []);
+
+  // The early exits stand below the last hook on purpose. A hook after an exit changes the number of hooks
+  // when the step or the loading state changes, and React replaces the screen with its error view.
+  if (step === 'ai') return <AIGeneratorView projectId={projectId} />;
+  if (project.isLoading && projectId) return (
+    <div>
+      <Skeleton width="220px" height="28px" />
+      <div style={{ marginTop: 8 }}><Skeleton width="340px" height="16px" /></div>
+      <div style={{ marginTop: 24 }}><Skeleton width="100%" height="400px" rounded /></div>
+    </div>
+  );
+  if (project.error && projectId) return (
+    <div style={{ padding: 24, textAlign: 'center' }}>
+      <p style={{ color: C.accent, fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{t('thumbs.editor.loadError')}</p>
+      <p style={{ color: C.sub, fontSize: 12, marginBottom: 16 }}>{project.error.message}</p>
+      <button onClick={() => project.refetch()} style={{ padding: '8px 16px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t('thumbs.editor.retry')}</button>
+    </div>
+  );
 
   // ===== Effects helper =====
   const getEffectStyles = (el: CanvasElement): React.CSSProperties => {
