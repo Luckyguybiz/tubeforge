@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { companyOperator, instagramDataController, isStudioLanguage, legalDocuments, marketLabels, marketLang, marketPath, productDocumentPath, productName, studioLanguages,
+import { companyOperator, independenceNote, instagramDataController, isStudioLanguage, legalDocuments, marketLabels, marketLang, marketPath, productDocumentPath, productName, studioLanguages,
   type ProductDocument, type StudioLanguage } from '../../market-locales';
 import { landingMessages } from '../../landing-content';
 
@@ -11,6 +11,9 @@ const load = {
   de: () => import('../../legal-copy/de.json'), fr: () => import('../../legal-copy/fr.json'),
 };
 type Props = { params: Promise<{ language: string; document: string }> };
+/** Privacy sections shown on the deletion page: "How to delete your account" and "How long we keep data". */
+const DELETION_SECTION = 10;
+const RETENTION_SECTION = 9;
 export const dynamicParams = false;
 export const generateStaticParams = () => studioLanguages.flatMap(language => legalDocuments.map(document => ({ language, document })));
 function validDocument(value: string): value is ProductDocument {
@@ -22,7 +25,7 @@ async function content(params: Props['params']) {
   const [{default: texts}, labels] = await Promise.all([load[language](), landingMessages(language)]);
   const copy = document === 'terms' ? texts.terms : texts.privacy;
   // The deletion page uses the same steps and retention terms as the mobile policy.
-  const sections = document === 'delete-account' ? [copy.sections[7], copy.sections[6]] : copy.sections;
+  const sections = document === 'delete-account' ? [copy.sections[DELETION_SECTION], copy.sections[RETENTION_SECTION]] : copy.sections;
   return { language, document, copy, sections, labels,
     heading: document === 'delete-account' ? labels.delete : copy.title };
 }
@@ -67,9 +70,12 @@ export default async function ProductLegalPage({ params }: Props) {
         })}
       </section>)}
     </article>
-    <footer className="mx-auto flex max-w-4xl flex-wrap gap-x-5 gap-y-3 pb-6 text-sm text-[#334866]">
-      <a className={'underline '+focus} href={marketPath(language)}>{productName(language)}</a>
-      <a className={'underline '+focus} href={'/support?lang='+language}>{labels.support}</a>
+    <footer className="mx-auto max-w-4xl pb-6 text-sm text-[#334866]">
+      <div className="flex flex-wrap gap-x-5 gap-y-3">
+        <a className={'underline '+focus} href={marketPath(language)}>{productName(language)}</a>
+        <a className={'underline '+focus} href={'/support?lang='+language}>{labels.support}</a>
+      </div>
+      <p className="mt-4 text-xs text-[#526078]">{independenceNote[language]}</p>
     </footer>
   </main>;
 }

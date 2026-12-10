@@ -39,6 +39,8 @@ export const es: LandingCopy = {
     soonRest: 'El resto se abrirá cuando terminen las pruebas.',
     soonRestOnly: { one: 'Se abrirá cuando terminen las pruebas.', many: 'Se abrirán cuando terminen las pruebas.', other: 'Se abrirán cuando terminen las pruebas.' },
     soonFooter: 'Cuando una red se abra, aparecerá en tu lista de canales.',
+    soonAwaiting: 'Esperando la aprobación de la red',
+    soonTesting: 'En pruebas',
     limits: {
       title: 'Límites y condiciones por red',
       any: 'Cada vídeo puede pesar hasta 2 GB. Algunas redes admiten menos:',

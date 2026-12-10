@@ -40,6 +40,8 @@ export const fr: LandingCopy = {
     soonRest: 'Les autres ouvriront une fois les tests terminés.',
     soonRestOnly: { one: 'Il ouvrira une fois les tests terminés.', many: 'Ils ouvriront une fois les tests terminés.', other: 'Ils ouvriront une fois les tests terminés.' },
     soonFooter: 'Dès qu’un réseau ouvre, il apparaît dans votre liste de chaînes.',
+    soonAwaiting: 'En attente de l’accord du réseau',
+    soonTesting: 'En test',
     limits: {
       title: 'Limites et conditions par réseau',
       any: 'Chaque vidéo peut peser jusqu’à 2 Go. Certains réseaux acceptent moins :',

@@ -18,7 +18,7 @@ export const es: HelpCopy = {
     'El plan gratuito incluye 3 canales conectados. Cuando se llena, el estudio dice: Tu plan no tiene espacio para otro canal. Desconecta un canal o elige un plan mayor en Planes.',
     'Los vídeos pueden ser MP4, MOV o WebM, de hasta 2 GB. Después, cada red aplica sus propios límites, que figuran en su guía.',
     'La hora programada debe estar al menos a 15 minutos de distancia. Próximo horario libre usa el calendario del canal que defines con Editar calendario.',
-    'Solo publicamos lo que programas tú. Al desconectar un canal revocamos nuestro acceso y quitamos del estudio sus vídeos programados. Lo que ya está publicado se queda en la red.',
+    'Solo publicamos lo que programas tú. Al desconectar un canal retiramos nuestro acceso y quitamos del estudio sus vídeos programados. Lo que ya está publicado se queda en la red.',
   ],
   networks: {
     youtube: {
@@ -200,6 +200,7 @@ export const es: HelpCopy = {
       need: [
         'Una cuenta en mastodon.social. El estudio no conecta cuentas de otros servidores de Mastodon.',
         'Un vídeo en MP4, MOV o WebM de hasta 2 GB. mastodon.social tiene además sus propios límites de tamaño y formato de vídeo.',
+        'Sigue las normas del servidor mastodon.social, indica qué contenido multimedia está generado con IA y cita a los autores del contenido de otras personas.',
       ],
       steps: [
         'En el estudio abre Canales y pulsa Conectar en la sección Mastodon.',

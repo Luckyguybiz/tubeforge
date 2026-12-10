@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Datenschutzerklärung",
     "shortTitle": "Datenschutz",
-    "revision": "Stand: 9. Dezember 2026",
+    "revision": "Stand: 10. Dezember 2026",
     "lead": [
       "Auto Post Scheduler veröffentlicht deine Videos nach Zeitplan auf verbundenen Kanälen. Hier erfährst du, welche Daten dafür nötig sind, wo sie gespeichert werden und wie du sie löschen kannst.",
       "Der Dienst wird von TubeForge betrieben. „Wir“ bezeichnet im Folgenden TubeForge."
@@ -24,7 +24,7 @@
               "Videos: hochgeladene Dateien, Titel, Beschreibungen, Vorschaubilder und Dauer.",
               "Zeitplan: Termine und Wochentage, Kanalregeln, Veröffentlichungszeit jedes Videos und Verlauf.",
               "Von der Plattform bereitgestellte Statistiken: Aufrufe, Likes, Kommentare und Abonnentenzahl.",
-              "Zugriffstoken für Kanäle werden auf unserem Server und niemals auf deinem Telefon gespeichert.",
+              "Zugriffstoken für Kanäle werden verschlüsselt auf unserem Server und niemals auf deinem Telefon gespeichert.",
               "Eine Geräteadresse für Mitteilungen, sofern du sie erlaubt hast.",
               "Technische Protokolle: Zeitpunkt und Ergebnis von Serveranfragen, IP-Adresse, App-Version und Fehlercodes."
             ]
@@ -45,6 +45,30 @@
           {
             "kind": "text",
             "text": "In der Demo bleiben alle Beispieldaten auf dem Telefon. Es wird nichts an den Server übertragen."
+          }
+        ]
+      },
+      {
+        "heading": "Cookies im Web-Studio",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Das Web-Studio und die Seiten für Anmeldung und Kanalverbindung auf tubeforge.co setzen nur die Cookies, die sie zum Funktionieren brauchen."
+          },
+          {
+            "kind": "list",
+            "items": [
+              "__Secure-authjs.session-token hält dich angemeldet. Es gilt bis zu 30 Tage nach deinem letzten Besuch.",
+              "__Host-authjs.csrf-token und __Secure-authjs.callback-url schützen die Anmeldung vor gefälschten Anfragen und merken sich, auf welche Seite du zurückkehrst. Sie werden gelöscht, wenn du den Browser schließt.",
+              "__Secure-authjs.state, __Secure-authjs.pkce.code_verifier und __Secure-authjs.nonce schützen die Anmeldung über einen anderen Dienst wie Apple. Sie gelten bis zu 15 Minuten.",
+              "__Host-autopost-connect merkt sich 10 Minuten lang, dass du eine in der App begonnene Kanalverbindung bestätigst.",
+              "autopost-language merkt sich ein Jahr lang die Sprache der Seiten des Dienstes.",
+              "tf-publishing-access und tf-autopost-apple-enrollment werden nur gesetzt, wenn du die Altersfrage beantwortest. Sie gelten 12 Stunden und 10 Minuten."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Werbe- oder Analyse-Cookies setzt das Studio nicht. Wenn du diese Cookies blockierst, kannst du dich nicht anmelden."
           }
         ]
       },
@@ -127,7 +151,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Beim Verbinden dieser Netzwerke erhalten wir Kennung, Name, Bild, Berechtigungen und Zugriffstoken des gewählten Kontos. Bei TikTok lesen wir außerdem die verfügbaren Datenschutz-, Interaktions- und Laufzeitoptionen aus. Wir senden die bestätigte Datei, Bildunterschrift und Einstellungen an die Plattform und prüfen das Ergebnis. Instagram- und TikTok-Token werden auf unserem Server verschlüsselt."
+            "text": "Beim Verbinden dieser Netzwerke erhalten wir Kennung, Name, Bild, Berechtigungen und Zugriffstoken des gewählten Kontos. Instagram wird über Instagram Login verbunden: Wir fordern instagram_business_basic an, um das verbundene Konto anzuzeigen, und instagram_business_content_publish, um deine geplanten Videos zu veröffentlichen. Bei TikTok lesen wir außerdem die verfügbaren Datenschutz-, Interaktions- und Laufzeitoptionen aus. Wir senden die bestätigte Datei, Bildunterschrift und Einstellungen an die Plattform und prüfen das Ergebnis. Instagram- und TikTok-Token werden auf unserem Server verschlüsselt."
           },
           {
             "kind": "text",
@@ -149,15 +173,36 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Sie können außerdem Threads, Facebook-Seiten, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr verbinden. Jedes Netzwerk fragt auf seiner eigenen Seite nach Ihrer Zustimmung und zeigt die Berechtigungen, die wir anfordern."
+            "text": "Du kannst außerdem Threads, Facebook-Seiten, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr verbinden. Jedes Netzwerk fragt auf seiner eigenen Seite nach deiner Zustimmung und zeigt die Berechtigungen, die wir anfordern."
           },
           {
             "kind": "text",
-            "text": "Von jedem Netzwerk erhalten wir die Kennung des Kontos oder Kanals, Namen, Bild, die erteilten Berechtigungen und Zugriffstoken. Wir nutzen sie nur, um das verbundene Konto anzuzeigen, die von Ihnen gewählten Ziele aufzulisten (etwa eine Pinterest-Pinnwand oder eine Facebook-Seite), die von Ihnen bestätigten Videos und Texte zu veröffentlichen und das Ergebnis zu prüfen. Bei Threads fordern wir threads_basic an, um Ihren Profilnamen anzuzeigen, und threads_content_publish, um Ihre geplanten Beiträge zu veröffentlichen. Bei Facebook-Seiten fordern wir pages_show_list an, um die von Ihnen gewählten Seiten aufzulisten, pages_read_engagement, um Namen und Bild jeder Seite anzuzeigen und den Status veröffentlichter Reels zu prüfen, und pages_manage_posts, um Ihre geplanten Reels zu veröffentlichen. Wir lesen keine privaten Nachrichten, Follower-Listen oder Inhalte anderer Personen und fordern keinen Zugriff auf Werbekonten an."
+            "text": "Von jedem Netzwerk erhalten wir die Kennung des Kontos oder Kanals, Namen, Bild, die erteilten Berechtigungen und Zugriffstoken. Wir nutzen sie nur, um das verbundene Konto anzuzeigen, die von dir gewählten Ziele aufzulisten (etwa eine Pinterest-Pinnwand oder eine Facebook-Seite), die von dir bestätigten Videos und Texte zu veröffentlichen und das Ergebnis zu prüfen. Bei Threads fordern wir threads_basic an, um deinen Profilnamen anzuzeigen, und threads_content_publish, um deine geplanten Beiträge zu veröffentlichen. Bei Facebook-Seiten fordern wir pages_show_list an, um die von dir gewählten Seiten aufzulisten, pages_read_engagement, um Namen und Bild jeder Seite anzuzeigen und den Status veröffentlichter Reels zu prüfen, und pages_manage_posts, um deine geplanten Reels zu veröffentlichen. Wir lesen keine privaten Nachrichten, Follower-Listen oder Inhalte anderer Personen und fordern keinen Zugriff auf Werbekonten an."
           },
           {
             "kind": "text",
-            "text": "Zugriffstoken werden auf unserem Server verschlüsselt. Wenn Sie einen Kanal trennen, löschen wir die gespeicherten Token. Sie können Auto Post Scheduler auch in den Einstellungen des Netzwerks entfernen; bei Threads unter Einstellungen, Konto, Website-Berechtigungen. Entfernen Sie die App in Threads, funktioniert die Verbindung nicht mehr und wir protokollieren das. Bitten Sie Meta um Löschung Ihrer Daten aus Threads oder Instagram, löschen wir die gespeicherten Token dieser Verbindung und übermitteln Meta einen Bestätigungscode, den Sie uns nennen können. Für Facebook-Seiten entfernen Sie Auto Post Scheduler in den Facebook-Einstellungen unter Unternehmensintegrationen und trennen die Seiten im Studio."
+            "text": "Zugriffstoken werden auf unserem Server verschlüsselt. Entfernst du die App in Threads, funktioniert die Verbindung nicht mehr und wir protokollieren das. Bittest du Meta um Löschung deiner Daten aus Threads oder Instagram, löschen wir die gespeicherten Token dieser Verbindung und übermitteln Meta einen Bestätigungscode. Den Code kannst du auf der Seite tubeforge.co/delete-account prüfen. Wie du den Zugriff in jedem Netzwerk entfernst, steht im nächsten Abschnitt."
+          },
+          {
+            "kind": "text",
+            "text": "Was wir bei einzelnen Netzwerken speichern:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "LinkedIn: deine Mitglieds-ID, Name und Foto, die Berechtigung, in deinem Namen zu posten, und ein Zugriffstoken, das 60 Tage gilt.",
+              "Pinterest: deine Konto-ID, dein Benutzername und Profilbild sowie die Zugriffstoken. Wir lesen deine Pinnwände, damit du für jeden Beitrag eine auswählen kannst.",
+              "X: deine Konto-ID, dein @Benutzername und Profilbild sowie die Zugriffstoken. Geschützte Konten lassen sich nicht verbinden.",
+              "Vimeo: deine Konto-ID, dein Name und ein Zugriffstoken.",
+              "VK: deine Benutzer-ID, Vor- und Nachname, Foto, die Gerätekennung, die VK ID bei der Anmeldung vergibt, und die Zugriffstoken.",
+              "Bluesky: deine DID, dein Anzeigename oder Handle, dein Avatar und die Anmeldesitzung mit der Adresse deines Servers und ihrem Schlüssel.",
+              "Mastodon: deine Konto-ID, @name@server, dein Avatar, die Adresse deines Servers und seine Grenzen für Medien sowie ein Zugriffstoken.",
+              "Telegram: deine Telegram-Benutzer-ID, Name und Benutzername sowie ID und Titel jedes Kanals, den du hinzufügst. Ein Telegram-Token speichern wir nicht: Unser Bot veröffentlicht in den Kanälen, denen du ihn hinzufügst."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Wir speichern diese Daten, solange der Kanal verbunden ist, und nutzen sie nur, um das Konto anzuzeigen und deine geplanten Beiträge zu veröffentlichen."
           },
           {
             "kind": "links",
@@ -191,18 +236,29 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Öffne den Kanal und tippe auf „Kanal trennen“. Wir entfernen die gespeicherte Verbindung und Token. Bei YouTube und TikTok senden wir zusätzlich einen Widerruf. Eine Meta-Freigabe kann mehrere Kanäle umfassen. Entferne sie in den Facebook-App-Einstellungen, um die gesamte Freigabe bei Meta zu widerrufen."
+            "text": "Öffne den Kanal in der App oder im Web-Studio und wähle „Trennen“. Wir löschen die gespeicherte Verbindung und die Token sofort aus unserer Arbeitsdatenbank. Was beim jeweiligen Netzwerk passiert:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "YouTube, TikTok und Blogger: Wir senden Google oder TikTok zusätzlich eine Anfrage zum Widerruf des Zugriffs. Bei Blogger geht die Anfrage raus, wenn du den letzten Blog dieses Google-Kontos trennst.",
+              "X, VK, Bluesky und Mastodon: Der Zugriff wird beim Trennen direkt beim Netzwerk widerrufen.",
+              "LinkedIn, Pinterest, Vimeo, Telegram und die übrigen Netzwerke: Durch das Trennen entfernen wir unseren Zugriff, weil die Token bei uns gelöscht werden. Die App kann in den Einstellungen des Netzwerks sichtbar bleiben, bis du sie dort entfernst. Bei Telegram entferne außerdem unseren Bot aus dem Kanal.",
+              "Instagram: Beim Trennen löschen wir das Token bei uns. Um die App auch in Instagram zu entfernen, öffne Einstellungen, Website-Berechtigungen, Apps und Websites.",
+              "Threads: Öffne Einstellungen, Konto, Website-Berechtigungen.",
+              "Facebook-Seiten: Öffne die Facebook-Einstellungen, Apps und Websites (bei manchen Konten steht die App unter Unternehmensintegrationen). Wenn du die App dort entfernst, endet unser Zugriff, die gespeicherten Seitendaten bleiben aber bei uns, bis du die Seiten in der App oder im Studio trennst oder an privacy@tubeforge.co schreibst."
+            ]
           },
           {
             "kind": "text",
-            "text": "Entferne den App-Zugriff in deinem Google-Konto auf der Sicherheitsseite."
+            "text": "In deinem Google-Konto kannst du Auto Post Scheduler auf der Seite für Drittanbieterzugriff entfernen. Eine tägliche Prüfung erkennt den entzogenen Zugriff, und wir löschen die YouTube-Daten dieses Kanals innerhalb von 7 Tagen."
           },
           {
             "kind": "links",
             "items": [
               {
                 "label": "Drittanbieterzugriff im Google-Konto",
-                "url": "https://security.google.com/settings/security/permissions"
+                "url": "https://myaccount.google.com/permissions"
               }
             ]
           }
@@ -214,11 +270,12 @@
           {
             "kind": "list",
             "items": [
-              "Beim Trennen eines Kanals in der App werden seine Daten innerhalb von 7 Tagen gelöscht.",
-              "Ein auf der Google-Seite entzogener Zugriff wird bei der nächsten Verbindungsprüfung erkannt. Die Kanaldaten werden innerhalb von 30 Tagen gelöscht.",
-              "Von YouTube erhaltene Daten werden spätestens nach 30 Tagen aktualisiert oder gelöscht.",
-              "Bei der Kontolöschung wird der Zugriff auf alle Kanäle sofort widerrufen. Die übrigen Daten werden innerhalb von 7 Tagen gelöscht.",
-              "Technische Protokolle bleiben so lange gespeichert, wie es für die Untersuchung von Fehlern und den Schutz des Dienstes erforderlich ist."
+              "Wenn du einen Kanal trennst, werden seine Verbindung und Token sofort aus unserer Arbeitsdatenbank gelöscht.",
+              "Entziehst du den Zugriff auf der Google-Seite, erkennt eine tägliche Prüfung das, und wir löschen die YouTube-Daten dieses Kanals innerhalb von 7 Tagen.",
+              "Von YouTube erhaltene Daten werden innerhalb von 30 Tagen aktualisiert oder gelöscht.",
+              "Wenn du dein Konto löschst, werden seine Daten sofort aus unserer Arbeitsdatenbank gelöscht. Gleichzeitig wird der Zugriff bei Google und TikTok widerrufen und das Instagram-Token gelöscht.",
+              "Technische Protokolle bleiben so lange gespeichert, wie es für die Untersuchung von Fehlern und den Schutz des Dienstes erforderlich ist.",
+              "Token werden verschlüsselt gespeichert. Datenbank-Backups dienen nur der Wiederherstellung nach Ausfällen: 7 tägliche Kopien auf dem Hauptserver sowie auf einem zweiten Server tägliche Kopien für bis zu 30 Tage und eine monatliche Kopie für bis zu 6 Monate. Für nichts anderes nutzen wir sie, und gelöschte Daten verschwinden daraus, sobald die Kopien ablaufen."
             ]
           },
           {
@@ -232,7 +289,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Öffne das Profil und wähle „Konto löschen“. Kanalverbindungen, Videovorrat, Zeitplan, Einstellungen und Verlauf werden mit dem Konto gelöscht. Dies ist endgültig."
+            "text": "Öffne das Profil und wähle „Konto löschen“. Kanalverbindungen, Videovorrat, Zeitplan, Einstellungen und Verlauf werden mit dem Konto sofort aus unserer Arbeitsdatenbank gelöscht. Dies ist endgültig."
           },
           {
             "kind": "text",

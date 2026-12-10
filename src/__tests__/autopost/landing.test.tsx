@@ -8,7 +8,7 @@ import { landingMessages, landingMetadata } from '@/app/autopost/landing-content
 import { landingCopy, type Plural } from '@/app/autopost/landing-copy';
 import { landingMeta, landingModel, plural } from '@/app/autopost/landing-model';
 import { iosAllNetworks, landingNetworks } from '@/app/autopost/landing-networks';
-import { marketLang, marketLocales } from '@/app/autopost/market-locales';
+import { independenceNote, marketLang, marketLocales } from '@/app/autopost/market-locales';
 import { PLAN_LIMITS, PLAN_PRICES, TRIAL_DAYS } from '@/lib/autopost/billing/plans';
 import { BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS } from '@/lib/autopost/social/bluesky-video';
 import { DISCORD_TRANSCODE_SECONDS } from '@/lib/autopost/social/discord-video';
@@ -140,7 +140,7 @@ describe('networks on the landing', () => {
     expect(ru.connectBody).toBe('Войдите по коду из письма и подключите YouTube, Telegram, X или другую сеть. На бесплатном тарифе до трёх каналов.');
     expect(ru.features.map(item => item.id)).toEqual(['slots', 'batch', 'status', 'caption', 'devices']);
     expect(ru.features[1].body).toBe('Загрузите до 100 видео за раз на тарифе Solo. Название берётся из имени файла и правится в одно касание.');
-    expect(ru.soonText).toBe('TikTok, Instagram, Threads, Facebook и Pinterest ждут одобрения самих площадок, код уже готов. Остальные откроем после проверки. Когда сеть откроется, она появится в вашем списке каналов.');
+    expect(ru.soonText).toBe('TikTok, Instagram, Threads, Facebook, Pinterest, Vimeo и VK ждут одобрения самих площадок, код уже готов. Остальные откроем после проверки. Когда сеть откроется, она появится в вашем списке каналов.');
     expect(ru.faq.find(item => item.id === 'buffer')?.answer).toBe('Мы делаем только видео: Shorts, вертикальные ролики и длинные видео. Расписание по слотам, пачки роликов и статус каждой публикации. И площадки, до которых другие планировщики редко доходят: Telegram, Viber, LINE, Discord, Ghost, Mastodon.');
     const [free, solo, studio] = ru.pricing.plans;
     expect(free.items).toEqual(['3 канала', '10 роликов в очереди', 'Пачка до 5 видео', 'Статистика за 7 дней', 'X на платных тарифах']);
@@ -270,6 +270,27 @@ describe('rendered landing', () => {
     expect(doc.querySelectorAll('#faq details summary').length).toBeGreaterThanOrEqual(6);
     expect(doc.querySelectorAll('img:not([alt])')).toHaveLength(0);
     expect(html).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it.each(['en', 'ru', 'de'] as const)('names LinkedIn, VK and Telegram without their logos and labels every network that is not open yet (%s)', async locale => {
+    const page = { locale, messages: await landingMessages(locale, false) };
+    const html = renderToStaticMarkup(createElement(AutopostLanding, { page, androidDownload: false }));
+    // The LinkedIn, Telegram and VK marks are drawn in these colours; no mark is greyed out or dimmed.
+    expect(html).not.toMatch(/#0A66C2|#26A5E4|#0077FF/i);
+    expect(html).not.toMatch(/grayscale|opacity:\s*0\.55/);
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    expect(doc.body.textContent).toContain('LinkedIn');
+    expect(doc.body.textContent).toContain('Telegram');
+    const soon = [...doc.querySelectorAll('[data-soon]')];
+    const item = (name: string) => soon.find(li => li.querySelector('span.font-medium')?.textContent === name);
+    for (const name of ['TikTok', 'Instagram', 'Pinterest', 'Vimeo', 'VK']) {
+      expect(item(name)?.getAttribute('data-soon'), name).toBe('review');
+      expect(item(name)?.textContent, name).toContain(landingCopy[locale].networks.soonAwaiting);
+    }
+    expect(item('VK')?.querySelector('svg')).toBeNull();
+    expect(item('Vimeo')?.querySelector('svg')).not.toBeNull();
+    for (const li of soon.filter(li => li.getAttribute('data-soon') === 'testing')) expect(li.textContent).toContain(landingCopy[locale].networks.soonTesting);
+    expect(doc.querySelector('footer')?.textContent).toContain(independenceNote[locale]);
   });
 
   it('keeps the metadata in step with the page', () => {

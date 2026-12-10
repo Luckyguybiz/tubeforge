@@ -53,6 +53,10 @@ export interface LandingCopy {
     /** Used when no closed network waits for a review; plural by the number of closed networks. */
     soonRestOnly: Plural;
     soonFooter: string;
+    /** Text label on a "Soon" item: waiting for the network to approve the app. */
+    soonAwaiting: string;
+    /** Text label on a "Soon" item that we are still testing. */
+    soonTesting: string;
     /** What each live network accepts. The numbers repeat the limits in src/lib/autopost (a test keeps them equal). */
     limits: {
       title: string;

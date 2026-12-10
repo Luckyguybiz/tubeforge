@@ -22,6 +22,26 @@ export const instagramDataController: Record<MarketLocale, string> = {
   fr: 'Britikov Group, Inc. est responsable des données Instagram que vous partagez avec Auto Post Scheduler.',
   kk: 'Auto Post Scheduler қолданбасына берген Instagram аккаунтыңыздың деректерін өңдеуге Britikov Group, Inc. жауапты.',
 };
+/** Shown in the landing, help and legal footers. */
+export const independenceNote: Record<MarketLocale, string> = {
+  en: 'Auto Post Scheduler is independent and not affiliated with or endorsed by the networks it works with; names and logos belong to their owners.',
+  ru: '«Автопостинг видео» не связан с сетями, с которыми работает, и не одобрен ими: это независимый сервис. Названия и логотипы принадлежат их владельцам.',
+  es: 'Auto Post Scheduler es independiente y no está afiliado a las redes con las que funciona ni cuenta con su respaldo; los nombres y logotipos pertenecen a sus propietarios.',
+  'pt-br': 'O Auto Post Scheduler é independente e não é afiliado às redes com que funciona nem endossado por elas; os nomes e logotipos pertencem aos seus donos.',
+  de: 'Auto Post Scheduler ist unabhängig und weder mit den Netzwerken verbunden, mit denen es arbeitet, noch von ihnen gebilligt; Namen und Logos gehören ihren Inhabern.',
+  fr: 'Auto Post Scheduler est indépendant et n’est ni affilié aux réseaux avec lesquels il fonctionne ni approuvé par eux ; les noms et logos appartiennent à leurs propriétaires.',
+  kk: 'Auto Post Scheduler тәуелсіз қызмет: ол жұмыс істейтін желілермен байланысты емес және олар оны мақұлдамаған. Атаулар мен логотиптер олардың иелеріне тиесілі.',
+};
+/** Footer names of the privacy policy and the terms, the same as in the landing documents list. */
+export const documentLabels: Record<MarketLocale, { privacy: string; terms: string }> = {
+  en: { privacy: 'Privacy', terms: 'Terms' },
+  ru: { privacy: 'Конфиденциальность', terms: 'Условия' },
+  es: { privacy: 'Privacidad', terms: 'Condiciones' },
+  'pt-br': { privacy: 'Privacidade', terms: 'Termos de uso' },
+  de: { privacy: 'Datenschutz', terms: 'Nutzungsbedingungen' },
+  fr: { privacy: 'Confidentialité', terms: 'Conditions d’utilisation' },
+  kk: { privacy: 'Құпиялық', terms: 'Шарттар' },
+};
 export const marketLocales = Object.keys(marketLabels) as MarketLocale[];
 export const isMarketLocale = (value: string): value is MarketLocale => Object.hasOwn(marketLabels, value);
 export const marketLang = (locale: MarketLocale) => locale === 'pt-br' ? 'pt-BR' : locale;

@@ -49,7 +49,7 @@ export default function PrivacyPage() {
       <div className="mb-9">
         <h2 id="vvedenie" className="text-xl font-bold mb-3 tracking-tight scroll-mt-24">1. Introduction</h2>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
-          This Privacy Policy describes how TubeForge (hereinafter &mdash; &ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;Service&rdquo;)
+          This Privacy Policy describes how TubeForge (hereinafter &ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;Service&rdquo;)
           collects, uses, stores, and protects your personal data when using the TubeForge platform,
           available at{' '}
           <a href="https://tubeforge.co" className="text-brand-500">tubeforge.co</a>.
@@ -142,9 +142,10 @@ export default function PrivacyPage() {
           YouTube OAuth access tokens and refresh tokens are stored encrypted at rest (AES-256)
           and used solely to access YouTube API Services on your behalf. Tokens are refreshed
           automatically while your account remains connected. When you disconnect your YouTube
-          account or delete your TubeForge account, all stored tokens and YouTube-derived data
-          are revoked and deleted from our systems within 30 days, except where retention is
-          required by applicable law.
+          account or delete your TubeForge account, stored tokens and YouTube-derived data are
+          deleted from our working database right away. When you disconnect the only channel
+          linked to a Google account, we also send Google a request to revoke access. YouTube
+          data we keep is refreshed or deleted within 30 days.
         </p>
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Derived metrics and AI processing:</p>
@@ -178,7 +179,8 @@ export default function PrivacyPage() {
           <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-brand-500">
             myaccount.google.com/permissions
           </a>.
-          Upon revocation, all YouTube-derived data is deleted within 30 days.
+          When you remove access there, a daily check finds it, and we delete the YouTube data
+          of that channel within 7 days.
         </p>
       </div>
 
@@ -221,7 +223,7 @@ export default function PrivacyPage() {
         </p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
           <li>
-            <strong className="text-foreground font-semibold">Stripe</strong> &mdash; payment processing. Payment data (card numbers)
+            <strong className="text-foreground font-semibold">Stripe</strong>: payment processing. Payment data (card numbers)
             is processed exclusively by Stripe (PCI-DSS Level 1) and is not stored on our servers.
             See{' '}
             <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" className="text-brand-500">
@@ -229,20 +231,20 @@ export default function PrivacyPage() {
             </a>.
           </li>
           <li>
-            <strong className="text-foreground font-semibold">Google</strong> &mdash; OAuth 2.0 authentication, access
+            <strong className="text-foreground font-semibold">Google</strong>: OAuth 2.0 authentication, access
             to YouTube channel analytics. Data usage is governed by the{' '}
             <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-brand-500">
               Google Privacy Policy
             </a>.
           </li>
           <li>
-            <strong className="text-foreground font-semibold">OpenAI</strong> &mdash; AI content generation (thumbnails, texts, recommendations).
+            <strong className="text-foreground font-semibold">OpenAI</strong>: AI content generation (thumbnails, texts, recommendations).
             Your content may be processed through OpenAI&apos;s API under an enterprise
             data-processing agreement. OpenAI does not retain your data beyond request
             processing and does not use it to train its general models.
           </li>
           <li>
-            <strong className="text-foreground font-semibold">Anthropic</strong> &mdash; AI assistant (Atlas) and AI-derived metrics from
+            <strong className="text-foreground font-semibold">Anthropic</strong>: AI assistant (Atlas) and AI-derived metrics from
             YouTube channel data. Channel metadata may be transmitted to Anthropic&apos;s
             Claude API under an enterprise data-processing agreement. Anthropic does not
             retain your data beyond request processing and does not use it to train its
@@ -252,12 +254,12 @@ export default function PrivacyPage() {
             </a>.
           </li>
           <li>
-            <strong className="text-foreground font-semibold">Resend</strong> &mdash; sending transactional emails
+            <strong className="text-foreground font-semibold">Resend</strong>: sending transactional emails
             (notifications, payment confirmations, access recovery). Only email address
             and message content are shared.
           </li>
           <li>
-            <strong className="text-foreground font-semibold">PostHog</strong> &mdash; product analytics (only with your explicit
+            <strong className="text-foreground font-semibold">PostHog</strong>: product analytics (only with your explicit
             consent via the cookie consent banner). See{' '}
             <a href="https://posthog.com/privacy" target="_blank" rel="noopener noreferrer" className="text-brand-500">
               PostHog Privacy Policy
@@ -280,8 +282,12 @@ export default function PrivacyPage() {
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
           Data is stored for the entire duration of your account usage. Upon account deletion,
-          personal data is removed within 30 days, except for data we are required to retain
-          under applicable law (e.g., transaction records &mdash; up to 7 years).
+          personal data is deleted from our working systems right away, except for data we are
+          required to retain under applicable law (for example, transaction records, kept for up
+          to 7 years). Tokens are stored encrypted. Database backups exist only to recover from
+          failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one
+          monthly copy for up to 6 months on a second server. We do not use them for anything
+          else, and deleted data leaves them as the copies expire.
         </p>
       </div>
 
@@ -301,8 +307,8 @@ export default function PrivacyPage() {
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Analytics (consent required):</p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li>PostHog &mdash; session and device identifier</li>
-          <li>Google Analytics &mdash; user identifier</li>
+          <li>PostHog: session and device identifier</li>
+          <li>Google Analytics: user identifier</li>
         </ul>
 
         <table
@@ -365,13 +371,13 @@ export default function PrivacyPage() {
           legislation, you have the following rights:
         </p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li><strong className="text-foreground font-semibold">Right of access</strong> &mdash; obtain a copy of your personal data that we process</li>
-          <li><strong className="text-foreground font-semibold">Right to rectification</strong> &mdash; request correction of inaccurate or incomplete data</li>
-          <li><strong className="text-foreground font-semibold">Right to erasure</strong> &mdash; request deletion of your personal data (right to be forgotten)</li>
-          <li><strong className="text-foreground font-semibold">Right to restriction</strong> &mdash; restrict processing of your data in certain cases</li>
-          <li><strong className="text-foreground font-semibold">Right to portability</strong> &mdash; receive your data in a machine-readable format (JSON/CSV)</li>
-          <li><strong className="text-foreground font-semibold">Right to object</strong> &mdash; object to processing for marketing purposes</li>
-          <li><strong className="text-foreground font-semibold">Right to withdraw consent</strong> &mdash; withdraw previously given consent at any time</li>
+          <li><strong className="text-foreground font-semibold">Right of access</strong>: obtain a copy of your personal data that we process</li>
+          <li><strong className="text-foreground font-semibold">Right to rectification</strong>: request correction of inaccurate or incomplete data</li>
+          <li><strong className="text-foreground font-semibold">Right to erasure</strong>: request deletion of your personal data (right to be forgotten)</li>
+          <li><strong className="text-foreground font-semibold">Right to restriction</strong>: restrict processing of your data in certain cases</li>
+          <li><strong className="text-foreground font-semibold">Right to portability</strong>: receive your data in a machine-readable format (JSON/CSV)</li>
+          <li><strong className="text-foreground font-semibold">Right to object</strong>: object to processing for marketing purposes</li>
+          <li><strong className="text-foreground font-semibold">Right to withdraw consent</strong>: withdraw previously given consent at any time</li>
         </ul>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
           To exercise any of these rights, contact us at{' '}
@@ -402,10 +408,10 @@ export default function PrivacyPage() {
 
         <p className="text-sm leading-relaxed text-foreground font-semibold mb-3">Your rights:</p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li><strong className="text-foreground font-semibold">Right to Know</strong> &mdash; request what personal information we have collected about you</li>
-          <li><strong className="text-foreground font-semibold">Right to Delete</strong> &mdash; request deletion of your personal information</li>
-          <li><strong className="text-foreground font-semibold">Right to Opt-Out</strong> &mdash; opt out of the sale or sharing of your personal information</li>
-          <li><strong className="text-foreground font-semibold">Right to Non-Discrimination</strong> &mdash; exercise your rights without receiving discriminatory treatment</li>
+          <li><strong className="text-foreground font-semibold">Right to Know</strong>: request what personal information we have collected about you</li>
+          <li><strong className="text-foreground font-semibold">Right to Delete</strong>: request deletion of your personal information</li>
+          <li><strong className="text-foreground font-semibold">Right to Opt-Out</strong>: opt out of the sale or sharing of your personal information</li>
+          <li><strong className="text-foreground font-semibold">Right to Non-Discrimination</strong>: exercise your rights without receiving discriminatory treatment</li>
         </ul>
 
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
@@ -427,14 +433,14 @@ export default function PrivacyPage() {
           Upon account deletion, we will:
         </p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li>Delete all personal data within 30 days</li>
+          <li>Delete personal data from our working systems right away</li>
           <li>Remove uploaded content (videos, thumbnails) from our servers</li>
           <li>Revoke YouTube API access</li>
           <li>Cancel active subscriptions via Stripe</li>
         </ul>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
           Some data may be retained in anonymized form for statistical purposes
-          or in accordance with legal requirements (transaction records &mdash; up to 7 years).
+          or in accordance with legal requirements (transaction records, kept for up to 7 years).
         </p>
       </div>
 
@@ -446,7 +452,7 @@ export default function PrivacyPage() {
         </p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
           <li>Data encryption in transit (TLS/HTTPS) and at rest</li>
-          <li>Authentication via OAuth 2.0 &mdash; we do not store passwords</li>
+          <li>Authentication via OAuth 2.0: we do not store passwords</li>
           <li>Payment processing via Stripe (PCI-DSS Level 1)</li>
           <li>Regular database backups</li>
           <li>Restricted access to personal data</li>

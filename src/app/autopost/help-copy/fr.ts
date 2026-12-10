@@ -18,7 +18,7 @@ export const fr: HelpCopy = {
     'Le forfait gratuit inclut 3 chaînes associées. Quand il est plein, le studio affiche : Votre forfait n’a plus de place pour une autre chaîne. Déconnectez une chaîne ou choisissez un forfait plus grand dans Forfaits.',
     'Les vidéos peuvent être au format MP4, MOV ou WebM, jusqu’à 2 Go. Ensuite, chaque réseau applique ses propres limites, indiquées dans son guide.',
     'L’heure programmée doit se situer au moins 15 minutes plus tard. Prochain créneau libre utilise le calendrier de la chaîne que vous définissez avec Modifier le calendrier.',
-    'Nous ne publions que ce que vous programmez vous-même. Si vous déconnectez une chaîne, nous révoquons notre accès et retirons du studio ses vidéos programmées. Ce qui est déjà publié reste sur le réseau.',
+    'Nous ne publions que ce que vous programmez vous-même. Si vous déconnectez une chaîne, nous retirons notre accès et ses vidéos programmées du studio. Ce qui est déjà publié reste sur le réseau.',
   ],
   networks: {
     youtube: {
@@ -200,6 +200,7 @@ export const fr: HelpCopy = {
       need: [
         'Un compte sur mastodon.social. Le studio n’associe pas les comptes des autres serveurs Mastodon.',
         'Une vidéo en MP4, MOV ou WebM de 2 Go maximum. mastodon.social applique en plus ses propres limites de taille et de format vidéo.',
+        'Respectez les règles du serveur mastodon.social, signalez les médias générés par IA et créditez les contenus d’autres personnes.',
       ],
       steps: [
         'Dans le studio, ouvrez Chaînes et cliquez sur Associer dans la section Mastodon.',

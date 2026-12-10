@@ -36,7 +36,7 @@ export const en: HelpCopy = {
     'The Free plan includes 3 connected channels. When it is full the studio says: Your plan has no room for another channel. Disconnect a channel you no longer use or choose a larger plan in Plans.',
     'Videos can be MP4, MOV or WebM, up to 2 GB. Each network then applies its own limits, listed in its guide.',
     'A scheduled time must be at least 15 minutes away. Next available slot uses the channel schedule you set with Edit schedule.',
-    'We only publish what you schedule yourself. Disconnecting a channel revokes our access and removes its scheduled videos from the studio. What is already published stays on the network.',
+    'We only publish what you schedule yourself. Disconnecting a channel removes our access and its scheduled videos from the studio. What is already published stays on the network.',
   ],
   networks: {
     youtube: {
@@ -218,6 +218,7 @@ export const en: HelpCopy = {
       need: [
         'An account on mastodon.social. The studio does not connect accounts on other Mastodon servers.',
         'A video in MP4, MOV or WebM up to 2 GB. mastodon.social also has its own limits on video size and format.',
+        'Follow the mastodon.social server rules, label AI-generated media and credit content made by other people.',
       ],
       steps: [
         'In the studio open Channels and press Connect in the Mastodon section.',
@@ -265,7 +266,7 @@ export const ru: HelpCopy = {
     'На бесплатном тарифе можно подключить 3 канала. Когда места закончились, студия так и пишет. Отключите ненужный канал или выберите тариф больше в разделе «Тарифы».',
     'Видео принимаются в MP4, MOV и WebM размером до 2 ГБ. Дальше действуют ограничения самой сети, они указаны в инструкции по ней.',
     'Время публикации должно быть не раньше чем через 15 минут. «Ближайший свободный слот» берёт расписание канала, которое вы задаёте кнопкой «Настроить расписание».',
-    'Мы публикуем только то, что вы сами запланировали. При отключении канала доступ отзывается, а запланированные для него ролики удаляются из студии. Уже опубликованное остаётся в сети.',
+    'Мы публикуем только то, что вы сами запланировали. При отключении канала мы теряем к нему доступ, а запланированные для него ролики удаляются из студии. Уже опубликованное остаётся в сети.',
   ],
   networks: {
     youtube: {
@@ -447,6 +448,7 @@ export const ru: HelpCopy = {
       need: [
         'Аккаунт на mastodon.social. Аккаунты на других серверах Mastodon студия не подключает.',
         'Видео в MP4, MOV или WebM размером до 2 ГБ. У mastodon.social есть и свои ограничения на размер и формат видео.',
+        'Соблюдайте правила сервера mastodon.social, помечайте медиа, созданные с помощью ИИ, и указывайте авторов чужого контента.',
       ],
       steps: [
         'В студии откройте «Каналы» и нажмите «Подключить» в блоке Mastodon.',

@@ -12,7 +12,7 @@ const tiktokPrivacy = 'https://www.tiktok.com/legal/privacy-policy';
 const tiktokTerms = 'https://www.tiktok.com/legal/terms-of-service';
 const googlePrivacy = 'https://policies.google.com/privacy';
 const googleUserDataPolicy = 'https://developers.google.com/terms/api-services-user-data-policy#limited-use';
-const googlePermissions = 'https://security.google.com/settings/security/permissions';
+const googlePermissions = 'https://myaccount.google.com/permissions';
 const metaPrivacy = 'https://www.facebook.com/privacy/policy';
 const threadsPrivacy = 'https://help.instagram.com/515230437301944';
 const pinterestPrivacy = 'https://policy.pinterest.com/privacy-policy';
@@ -26,7 +26,7 @@ const contacts = [
 export const autopostPrivacy = {
   en: {
     title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 9 December 2026',
+    revision: 'Revised 10 December 2026',
     sections: [
       {
         heading: 'Data we use',
@@ -45,11 +45,20 @@ export const autopostPrivacy = {
         ],
       },
       {
+        heading: 'Cookies in the web studio',
+        paragraphs: [
+          'The web studio and the sign-in and channel connection pages on tubeforge.co set only the cookies they need to work.',
+          '__Secure-authjs.session-token keeps you signed in. It lasts up to 30 days after your last visit. __Host-authjs.csrf-token and __Secure-authjs.callback-url protect sign-in from forged requests and remember the page to return to. They are deleted when you close the browser. __Secure-authjs.state, __Secure-authjs.pkce.code_verifier and __Secure-authjs.nonce protect sign-in through another service, such as Apple. They last up to 15 minutes.',
+          '__Host-autopost-connect remembers for 10 minutes that you are confirming a channel connection started in the app. autopost-language remembers the language of the service pages for one year. tf-publishing-access and tf-autopost-apple-enrollment are set only if you answer the age question. They last 12 hours and 10 minutes.',
+          'The studio does not set advertising or analytics cookies. If you block these cookies, you will not be able to sign in.',
+        ],
+      },
+      {
         heading: 'Instagram and TikTok connections',
         paragraphs: [
           instagramDataController.en,
-          'When you connect a supported Instagram or TikTok account, we receive its identifier, name, picture, permissions and access tokens. TikTok also supplies available privacy, interaction and duration settings. We send only the file, caption and settings you confirm and check the publication result. Instagram and TikTok access tokens are encrypted on our server. This publishing feature does not request private messages or advertising account access.',
-          'Availability depends on the account type and platform review. Disconnecting removes our saved tokens and connection. We also request TikTok revocation. A Meta grant may cover several channels, so remove the app in Facebook application settings to revoke the full grant at Meta.',
+          'When you connect a supported Instagram or TikTok account, we receive its identifier, name, picture, permissions and access tokens. TikTok also supplies available privacy, interaction and duration settings. Instagram is connected through Instagram Login: we request instagram_business_basic to show which account is connected and instagram_business_content_publish to publish the videos you schedule. We send only the file, caption and settings you confirm and check the publication result. Instagram and TikTok access tokens are encrypted on our server. This publishing feature does not request private messages or advertising account access.',
+          'Availability depends on the account type and platform review. Disconnecting deletes our saved tokens and connection right away. For TikTok we also send a revocation request. Disconnecting Instagram removes our access; to remove the app in Instagram as well, open Settings, Website permissions, Apps and websites.',
         ],
         links: [{ label: 'TikTok Privacy Policy', href: tiktokPrivacy }],
       },
@@ -58,7 +67,18 @@ export const autopostPrivacy = {
         paragraphs: [
           'You can also connect Threads, Facebook Pages, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug and Nostr. Each network asks for your consent on its own page and lists the permissions we request.',
           'From each network we receive the account or channel identifier, name, picture, the permissions you granted and access tokens. We use them only to show which account is connected, list destinations you pick (such as a Pinterest board or a Facebook Page), publish the videos and captions you confirm and check the result. For Threads we request threads_basic to show your profile name and threads_content_publish to publish the posts you schedule. For Facebook Pages we request pages_show_list to list the Pages you choose, pages_read_engagement to show each Page name and picture and check the status of the Reels we publish, and pages_manage_posts to publish the Reels you schedule. We do not read private messages, follower lists or other people\'s content, and we do not request advertising access.',
-          'Access tokens are encrypted on our server. Disconnecting a channel deletes its saved tokens. You can also remove Auto Post Scheduler in the network\'s own settings; for Threads, open Settings, Account, Website permissions. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data from Threads or Instagram, we delete the access tokens we store for that connection and give Meta a confirmation code you can quote to us. For Facebook Pages, remove Auto Post Scheduler in Facebook Settings, Business integrations, and disconnect the Pages in the studio.',
+          'Access tokens are encrypted on our server. Disconnecting a channel deletes its saved tokens right away. You can also remove Auto Post Scheduler in the network\'s own settings; for Threads, open Settings, Account, Website permissions. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data from Threads or Instagram, we delete the access tokens we store for that connection and give Meta a confirmation code you can check on the deletion page.',
+          'For Facebook Pages, open Facebook Settings, Apps and websites (on some accounts the app is listed under Business integrations). Removing the app there ends our access, but the saved Page data stays with us until you disconnect the Pages in the app or studio or write to privacy@tubeforge.co.',
+          'What we keep for some of the networks:',
+          'LinkedIn: your member ID, name and photo, the permission to post on your behalf and an access token that is valid for 60 days.',
+          'Pinterest: your account ID, username and profile picture, and access tokens. We read your boards so you can choose one for each post.',
+          'X: your account ID, @username and profile picture, and access tokens. Protected accounts cannot be connected.',
+          'Vimeo: your account ID, name and an access token.',
+          'VK: your user ID, first and last name, photo, the device identifier VK ID issues at sign-in, and access tokens.',
+          'Bluesky: your DID, display name or handle, avatar, and the sign-in session with your server address and its key.',
+          'Mastodon: your account ID, @username@server, avatar, your server address and its media limits, and an access token.',
+          'Telegram: your Telegram user ID, name and username, and the ID and title of each channel you add. We keep no Telegram token: our bot posts to the channels you add it to.',
+          'We keep this data while the channel is connected and use it only to show the account and publish what you schedule.',
           'We do not sell data from these networks, use it to build advertising profiles or share it beyond the providers that host the service.',
         ],
         links: [
@@ -73,7 +93,7 @@ export const autopostPrivacy = {
         heading: 'YouTube API Services and Google user data',
         paragraphs: [
           'The app uses YouTube API Services. By connecting your channel, you agree to the YouTube Terms of Service. Google handles data according to the Google Privacy Policy.',
-          'When you connect a channel, TubeForge uses Google OAuth to get its ID, name and avatar. The connection also reads the subscriber count when available. TubeForge keeps channel data and authorization tokens on its server and uses the authorization to identify the channel and submit the videos and details you select for upload. Google receives those videos and publication settings. The app shows the upload result.',
+          'When you connect a channel, TubeForge uses Google OAuth to get its ID, name and avatar. The connection also reads the subscriber count when available. TubeForge keeps channel data and encrypted authorization tokens on its server and uses the authorization to identify the channel and submit the videos and details you select for upload. Google receives those videos and publication settings. The app shows the upload result.',
           'TubeForge uses Google data for the features described here. We do not sell this data or use it to build advertising profiles. Service providers process data as needed for hosting and email delivery. We may also disclose data when required by law.',
           'Auto Post Scheduler uses and transfers information received from Google APIs in accordance with the Google API Services User Data Policy, including the Limited Use requirements.',
         ],
@@ -86,8 +106,10 @@ export const autopostPrivacy = {
       {
         heading: 'Revoking access, retention and deletion',
         paragraphs: [
-          'Open your channel in the app and choose Disconnect channel to remove the connection. You can also revoke TubeForge access in your Google Account. TubeForge sends a revocation request to Google when you disconnect.',
-          'Use Profile > Delete account to request deletion of your account, or use the web request below. Account deletion removes channel connections, saved videos, rules, the schedule and history from the app. We keep a security audit record of the deletion. Videos already uploaded remain on YouTube, where you can manage them yourself.',
+          'In the app or the web studio, open the channel and choose Disconnect. We delete the saved connection and tokens from our working database right away. For YouTube, TikTok and Blogger we also send Google or TikTok a request to revoke access; for Blogger, it goes out when you disconnect the last blog of that Google account. X, VK, Bluesky and Mastodon access is revoked at the network itself. For LinkedIn, Pinterest, Vimeo, Telegram and the other networks, disconnecting removes our access because the tokens are deleted on our side; the app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel.',
+          'In your Google Account you can remove Auto Post Scheduler on the third-party access page. A daily check finds the removed access, and we delete the YouTube data of that channel within 7 days. Data received from YouTube is refreshed or deleted within 30 days.',
+          'Use Profile > Delete account to delete your account, or use the web request below. Channel connections, saved videos, rules, the schedule and history are deleted from our working database right away. At the same time, access at Google and TikTok is revoked and the Instagram token is deleted. We keep a security audit record of the deletion. Videos already uploaded remain on the platforms, where you can manage them yourself.',
+          'Tokens are stored encrypted. Database backups exist only to recover from failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one monthly copy for up to 6 months on a second server. We do not use them for anything else, and deleted data leaves them as the copies expire.',
         ],
         links: [
           { label: 'Manage access in your Google Account', href: googlePermissions },
@@ -105,7 +127,7 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 9 декабря 2026',
+    revision: 'Редакция от 10 декабря 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
@@ -124,11 +146,20 @@ export const autopostPrivacy = {
         ],
       },
       {
+        heading: 'Файлы cookie в веб-студии',
+        paragraphs: [
+          'Веб-студия и страницы входа и подключения каналов на tubeforge.co ставят только те файлы cookie, без которых не работают.',
+          '__Secure-authjs.session-token сохраняет вход. Хранится до 30 дней после последнего визита. __Host-authjs.csrf-token и __Secure-authjs.callback-url защищают вход от поддельных запросов и запоминают, на какую страницу вернуться. Удаляются, когда вы закрываете браузер. __Secure-authjs.state, __Secure-authjs.pkce.code_verifier и __Secure-authjs.nonce защищают вход через другой сервис, например Apple. Хранятся до 15 минут.',
+          '__Host-autopost-connect 10 минут помнит, что вы подтверждаете подключение канала, начатое в приложении. autopost-language год помнит язык страниц сервиса. tf-publishing-access и tf-autopost-apple-enrollment появляются, только если вы отвечаете на вопрос о возрасте. Хранятся 12 часов и 10 минут.',
+          'Рекламные и аналитические файлы cookie студия не ставит. Если заблокировать эти файлы cookie, войти не получится.',
+        ],
+      },
+      {
         heading: 'Подключение Instagram и TikTok',
         paragraphs: [
           instagramDataController.ru,
-          'При подключении поддерживаемого аккаунта Instagram или TikTok мы получаем его идентификатор, название, изображение, разрешения и токены доступа. TikTok также сообщает доступные настройки видимости, взаимодействий и длительности видео. Мы передаём выбранный файл, подпись и подтверждённые настройки, затем проверяем результат публикации. Токены Instagram и TikTok зашифрованы на сервере. Для публикации мы не запрашиваем доступ к личным сообщениям и рекламным кабинетам.',
-          'Доступность зависит от типа аккаунта и проверки платформы. При отключении мы удаляем сохранённые токены и подключение, а также запрашиваем отзыв доступа у TikTok. Разрешение Meta может относиться к нескольким каналам. Для полного отзыва разрешения на стороне Meta удалите приложение в настройках приложений Facebook.',
+          'При подключении поддерживаемого аккаунта Instagram или TikTok мы получаем его идентификатор, название, изображение, разрешения и токены доступа. TikTok также сообщает доступные настройки видимости, взаимодействий и длительности видео. Instagram подключается через вход Instagram (Instagram Login): мы запрашиваем instagram_business_basic, чтобы показать, какой аккаунт подключён, и instagram_business_content_publish, чтобы публиковать запланированные вами ролики. Мы передаём выбранный файл, подпись и подтверждённые настройки, затем проверяем результат публикации. Токены Instagram и TikTok зашифрованы на сервере. Для публикации мы не запрашиваем доступ к личным сообщениям и рекламным кабинетам.',
+          'Доступность зависит от типа аккаунта и проверки платформы. При отключении мы сразу удаляем сохранённые токены и подключение, а у TikTok также запрашиваем отзыв доступа. Отключение Instagram убирает наш доступ; чтобы удалить приложение и в Instagram, откройте «Настройки», «Разрешения для сайтов», «Приложения и сайты».',
         ],
         links: [{ label: 'Политика конфиденциальности TikTok', href: tiktokPrivacy }],
       },
@@ -137,7 +168,18 @@ export const autopostPrivacy = {
         paragraphs: [
           'Также можно подключить Threads, страницы Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug и Nostr. Каждая сеть спрашивает ваше согласие на своей странице и показывает, какие разрешения мы запрашиваем.',
           'От каждой сети мы получаем идентификатор аккаунта или канала, название, изображение, выданные разрешения и токены доступа. Мы используем их только чтобы показать, какой аккаунт подключён, вывести выбранные вами места публикации (например, доску Pinterest или страницу Facebook), опубликовать подтверждённые вами ролики и подписи и проверить результат. В Threads мы запрашиваем threads_basic, чтобы показать имя профиля, и threads_content_publish, чтобы публиковать запланированные вами посты. Для страниц Facebook мы запрашиваем pages_show_list, чтобы показать выбранные вами страницы, pages_read_engagement, чтобы показать название и изображение страницы и проверить статус опубликованных Reels, и pages_manage_posts, чтобы публиковать запланированные вами Reels. Мы не читаем личные сообщения, списки подписчиков и чужие публикации и не запрашиваем доступ к рекламе.',
-          'Токены доступа зашифрованы на сервере. При отключении канала сохранённые токены удаляются. Приложение можно убрать и в настройках самой сети; в Threads откройте «Настройки», «Аккаунт», «Разрешения веб-сайтов». Если вы удалите приложение в Threads, подключение перестанет работать, а мы сохраним запись об этом. Если вы попросите Meta удалить ваши данные из Threads или Instagram, мы удалим сохранённые токены этого подключения и передадим Meta код подтверждения, который вы можете сообщить нам. Для страниц Facebook уберите Auto Post Scheduler в настройках Facebook, раздел «Бизнес-интеграции», и отключите страницы в студии.',
+          'Токены доступа зашифрованы на сервере. При отключении канала сохранённые токены сразу удаляются. Приложение можно убрать и в настройках самой сети; в Threads откройте «Настройки», «Аккаунт», «Разрешения веб-сайтов». Если вы удалите приложение в Threads, подключение перестанет работать, а мы сохраним запись об этом. Если вы попросите Meta удалить ваши данные из Threads или Instagram, мы удалим сохранённые токены этого подключения и передадим Meta код подтверждения, который можно проверить на странице удаления.',
+          'Для страниц Facebook откройте настройки Facebook, раздел «Приложения и сайты» (в некоторых аккаунтах приложение находится в разделе «Бизнес-интеграции»). Удаление приложения там закрывает нам доступ, но сохранённые данные страниц остаются у нас, пока вы не отключите страницы в приложении или студии или не напишете на privacy@tubeforge.co.',
+          'Что мы храним по отдельным сетям:',
+          'LinkedIn: идентификатор участника, имя и фото, разрешение публиковать от вашего имени и токен доступа, который действует 60 дней.',
+          'Pinterest: идентификатор аккаунта, имя пользователя, фото профиля и токены доступа. Мы читаем список ваших досок, чтобы вы выбрали доску для каждой публикации.',
+          'X: идентификатор аккаунта, @имя пользователя, фото профиля и токены доступа. Закрытые аккаунты подключить нельзя.',
+          'Vimeo: идентификатор аккаунта, имя и токен доступа.',
+          'VK: идентификатор пользователя, имя и фамилия, фото, идентификатор устройства, который VK ID выдаёт при входе, и токены доступа.',
+          'Bluesky: DID, отображаемое имя или хендл, аватар и сессия входа с адресом вашего сервера и её ключом.',
+          'Mastodon: идентификатор аккаунта, @имя@сервер, аватар, адрес сервера и его ограничения на медиафайлы, токен доступа.',
+          'Telegram: ваш идентификатор в Telegram, имя и имя пользователя, а также идентификатор и название каждого добавленного канала. Токена Telegram мы не храним: публикует наш бот в каналах, куда вы его добавили.',
+          'Эти данные хранятся, пока канал подключён, и нужны только чтобы показать аккаунт и опубликовать запланированное.',
           'Мы не продаём данные из этих сетей, не строим по ним рекламные профили и не передаём их никому, кроме поставщиков, на которых работает сервис.',
         ],
         links: [
@@ -152,7 +194,7 @@ export const autopostPrivacy = {
         heading: 'YouTube API Services и данные Google',
         paragraphs: [
           'Приложение использует YouTube API Services. Подключая канал, вы принимаете Условия использования YouTube. Google обрабатывает данные по своей Политике конфиденциальности.',
-          'При подключении через Google OAuth TubeForge получает идентификатор, название и аватар канала. При подключении также считывается число подписчиков, если оно доступно. TubeForge хранит данные канала и токены на сервере и использует разрешение для определения канала и отправки выбранных вами роликов на загрузку. Google получает ролики и заданные вами параметры публикации. Приложение показывает результат загрузки.',
+          'При подключении через Google OAuth TubeForge получает идентификатор, название и аватар канала. При подключении также считывается число подписчиков, если оно доступно. TubeForge хранит данные канала и зашифрованные токены на сервере и использует разрешение для определения канала и отправки выбранных вами роликов на загрузку. Google получает ролики и заданные вами параметры публикации. Приложение показывает результат загрузки.',
           'TubeForge использует данные Google для описанных здесь функций. Мы не продаём эти данные и не строим по ним рекламные профили. Поставщики услуг обрабатывают данные для размещения сервиса и доставки писем. Мы также можем передать данные, если этого требует закон.',
           'Автопостинг видео использует и передаёт данные, полученные через API Google, в соответствии с Политикой в отношении пользовательских данных сервисов Google API, включая требования об ограниченном использовании (Limited Use).',
         ],
@@ -165,8 +207,10 @@ export const autopostPrivacy = {
       {
         heading: 'Отзыв доступа, хранение и удаление',
         paragraphs: [
-          'Откройте канал в приложении и нажмите «Отключить канал», чтобы убрать подключение. Отозвать доступ TubeForge можно и через аккаунт Google. При отключении TubeForge отправляет в Google запрос на отзыв доступа.',
-          'Чтобы удалить аккаунт, откройте «Профиль», затем «Удалить аккаунт», или отправьте запрос по ссылке ниже. При удалении аккаунта из приложения удаляются подключения, сохранённые ролики, правила, расписание и история. Запись об удалении сохраняется в журнале безопасности. Уже загруженные ролики остаются на YouTube, где вы можете управлять ими сами.',
+          'В приложении или веб-студии откройте канал и выберите «Отключить». Мы сразу удаляем сохранённое подключение и токены из рабочей базы данных. Для YouTube, TikTok и Blogger мы также отправляем в Google или TikTok запрос на отзыв доступа; для Blogger он уходит, когда вы отключаете последний блог этого аккаунта Google. Доступ X, VK, Bluesky и Mastodon отзывается на стороне самой сети. Для LinkedIn, Pinterest, Vimeo, Telegram и остальных сетей отключение убирает наш доступ, потому что токены удаляются у нас; приложение может оставаться в настройках сети, пока вы не удалите его там. Для Telegram также удалите нашего бота из канала.',
+          'В аккаунте Google приложение можно удалить на странице доступа сторонних приложений. Ежедневная проверка находит закрытый доступ, и мы удаляем данные YouTube этого канала в течение 7 дней. Данные, полученные от YouTube, обновляются или удаляются в течение 30 дней.',
+          'Чтобы удалить аккаунт, откройте «Профиль», затем «Удалить аккаунт», или отправьте запрос по ссылке ниже. Подключения, сохранённые ролики, правила, расписание и история сразу удаляются из рабочей базы данных. В тот же момент отзывается доступ в Google и TikTok и удаляется токен Instagram. Запись об удалении сохраняется в журнале безопасности. Уже загруженные ролики остаются на площадках, где вы можете управлять ими сами.',
+          'Токены хранятся в зашифрованном виде. Резервные копии базы данных нужны только для восстановления после сбоев: 7 ежедневных копий на основном сервере, а на втором сервере ежедневные копии до 30 дней и одна ежемесячная копия до 6 месяцев. Ни для чего другого мы их не используем, а удалённые данные исчезают из них, когда истекает срок копий.',
         ],
         links: [
           { label: 'Управление доступом в аккаунте Google', href: googlePermissions },

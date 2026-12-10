@@ -18,7 +18,7 @@ export const ptBr: HelpCopy = {
     'O plano gratuito inclui 3 canais conectados. Quando ele enche, o estúdio avisa: Seu plano não tem espaço para outro canal. Desconecte um canal ou escolha um plano maior em Planos.',
     'Os vídeos podem ser MP4, MOV ou WebM, de até 2 GB. Depois, cada rede aplica os próprios limites, que estão no guia dela.',
     'O horário agendado precisa estar a pelo menos 15 minutos de distância. Próximo horário livre usa a agenda do canal que você define em Editar agenda.',
-    'Só publicamos o que você mesmo agenda. Ao desconectar um canal, revogamos nosso acesso e removemos do estúdio os vídeos agendados dele. O que já foi publicado continua na rede.',
+    'Só publicamos o que você mesmo agenda. Ao desconectar um canal, removemos nosso acesso e tiramos do estúdio os vídeos agendados dele. O que já foi publicado continua na rede.',
   ],
   networks: {
     youtube: {
@@ -200,6 +200,7 @@ export const ptBr: HelpCopy = {
       need: [
         'Uma conta no mastodon.social. O estúdio não conecta contas de outros servidores do Mastodon.',
         'Um vídeo em MP4, MOV ou WebM de até 2 GB. O mastodon.social também tem os próprios limites de tamanho e formato de vídeo.',
+        'Siga as regras do servidor mastodon.social, identifique as mídias geradas por IA e dê crédito ao conteúdo de outras pessoas.',
       ],
       steps: [
         'No estúdio, abra Canais e toque em Conectar na seção Mastodon.',

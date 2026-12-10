@@ -1,6 +1,7 @@
 'use client';
 import { rememberLanguage, savedLanguage } from '../launch-language';
-import { isStudioLanguage, marketLabels, marketLang, marketManifest, marketPath, productDescriptor, productName, studioLanguages, type StudioLanguage } from '../market-locales';
+import { documentLabels, isStudioLanguage, marketLabels, marketLang, marketManifest, marketPath, productDescriptor, productDocumentPath, productName, studioLanguages,
+  type StudioLanguage } from '../market-locales';
 import { extraMarketCopy } from '../market-copy/extra';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -599,6 +600,10 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
               <ChannelRail channels={data.channels} lang={lang} openChannels={() => setSurface('channels')} />
             </aside>
           </div>}
+          <footer className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#dbe1eb] pt-5 text-sm text-[#485a74]">
+            <a href={productDocumentPath(lang, 'privacy')} className={cn('rounded underline underline-offset-4 hover:text-[#15203a]', focus)}>{documentLabels[lang].privacy}</a>
+            <a href={productDocumentPath(lang, 'terms')} className={cn('rounded underline underline-offset-4 hover:text-[#15203a]', focus)}>{documentLabels[lang].terms}</a>
+          </footer>
         </main>
       </div>
       {selectedPost && <PostDetails key={selectedPost.id} lang={lang} post={selectedPost}

@@ -4,7 +4,8 @@ import { NetworkMark } from '../NetworkMark';
 import type { HelpNetwork } from './en-ru';
 import { helpCopy, helpPath } from './index';
 import { changelogPath, statusCopy, statusPath } from '../status-copy';
-import { companyOperator, marketLabels, marketLang, marketPath, productName, studioLanguages, type StudioLanguage } from '../market-locales';
+import { companyOperator, documentLabels, independenceNote, marketLabels, marketLang, marketPath, productDocumentPath, productName, studioLanguages,
+  type StudioLanguage } from '../market-locales';
 
 /** Studio link that opens straight on Channels. */
 export function studioChannelsHref(lang: StudioLanguage) {
@@ -46,8 +47,11 @@ export function HelpShell({ lang, languageLabel, supportLabel, pathFor, children
         <a className={'underline ' + helpFocus} href={statusPath(lang)}>{statusCopy[lang].links.status}</a>
         <a className={'underline ' + helpFocus} href={changelogPath(lang)}>{statusCopy[lang].links.changelog}</a>
         <a className={'underline ' + helpFocus} href={'/support?lang=' + lang}>{supportLabel}</a>
+        <a className={'underline ' + helpFocus} href={productDocumentPath(lang, 'privacy')}>{documentLabels[lang].privacy}</a>
+        <a className={'underline ' + helpFocus} href={productDocumentPath(lang, 'terms')}>{documentLabels[lang].terms}</a>
       </div>
       <p className="mt-4 text-xs text-[#526078]">{companyOperator[lang]}</p>
+      <p className="mt-2 text-xs text-[#526078]">{independenceNote[lang]}</p>
     </footer>
   </main>;
 }

@@ -39,14 +39,14 @@ const marks: Record<Exclude<LandingNetwork, 'instagram'>, Shape[]> = {
   lemmy: [{ d: 'M7 5h3v11h7v3H7z', fill: '#14161A', transform: 'translate(-0.6 -0.6) scale(1.05)' }],
 };
 
-export function NetworkMark({ network, size = 24, muted = false }: { network: LandingNetwork; size?: number; muted?: boolean }) {
-  const style = muted ? { filter: 'grayscale(1)', opacity: 0.55 } : undefined;
+/** Always in the network's own colours: a mark is never greyed out or dimmed. */
+export function NetworkMark({ network, size = 24 }: { network: LandingNetwork; size?: number }) {
   if (network === 'instagram') {
-    return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" style={style} fill="none" stroke="#E4405F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#E4405F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="2" width="20" height="20" rx="5.5" /><circle cx="12" cy="12" r="4.6" /><circle cx="17.6" cy="6.4" r="1.3" fill="#E4405F" stroke="none" />
     </svg>;
   }
-  return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24" style={style}>
+  return <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 24 24">
     {marks[network].map((shape, index) => 'circle' in shape
       ? <circle key={index} cx="12" cy="12" r="12" fill={shape.circle} />
       : 'square' in shape

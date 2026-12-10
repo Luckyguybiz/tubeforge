@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Privacy Policy",
     "shortTitle": "Privacy",
-    "revision": "Revised 9 December 2026",
+    "revision": "Revised 10 December 2026",
     "lead": [
       "Auto Post Scheduler publishes your videos to connected channels on a schedule. This page explains what data that takes, where it is kept and how to delete it.",
       "The service is run by TubeForge. Below, \"we\" means TubeForge."
@@ -24,7 +24,7 @@
               "Videos: the files you upload, their titles, descriptions, thumbnails and length.",
               "Schedule: publishing slots and days, channel rules, the publishing time of each video and the publishing history.",
               "Statistics provided by the platform: views, likes, comments and subscriber count.",
-              "Channel access tokens. They are kept on our server and never on your phone.",
+              "Channel access tokens. They are kept encrypted on our server and never on your phone.",
               "A device address for notifications, if you allowed them.",
               "Technical logs: the time and result of requests to the server, IP address, app version and error codes."
             ]
@@ -45,6 +45,30 @@
           {
             "kind": "text",
             "text": "In demo mode all data is fictional and stays on the phone: nothing is sent to the server."
+          }
+        ]
+      },
+      {
+        "heading": "Cookies in the web studio",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "The web studio and the sign-in and channel connection pages on tubeforge.co set only the cookies they need to work."
+          },
+          {
+            "kind": "list",
+            "items": [
+              "__Secure-authjs.session-token keeps you signed in. It lasts up to 30 days after your last visit.",
+              "__Host-authjs.csrf-token and __Secure-authjs.callback-url protect sign-in from forged requests and remember the page to return to. They are deleted when you close the browser.",
+              "__Secure-authjs.state, __Secure-authjs.pkce.code_verifier and __Secure-authjs.nonce protect sign-in through another service, such as Apple. They last up to 15 minutes.",
+              "__Host-autopost-connect remembers for 10 minutes that you are confirming a channel connection started in the app.",
+              "autopost-language remembers the language of the service pages for one year.",
+              "tf-publishing-access and tf-autopost-apple-enrollment are set only if you answer the age question. They last 12 hours and 10 minutes."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "The studio does not set advertising or analytics cookies. If you block these cookies, you will not be able to sign in."
           }
         ]
       },
@@ -127,7 +151,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "When you connect these networks, we receive the selected account identifier, name, picture, permissions and access tokens. For TikTok we also read the available privacy, interaction and video duration settings. We send the file, caption and publishing settings you confirm to the platform and check the publication result. Instagram and TikTok tokens are encrypted on our server."
+            "text": "When you connect these networks, we receive the selected account identifier, name, picture, permissions and access tokens. Instagram is connected through Instagram Login: we request instagram_business_basic to show which account is connected and instagram_business_content_publish to publish the videos you schedule. For TikTok we also read the available privacy, interaction and video duration settings. We send the file, caption and publishing settings you confirm to the platform and check the publication result. Instagram and TikTok tokens are encrypted on our server."
           },
           {
             "kind": "text",
@@ -157,7 +181,28 @@
           },
           {
             "kind": "text",
-            "text": "Access tokens are encrypted on our server. Disconnecting a channel deletes its saved tokens. You can also remove Auto Post Scheduler in the network's own settings; for Threads, open Settings, Account, Website permissions. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data from Threads or Instagram, we delete the access tokens we store for that connection and give Meta a confirmation code you can quote to us. For Facebook Pages, remove Auto Post Scheduler in Facebook Settings, Business integrations, and disconnect the Pages in the studio."
+            "text": "Access tokens are encrypted on our server. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data from Threads or Instagram, we delete the access tokens we store for that connection and give Meta a confirmation code. You can check the code on the tubeforge.co/delete-account page. The next section explains how to remove access on each network."
+          },
+          {
+            "kind": "text",
+            "text": "What we keep for some of the networks:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "LinkedIn: your member ID, name and photo, the permission to post on your behalf and an access token that is valid for 60 days.",
+              "Pinterest: your account ID, username and profile picture, and access tokens. We read your boards so you can choose one for each post.",
+              "X: your account ID, @username and profile picture, and access tokens. Protected accounts cannot be connected.",
+              "Vimeo: your account ID, name and an access token.",
+              "VK: your user ID, first and last name, photo, the device identifier VK ID issues at sign-in, and access tokens.",
+              "Bluesky: your DID, display name or handle, avatar, and the sign-in session with your server address and its key.",
+              "Mastodon: your account ID, @username@server, avatar, your server address and its media limits, and an access token.",
+              "Telegram: your Telegram user ID, name and username, and the ID and title of each channel you add. We keep no Telegram token: our bot posts to the channels you add it to."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "We keep this data while the channel is connected and use it only to show the account and publish what you schedule."
           },
           {
             "kind": "links",
@@ -191,18 +236,29 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "In the app, open the channel and tap \"Disconnect the channel\". We remove the saved connection and tokens. For YouTube and TikTok we also send a revocation request. A Meta grant may cover multiple channels, so remove it in Facebook application settings to revoke the entire grant at Meta."
+            "text": "In the app or the web studio, open the channel and choose \"Disconnect\". We delete the saved connection and tokens from our working database right away. What happens on each network:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "YouTube, TikTok and Blogger: we also send Google or TikTok a request to revoke access. For Blogger, the request goes out when you disconnect the last blog of that Google account.",
+              "X, VK, Bluesky and Mastodon: access is revoked at the network itself when you disconnect.",
+              "LinkedIn, Pinterest, Vimeo, Telegram and the other networks: disconnecting removes our access, because the tokens are deleted on our side. The app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel.",
+              "Instagram: disconnecting deletes the token on our side. To remove the app in Instagram as well, open Settings, Website permissions, Apps and websites.",
+              "Threads: open Settings, Account, Website permissions.",
+              "Facebook Pages: open Facebook Settings, Apps and websites (on some accounts the app is listed under Business integrations). Removing the app there ends our access, but the saved Page data stays with us until you disconnect the Pages in the app or studio or write to privacy@tubeforge.co."
+            ]
           },
           {
             "kind": "text",
-            "text": "In your Google Account: remove the app on the security page."
+            "text": "In your Google Account you can remove Auto Post Scheduler on the third-party access page. A daily check finds the removed access, and we delete the YouTube data of that channel within 7 days."
           },
           {
             "kind": "links",
             "items": [
               {
                 "label": "Third-party access in your Google Account",
-                "url": "https://security.google.com/settings/security/permissions"
+                "url": "https://myaccount.google.com/permissions"
               }
             ]
           }
@@ -214,11 +270,12 @@
           {
             "kind": "list",
             "items": [
-              "When you disconnect a channel in the app, the data of that channel is deleted within 7 days.",
-              "If access is removed on the Google page, we learn about it at the next connection check and delete the channel data within 30 days.",
-              "Data received from YouTube is not kept for more than 30 days without a refresh: after that it is either refreshed or deleted.",
-              "When you delete your account, access to all channels is revoked right away and the rest of the data is deleted within 7 days.",
-              "Technical logs are kept for as long as it takes to investigate failures and protect the service."
+              "When you disconnect a channel, its connection and tokens are deleted from our working database right away.",
+              "If you remove access on the Google page, a daily check finds it, and we delete the YouTube data of that channel within 7 days.",
+              "Data received from YouTube is refreshed or deleted within 30 days.",
+              "When you delete your account, its data is deleted from our working database right away. At the same time, access at Google and TikTok is revoked and the Instagram token is deleted.",
+              "Technical logs are kept for as long as it takes to investigate failures and protect the service.",
+              "Tokens are stored encrypted. Database backups exist only to recover from failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one monthly copy for up to 6 months on a second server. We do not use them for anything else, and deleted data leaves them as the copies expire."
             ]
           },
           {
@@ -232,7 +289,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "In the app, open Profile and choose \"Delete account\". Channel connections, videos in stock, the schedule, settings and history are deleted with the account. This cannot be undone."
+            "text": "In the app, open Profile and choose \"Delete account\". Channel connections, videos in stock, the schedule, settings and history are deleted with the account from our working database right away. This cannot be undone."
           },
           {
             "kind": "text",

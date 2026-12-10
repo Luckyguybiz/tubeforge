@@ -18,7 +18,7 @@ export const de: HelpCopy = {
     'Der kostenlose Tarif enthält 3 verbundene Kanäle. Ist er voll, zeigt das Studio: Dein Tarif hat keinen Platz für einen weiteren Kanal. Trenne einen Kanal oder wähle unter Tarife einen größeren Tarif.',
     'Videos können MP4, MOV oder WebM sein, bis zu 2 GB. Danach gelten die Grenzen des jeweiligen Netzwerks, die du in seiner Anleitung findest.',
     'Ein geplanter Zeitpunkt muss mindestens 15 Minuten in der Zukunft liegen. Nächster freier Termin nutzt den Zeitplan des Kanals, den du mit Zeitplan bearbeiten festlegst.',
-    'Wir veröffentlichen nur, was du selbst planst. Wenn du einen Kanal trennst, widerrufen wir unseren Zugriff und entfernen seine geplanten Videos aus dem Studio. Was schon veröffentlicht ist, bleibt im Netzwerk.',
+    'Wir veröffentlichen nur, was du selbst planst. Wenn du einen Kanal trennst, entfernen wir unseren Zugriff und seine geplanten Videos aus dem Studio. Was schon veröffentlicht ist, bleibt im Netzwerk.',
   ],
   networks: {
     youtube: {
@@ -200,6 +200,7 @@ export const de: HelpCopy = {
       need: [
         'Ein Konto auf mastodon.social. Konten auf anderen Mastodon-Servern verbindet das Studio nicht.',
         'Ein Video in MP4, MOV oder WebM bis 2 GB. mastodon.social hat zusätzlich eigene Grenzen für Größe und Format von Videos.',
+        'Halte dich an die Regeln des Servers mastodon.social, kennzeichne KI-generierte Medien und nenne die Urheber fremder Inhalte.',
       ],
       steps: [
         'Öffne im Studio Kanäle und klicke im Bereich Mastodon auf Verbinden.',

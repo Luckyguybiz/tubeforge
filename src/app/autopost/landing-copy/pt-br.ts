@@ -39,6 +39,8 @@ export const ptBr: LandingCopy = {
     soonRest: 'As demais abrem quando os testes terminarem.',
     soonRestOnly: { one: 'Ela abre quando os testes terminarem.', many: 'Elas abrem quando os testes terminarem.', other: 'Elas abrem quando os testes terminarem.' },
     soonFooter: 'Quando uma rede abrir, ela aparece na sua lista de canais.',
+    soonAwaiting: 'Aguardando aprovação da rede',
+    soonTesting: 'Em testes',
     limits: {
       title: 'Limites e condições por rede',
       any: 'Cada vídeo pode ter até 2 GB. Algumas redes aceitam menos:',

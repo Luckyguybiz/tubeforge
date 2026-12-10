@@ -65,14 +65,14 @@ describe('age wording in the privacy policy', () => {
     for (const text of texts) {
       expect(text).not.toMatch(/age band|возрастную группу|Altersgruppe|tranche d’âge|franja de edad|faixa etária|eligible account|разрешённый аккаунт/i);
       expect(text).toMatch(/13/);
-      expect(text).not.toMatch(/[–—]/);
+      expect(text).not.toMatch(/[\u2013\u2014]/);
     }
   });
   it('carries the new revision date', () => {
     expect(pages.map(page => page.revision)).toEqual([
-      'Revised 9 December 2026', 'Редакция от 9 декабря 2026 года', 'Stand: 9. Dezember 2026',
-      'Mise à jour le 9 décembre 2026', 'Revisión del 9 de diciembre de 2026', 'Revisão de 9 de dezembro de 2026',
+      'Revised 10 December 2026', 'Редакция от 10 декабря 2026 года', 'Stand: 10. Dezember 2026',
+      'Mise à jour le 10 décembre 2026', 'Revisión del 10 de diciembre de 2026', 'Revisão de 10 de dezembro de 2026',
     ]);
-    expect([autopostPrivacy.en.revision, autopostPrivacy.ru.revision]).toEqual(['Revised 9 December 2026', 'Редакция от 9 декабря 2026']);
+    expect([autopostPrivacy.en.revision, autopostPrivacy.ru.revision]).toEqual(['Revised 10 December 2026', 'Редакция от 10 декабря 2026']);
   });
 });

@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { YouTubeMark } from "@/components/YouTubeMark";
+import { independenceNote } from "@/app/autopost/market-locales";
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   const t = useLocaleStore((s) => s.t);
+  const locale = useLocaleStore((s) => s.locale);
 
   const pathname = usePathname();
   if (pathname === "/support" || pathname === "/support/") return <>{children}</>;
@@ -36,6 +38,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           <p className="text-center text-xs text-muted-foreground">
             {"©"} {new Date().getFullYear()} TubeForge. {t("legal.copyright")}
           </p>
+          <p className="text-center text-xs text-muted-foreground">{independenceNote[locale] ?? independenceNote.en}</p>
         </div>
       </div>
     </main>

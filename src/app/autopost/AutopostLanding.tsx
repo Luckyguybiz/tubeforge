@@ -7,8 +7,9 @@ import { obtainiumImportUrl } from './android-updates';
 import { InstallStudio } from './InstallStudio';
 import { LandingEffects, LanguageMenu, PricingPlans } from './LandingClient';
 import { appStoreUrl, fill, landingModel, type LandingModel } from './landing-model';
-import { companyOperator, instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
+import { companyOperator, independenceNote, instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
 import { NetworkMark } from './NetworkMark';
+import type { LandingNetwork } from './landing-networks';
 import { helpCopy, helpPath } from './help-copy';
 import { changelogPath, statusCopy, statusPath } from './status-copy';
 import { isStudioLanguage } from './market-locales';
@@ -30,6 +31,15 @@ function AppStoreBadge({ copy }: { copy: LandingModel['copy']['appStore'] }) {
   </a>;
 }
 
+/** LinkedIn, VK and Telegram appear on the landing by name only: their logos are not used in marketing. */
+const nameOnly: ReadonlySet<LandingNetwork> = new Set<LandingNetwork>(['linkedin', 'vk', 'telegram']);
+
+/** The network logo, or nothing for a name-only network (an empty box of the same size where rows line up). */
+function Mark({ network, size, keepSpace = false }: { network: LandingNetwork; size: number; keepSpace?: boolean }) {
+  if (!nameOnly.has(network)) return <NetworkMark network={network} size={size} />;
+  return keepSpace ? <span aria-hidden className="shrink-0" style={{ width: size, height: size }} /> : null;
+}
+
 function StatusDot({ tone }: { tone: 'published' | 'queued' | 'fix' }) {
   const color = tone === 'published' ? 'bg-[#16A34A]' : tone === 'fix' ? 'bg-[#D97706]' : 'bg-[#9AA1AE]';
   return <span aria-hidden className={`inline-block size-2 shrink-0 rounded-full ${color}`} />;
@@ -48,7 +58,7 @@ function HeroMock({ model }: { model: LandingModel }) {
         <p className="px-3 pt-3 text-[13px] font-semibold text-[#5F6675] sm:px-4">{mock.channels}</p>
         <ul>
           {model.mock.map((row, index) => <li key={row.network} className={`flex items-center gap-3 px-3 py-3 sm:px-4 ${index ? 'border-t border-[#EEF0F3]' : ''}`}>
-            <NetworkMark network={row.network} size={22} />
+            <Mark network={row.network} size={22} keepSpace />
             <span className="min-w-0">
               <span className="block text-[15px] font-semibold">{row.name}</span>
               <span className="flex items-center gap-1.5 text-[13px] text-[#4A5161] tabular-nums"><StatusDot tone={row.status} />{row.text}</span>
@@ -104,7 +114,7 @@ function FeatureArt({ id, model, locale }: { id: LandingModel['features'][number
         const tone = index === 0 ? 'published' : index === 1 ? 'queued' : 'fix';
         return <li key={row.network} className="rounded-xl bg-white px-3 py-2.5">
           <span className="flex items-center gap-2.5 text-sm">
-            <NetworkMark network={row.network} size={18} />
+            <Mark network={row.network} size={18} keepSpace />
             <span className="font-semibold">{row.name}</span>
             <span className={`ml-auto flex items-center gap-1.5 ${tone === 'fix' ? 'font-semibold text-[#92400E]' : 'text-[#4A5161]'}`}>
               <StatusDot tone={tone} />{tone === 'published' ? demo.published : tone === 'queued' ? demo.queued : demo.needsFix}
@@ -120,7 +130,7 @@ function FeatureArt({ id, model, locale }: { id: LandingModel['features'][number
       <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
         <span className="rounded-full bg-white px-3 py-1.5 text-[#4A5161]">{demo.captionAll}</span>
         <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 ring-2 ring-[#2A5BFF]"><NetworkMark network="x" size={12} />X</span>
-        <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[#4A5161]"><NetworkMark network="linkedin" size={12} />LinkedIn</span>
+        <span className="rounded-full bg-white px-3 py-1.5 text-[#4A5161]">LinkedIn</span>
       </div>
       <div className="mt-3 rounded-xl bg-white p-3 text-sm leading-snug text-[#3D4352]">
         {demo.captionSample}
@@ -134,11 +144,13 @@ function FeatureArt({ id, model, locale }: { id: LandingModel['features'][number
     <div className="w-[62%] rounded-xl bg-white p-2">
       <div className="mb-2 flex gap-1"><span className="size-1.5 rounded-full bg-[#DCDFE6]" /><span className="size-1.5 rounded-full bg-[#DCDFE6]" /><span className="size-1.5 rounded-full bg-[#DCDFE6]" /></div>
       <p className="mb-1.5 text-[11px] font-semibold text-[#5F6675]">{demo.web}</p>
-      {rows.map(row => <p key={row.network} className="flex items-center gap-1.5 border-t border-[#EEF0F3] py-1.5 text-[11px]"><NetworkMark network={row.network} size={12} /><span className="truncate">{row.text}</span></p>)}
+      {rows.map(row => <p key={row.network} className="flex items-center gap-1.5 border-t border-[#EEF0F3] py-1.5 text-[11px]">{nameOnly.has(row.network) ? <span className="shrink-0 font-semibold">{row.name}</span> : <NetworkMark network={row.network} size={12} />}<span className="truncate">{row.text}</span></p>)}
     </div>
     <div className="w-[30%] rounded-[14px] bg-white p-1.5 pt-3">
       <p className="mb-1.5 text-center text-[11px] font-semibold text-[#5F6675]">{demo.phone}</p>
-      {rows.map(row => <p key={row.network} className="flex justify-center border-t border-[#EEF0F3] py-1.5"><NetworkMark network={row.network} size={14} /></p>)}
+      {rows.map(row => <p key={row.network} className="flex min-h-[27px] items-center justify-center border-t border-[#EEF0F3] py-1.5">
+        {nameOnly.has(row.network) ? <span className="truncate text-[10px] font-semibold text-[#3D4352]">{row.name}</span> : <NetworkMark network={row.network} size={14} />}
+      </p>)}
     </div>
     </div>
     <p className="mt-3 text-center text-xs font-semibold text-[#5F6675]">{demo.sameQueue}</p>
@@ -201,7 +213,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#EEF0F3] py-6">
           <p className="text-sm text-[#5F6675]">{c.hero.worksWith}</p>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            {row.map(item => <li key={item.id} className="flex items-center gap-2 text-sm font-medium text-[#3D4352]"><NetworkMark network={item.id} size={20} />{item.name}</li>)}
+            {row.map(item => <li key={item.id} className="flex items-center gap-2 text-sm font-medium text-[#3D4352]"><Mark network={item.id} size={20} />{item.name}</li>)}
             {more > 0 && <li><a href="#networks" className={`text-sm ${link}`}>{fill(c.hero.more, { count: more })}</a></li>}
           </ul>
         </div>
@@ -211,7 +223,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
         <h2 id="networks-title" className={h2}>{model.networksHeading}</h2>
         <p className="mt-4 max-w-[38rem] text-[17px] leading-relaxed text-[#4A5161]">{c.networks.subtitle}</p>
         <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {model.networks.live.map(item => <li key={item.id} className="flex min-h-16 items-center gap-3 rounded-2xl bg-[#F5F6F8] px-4 py-3 font-semibold"><NetworkMark network={item.id} size={26} />{item.name}</li>)}
+          {model.networks.live.map(item => <li key={item.id} className="flex min-h-16 items-center gap-3 rounded-2xl bg-[#F5F6F8] px-4 py-3 font-semibold"><Mark network={item.id} size={26} />{item.name}</li>)}
         </ul>
         <p className="mt-5 max-w-3xl text-sm leading-relaxed text-[#4A5161]">{model.surfaces}</p>
         {model.limits.length > 0 && <details id="network-limits" className="group mt-6 max-w-3xl rounded-2xl bg-[#F5F6F8] px-5">
@@ -232,13 +244,17 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
           <h3 className="!text-xl font-semibold tracking-tight">{c.networks.updateTitle}</h3>
           <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#4A5161]">{c.networks.updateBody}</p>
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {model.networks.update.map(item => <li key={item.id} className="flex min-h-14 items-center gap-3 rounded-2xl bg-[#F5F6F8] px-4 py-3 font-medium text-[#3D4352]"><NetworkMark network={item.id} size={22} />{item.name}</li>)}
+            {model.networks.update.map(item => <li key={item.id} className="flex min-h-14 items-center gap-3 rounded-2xl bg-[#F5F6F8] px-4 py-3 font-medium text-[#3D4352]"><Mark network={item.id} size={22} />{item.name}</li>)}
           </ul>
         </div>}
         {model.networks.soon.length > 0 && <div className="mt-14">
           <h3 className="!text-xl font-semibold tracking-tight">{c.networks.soonTitle}</h3>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {model.networks.soon.map(item => <li key={item.id} className="flex min-h-9 items-center gap-2 rounded-full bg-[#F5F6F8] px-3.5 text-sm text-[#5F6675]"><NetworkMark network={item.id} size={16} muted />{item.name}</li>)}
+            {model.networks.soon.map(item => <li key={item.id} data-soon={item.review ? 'review' : 'testing'}
+              className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl bg-[#F5F6F8] px-3.5 py-1.5 text-sm text-[#3D4352]">
+              <Mark network={item.id} size={16} /><span className="font-medium">{item.name}</span>
+              <span className="text-xs text-[#5F6675]">{item.review ? c.networks.soonAwaiting : c.networks.soonTesting}</span>
+            </li>)}
           </ul>
           <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-[#4A5161]">{model.soonText}</p>
         </div>}
@@ -364,6 +380,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
           </div>
           <p className="mt-6 max-w-3xl text-sm text-[#5F6675]">{companyOperator[locale]}</p>
           <p className="mt-2 max-w-3xl text-sm text-[#5F6675]">{instagramDataController[locale]}</p>
+          <p className="mt-2 max-w-3xl text-sm text-[#5F6675]">{independenceNote[locale]}</p>
           <p className="mt-4 max-w-3xl text-xs leading-relaxed text-[#5F6675]">{messages.youtube} <a href="https://www.youtube.com/t/terms" className={`underline ${focus}`}>{messages.youtubeTerms}</a> · <a href="https://policies.google.com/privacy" className={`underline ${focus}`}>{messages.googlePrivacy}</a></p>
         </div>
       </footer>

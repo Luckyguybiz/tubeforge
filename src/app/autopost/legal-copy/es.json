@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Política de privacidad",
     "shortTitle": "Privacidad",
-    "revision": "Revisión del 9 de diciembre de 2026",
+    "revision": "Revisión del 10 de diciembre de 2026",
     "lead": [
       "Auto Post Scheduler publica tus vídeos en los canales conectados según el calendario. Aquí se explica qué datos son necesarios, dónde se guardan y cómo eliminarlos.",
       "TubeForge gestiona el servicio. En este documento, «nosotros» se refiere a TubeForge."
@@ -24,7 +24,7 @@
               "Vídeos: archivos que subes, títulos, descripciones, miniaturas y duración.",
               "Calendario: días y horarios, reglas del canal, fecha de cada vídeo e historial de publicaciones.",
               "Estadísticas facilitadas por la plataforma: vistas, Me gusta, comentarios y número de suscriptores.",
-              "Los tokens de acceso a los canales se guardan en nuestro servidor y nunca en tu teléfono.",
+              "Los tokens de acceso a los canales se guardan cifrados en nuestro servidor y nunca en tu teléfono.",
               "Una dirección del dispositivo para las notificaciones, si las autorizas.",
               "Registros técnicos: hora y resultado de las solicitudes al servidor, dirección IP, versión de la app y códigos de error."
             ]
@@ -45,6 +45,30 @@
           {
             "kind": "text",
             "text": "En la demo, todos los datos son ficticios y permanecen en el teléfono. No se envían al servidor."
+          }
+        ]
+      },
+      {
+        "heading": "Cookies en el estudio web",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "El estudio web y las páginas de inicio de sesión y de conexión de canales en tubeforge.co solo usan las cookies que necesitan para funcionar."
+          },
+          {
+            "kind": "list",
+            "items": [
+              "__Secure-authjs.session-token mantiene tu sesión iniciada. Dura hasta 30 días desde tu última visita.",
+              "__Host-authjs.csrf-token y __Secure-authjs.callback-url protegen el inicio de sesión frente a solicitudes falsificadas y recuerdan a qué página volver. Se borran al cerrar el navegador.",
+              "__Secure-authjs.state, __Secure-authjs.pkce.code_verifier y __Secure-authjs.nonce protegen el inicio de sesión con otro servicio, como Apple. Duran hasta 15 minutos.",
+              "__Host-autopost-connect recuerda durante 10 minutos que estás confirmando la conexión de un canal iniciada en la app.",
+              "autopost-language recuerda durante un año el idioma de las páginas del servicio.",
+              "tf-publishing-access y tf-autopost-apple-enrollment solo se crean si respondes a la pregunta sobre la edad. Duran 12 horas y 10 minutos."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "El estudio no usa cookies de publicidad ni de analítica. Si bloqueas estas cookies, no podrás iniciar sesión."
           }
         ]
       },
@@ -127,7 +151,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Al conectar estas redes, recibimos el identificador, nombre y foto de la cuenta elegida, sus permisos y tokens de acceso. En TikTok también leemos las opciones disponibles de privacidad, interacción y duración. Enviamos a la plataforma el archivo, el texto y los ajustes que confirmas y comprobamos el resultado. Los tokens de Instagram y TikTok se cifran en nuestro servidor."
+            "text": "Al conectar estas redes, recibimos el identificador, nombre y foto de la cuenta elegida, sus permisos y tokens de acceso. Instagram se conecta con el inicio de sesión de Instagram (Instagram Login): solicitamos instagram_business_basic para mostrar qué cuenta está conectada e instagram_business_content_publish para publicar los vídeos que programas. En TikTok también leemos las opciones disponibles de privacidad, interacción y duración. Enviamos a la plataforma el archivo, el texto y los ajustes que confirmas y comprobamos el resultado. Los tokens de Instagram y TikTok se cifran en nuestro servidor."
           },
           {
             "kind": "text",
@@ -157,7 +181,28 @@
           },
           {
             "kind": "text",
-            "text": "Los tokens de acceso se cifran en nuestro servidor. Al desconectar un canal eliminamos sus tokens guardados. También puedes quitar Auto Post Scheduler en la configuración de la red; en Threads, abre Configuración, Cuenta, Permisos de sitios web. Si quitas la app en Threads, la conexión deja de funcionar y lo registramos. Si pides a Meta que elimine tus datos de Threads o Instagram, eliminamos los tokens guardados de esa conexión y enviamos a Meta un código de confirmación que puedes indicarnos. Para las páginas de Facebook, quita Auto Post Scheduler en Configuración de Facebook, Integraciones comerciales, y desconecta las páginas en el estudio."
+            "text": "Los tokens de acceso se cifran en nuestro servidor. Si quitas la app en Threads, la conexión deja de funcionar y lo registramos. Si pides a Meta que elimine tus datos de Threads o Instagram, eliminamos los tokens guardados de esa conexión y enviamos a Meta un código de confirmación. Puedes consultar el código en la página tubeforge.co/delete-account. La sección siguiente explica cómo retirar el acceso en cada red."
+          },
+          {
+            "kind": "text",
+            "text": "Qué guardamos de algunas redes:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "LinkedIn: tu ID de miembro, nombre y foto, el permiso para publicar en tu nombre y un token de acceso válido durante 60 días.",
+              "Pinterest: el ID de tu cuenta, tu nombre de usuario y foto de perfil, y los tokens de acceso. Leemos tus tableros para que elijas uno en cada publicación.",
+              "X: el ID de tu cuenta, tu @usuario y foto de perfil, y los tokens de acceso. No se pueden conectar cuentas protegidas.",
+              "Vimeo: el ID de tu cuenta, tu nombre y un token de acceso.",
+              "VK: tu ID de usuario, nombre y apellido, foto, el identificador de dispositivo que VK ID asigna al iniciar sesión y los tokens de acceso.",
+              "Bluesky: tu DID, nombre visible o identificador, avatar y la sesión de inicio con la dirección de tu servidor y su clave.",
+              "Mastodon: el ID de tu cuenta, @usuario@servidor, avatar, la dirección de tu servidor y sus límites de archivos, y un token de acceso.",
+              "Telegram: tu ID de usuario de Telegram, nombre y nombre de usuario, y el ID y el título de cada canal que añades. No guardamos ningún token de Telegram: publica nuestro bot en los canales a los que lo añades."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Guardamos estos datos mientras el canal está conectado y solo los usamos para mostrar la cuenta y publicar lo que programas."
           },
           {
             "kind": "links",
@@ -191,18 +236,29 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "En la app, abre el canal y pulsa «Desconectar el canal». Eliminaremos la conexión y los tokens guardados. Para YouTube y TikTok también solicitamos la revocación. Una autorización de Meta puede abarcar varios canales. Para revocarla por completo en Meta, elimínala en la configuración de aplicaciones de Facebook."
+            "text": "En la app o en el estudio web, abre el canal y elige «Desconectar». Eliminamos de inmediato la conexión y los tokens guardados de nuestra base de datos de trabajo. Qué pasa en cada red:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "YouTube, TikTok y Blogger: también enviamos a Google o a TikTok una solicitud para revocar el acceso. En Blogger, la solicitud se envía al desconectar el último blog de esa cuenta de Google.",
+              "X, VK, Bluesky y Mastodon: el acceso se revoca en la propia red al desconectar.",
+              "LinkedIn, Pinterest, Vimeo, Telegram y las demás redes: al desconectar se retira nuestro acceso, porque eliminamos los tokens de nuestro lado. La app puede seguir apareciendo en la configuración de la red hasta que la quites allí. En Telegram, quita también nuestro bot del canal.",
+              "Instagram: al desconectar eliminamos el token de nuestro lado. Para quitar la app también en Instagram, abre Configuración, Permisos de sitios web, Aplicaciones y sitios web.",
+              "Threads: abre Configuración, Cuenta, Permisos de sitios web.",
+              "Páginas de Facebook: abre Configuración de Facebook, Aplicaciones y sitios web (en algunas cuentas la app aparece en Integraciones comerciales). Al quitar la app allí perdemos el acceso, pero los datos guardados de las páginas siguen con nosotros hasta que desconectes las páginas en la app o en el estudio o escribas a privacy@tubeforge.co."
+            ]
           },
           {
             "kind": "text",
-            "text": "En tu cuenta de Google, elimina el acceso de la app desde la página de seguridad."
+            "text": "En tu cuenta de Google puedes quitar Auto Post Scheduler en la página de acceso de terceros. Una comprobación diaria detecta el acceso retirado y eliminamos los datos de YouTube de ese canal en un plazo de 7 días."
           },
           {
             "kind": "links",
             "items": [
               {
                 "label": "Acceso de terceros en tu cuenta de Google",
-                "url": "https://security.google.com/settings/security/permissions"
+                "url": "https://myaccount.google.com/permissions"
               }
             ]
           }
@@ -214,11 +270,12 @@
           {
             "kind": "list",
             "items": [
-              "Cuando desconectas un canal en la app, sus datos se eliminan en un plazo de 7 días.",
-              "Si revocas el acceso en Google, lo detectamos en la próxima comprobación y eliminamos los datos del canal en un plazo de 30 días.",
-              "Los datos recibidos de YouTube se actualizan o se eliminan en un máximo de 30 días.",
-              "Al eliminar tu cuenta, se revoca de inmediato el acceso a todos los canales. El resto de los datos se elimina en un plazo de 7 días.",
-              "Conservamos los registros técnicos durante el tiempo necesario para investigar fallos y proteger el servicio."
+              "Cuando desconectas un canal, su conexión y sus tokens se eliminan de inmediato de nuestra base de datos de trabajo.",
+              "Si retiras el acceso en la página de Google, una comprobación diaria lo detecta y eliminamos los datos de YouTube de ese canal en un plazo de 7 días.",
+              "Los datos recibidos de YouTube se actualizan o se eliminan en un plazo de 30 días.",
+              "Al eliminar tu cuenta, sus datos se eliminan de inmediato de nuestra base de datos de trabajo. En ese momento se revoca el acceso en Google y TikTok y se elimina el token de Instagram.",
+              "Conservamos los registros técnicos durante el tiempo necesario para investigar fallos y proteger el servicio.",
+              "Los tokens se guardan cifrados. Las copias de seguridad de la base de datos solo sirven para recuperarnos de fallos: 7 copias diarias en el servidor principal y, en un segundo servidor, copias diarias de hasta 30 días y una copia mensual de hasta 6 meses. No las usamos para nada más, y los datos eliminados desaparecen de ellas a medida que caducan las copias."
             ]
           },
           {
@@ -232,7 +289,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "En Perfil, selecciona «Eliminar cuenta». Se eliminan las conexiones de canales, los vídeos en reserva, el calendario, los ajustes y el historial. Esta acción es irreversible."
+            "text": "En Perfil, selecciona «Eliminar cuenta». Las conexiones de canales, los vídeos en reserva, el calendario, los ajustes y el historial se eliminan con la cuenta de inmediato de nuestra base de datos de trabajo. Esta acción es irreversible."
           },
           {
             "kind": "text",

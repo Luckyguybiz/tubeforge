@@ -38,6 +38,8 @@ export const en: LandingCopy = {
     soonRest: 'The rest open once testing is done.',
     soonRestOnly: { one: 'It opens once testing is done.', other: 'They open once testing is done.' },
     soonFooter: 'When a network opens, it shows up in your channel list.',
+    soonAwaiting: 'Waiting for network approval',
+    soonTesting: 'In testing',
     limits: {
       title: 'File limits and conditions by network',
       any: 'Any video can be up to 2 GB. Some networks take less:',

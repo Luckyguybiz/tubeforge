@@ -67,8 +67,9 @@ const copy = {
     ownBrand: "Ваш бренд",
     paidBrand: "Брендированный контент",
     maxDuration: 'Максимальная длительность, сек.',
-    contentConsent: 'Подтверждаю, что могу опубликовать это видео в выбранном аккаунте.',
-    youtubeTerms: 'Условия YouTube',
+    contentConsent: 'Подтверждаю, что ролик соответствует Правилам сообщества и Условиям использования YouTube и не нарушает чужие авторские права и право на частную жизнь.',
+    youtubeTerms: 'Условия использования YouTube',
+    youtubeGuidelines: 'Правила сообщества YouTube',
     instagramConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе.',
     facebookConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе на выбранной странице Facebook.',
     blueskyConsent: 'Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в выбранном аккаунте Bluesky.',
@@ -145,8 +146,9 @@ const copy = {
     ownBrand: "Your brand",
     paidBrand: "Branded content",
     maxDuration: 'Maximum duration, seconds',
-    contentConsent: 'I confirm I can publish this video to the selected account.',
-    youtubeTerms: 'YouTube Terms',
+    contentConsent: 'I confirm that this video follows the YouTube Terms of Service and Community Guidelines and respects other people’s copyright and privacy rights.',
+    youtubeTerms: 'YouTube Terms of Service',
+    youtubeGuidelines: 'YouTube Community Guidelines',
     instagramConsent: 'I confirm this Reel will be published publicly.',
     facebookConsent: 'I confirm this Reel will be published publicly on the selected Facebook Page.',
     blueskyConsent: 'I confirm a public post with this video will be published on the selected Bluesky account.',
@@ -223,8 +225,9 @@ const copy = {
     ownBrand: "Tu marca",
     paidBrand: "Contenido de marca",
     maxDuration: "Duración máxima en segundos",
-    contentConsent: "Confirmo que puedo publicar este vídeo en la cuenta seleccionada.",
-    youtubeTerms: "Condiciones de YouTube",
+    contentConsent: "Confirmo que el vídeo cumple las condiciones del servicio y las normas de la comunidad de YouTube y respeta los derechos de autor y la privacidad de otras personas.",
+    youtubeTerms: "Condiciones del servicio de YouTube",
+    youtubeGuidelines: "Normas de la comunidad de YouTube",
     instagramConsent: "Confirmo que este Reel se publicará de forma pública.",
     facebookConsent: "Confirmo que este reel se publicará de forma pública en la página de Facebook seleccionada.",
     blueskyConsent: "Confirmo que se publicará un post público con este vídeo en la cuenta de Bluesky seleccionada.",
@@ -301,8 +304,9 @@ const copy = {
     ownBrand: "Sua marca",
     paidBrand: "Conteúdo de marca",
     maxDuration: "Duração máxima em segundos",
-    contentConsent: "Confirmo que posso publicar este vídeo na conta selecionada.",
-    youtubeTerms: "Termos do YouTube",
+    contentConsent: "Confirmo que o vídeo segue os Termos de Serviço e as Diretrizes da Comunidade do YouTube e respeita os direitos autorais e a privacidade de outras pessoas.",
+    youtubeTerms: "Termos de Serviço do YouTube",
+    youtubeGuidelines: "Diretrizes da Comunidade do YouTube",
     instagramConsent: "Confirmo que este Reel será publicado de forma pública.",
     facebookConsent: "Confirmo que este reel será publicado de forma pública na Página do Facebook selecionada.",
     blueskyConsent: "Confirmo que um post público com este vídeo será publicado na conta do Bluesky selecionada.",
@@ -379,8 +383,9 @@ const copy = {
     ownBrand: "Deine Marke",
     paidBrand: "Markeninhalt",
     maxDuration: "Höchstdauer in Sekunden",
-    contentConsent: "Ich bestätige, dass ich dieses Video auf dem ausgewählten Konto veröffentlichen darf.",
-    youtubeTerms: "YouTube-Bedingungen",
+    contentConsent: "Ich bestätige, dass mein Video die YouTube-Nutzungsbedingungen und Community-Richtlinien einhält und Urheberrechte und Privatsphäre anderer achtet.",
+    youtubeTerms: "YouTube-Nutzungsbedingungen",
+    youtubeGuidelines: "YouTube-Community-Richtlinien",
     instagramConsent: "Ich bestätige, dass dieses Reel öffentlich erscheint.",
     facebookConsent: "Ich bestätige, dass dieses Reel öffentlich auf der ausgewählten Facebook-Seite erscheint.",
     blueskyConsent: "Ich bestätige, dass ein öffentlicher Beitrag mit diesem Video im ausgewählten Bluesky-Konto erscheint.",
@@ -457,8 +462,9 @@ const copy = {
     ownBrand: "Votre marque",
     paidBrand: "Contenu de marque",
     maxDuration: "Durée maximale en secondes",
-    contentConsent: "Je confirme avoir le droit de publier cette vidéo sur le compte sélectionné.",
-    youtubeTerms: "Conditions de YouTube",
+    contentConsent: "Je confirme que cette vidéo respecte les conditions d’utilisation et le règlement de la communauté YouTube, ainsi que les droits d’auteur et la vie privée d’autrui.",
+    youtubeTerms: "Conditions d’utilisation de YouTube",
+    youtubeGuidelines: "Règlement de la communauté YouTube",
     instagramConsent: "Je confirme que ce Reel sera publié en mode public.",
     facebookConsent: "Je confirme que ce reel sera publié en mode public sur la Page Facebook sélectionnée.",
     blueskyConsent: "Je confirme qu’une publication publique avec cette vidéo sera publiée sur le compte Bluesky sélectionné.",
@@ -819,7 +825,10 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
           {selected && !isTikTok && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
             <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : selected.platform === 'facebook' ? c.facebookConsent : isBluesky ? c.blueskyConsent : isThreads ? c.threadsConsent : isLinkedIn ? c.linkedinConsent : isPinterest ? c.pinterestConsent : c.instagramConsent}</span></label>
             {isPinterest && pinterestTrial && <p className="ml-6 mt-1 text-[#526078]">{c.pinterestTrial}</p>}
-            {isYouTube && <a className="ml-6 mt-1 inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c.youtubeTerms}</a>}
+            {isYouTube && <p className="ml-6 mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              <a className="inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c.youtubeTerms}</a>
+              <a className="inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/howyoutubeworks/policies/community-guidelines/" target="_blank" rel="noreferrer">{c.youtubeGuidelines}</a>
+            </p>}
           </div>}
         </fieldset>
         <footer className="sticky bottom-0 border-t border-[#e5eaf4] bg-white px-5 py-4 sm:px-7">

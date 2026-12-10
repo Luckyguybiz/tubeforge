@@ -2,7 +2,7 @@
   "privacy": {
     "title": "Politique de confidentialité",
     "shortTitle": "Confidentialité",
-    "revision": "Mise à jour le 9 décembre 2026",
+    "revision": "Mise à jour le 10 décembre 2026",
     "lead": [
       "Auto Post Scheduler publie vos vidéos selon le calendrier des chaînes connectées. Cette page explique quelles données sont nécessaires, où elles sont conservées et comment les supprimer.",
       "Le service est exploité par TubeForge. Dans ce document, « nous » désigne TubeForge."
@@ -24,7 +24,7 @@
               "Vidéos : fichiers que vous envoyez, titres, descriptions, miniatures et durée.",
               "Calendrier : créneaux et jours, règles de la chaîne, horaire de chaque vidéo et historique des publications.",
               "Statistiques fournies par la plateforme : vues, mentions J’aime, commentaires et nombre d’abonnés.",
-              "Les jetons d’accès aux chaînes sont conservés sur notre serveur et jamais sur votre téléphone.",
+              "Les jetons d’accès aux chaînes sont conservés chiffrés sur notre serveur et jamais sur votre téléphone.",
               "Une adresse de l’appareil pour l’envoi de notifications, si vous les autorisez.",
               "Journaux techniques : heure et résultat des requêtes au serveur, adresse IP, version de l’application et codes d’erreur."
             ]
@@ -45,6 +45,30 @@
           {
             "kind": "text",
             "text": "En mode démo, toutes les données sont fictives et restent sur le téléphone. Rien n’est envoyé au serveur."
+          }
+        ]
+      },
+      {
+        "heading": "Cookies du studio web",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Le studio web et les pages de connexion et d’association de chaînes sur tubeforge.co n’utilisent que les cookies nécessaires à leur fonctionnement."
+          },
+          {
+            "kind": "list",
+            "items": [
+              "__Secure-authjs.session-token vous garde connecté. Il dure jusqu’à 30 jours après votre dernière visite.",
+              "__Host-authjs.csrf-token et __Secure-authjs.callback-url protègent la connexion contre les requêtes falsifiées et retiennent la page de retour. Ils sont effacés à la fermeture du navigateur.",
+              "__Secure-authjs.state, __Secure-authjs.pkce.code_verifier et __Secure-authjs.nonce protègent la connexion via un autre service, comme Apple. Ils durent jusqu’à 15 minutes.",
+              "__Host-autopost-connect retient pendant 10 minutes que vous confirmez l’association d’une chaîne commencée dans l’application.",
+              "autopost-language retient pendant un an la langue des pages du service.",
+              "tf-publishing-access et tf-autopost-apple-enrollment ne sont créés que si vous répondez à la question sur l’âge. Ils durent 12 heures et 10 minutes."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Le studio n’utilise pas de cookies publicitaires ni de mesure d’audience. Si vous bloquez ces cookies, vous ne pourrez pas vous connecter."
           }
         ]
       },
@@ -127,7 +151,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Lorsque vous associez ces réseaux, nous recevons l’identifiant, le nom et l’image du compte choisi, ses autorisations et ses jetons d’accès. Pour TikTok, nous lisons aussi les options de confidentialité, d’interaction et de durée disponibles. Nous envoyons le fichier, la légende et les réglages confirmés à la plateforme, puis vérifions le résultat. Les jetons Instagram et TikTok sont chiffrés sur notre serveur."
+            "text": "Lorsque vous associez ces réseaux, nous recevons l’identifiant, le nom et l’image du compte choisi, ses autorisations et ses jetons d’accès. Instagram est associé via la connexion Instagram (Instagram Login) : nous demandons instagram_business_basic pour afficher le compte associé et instagram_business_content_publish pour publier les vidéos que vous programmez. Pour TikTok, nous lisons aussi les options de confidentialité, d’interaction et de durée disponibles. Nous envoyons le fichier, la légende et les réglages confirmés à la plateforme, puis vérifions le résultat. Les jetons Instagram et TikTok sont chiffrés sur notre serveur."
           },
           {
             "kind": "text",
@@ -157,7 +181,28 @@
           },
           {
             "kind": "text",
-            "text": "Les jetons d'accès sont chiffrés sur notre serveur. Déconnecter une chaîne supprime ses jetons enregistrés. Vous pouvez aussi retirer Auto Post Scheduler dans les paramètres du réseau ; sur Threads, ouvrez Paramètres, Compte, Autorisations de sites web. Si vous retirez l'app dans Threads, la connexion cesse de fonctionner et nous l'enregistrons. Si vous demandez à Meta de supprimer vos données de Threads ou d’Instagram, nous supprimons les jetons enregistrés de cette connexion et transmettons à Meta un code de confirmation que vous pouvez nous communiquer. Pour les Pages Facebook, retirez Auto Post Scheduler dans Paramètres Facebook, Intégrations professionnelles, et déconnectez les Pages dans le studio."
+            "text": "Les jetons d’accès sont chiffrés sur notre serveur. Si vous retirez l’app dans Threads, la connexion cesse de fonctionner et nous l’enregistrons. Si vous demandez à Meta de supprimer vos données de Threads ou d’Instagram, nous supprimons les jetons enregistrés de cette connexion et transmettons à Meta un code de confirmation. Vous pouvez vérifier ce code sur la page tubeforge.co/delete-account. La section suivante explique comment retirer l’accès sur chaque réseau."
+          },
+          {
+            "kind": "text",
+            "text": "Ce que nous conservons pour certains réseaux :"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "LinkedIn : votre identifiant de membre, votre nom et votre photo, l’autorisation de publier en votre nom et un jeton d’accès valable 60 jours.",
+              "Pinterest : l’identifiant de votre compte, votre nom d’utilisateur et votre photo de profil, ainsi que les jetons d’accès. Nous lisons vos tableaux pour que vous en choisissiez un pour chaque publication.",
+              "X : l’identifiant de votre compte, votre @nom d’utilisateur et votre photo de profil, ainsi que les jetons d’accès. Les comptes protégés ne peuvent pas être associés.",
+              "Vimeo : l’identifiant de votre compte, votre nom et un jeton d’accès.",
+              "VK : votre identifiant d’utilisateur, vos nom et prénom, votre photo, l’identifiant d’appareil attribué par VK ID à la connexion et les jetons d’accès.",
+              "Bluesky : votre DID, votre nom affiché ou identifiant, votre avatar et la session de connexion avec l’adresse de votre serveur et sa clé.",
+              "Mastodon : l’identifiant de votre compte, @nom@serveur, votre avatar, l’adresse de votre serveur et ses limites pour les médias, ainsi qu’un jeton d’accès.",
+              "Telegram : votre identifiant d’utilisateur Telegram, votre nom et nom d’utilisateur, ainsi que l’identifiant et le titre de chaque chaîne ajoutée. Nous ne conservons aucun jeton Telegram : c’est notre bot qui publie dans les chaînes où vous l’ajoutez."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Nous conservons ces données tant que la chaîne est associée et ne les utilisons que pour afficher le compte et publier ce que vous programmez."
           },
           {
             "kind": "links",
@@ -191,18 +236,29 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Ouvrez la chaîne et touchez « Dissocier la chaîne ». Nous supprimons la connexion et les jetons enregistrés. Pour YouTube et TikTok, nous envoyons aussi une demande de révocation. Une autorisation Meta peut couvrir plusieurs chaînes. Pour la révoquer entièrement chez Meta, supprimez-la dans les paramètres des applications Facebook."
+            "text": "Ouvrez la chaîne et choisissez « Dissocier la chaîne » dans l’application ou « Déconnecter » dans le studio web. Nous supprimons aussitôt la connexion et les jetons enregistrés de notre base de données de travail. Ce qui se passe sur chaque réseau :"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "YouTube, TikTok et Blogger : nous envoyons aussi à Google ou à TikTok une demande de révocation de l’accès. Pour Blogger, elle part lorsque vous déconnectez le dernier blog de ce compte Google.",
+              "X, VK, Bluesky et Mastodon : l’accès est révoqué sur le réseau lui-même lors de la déconnexion.",
+              "LinkedIn, Pinterest, Vimeo, Telegram et les autres réseaux : la déconnexion retire notre accès, car les jetons sont supprimés de notre côté. L’application peut rester listée dans les paramètres du réseau jusqu’à ce que vous l’y retiriez. Pour Telegram, retirez aussi notre bot de la chaîne.",
+              "Instagram : lors de la déconnexion, nous supprimons le jeton de notre côté. Pour retirer aussi l’application dans Instagram, ouvrez Paramètres, Autorisations de sites web, Applications et sites web.",
+              "Threads : ouvrez Paramètres, Compte, Autorisations de sites web.",
+              "Pages Facebook : ouvrez Paramètres Facebook, Applications et sites web (sur certains comptes, l’application figure sous Intégrations professionnelles). Retirer l’application à cet endroit met fin à notre accès, mais les données enregistrées des Pages restent chez nous jusqu’à ce que vous déconnectiez les Pages dans l’application ou le studio, ou que vous écriviez à privacy@tubeforge.co."
+            ]
           },
           {
             "kind": "text",
-            "text": "Dans votre compte Google, retirez l’accès de l’application depuis la page de sécurité."
+            "text": "Dans votre compte Google, vous pouvez retirer Auto Post Scheduler sur la page des accès tiers. Une vérification quotidienne détecte l’accès retiré, et nous supprimons les données YouTube de cette chaîne sous 7 jours."
           },
           {
             "kind": "links",
             "items": [
               {
                 "label": "Accès tiers dans votre compte Google",
-                "url": "https://security.google.com/settings/security/permissions"
+                "url": "https://myaccount.google.com/permissions"
               }
             ]
           }
@@ -214,11 +270,12 @@
           {
             "kind": "list",
             "items": [
-              "Lorsque vous dissociez une chaîne dans l’application, ses données sont supprimées sous 7 jours.",
-              "Si vous retirez l’accès chez Google, nous le constatons à la prochaine vérification et supprimons les données de la chaîne sous 30 jours.",
-              "Les données reçues de YouTube sont actualisées ou supprimées au plus tard sous 30 jours.",
-              "Lorsque vous supprimez votre compte, l’accès à toutes les chaînes est révoqué immédiatement. Les autres données sont supprimées sous 7 jours.",
-              "Les journaux techniques sont conservés le temps nécessaire à l’analyse des incidents et à la protection du service."
+              "Lorsque vous déconnectez une chaîne, sa connexion et ses jetons sont aussitôt supprimés de notre base de données de travail.",
+              "Si vous retirez l’accès sur la page Google, une vérification quotidienne le détecte, et nous supprimons les données YouTube de cette chaîne sous 7 jours.",
+              "Les données reçues de YouTube sont actualisées ou supprimées sous 30 jours.",
+              "Lorsque vous supprimez votre compte, ses données sont aussitôt supprimées de notre base de données de travail. Au même moment, l’accès est révoqué chez Google et TikTok, et le jeton Instagram est supprimé.",
+              "Les journaux techniques sont conservés le temps nécessaire à l’analyse des incidents et à la protection du service.",
+              "Les jetons sont conservés chiffrés. Les sauvegardes de la base de données servent uniquement à la reprise après une panne : 7 copies quotidiennes sur le serveur principal et, sur un second serveur, des copies quotidiennes conservées jusqu’à 30 jours et une copie mensuelle conservée jusqu’à 6 mois. Nous ne les utilisons à aucune autre fin, et les données supprimées en disparaissent à l’expiration des copies."
             ]
           },
           {
@@ -232,7 +289,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Dans Profil, choisissez « Supprimer le compte ». Les connexions aux chaînes, les vidéos en réserve, le calendrier, les réglages et l’historique sont supprimés avec le compte. Cette action est irréversible."
+            "text": "Dans Profil, choisissez « Supprimer le compte ». Les connexions aux chaînes, les vidéos en réserve, le calendrier, les réglages et l’historique sont aussitôt supprimés de notre base de données de travail avec le compte. Cette action est irréversible."
           },
           {
             "kind": "text",
