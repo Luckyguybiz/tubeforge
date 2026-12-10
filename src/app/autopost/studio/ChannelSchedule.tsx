@@ -3,7 +3,7 @@ import type { StudioLanguage } from '../market-locales';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarDays, Pause, Plus, X } from 'lucide-react';
-import { rulesKey, type Rules } from '@/lib/autopost/slots';
+import { rulesKey } from '@/lib/autopost/slots';
 import { DAY, isValidTimeZone } from '@/lib/autopost/time';
 import { platformLabel, StudioError, studioRequest, type StudioChannel } from './studio-api';
 

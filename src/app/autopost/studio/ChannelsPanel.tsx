@@ -1,7 +1,7 @@
 'use client';
 import type { StudioLanguage } from '../market-locales';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { MastodonComposer } from './MastodonComposer';
 import { forgetScheduled } from './mastodon-scheduled';

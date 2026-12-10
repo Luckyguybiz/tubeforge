@@ -51,6 +51,7 @@ vi.mock('@/stores/useLocaleStore', () => ({
           'settings.system': 'System',
           'settings.themeTitle': 'Theme',
           'topbar.referralCta': 'Earn Money',
+          'publishing.name': 'Auto Post',
         };
         return translations[key] ?? key;
       },
@@ -89,7 +90,7 @@ vi.mock('@/lib/trpc', () => {
 });
 
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { TopBar } from '@/components/layout/TopBar';
 
 describe('TopBar', () => {
@@ -103,9 +104,11 @@ describe('TopBar', () => {
     expect(breadcrumb).toBeDefined();
   });
 
-  it('renders the TF logo badge in breadcrumbs', () => {
+  it('renders the app icon in breadcrumbs', () => {
     render(<TopBar />);
-    expect(screen.getByText('TF')).toBeDefined();
+    const breadcrumb = screen.getByRole('navigation', { name: /breadcrumb/i });
+    const icon = within(breadcrumb).getByRole('img', { name: 'Auto Post' });
+    expect(icon.getAttribute('src')).toBe('/autopost/app-192.png');
   });
 
   it('renders the referral CTA button', () => {

@@ -8,6 +8,24 @@ import { accountIsEligible, canUseLegacyCode, forgetAccountEligibility, legacyAg
 import { issueCode } from '@/lib/email-code';
 import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 
+// Without a database of its own the suite below is skipped, but its imports still load, and '@/lib/env'
+// refuses to load without the production variables. Placeholders are set only for variables that are
+// missing, so a run with the real environment is unchanged.
+vi.hoisted(() => {
+  const placeholders: Record<string, string> = {
+    AUTH_SECRET: 'skipped-suite-placeholder',
+    AUTH_GOOGLE_ID: 'skipped-suite-placeholder',
+    AUTH_GOOGLE_SECRET: 'skipped-suite-placeholder',
+    DATABASE_URL: 'postgresql://placeholder:placeholder@localhost:5432/placeholder',
+    STRIPE_SECRET_KEY: 'sk_test_placeholder',
+    STRIPE_WEBHOOK_SECRET: 'whsec_placeholder',
+    STRIPE_PRICE_PRO: 'price_placeholder_pro',
+    STRIPE_PRICE_STUDIO: 'price_placeholder_studio',
+    NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
+  };
+  for (const [name, value] of Object.entries(placeholders)) process.env[name] ??= value;
+});
+
 const session = vi.hoisted(() => vi.fn());
 vi.mock('@/server/auth', () => ({ auth: session }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: async () => ({ success: true }) }));
