@@ -9,7 +9,8 @@ type DeletionAction = keyof typeof DELETION_ACTIONS;
 
 export type DeletionNetwork = (typeof DELETION_ACTIONS)[DeletionAction];
 export type MetaDeletionStatus =
-  | { state: 'found'; network: DeletionNetwork; receivedAt: Date; removed: number }
+  /** removed: grants deleted; channels: channels whose name and picture were deleted (0 for requests recorded before that). */
+  | { state: 'found'; network: DeletionNetwork; receivedAt: Date; removed: number; channels: number }
   | { state: 'not_found' }
   | { state: 'unavailable' };
 
@@ -21,7 +22,7 @@ const isDeletionAction = (action: string): action is DeletionAction => Object.ha
 /**
  * Finds the data deletion request that a confirmation code belongs to. The callbacks finish the deletion
  * in the same transaction that records the code, so a found code is a completed request. Each owner of the
- * connection gets one row with the same code and the same count of removed grants.
+ * connection gets one row with the same code and the same counts of removed grants and cleaned channels.
  */
 export async function metaDeletionStatus(code: string): Promise<MetaDeletionStatus> {
   if (!CONFIRMATION_CODE.test(code)) return { state: 'not_found' };
@@ -32,9 +33,9 @@ export async function metaDeletionStatus(code: string): Promise<MetaDeletionStat
       orderBy: { createdAt: 'asc' },
     });
     if (!row || !isDeletionAction(row.action)) return { state: 'not_found' };
-    const metadata = row.metadata;
-    const removed = metadata && typeof metadata === 'object' && !Array.isArray(metadata) && typeof metadata.removed === 'number' ? metadata.removed : 0;
-    return { state: 'found', network: DELETION_ACTIONS[row.action], receivedAt: row.createdAt, removed };
+    const metadata = row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata) ? row.metadata : {};
+    const count = (value: unknown) => typeof value === 'number' ? value : 0;
+    return { state: 'found', network: DELETION_ACTIONS[row.action], receivedAt: row.createdAt, removed: count(metadata.removed), channels: count(metadata.channels) };
   } catch {
     return { state: 'unavailable' };
   }

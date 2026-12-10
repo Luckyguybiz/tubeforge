@@ -181,7 +181,7 @@
           },
           {
             "kind": "text",
-            "text": "Les jetons d’accès sont chiffrés sur notre serveur. Si vous retirez l’app dans Threads, la connexion cesse de fonctionner et nous l’enregistrons. Si vous demandez à Meta de supprimer vos données de Threads ou d’Instagram, nous supprimons les jetons enregistrés de cette connexion et transmettons à Meta un code de confirmation. Vous pouvez vérifier ce code sur la page tubeforge.co/delete-account. La section suivante explique comment retirer l’accès sur chaque réseau."
+            "text": "Les jetons d’accès sont chiffrés sur notre serveur. Si vous retirez l’app dans Threads, la connexion cesse de fonctionner et nous l’enregistrons. Si vous demandez à Meta de supprimer vos données de Threads ou d’Instagram, nous supprimons l’accès enregistré pour ce compte, ainsi que son nom et sa photo de profil, et transmettons à Meta un code de confirmation. Vous pouvez vérifier ce code sur la page tubeforge.co/delete-account. La chaîne reste dans votre liste, déconnectée, avec votre calendrier, jusqu’à ce que vous la supprimiez. La section suivante explique comment retirer l’accès sur chaque réseau."
           },
           {
             "kind": "text",

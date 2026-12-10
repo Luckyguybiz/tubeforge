@@ -19,20 +19,28 @@ export function deletionStatusText(status: MetaDeletionStatus, language: Languag
     body: ru ? 'Сейчас не получается проверить код. Попробуйте позже или напишите нам.' : 'We cannot check this code right now. Try again later or write to us.',
   };
   const date = day(status.receivedAt, language);
-  if (status.network === 'instagram') return {
-    title: ru ? 'Удаление данных Instagram выполнено' : 'Instagram data deletion completed',
-    body: status.removed === 0
-      ? (ru ? `Запрос от Meta получен ${date}. Доступа к этому аккаунту Instagram у нас не было, удалять было нечего.`
-        : `We received this request from Meta on ${date}. We had no access stored for this Instagram account, so there was nothing to delete.`)
-      : (ru ? `Запрос от Meta получен ${date}. Мы удалили сохранённый токен доступа этого аккаунта Instagram, и канал теперь требует нового входа. Название, изображение и расписание канала остаются в вашем аккаунте, пока вы не отключите канал или не удалите аккаунт.`
-        : `We received this request from Meta on ${date}. We deleted the Instagram access token we stored for this account, and the channel now needs a new sign-in. The channel name, picture and schedule stay in your account until you disconnect the channel or delete the account.`),
-  };
+  const instagram = status.network === 'instagram';
+  const access = ru
+    ? (instagram ? 'сохранённый доступ к этому аккаунту Instagram' : 'сохранённый доступ к этому профилю Threads')
+    : (instagram ? 'the Instagram access we stored for this account' : 'the Threads access we stored for this profile');
+  const none = ru
+    ? (instagram ? 'Доступа к этому аккаунту Instagram у нас не было' : 'Доступа к этому профилю Threads у нас не было')
+    : (instagram ? 'We had no access stored for this Instagram account' : 'We had no access stored for this Threads profile');
+  const profile = instagram ? 'the account name and picture' : 'the profile name and picture';
+  // A cleaned channel lost what Meta told us about the account; the channel itself and the person's schedule stay.
+  const cleaned = status.channels > 0;
+  const result = ru
+    ? (status.removed > 0 ? `Мы удалили ${access}${cleaned ? ' вместе с его названием и изображением' : ''}.`
+      : cleaned ? `${none}, а его название и изображение мы удалили.` : `${none}, удалять было нечего.`)
+    : (status.removed > 0 ? `We deleted ${access}${cleaned ? ', along with ' + profile : ''}.`
+      : cleaned ? `${none}, and we deleted ${profile}.` : `${none}, so there was nothing to delete.`);
+  const stays = !cleaned ? ''
+    : ru ? ' Канал остаётся в списке как отключённый, с вашим расписанием, пока вы его не удалите.'
+      : ' The channel stays in your list as disconnected, with your own schedule, until you remove it.';
   return {
-    title: ru ? 'Удаление данных Threads выполнено' : 'Threads data deletion completed',
-    body: status.removed === 0
-      ? (ru ? `Запрос от Meta получен ${date}. Доступа к этому профилю Threads у нас не было, удалять было нечего.`
-        : `We received this request from Meta on ${date}. We had no access stored for this Threads profile, so there was nothing to delete.`)
-      : (ru ? `Запрос от Meta получен ${date}. Мы удалили сохранённый доступ к этому профилю Threads.`
-        : `We received this request from Meta on ${date}. We deleted the Threads access we stored for this profile.`),
+    title: instagram
+      ? (ru ? 'Удаление данных Instagram выполнено' : 'Instagram data deletion completed')
+      : (ru ? 'Удаление данных Threads выполнено' : 'Threads data deletion completed'),
+    body: (ru ? `Запрос от Meta получен ${date}. ` : `We received this request from Meta on ${date}. `) + result + stays,
   };
 }

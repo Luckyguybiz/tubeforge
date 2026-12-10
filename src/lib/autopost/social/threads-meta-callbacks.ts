@@ -58,7 +58,11 @@ export async function threadsUninstall(req: Request) {
   return NextResponse.json({ received: true });
 }
 
-/** The person asked Meta to delete their data: remove the stored Threads grant and answer with a code they can quote to support. */
+/**
+ * The person asked Meta to delete their data: remove the stored Threads grant and what Threads told us about the profile
+ * (name, picture), and answer with a code they can quote to support. The channel stays, marked as needing a new sign-in,
+ * with the person's own schedule and videos, until they remove it.
+ */
 export async function threadsDataDeletion(req: Request) {
   const signed = await signedUser(req);
   if (!signed) return invalid();
@@ -67,8 +71,10 @@ export async function threadsDataDeletion(req: Request) {
   await db.$transaction(async tx => {
     const grants = await tx.account.findMany({ where: { provider: 'autopost_threads', providerAccountId: target }, select: { id: true, userId: true } });
     if (grants.length) await tx.account.deleteMany({ where: { id: { in: grants.map(g => g.id) } } });
+    const cleaned = await tx.channel.updateMany({ where: { id: target, platform: 'THREADS' }, data: { title: 'Threads account', thumbnail: null, subscribers: 0 } });
+    if (cleaned.count) await tx.autopostChannel.updateMany({ where: { channelId: target, connectionLostAt: null }, data: { connectionLostAt: new Date() } });
     const owners = grants.length ? grants.map(g => g.userId) : [null];
-    await tx.auditLog.createMany({ data: owners.map(owner => audit(req, 'autopost.threads.data_deletion', target, owner, { confirmation: code, removed: grants.length })) });
+    await tx.auditLog.createMany({ data: owners.map(owner => audit(req, 'autopost.threads.data_deletion', target, owner, { confirmation: code, removed: grants.length, channels: cleaned.count })) });
   });
   return NextResponse.json({ url: 'https://tubeforge.co/delete-account?confirmation=' + code, confirmation_code: code });
 }

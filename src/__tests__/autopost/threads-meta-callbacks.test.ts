@@ -2,10 +2,14 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() }));
+const m = vi.hoisted(() => ({ findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn(), profileUpdate: vi.fn(), channelUpdate: vi.fn(), outside: vi.fn() }));
 vi.mock('@/server/db', () => {
-  const tx = { account: { findMany: m.findMany, deleteMany: m.deleteMany }, auditLog: { createMany: m.createMany } };
-  return { db: { ...tx, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } };
+  const tx = {
+    account: { findMany: m.findMany, deleteMany: m.deleteMany }, auditLog: { createMany: m.createMany },
+    channel: { updateMany: m.profileUpdate }, autopostChannel: { updateMany: m.channelUpdate },
+  };
+  // Channel rows change only inside the deletion transaction: the client outside it has spies that must stay unused.
+  return { db: { ...tx, channel: { updateMany: m.outside }, autopostChannel: { updateMany: m.outside }, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } };
 });
 const { parseThreadsSignedRequest } = await import('@/lib/autopost/social/threads-meta-callbacks');
 const { POST: uninstall } = await import('@/app/api/v1/auth/threads/uninstall/route');
@@ -20,7 +24,7 @@ function sign(data: object, key = secret) {
 const call = (handler: (r: Request) => Promise<Response>, signed: string) =>
   handler(new Request('https://tubeforge.co/api/v1/auth/threads/x', { method: 'POST', body: new URLSearchParams({ signed_request: signed }) }));
 
-beforeEach(() => { process.env.AUTOPOST_THREADS_CLIENT_SECRET = secret; });
+beforeEach(() => { process.env.AUTOPOST_THREADS_CLIENT_SECRET = secret; m.profileUpdate.mockResolvedValue({ count: 0 }); });
 afterEach(() => { vi.clearAllMocks(); });
 
 it('accepts only requests signed with the Threads app secret', () => {
@@ -67,4 +71,31 @@ it('still confirms a deletion when nothing is stored', async () => {
 it('rejects a deletion request with a bad signature', async () => {
   expect((await call(remove, 'a.b')).status).toBe(400);
   expect(m.findMany).not.toHaveBeenCalled();
+});
+
+it('deletes the profile name and picture from Meta in the same transaction and keeps the channel, marked for reconnect', async () => {
+  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1' }]);
+  m.profileUpdate.mockResolvedValue({ count: 1 });
+  const res = await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }));
+  const body = await res.json();
+  expect(Object.keys(body).sort()).toEqual(['confirmation_code', 'url']);
+  expect(m.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['a1'] } } });
+  expect(m.profileUpdate).toHaveBeenCalledWith({ where: { id: 'threads:42', platform: 'THREADS' }, data: { title: 'Threads account', thumbnail: null, subscribers: 0 } });
+  expect(m.channelUpdate).toHaveBeenCalledWith({ where: { channelId: 'threads:42', connectionLostAt: null }, data: { connectionLostAt: expect.any(Date) } });
+  expect(m.outside).not.toHaveBeenCalled();
+  expect(m.createMany.mock.calls[0][0].data[0].metadata).toEqual({ confirmation: body.confirmation_code, removed: 1, channels: 1 });
+});
+
+it('records no cleaned channel when the profile had none', async () => {
+  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1' }]);
+  await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }));
+  expect(m.channelUpdate).not.toHaveBeenCalled();
+  expect(m.createMany.mock.calls[0][0].data[0].metadata).toMatchObject({ removed: 1, channels: 0 });
+});
+
+it('changes nothing for a deletion request with a forged signature', async () => {
+  const res = await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }, 'other'));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: 'invalid_signed_request' });
+  for (const spy of [m.findMany, m.deleteMany, m.profileUpdate, m.channelUpdate, m.createMany, m.outside]) expect(spy).not.toHaveBeenCalled();
 });

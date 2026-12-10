@@ -67,7 +67,11 @@ export async function instagramDeauthorize(req: Request) {
   return NextResponse.json({ received: true });
 }
 
-/** The person asked Meta to delete their data: the stored Instagram token is deleted and the channel needs a new sign-in. */
+/**
+ * The person asked Meta to delete their data: the stored Instagram token and what Instagram told us about the account
+ * (name, picture, follower count) are deleted. The channel stays, marked as needing a new sign-in, with the person's own
+ * schedule and videos, until they remove it.
+ */
 export async function instagramDataDeletion(req: Request) {
   const { body, contentType, parsed } = await read(req);
   await forward('deletion', body, contentType);
@@ -77,12 +81,11 @@ export async function instagramDataDeletion(req: Request) {
   const code = randomBytes(8).toString('hex');
   await db.$transaction(async tx => {
     const grants = await tx.account.findMany({ where: { provider: 'autopost_instagram', providerAccountId: id }, select: { id: true, userId: true } });
-    if (grants.length) {
-      await tx.account.deleteMany({ where: { id: { in: grants.map(g => g.id) } } });
-      await tx.autopostChannel.updateMany({ where: { channelId: id, connectionLostAt: null }, data: { connectionLostAt: new Date() } });
-    }
+    if (grants.length) await tx.account.deleteMany({ where: { id: { in: grants.map(g => g.id) } } });
+    const cleaned = await tx.channel.updateMany({ where: { id, platform: 'INSTAGRAM' }, data: { title: 'Instagram account', thumbnail: null, subscribers: 0 } });
+    if (cleaned.count) await tx.autopostChannel.updateMany({ where: { channelId: id, connectionLostAt: null }, data: { connectionLostAt: new Date() } });
     const owners = grants.length ? grants.map(g => g.userId) : [null];
-    await tx.auditLog.createMany({ data: owners.map(owner => audit(req, 'autopost.instagram.data_deletion', id, owner, { confirmation: code, removed: grants.length })) });
+    await tx.auditLog.createMany({ data: owners.map(owner => audit(req, 'autopost.instagram.data_deletion', id, owner, { confirmation: code, removed: grants.length, channels: cleaned.count })) });
   });
   return NextResponse.json({ url: 'https://tubeforge.co/delete-account?confirmation=' + code, confirmation_code: code });
 }

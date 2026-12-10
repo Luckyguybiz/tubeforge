@@ -20,7 +20,8 @@ import { documentLabels, independenceNote, marketLocales, productDocumentPath, s
 import { Composer } from '@/app/autopost/studio/Composer';
 import type { StudioChannel } from '@/app/autopost/studio/studio-api';
 import * as studioApi from '@/app/autopost/studio/studio-api';
-import { metaDeletionStatus } from '@/lib/autopost/meta-deletion-status';
+import { metaDeletionStatus, type MetaDeletionStatus } from '@/lib/autopost/meta-deletion-status';
+import { deletionStatusText } from '@/app/(legal)/delete-account/status-text';
 
 type Block = { kind: string; text?: string; items?: (string | { label: string; url: string })[] };
 type Policy = { revision: string; sections: { heading: string; blocks: Block[] }[] };
@@ -97,6 +98,30 @@ describe('privacy policy in six languages', () => {
     expect(keep[7]).toMatch(/user ID, name and username, and the ID and title of each channel/);
   });
 
+  it('says that a deletion request from Meta removes the access, name and picture and keeps the channel disconnected', () => {
+    const said: Record<StudioLanguage, string[]> = {
+      en: ['we delete the access we store for that account, along with the account name and picture, and give Meta a confirmation code',
+        'The channel stays in your list as disconnected, with your own schedule, until you remove it.'],
+      ru: ['мы удалим сохранённый доступ к этому аккаунту вместе с его названием и изображением и передадим Meta код подтверждения',
+        'Канал останется в списке как отключённый, с вашим расписанием, пока вы его не удалите.'],
+      es: ['eliminamos el acceso que guardamos para esa cuenta, junto con su nombre y su foto de perfil, y enviamos a Meta un código de confirmación',
+        'El canal sigue en tu lista como desconectado, con tu propio calendario, hasta que lo elimines.'],
+      'pt-br': ['excluímos o acesso salvo dessa conta, junto com o nome e a foto de perfil dela, e enviamos à Meta um código de confirmação',
+        'O canal continua na sua lista como desconectado, com a sua agenda, até você removê-lo.'],
+      de: ['löschen wir den gespeicherten Zugriff auf dieses Konto samt Name und Profilbild und übermitteln Meta einen Bestätigungscode',
+        'Der Kanal bleibt getrennt und mit deinem Zeitplan in deiner Liste, bis du ihn entfernst.'],
+      fr: ['nous supprimons l’accès enregistré pour ce compte, ainsi que son nom et sa photo de profil, et transmettons à Meta un code de confirmation',
+        'La chaîne reste dans votre liste, déconnectée, avec votre calendrier, jusqu’à ce que vous la supprimiez.'],
+    };
+    for (const lang of studioLanguages) {
+      const meta = policies[lang].sections[7].blocks[2].text ?? '';
+      for (const phrase of said[lang]) expect(meta, lang).toContain(phrase);
+      expect(meta, lang).toContain('tubeforge.co/delete-account');
+    }
+    expect(text(autopostPrivacy.en)).toContain('we delete the access we store for that account, along with the account name and picture, and give Meta a confirmation code you can check on the deletion page. ' + said.en[1]);
+    expect(text(autopostPrivacy.ru)).toContain(said.ru[0] + ', который можно проверить на странице удаления. ' + said.ru[1]);
+  });
+
   it('applies the same facts to the short copy on /privacy', () => {
     for (const lang of ['en', 'ru'] as const) {
       const copy = text(autopostPrivacy[lang]);
@@ -133,11 +158,36 @@ describe('deletion status of a Meta confirmation code', () => {
   const code = '0123456789abcdef';
 
   it('reads the network and the result from the audit record', async () => {
-    m.findFirst.mockResolvedValue({ action: 'autopost.instagram.data_deletion', createdAt: new Date('2026-12-09T08:00:00Z'), metadata: { confirmation: code, removed: 1 } });
-    expect(await metaDeletionStatus(code)).toEqual({ state: 'found', network: 'instagram', receivedAt: new Date('2026-12-09T08:00:00Z'), removed: 1 });
+    m.findFirst.mockResolvedValue({ action: 'autopost.instagram.data_deletion', createdAt: new Date('2026-12-09T08:00:00Z'), metadata: { confirmation: code, removed: 1, channels: 1 } });
+    expect(await metaDeletionStatus(code)).toEqual({ state: 'found', network: 'instagram', receivedAt: new Date('2026-12-09T08:00:00Z'), removed: 1, channels: 1 });
     expect(m.findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: { action: { in: ['autopost.instagram.data_deletion', 'autopost.threads.data_deletion'] }, metadata: { path: ['confirmation'], equals: code } },
     }));
+    // Requests recorded before channels were cleaned carry no channel count.
+    m.findFirst.mockResolvedValue({ action: 'autopost.threads.data_deletion', createdAt: new Date('2026-12-09T08:00:00Z'), metadata: { confirmation: code, removed: 1 } });
+    expect(await metaDeletionStatus(code)).toMatchObject({ network: 'threads', removed: 1, channels: 0 });
+  });
+
+  it('says what the request removed and that a cleaned channel stays disconnected', () => {
+    const found = (network: 'instagram' | 'threads', removed: number, channels: number): MetaDeletionStatus =>
+      ({ state: 'found', network, receivedAt: new Date('2026-12-09T08:00:00Z'), removed, channels });
+    const stays = ' The channel stays in your list as disconnected, with your own schedule, until you remove it.';
+    const on = 'We received this request from Meta on 9 December 2026. ';
+    expect(deletionStatusText(found('instagram', 1, 1), 'en').body)
+      .toBe(on + 'We deleted the Instagram access we stored for this account, along with the account name and picture.' + stays);
+    expect(deletionStatusText(found('instagram', 0, 1), 'en').body)
+      .toBe(on + 'We had no access stored for this Instagram account, and we deleted the account name and picture.' + stays);
+    expect(deletionStatusText(found('instagram', 1, 0), 'en').body).toBe(on + 'We deleted the Instagram access we stored for this account.');
+    expect(deletionStatusText(found('instagram', 0, 0), 'en').body).toBe(on + 'We had no access stored for this Instagram account, so there was nothing to delete.');
+    expect(deletionStatusText(found('threads', 1, 1), 'en').body)
+      .toBe(on + 'We deleted the Threads access we stored for this profile, along with the profile name and picture.' + stays);
+    expect(deletionStatusText(found('threads', 0, 1), 'en').body)
+      .toBe(on + 'We had no access stored for this Threads profile, and we deleted the profile name and picture.' + stays);
+    expect(deletionStatusText(found('instagram', 1, 1), 'ru').body).toMatch(
+      /^Запрос от Meta получен 9 декабря 2026.*\. Мы удалили сохранённый доступ к этому аккаунту Instagram вместе с его названием и изображением\. Канал остаётся в списке как отключённый, с вашим расписанием, пока вы его не удалите\.$/);
+    expect(deletionStatusText(found('threads', 0, 1), 'ru').body).toMatch(
+      /\. Доступа к этому профилю Threads у нас не было, а его название и изображение мы удалили\. Канал остаётся в списке как отключённый, с вашим расписанием, пока вы его не удалите\.$/);
+    expect(deletionStatusText(found('threads', 0, 0), 'ru').body).toMatch(/\. Доступа к этому профилю Threads у нас не было, удалять было нечего\.$/);
   });
 
   it('answers not found without a query for a malformed code, and unavailable when the database fails', async () => {

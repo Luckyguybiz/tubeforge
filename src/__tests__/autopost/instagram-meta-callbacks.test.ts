@@ -2,14 +2,16 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn(), channelUpdate: vi.fn() }));
+const m = vi.hoisted(() => ({ findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn(), channelUpdate: vi.fn(), profileUpdate: vi.fn(), outside: vi.fn() }));
 vi.mock('@/server/db', () => {
   const tx = {
     account: { findMany: m.findMany, deleteMany: m.deleteMany },
+    channel: { updateMany: m.profileUpdate },
     autopostChannel: { updateMany: m.channelUpdate },
     auditLog: { createMany: m.createMany },
   };
-  return { db: { ...tx, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } };
+  // Channel rows change only inside the deletion transaction: the client outside it has a spy that must stay unused.
+  return { db: { ...tx, channel: { updateMany: m.outside }, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } };
 });
 const fetchMock = vi.fn();
 const { POST: deauthorize, GET: ping } = await import('@/app/api/v1/auth/instagram/deauthorize/route');
@@ -27,6 +29,7 @@ const call = (handler: (r: Request) => Promise<Response>, signed: string) =>
 beforeEach(() => {
   process.env.AUTOPOST_INSTAGRAM_APP_SECRET = secret;
   fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
+  m.profileUpdate.mockResolvedValue({ count: 0 });
   vi.stubGlobal('fetch', fetchMock);
 });
 afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); });
@@ -77,4 +80,37 @@ it('still answers Meta when Lucky Team is down', async () => {
   fetchMock.mockRejectedValue(new Error('down'));
   m.findMany.mockResolvedValue([]);
   expect((await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '9' }))).status).toBe(200);
+});
+
+it('deletes the account name and picture from Meta in the same transaction and keeps the channel, marked for reconnect', async () => {
+  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1' }]);
+  m.profileUpdate.mockResolvedValue({ count: 1 });
+  const res = await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }));
+  const body = await res.json();
+  expect(Object.keys(body).sort()).toEqual(['confirmation_code', 'url']);
+  expect(m.profileUpdate).toHaveBeenCalledWith({ where: { id: 'ig:42', platform: 'INSTAGRAM' }, data: { title: 'Instagram account', thumbnail: null, subscribers: 0 } });
+  expect(m.channelUpdate).toHaveBeenCalledWith({ where: { channelId: 'ig:42', connectionLostAt: null }, data: { connectionLostAt: expect.any(Date) } });
+  expect(m.outside).not.toHaveBeenCalled();
+  expect(m.createMany.mock.calls[0][0].data[0].metadata).toEqual({ confirmation: body.confirmation_code, removed: 1, channels: 1 });
+});
+
+it('clears the profile of a channel whose token is already gone, and records no channel when there is none', async () => {
+  m.findMany.mockResolvedValue([]);
+  m.profileUpdate.mockResolvedValueOnce({ count: 1 });
+  await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }));
+  expect(m.profileUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'ig:42', platform: 'INSTAGRAM' } }));
+  expect(m.createMany.mock.calls[0][0].data[0].metadata).toMatchObject({ removed: 0, channels: 1 });
+  vi.clearAllMocks();
+  m.findMany.mockResolvedValue([]);
+  m.profileUpdate.mockResolvedValue({ count: 0 });
+  await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '7' }));
+  expect(m.channelUpdate).not.toHaveBeenCalled();
+  expect(m.createMany.mock.calls[0][0].data[0].metadata).toMatchObject({ removed: 0, channels: 0 });
+});
+
+it('changes nothing for a deletion request with a forged signature', async () => {
+  const res = await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }, 'other'));
+  expect(res.status).toBe(400);
+  expect(await res.json()).toEqual({ error: 'invalid_signed_request' });
+  for (const spy of [m.findMany, m.deleteMany, m.profileUpdate, m.channelUpdate, m.createMany, m.outside]) expect(spy).not.toHaveBeenCalled();
 });

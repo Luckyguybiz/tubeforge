@@ -181,7 +181,7 @@
           },
           {
             "kind": "text",
-            "text": "Access tokens are encrypted on our server. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data from Threads or Instagram, we delete the access tokens we store for that connection and give Meta a confirmation code. You can check the code on the tubeforge.co/delete-account page. The next section explains how to remove access on each network."
+            "text": "Access tokens are encrypted on our server. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data from Threads or Instagram, we delete the access we store for that account, along with the account name and picture, and give Meta a confirmation code. You can check the code on the tubeforge.co/delete-account page. The channel stays in your list as disconnected, with your own schedule, until you remove it. The next section explains how to remove access on each network."
           },
           {
             "kind": "text",

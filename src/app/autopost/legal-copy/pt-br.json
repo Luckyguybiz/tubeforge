@@ -181,7 +181,7 @@
           },
           {
             "kind": "text",
-            "text": "Os tokens de acesso são criptografados no nosso servidor. Se você remover o app no Threads, a conexão deixa de funcionar e registramos isso. Se você pedir à Meta para excluir seus dados do Threads ou do Instagram, excluímos os tokens salvos dessa conexão e enviamos à Meta um código de confirmação. Você pode consultar o código na página tubeforge.co/delete-account. A próxima seção explica como remover o acesso em cada rede."
+            "text": "Os tokens de acesso são criptografados no nosso servidor. Se você remover o app no Threads, a conexão deixa de funcionar e registramos isso. Se você pedir à Meta para excluir seus dados do Threads ou do Instagram, excluímos o acesso salvo dessa conta, junto com o nome e a foto de perfil dela, e enviamos à Meta um código de confirmação. Você pode consultar o código na página tubeforge.co/delete-account. O canal continua na sua lista como desconectado, com a sua agenda, até você removê-lo. A próxima seção explica como remover o acesso em cada rede."
           },
           {
             "kind": "text",

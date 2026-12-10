@@ -181,7 +181,7 @@
           },
           {
             "kind": "text",
-            "text": "Zugriffstoken werden auf unserem Server verschlüsselt. Entfernst du die App in Threads, funktioniert die Verbindung nicht mehr und wir protokollieren das. Bittest du Meta um Löschung deiner Daten aus Threads oder Instagram, löschen wir die gespeicherten Token dieser Verbindung und übermitteln Meta einen Bestätigungscode. Den Code kannst du auf der Seite tubeforge.co/delete-account prüfen. Wie du den Zugriff in jedem Netzwerk entfernst, steht im nächsten Abschnitt."
+            "text": "Zugriffstoken werden auf unserem Server verschlüsselt. Entfernst du die App in Threads, funktioniert die Verbindung nicht mehr und wir protokollieren das. Bittest du Meta um Löschung deiner Daten aus Threads oder Instagram, löschen wir den gespeicherten Zugriff auf dieses Konto samt Name und Profilbild und übermitteln Meta einen Bestätigungscode. Den Code kannst du auf der Seite tubeforge.co/delete-account prüfen. Der Kanal bleibt getrennt und mit deinem Zeitplan in deiner Liste, bis du ihn entfernst. Wie du den Zugriff in jedem Netzwerk entfernst, steht im nächsten Abschnitt."
           },
           {
             "kind": "text",
