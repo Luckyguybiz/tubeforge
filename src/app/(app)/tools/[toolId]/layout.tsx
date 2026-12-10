@@ -55,17 +55,9 @@ const TOOL_META: Record<string, { name: string; description: string }> = {
     name: 'Fake Texts Generator',
     description: 'Create realistic text message conversation screenshots for storytelling and content creation.',
   },
-  'youtube-downloader': {
-    name: 'Video Inspector',
-    description: 'View YouTube video info — title, statistics, tags, and description structure. Download thumbnails for inspiration.',
-  },
   'video-inspector': {
     name: 'Video Inspector',
-    description: 'View YouTube video info — title, statistics, tags, and description structure. Download thumbnails for inspiration.',
-  },
-  'tiktok-downloader': {
-    name: 'TikTok Downloader',
-    description: 'Download TikTok videos without watermarks in high quality for cross-platform content repurposing.',
+    description: 'Look up the public details of a YouTube video through the YouTube Data API: title, view, like and comment counts, tags and description.',
   },
   'audio-balancer': {
     name: 'Audio Balancer',

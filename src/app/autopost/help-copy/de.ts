@@ -14,7 +14,7 @@ export const de: HelpCopy = {
   },
   general: [
     'Du verbindest Konten im Studio: Kanäle, dann das gewünschte Netzwerk. Das Netzwerk öffnet sein eigenes Anmeldefenster, und verbunden wird das Konto, bei dem du dort angemeldet bist. Wenn du mehrere Konten verwaltest, prüfe vor dem Weitermachen, welches gerade aktiv ist.',
-    'Einige Netzwerke verbindest du in der Handy-App. Telegram lässt sich im Studio und in der App verbinden. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber und LINE verbindest du nur in der App: Öffne dort den Tab Kanäle und wähle das Netzwerk. Die jeweilige Anleitung sagt das gleich am Anfang.',
+    'Einige Netzwerke verbindest du in der Handy-App. Telegram lässt sich im Studio und in der App verbinden. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE und VK verbindest du nur in der App: Öffne dort den Tab Kanäle und wähle das Netzwerk. Die jeweilige Anleitung sagt das gleich am Anfang.',
     'Der kostenlose Tarif enthält 3 verbundene Kanäle. Ist er voll, zeigt das Studio: Dein Tarif hat keinen Platz für einen weiteren Kanal. Trenne einen Kanal oder wähle unter Tarife einen größeren Tarif.',
     'Videos können MP4, MOV oder WebM sein, bis zu 2 GB. Danach gelten die Grenzen des jeweiligen Netzwerks, die du in seiner Anleitung findest.',
     'Ein geplanter Zeitpunkt muss mindestens 15 Minuten in der Zukunft liegen. Nächster freier Termin nutzt den Zeitplan des Kanals, den du mit Zeitplan bearbeiten festlegst.',
@@ -30,7 +30,7 @@ export const de: HelpCopy = {
       ],
       steps: [
         'Öffne im Studio Kanäle und wähle YouTube (oder Weiteren hinzufügen, wenn du schon einen Kanal hast).',
-        'Melde dich mit Google an und wähle den Kanal, den du nutzen willst.',
+        'Melde dich mit Google an und wähle den Kanal, den du nutzen willst. Auf den Google-Seiten heißt die App TubeForge: Das ist der Dienst hinter Auto Post Scheduler.',
         'Erlaube beide angefragten Berechtigungen: deine YouTube-Videos verwalten und dein YouTube-Konto ansehen. Ohne sie können wir weder hochladen noch den Kanal anzeigen.',
         'Du kommst zurück ins Studio, und der Kanal erscheint unter Meine Kanäle mit dem Status Verbunden.',
       ],
@@ -46,7 +46,7 @@ export const de: HelpCopy = {
         { problem: 'Ein Video ist wegen des Tageslimits auf den nächsten Termin gerückt.', fix: 'YouTube begrenzt, wie viele Uploads Apps pro Tag machen dürfen. Das Studio behält das Video und veröffentlicht es im nächsten freien Termin.' },
       ],
       disconnect: [
-        'Kanäle, Trennen neben dem Kanal. Den Zugriff kannst du auch in deinem Google-Konto entziehen, im Bereich Sicherheit unter den Apps von Drittanbietern mit Kontozugriff (security.google.com/settings/security/permissions).',
+        'Kanäle, Trennen neben dem Kanal. Den Zugriff kannst du auch in deinem Google-Konto entziehen, im Bereich Sicherheit unter den Apps von Drittanbietern mit Kontozugriff (security.google.com/settings/security/permissions), dort heißt die App TubeForge.',
       ],
     },
     instagram: {
@@ -126,6 +126,7 @@ export const de: HelpCopy = {
       summary: 'Poste Videos auf deinem Bluesky-Konto.',
       need: [
         'Ein Bluesky-Konto. Konten auf anderen Servern funktionieren auch: Du brauchst dein vollständiges Handle, zum Beispiel name.example.com.',
+        'Die Regeln von Bluesky verlangen, bezahlte, gesponserte oder werbliche Beiträge klar als solche zu kennzeichnen, zum Beispiel im Text.',
       ],
       steps: [
         'Öffne im Studio Kanäle und wähle Bluesky. Für ein Konto auf einem anderen Server öffne Bluesky-Konto auf einem anderen Server? und gib dein Handle ein.',
@@ -194,12 +195,43 @@ export const de: HelpCopy = {
         'Kanäle, Trennen neben dem Profil. Du kannst die App auch in LinkedIn auf der Seite der erlaubten Dienste entfernen: linkedin.com/psettings/permitted-services.',
       ],
     },
+    pinterest: {
+      name: 'Pinterest',
+      summary: 'Videos als Pins auf einer öffentlichen Pinnwand deines Pinterest-Unternehmenskontos veröffentlichen.',
+      need: [
+        'Ein Pinterest-Unternehmenskonto. Pinterest gibt Apps wie unserer keinen Zugriff auf die Pinnwände persönlicher Konten, verbinde also ein Unternehmenskonto. Es ist kostenlos, und du kannst in den Pinterest-Einstellungen dazu wechseln.',
+        'Mindestens eine öffentliche Pinnwand. Der Pin mit dem Video erscheint auf der Pinnwand, die du für jedes Video wählst, und die Liste zeigt nur öffentliche Pinnwände.',
+        'Pinterest lässt sich im Web-Studio und in der Handy-App verbinden. Diese Anleitung folgt dem Studio, in dem du für jedes Video die Pinnwand wählst.',
+      ],
+      steps: [
+        'Öffne im Studio Kanäle und wähle Pinterest.',
+        'Melde dich im geöffneten Fenster bei Pinterest an und erlaube den Zugriff. Wir erhalten deine Konto-ID, deinen Nutzernamen und dein Profilbild und lesen deine Pinnwände, damit du für jedes Video eine wählen kannst.',
+        'Du kehrst ins Studio zurück und das Profil erscheint unter Meine Kanäle.',
+      ],
+      check: [
+        'Unter Meine Kanäle steht das Profil, mit dem du dich bei Pinterest angemeldet hast.',
+        'Wenn du ein Video hinzufügst, zeigt das Formular deine öffentlichen Pinnwände. Wähle eine und bestätige, dass ein Pin mit diesem Video darauf veröffentlicht wird.',
+        'Nach dem Veröffentlichen steht im Verlauf ein Link zum Pin.',
+      ],
+      errors: [
+        { problem: 'Dein Pinterest-Profil hat keine öffentliche Pinnwand. Erstelle eine auf Pinterest und verbinde dich erneut.', fix: 'Pins landen nur auf öffentlichen Pinnwänden, geheime zählen nicht. Erstelle auf Pinterest eine öffentliche Pinnwand oder mache eine bestehende öffentlich und wähle dann unter Kanäle erneut Pinterest.' },
+        { problem: 'Kanal nicht verbunden. Prüfe die Kontoberechtigungen und versuche es erneut.', fix: 'Eine bekannte Ursache: Das Pinterest-Konto ist ein persönliches Konto. Wandle es in den Pinterest-Einstellungen in ein Unternehmenskonto um und verbinde es erneut. Prüfe auch, ob du im Pinterest-Fenster den Zugriff erlaubt hast.' },
+        { problem: 'Pinterest akzeptiert MP4- und MOV-Videos von 4 Sekunden bis 15 Minuten.', fix: 'Das Formular lässt keine andere Datei durch. Exportiere das Video als MP4, kürze es auf diese Grenzen und wähle es erneut.' },
+        { problem: 'Kürze die Beschreibung für diese Plattform.', fix: 'Pinterest erlaubt 500 Zeichen in der Beschreibung und 100 im Titel, getrennt gezählt. Der Zähler unter dem Text zeigt, wie viele übrig sind.' },
+        { problem: 'Verbinde das Pinterest-Profil erneut.', fix: 'Das Studio konnte deine Pinnwände mit dem aktuellen Zugriff nicht laden, zum Beispiel weil die App in den Pinterest-Einstellungen entfernt wurde. Klicke unter Meine Kanäle neben dem Profil auf Erneut verbinden und melde dich wieder an.' },
+      ],
+      disconnect: [
+        'Kanäle, Trennen neben dem Profil. Das Studio löscht seinen Zugriff auf das Profil und die dafür geplanten Videos. Bereits veröffentlichte Pins bleiben auf Pinterest.',
+        'Pinterest kann die App danach weiter in deinem Konto anzeigen. Um sie auch dort zu entfernen, öffne die Pinterest-Einstellungen und den Bereich Sicherheit, in dem die verbundenen Apps stehen.',
+      ],
+    },
     mastodon: {
       name: 'Mastodon',
       summary: 'Videos mit Text für dein Konto auf mastodon.social planen.',
       need: [
         'Ein Konto auf mastodon.social. Konten auf anderen Mastodon-Servern verbindet das Studio nicht.',
         'Ein Video in MP4, MOV oder WebM bis 2 GB. mastodon.social hat zusätzlich eigene Grenzen für Größe und Format von Videos.',
+        'Die Handy-App verbindet auch Konten auf anderen Mastodon-Servern und veröffentlicht jedes Video aus der App als Öffentlich. Halte dich an die Regeln des Servers, auf dem dein Konto liegt.',
         'Halte dich an die Regeln des Servers mastodon.social, kennzeichne KI-generierte Medien und nenne die Urheber fremder Inhalte.',
       ],
       steps: [
@@ -225,6 +257,37 @@ export const de: HelpCopy = {
       disconnect: [
         'Kanäle, Trennen neben dem Konto im Bereich Mastodon. Das Studio beendet zuerst seinen Zugriff auf mastodon.social und entfernt das Konto erst danach aus der Liste.',
         'Das Trennen sagt bereits geplante Videos nicht ab. Soll ein Video nicht erscheinen, sage es vor dem Trennen ab.',
+      ],
+    },
+    vimeo: {
+      name: 'Vimeo',
+      summary: 'Videos direkt aus dem Studio in dein Vimeo-Konto hochladen und festlegen, wer sie ansehen darf.',
+      need: [
+        'Ein Vimeo-Konto. Uploads belegen seinen Speicherplatz und sein wöchentliches Upload-Kontingent, beides legt dein Vimeo-Tarif fest.',
+        'Ein Video im Format MP4, MOV oder M4V bis 2 GB.',
+        'Vimeo funktioniert nur im Web-Studio, und das Video erscheint, sobald du es veröffentlichst: Das Studio plant keine Vimeo-Uploads.',
+      ],
+      steps: [
+        'Öffne im Studio Kanäle und scrolle zum Vimeo-Block unter den Netzwerken. Klicke auf Verbinden.',
+        'Melde dich im geöffneten Fenster bei Vimeo an und erlaube den Zugriff. Wir erhalten deine Konto-ID, deinen Namen und ein Zugriffstoken für Uploads.',
+        'Du kehrst ins Studio zurück und das Konto erscheint im Vimeo-Block mit seiner Nummer, zum Beispiel Vimeo · #12345.',
+      ],
+      check: [
+        'Öffne unter dem Konto Video veröffentlichen, wähle die Datei und gib einen Titel mit bis zu 128 Zeichen und auf Wunsch eine Beschreibung mit bis zu 5000 Zeichen ein.',
+        'Wähle unter Wer darf es ansehen Alle, Alle mit dem Link oder Nur ich, klicke auf Video vorbereiten, sieh dir die Zusammenfassung des Studios an und klicke auf Auf Vimeo veröffentlichen.',
+        'Das Studio meldet, dass das Video hochgeladen ist, und zeigt Auf Vimeo öffnen. Der Link funktioniert, sobald Vimeo die Verarbeitung beendet hat, meist nach einigen Minuten.',
+      ],
+      errors: [
+        { problem: 'Wähle ein Video im Format MP4, MOV oder M4V bis 2 GB.', fix: 'Exportiere das Video in einem dieser Formate oder komprimiere es auf unter 2 GB und wähle es erneut.' },
+        { problem: 'In deinem Vimeo-Konto ist kein Speicherplatz oder kein wöchentliches Upload-Kontingent mehr frei.', fix: 'Beides legt dein Vimeo-Tarif fest. Gib auf Vimeo Speicher frei, warte auf das neue Wochenkontingent oder wechsle in einen größeren Tarif.' },
+        { problem: 'Dein Vimeo-Tarif erlaubt keine Videos, die nur über den Link sichtbar sind. Wähle eine andere Option.', fix: 'Alle mit dem Link gibt es nicht in jedem Vimeo-Tarif. Wähle Alle oder Nur ich und bereite das Video erneut vor.' },
+        { problem: 'Vimeo hat den Upload nicht bestätigt. Prüfe deine Videos auf Vimeo, bevor du es erneut versuchst.', fix: 'Das Video ist womöglich trotzdem bei Vimeo angekommen. Öffne deine Videos auf Vimeo: Ist es da, veröffentliche es nicht noch einmal, sonst entsteht eine Kopie.' },
+        { problem: 'Zu viele Versuche. Versuche es in ein paar Minuten erneut.', fix: 'Das Studio begrenzt, wie oft ein Konto Videos vorbereitet und veröffentlicht. Warte ein paar Minuten und klicke erneut.' },
+        { problem: 'Verbinde Vimeo erneut.', fix: 'Vimeo akzeptiert den Zugriff des Studios nicht mehr, zum Beispiel weil die App in den Vimeo-Einstellungen entfernt wurde. Klicke neben dem Konto auf Vom Studio trennen, dann auf Verbinden, und melde dich wieder an.' },
+      ],
+      disconnect: [
+        'Klicke im Vimeo-Block neben dem Konto auf Vom Studio trennen und bestätige. Das Studio löscht sein Zugriffstoken. Veröffentlichte Videos bleiben auf Vimeo.',
+        'Vimeo zeigt die App danach weiter in deinem Konto an. Entfernen kannst du sie unter vimeo.com/settings/apps; dorthin führt auch der Link Zugriff bei Vimeo verwalten unter dem Block, solange das Konto verbunden ist.',
       ],
     },
     ...deAppGuides,

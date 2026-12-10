@@ -3,7 +3,7 @@
 import { use } from 'react';
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { TOOL_COMPONENTS, TOOL_IDS, AVAILABLE_TOOL_IDS } from '@/views/Tools';
@@ -68,6 +68,11 @@ function ComingSoon({ toolId: _toolId }: { toolId: string }) {
 
 export default function ToolPage({ params }: Props) {
   const { toolId } = use(params);
+
+  // Multi-Publisher only kept a local list in the browser. Publishing to networks lives in Auto Post.
+  if (toolId === 'multi-publisher') {
+    redirect('/autopost');
+  }
 
   if (!TOOL_IDS.includes(toolId)) {
     notFound();

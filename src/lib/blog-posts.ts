@@ -359,7 +359,7 @@ const ORIGINAL_POSTS: BlogPost[] = [
 <li><strong>Video editing:</strong> CapCut leads in short-form video editing. Huge library of effects, transitions, and templates. TubeForge focuses on YouTube content with support for long-form videos.</li>
 <li><strong>Subtitles:</strong> CapCut offers automatic subtitles with trendy styles. TubeForge Subtitle Editor provides more accurate transcription in 50+ languages and more export options.</li>
 <li><strong>Platform:</strong> CapCut is a desktop and mobile app. TubeForge is fully browser-based, works on any device without installation.</li>
-<li><strong>Analytics:</strong> CapCut has no analytics. TubeForge offers a full analytics dashboard for YouTube and TikTok.</li>
+<li><strong>Analytics:</strong> CapCut has no analytics. TubeForge shows the analytics of your own YouTube channel.</li>
 </ul>
 <blockquote>Verdict: CapCut is the best choice for TikTok content. TubeForge is for YouTube creators who need a comprehensive toolkit.</blockquote>
 

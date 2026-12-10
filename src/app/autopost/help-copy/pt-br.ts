@@ -14,7 +14,7 @@ export const ptBr: HelpCopy = {
   },
   general: [
     'Você conecta as contas no estúdio: Canais e, em seguida, a rede desejada. A rede abre a própria janela de login, e a conta em que você estiver logado ali é a que será conectada. Se você gerencia várias contas, confira qual está ativa antes de continuar.',
-    'Algumas redes são conectadas no app do celular. O Telegram pode ser conectado no estúdio e no app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber e LINE são conectados só no app: abra a aba Canais e escolha a rede. O guia de cada uma avisa isso logo no início.',
+    'Algumas redes são conectadas no app do celular. O Telegram pode ser conectado no estúdio e no app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE e VK são conectados só no app: abra a aba Canais e escolha a rede. O guia de cada uma avisa isso logo no início.',
     'O plano gratuito inclui 3 canais conectados. Quando ele enche, o estúdio avisa: Seu plano não tem espaço para outro canal. Desconecte um canal ou escolha um plano maior em Planos.',
     'Os vídeos podem ser MP4, MOV ou WebM, de até 2 GB. Depois, cada rede aplica os próprios limites, que estão no guia dela.',
     'O horário agendado precisa estar a pelo menos 15 minutos de distância. Próximo horário livre usa a agenda do canal que você define em Editar agenda.',
@@ -30,7 +30,7 @@ export const ptBr: HelpCopy = {
       ],
       steps: [
         'No estúdio, abra Canais e escolha YouTube (ou Adicionar outro, se você já tiver um canal).',
-        'Faça login com o Google e escolha o canal que quer usar.',
+        'Faça login com o Google e escolha o canal que quer usar. Nas telas do Google o app aparece como TubeForge, o serviço por trás do Auto Post Scheduler.',
         'Permita os dois acessos solicitados: gerenciar seus vídeos do YouTube e ver sua conta do YouTube. Sem eles, não conseguimos enviar vídeos nem mostrar o canal.',
         'Você volta ao estúdio e o canal aparece em Meus canais com o status Conectado.',
       ],
@@ -46,7 +46,7 @@ export const ptBr: HelpCopy = {
         { problem: 'Um vídeo passou para o próximo horário por causa do limite diário.', fix: 'O YouTube limita quantos envios os aplicativos podem fazer por dia. O estúdio guarda o vídeo e o publica no próximo horário livre.' },
       ],
       disconnect: [
-        'Canais, Desconectar ao lado do canal. Você também pode remover o acesso na sua conta do Google, na seção de segurança, em apps de terceiros com acesso à conta (security.google.com/settings/security/permissions).',
+        'Canais, Desconectar ao lado do canal. Você também pode remover o acesso na sua conta do Google, na seção de segurança, em apps de terceiros com acesso à conta (security.google.com/settings/security/permissions), onde o app aparece como TubeForge.',
       ],
     },
     instagram: {
@@ -126,6 +126,7 @@ export const ptBr: HelpCopy = {
       summary: 'Publique vídeos na sua conta do Bluesky.',
       need: [
         'Uma conta do Bluesky. Contas em outros servidores também funcionam: você precisa do usuário completo, por exemplo name.example.com.',
+        'As regras do Bluesky pedem que você deixe claro quando um post é pago, patrocinado ou promocional, por exemplo no texto.',
       ],
       steps: [
         'No estúdio, abra Canais e escolha Bluesky. Para uma conta em outro servidor, abra Conta do Bluesky em outro servidor? e informe seu usuário.',
@@ -194,12 +195,43 @@ export const ptBr: HelpCopy = {
         'Canais, Desconectar ao lado do perfil. Você também pode remover o app no LinkedIn, na página de serviços permitidos: linkedin.com/psettings/permitted-services.',
       ],
     },
+    pinterest: {
+      name: 'Pinterest',
+      summary: 'Publique vídeos como Pins em uma pasta pública da sua conta comercial do Pinterest.',
+      need: [
+        'Uma conta comercial do Pinterest. O Pinterest não abre as pastas de contas pessoais para apps como o nosso, então conecte uma conta comercial. Ela é gratuita, e você pode mudar para ela nas configurações do Pinterest.',
+        'Pelo menos uma pasta pública. O Pin com o vídeo vai para a pasta que você escolhe para cada vídeo, e a lista mostra só pastas públicas.',
+        'O Pinterest é conectado no estúdio web e no app do celular. Este guia segue o estúdio, onde você escolhe a pasta para cada vídeo.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e escolha Pinterest.',
+        'Entre no Pinterest na janela que abrir e permita o acesso. Recebemos o ID da sua conta, o nome de usuário e a foto do perfil, e lemos as suas pastas para que você escolha uma para cada vídeo.',
+        'Você volta ao estúdio e o perfil aparece em Meus canais.',
+      ],
+      check: [
+        'O perfil em Meus canais é o mesmo em que você entrou no Pinterest.',
+        'Ao adicionar um vídeo, o formulário mostra as suas pastas públicas. Escolha uma e confirme que um Pin com este vídeo será publicado nela.',
+        'Depois da publicação, o Histórico mostra um link para o Pin.',
+      ],
+      errors: [
+        { problem: 'Seu perfil do Pinterest não tem nenhuma pasta pública. Crie uma no Pinterest e conecte novamente.', fix: 'Os Pins só vão para pastas públicas; as secretas não servem. Crie uma pasta pública ou torne pública uma que você já tem no Pinterest e escolha Pinterest em Canais de novo.' },
+        { problem: 'O canal não foi conectado. Confira as permissões da conta e tente novamente.', fix: 'Uma causa conhecida: a conta do Pinterest é pessoal. Mude para uma conta comercial nas configurações do Pinterest e conecte de novo. Confira também se você permitiu o acesso na janela do Pinterest.' },
+        { problem: 'O Pinterest aceita vídeos MP4 e MOV de 4 segundos a 15 minutos.', fix: 'O formulário não aceita outro arquivo. Exporte o vídeo em MP4, corte até esses limites e escolha de novo.' },
+        { problem: 'Encurte a descrição para esta plataforma.', fix: 'O Pinterest permite 500 caracteres na descrição e 100 no título, contados separadamente. O contador abaixo do texto mostra quantos restam.' },
+        { problem: 'Reconecte o perfil do Pinterest.', fix: 'O estúdio não conseguiu carregar as suas pastas com o acesso atual, por exemplo porque o app foi removido nas configurações do Pinterest. Toque em Reconectar ao lado do perfil em Meus canais e entre de novo.' },
+      ],
+      disconnect: [
+        'Canais, Desconectar ao lado do perfil. O estúdio apaga o acesso ao perfil e os vídeos agendados para ele. Os Pins já publicados continuam no Pinterest.',
+        'O Pinterest pode continuar mostrando o app na sua conta. Para removê-lo lá também, abra as configurações do Pinterest e a seção Segurança, onde ficam os apps conectados.',
+      ],
+    },
     mastodon: {
       name: 'Mastodon',
       summary: 'Agende vídeos com texto na sua conta do mastodon.social.',
       need: [
         'Uma conta no mastodon.social. O estúdio não conecta contas de outros servidores do Mastodon.',
         'Um vídeo em MP4, MOV ou WebM de até 2 GB. O mastodon.social também tem os próprios limites de tamanho e formato de vídeo.',
+        'O app do celular também conecta contas de outros servidores do Mastodon e publica cada vídeo do app para Todos. Siga as regras do servidor em que a sua conta está.',
         'Siga as regras do servidor mastodon.social, identifique as mídias geradas por IA e dê crédito ao conteúdo de outras pessoas.',
       ],
       steps: [
@@ -225,6 +257,37 @@ export const ptBr: HelpCopy = {
       disconnect: [
         'Canais, Desconectar ao lado da conta na seção Mastodon. O estúdio primeiro encerra o próprio acesso no mastodon.social e só depois remove a conta da lista.',
         'Desconectar não cancela os vídeos já agendados. Se um vídeo não deve ser publicado, cancele antes de desconectar.',
+      ],
+    },
+    vimeo: {
+      name: 'Vimeo',
+      summary: 'Envie um vídeo para a sua conta do Vimeo direto do estúdio e escolha quem pode assistir.',
+      need: [
+        'Uma conta do Vimeo. Os envios usam o espaço dela e a cota semanal de envios, e o seu plano do Vimeo define os dois limites.',
+        'Um vídeo MP4, MOV ou M4V de até 2 GB.',
+        'O Vimeo funciona só no estúdio web, e o vídeo sai assim que você publica: o estúdio não agenda envios para o Vimeo.',
+      ],
+      steps: [
+        'No estúdio, abra Canais e role até o bloco do Vimeo, abaixo das redes. Toque em Conectar.',
+        'Entre no Vimeo na janela que abrir e permita o acesso. Recebemos o ID da sua conta, o seu nome e um token de acesso para os envios.',
+        'Você volta ao estúdio e a conta aparece no bloco do Vimeo com o número dela, por exemplo Vimeo · #12345.',
+      ],
+      check: [
+        'Abaixo da conta, abra Publicar um vídeo, escolha o arquivo, escreva um título de até 128 caracteres e, se quiser, uma descrição de até 5000.',
+        'Em Quem pode assistir, escolha Todos, Quem tiver o link ou Só eu, toque em Preparar vídeo, confira o resumo que o estúdio mostra e toque em Publicar no Vimeo.',
+        'O estúdio avisa que o vídeo foi enviado e mostra Abrir no Vimeo. O link funciona quando o Vimeo termina o processamento, geralmente em alguns minutos.',
+      ],
+      errors: [
+        { problem: 'Escolha um vídeo MP4, MOV ou M4V de até 2 GB.', fix: 'Exporte o vídeo em um desses formatos ou comprima para menos de 2 GB e escolha de novo.' },
+        { problem: 'Sua conta do Vimeo está sem espaço ou sem cota semanal de envios.', fix: 'O seu plano do Vimeo define os dois limites. Libere espaço no Vimeo, espere a cota semanal renovar ou mude para um plano maior.' },
+        { problem: 'Seu plano do Vimeo não permite vídeos acessíveis só por link. Escolha outra opção.', fix: 'A opção Quem tiver o link não existe em todos os planos do Vimeo. Escolha Todos ou Só eu e prepare o vídeo de novo.' },
+        { problem: 'O Vimeo não confirmou o envio. Confira seus vídeos no Vimeo antes de tentar novamente.', fix: 'O vídeo pode ter chegado ao Vimeo mesmo assim. Abra os seus vídeos no Vimeo: se ele estiver lá, não publique de novo, senão vai surgir uma cópia.' },
+        { problem: 'Muitas tentativas. Tente novamente em alguns minutos.', fix: 'O estúdio limita a frequência com que uma conta prepara e publica vídeos. Espere alguns minutos e toque no botão de novo.' },
+        { problem: 'Reconecte o Vimeo.', fix: 'O Vimeo não aceita mais o acesso do estúdio, por exemplo porque o app foi removido nas configurações do Vimeo. Toque em Desconectar do estúdio ao lado da conta, depois em Conectar, e entre de novo.' },
+      ],
+      disconnect: [
+        'No bloco do Vimeo, toque em Desconectar do estúdio ao lado da conta e confirme. O estúdio apaga o token de acesso. Os vídeos publicados continuam no Vimeo.',
+        'Depois disso, o Vimeo continua mostrando o app na sua conta. Você pode removê-lo em vimeo.com/settings/apps; o link Gerenciar acesso no Vimeo, abaixo do bloco, leva até lá enquanto a conta está conectada.',
       ],
     },
     ...ptBrAppGuides,

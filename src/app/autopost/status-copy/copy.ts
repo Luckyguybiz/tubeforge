@@ -21,11 +21,11 @@ export interface StatusCopy {
   delivery: { day: string; week: string; line: string; clean: string; some: string; share: string; note: string };
   notices: string;
   tiktokWeb: string;
-  /** TikTok is closed in the phone app too: the audit is still running. */
+  /** TikTok is closed in the phone app too. Neutral wording: no review or approval by the network is mentioned. */
   tiktokPending: string;
   /** "{name}" is replaced with the network name; shown on a guide while the network is closed to the public. */
   closedGuide: string;
-  /** "{names}" is replaced with the list of networks that wait for approval. */
+  /** "{names}" is replaced with the list of networks that are not open to everyone yet. */
   reviewWaiting: string;
   changelogTitle: string;
   changelogMeta: string;
@@ -56,10 +56,10 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       note: 'Publishing results come from our queue. We count every post that reached the network and every post that failed, including failures on the account side, such as lost access or a file over the network limit. A percentage appears once a period has at least {count} posts.',
     },
     notices: 'Notices',
-    tiktokWeb: 'TikTok sign-in on the website opens once TikTok approves our web access. You can connect TikTok in the phone app now.',
-    tiktokPending: 'TikTok is still reviewing our app. It opens in the phone app and on the website as soon as the approval arrives.',
-    closedGuide: '{name} is not open to everyone yet: we are waiting for the platform to approve our access. This guide applies once it opens.',
-    reviewWaiting: 'Waiting for approval from the network itself: {names}.',
+    tiktokWeb: 'TikTok sign-in on the website is not open yet. You can connect TikTok in the phone app now.',
+    tiktokPending: 'TikTok is not open to everyone yet. This guide applies once it opens in the phone app and on the website.',
+    closedGuide: '{name} is not open to everyone yet. This guide applies once it opens.',
+    reviewWaiting: 'Not open to everyone yet: {names}.',
     changelogTitle: "What's new",
     changelogMeta: 'New features and fixes in Auto Post Scheduler, newest first.',
     changelogLead: 'New features and fixes, newest first.',
@@ -87,10 +87,10 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       note: 'Результаты публикаций берутся из нашей очереди. Считаем каждую публикацию, которая дошла до соцсети, и каждую, которая не вышла, включая сбои на стороне аккаунта: потерянный доступ или файл больше предела соцсети. Проценты показываем, когда за период набралось не меньше {count} публикаций.',
     },
     notices: 'Объявления',
-    tiktokWeb: 'Вход в TikTok на сайте откроется, когда TikTok одобрит веб-доступ. В приложении TikTok подключается уже сейчас.',
-    tiktokPending: 'TikTok ещё проверяет наше приложение. Откроем TikTok в приложении и на сайте, как только придёт одобрение.',
-    closedGuide: 'Сеть {name} пока открыта не всем: ждём, когда площадка одобрит наш доступ. Инструкция пригодится, когда сеть откроется.',
-    reviewWaiting: 'Ждут одобрения самой соцсети: {names}.',
+    tiktokWeb: 'Вход в TikTok на сайте пока не открыт. В приложении TikTok подключается уже сейчас.',
+    tiktokPending: 'TikTok пока открыт не всем. Инструкция пригодится, когда он откроется в приложении и на сайте.',
+    closedGuide: 'Сеть {name} пока открыта не всем. Инструкция пригодится, когда сеть откроется.',
+    reviewWaiting: 'Пока открыты не всем: {names}.',
     changelogTitle: 'Что нового',
     changelogMeta: 'Новые функции и исправления Автопостинга видео, сначала свежие.',
     changelogLead: 'Новые функции и исправления, сначала свежие.',
@@ -118,10 +118,10 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       note: 'Los resultados de publicación salen de nuestra cola. Contamos cada publicación que llegó a la red y cada una que falló, incluidos los fallos del lado de la cuenta, como un acceso perdido o un archivo que supera el límite de la red. El porcentaje aparece cuando un periodo reúne al menos {count} publicaciones.',
     },
     notices: 'Avisos',
-    tiktokWeb: 'El inicio de sesión de TikTok en el sitio se abrirá cuando TikTok apruebe nuestro acceso web. Ya puedes conectar TikTok en la app móvil.',
-    tiktokPending: 'TikTok todavía está revisando nuestra app. Se abrirá en la app móvil y en el sitio en cuanto llegue la aprobación.',
-    closedGuide: '{name} todavía no está abierto para todos: esperamos a que la plataforma apruebe nuestro acceso. Esta guía servirá cuando se abra.',
-    reviewWaiting: 'Esperan la aprobación de la propia red: {names}.',
+    tiktokWeb: 'El inicio de sesión de TikTok en el sitio todavía no está disponible. Ya puedes conectar TikTok en la app móvil.',
+    tiktokPending: 'TikTok todavía no está disponible para todos. Esta guía servirá cuando se abra en la app móvil y en el sitio.',
+    closedGuide: '{name} todavía no está abierto para todos. Esta guía servirá cuando se abra.',
+    reviewWaiting: 'Todavía no disponibles para todos: {names}.',
     changelogTitle: 'Novedades',
     changelogMeta: 'Nuevas funciones y correcciones de Auto Post Scheduler, primero las más recientes.',
     changelogLead: 'Nuevas funciones y correcciones, primero las más recientes.',
@@ -149,10 +149,10 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       note: 'Os resultados de publicação vêm da nossa fila. Contamos cada publicação que chegou à rede e cada uma que falhou, incluindo falhas do lado da conta, como acesso perdido ou arquivo acima do limite da rede. A porcentagem aparece quando o período tem pelo menos {count} publicações.',
     },
     notices: 'Avisos',
-    tiktokWeb: 'O login do TikTok no site abre quando o TikTok aprovar nosso acesso web. Você já pode conectar o TikTok no app do celular.',
-    tiktokPending: 'O TikTok ainda está analisando nosso app. Ele abre no app do celular e no site assim que a aprovação chegar.',
-    closedGuide: '{name} ainda não está aberto para todos: aguardamos a plataforma aprovar nosso acesso. Este guia vale assim que abrir.',
-    reviewWaiting: 'Aguardando a aprovação da própria rede: {names}.',
+    tiktokWeb: 'O login do TikTok no site ainda não está disponível. Você já pode conectar o TikTok no app do celular.',
+    tiktokPending: 'O TikTok ainda não está disponível para todos. Este guia vale assim que ele abrir no app do celular e no site.',
+    closedGuide: '{name} ainda não está aberto para todos. Este guia vale assim que abrir.',
+    reviewWaiting: 'Ainda não disponíveis para todos: {names}.',
     changelogTitle: 'Novidades',
     changelogMeta: 'Novos recursos e correções do Auto Post Scheduler, os mais recentes primeiro.',
     changelogLead: 'Novos recursos e correções, os mais recentes primeiro.',
@@ -180,10 +180,10 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       note: 'Die Ergebnisse stammen aus unserer Warteschlange. Wir zählen jeden Beitrag, der das Netzwerk erreicht hat, und jeden fehlgeschlagenen, auch Fehler auf Kontoseite wie ein verlorener Zugang oder eine Datei über dem Limit des Netzwerks. Ein Prozentwert erscheint, sobald ein Zeitraum mindestens {count} Beiträge hat.',
     },
     notices: 'Hinweise',
-    tiktokWeb: 'Die TikTok-Anmeldung auf der Website öffnet, sobald TikTok unseren Webzugang freigibt. In der Handy-App kannst du TikTok schon jetzt verbinden.',
-    tiktokPending: 'TikTok prüft unsere App noch. Sobald die Freigabe da ist, öffnen wir TikTok in der Handy-App und auf der Website.',
-    closedGuide: '{name} ist noch nicht für alle offen: Wir warten auf die Freigabe der Plattform. Diese Anleitung gilt, sobald es so weit ist.',
-    reviewWaiting: 'Warten auf die Freigabe durch das Netzwerk selbst: {names}.',
+    tiktokWeb: 'Die TikTok-Anmeldung auf der Website ist noch nicht verfügbar. In der Handy-App kannst du TikTok schon jetzt verbinden.',
+    tiktokPending: 'TikTok ist noch nicht für alle verfügbar. Diese Anleitung gilt, sobald es in der Handy-App und auf der Website offen ist.',
+    closedGuide: '{name} ist noch nicht für alle offen. Diese Anleitung gilt, sobald es so weit ist.',
+    reviewWaiting: 'Noch nicht für alle verfügbar: {names}.',
     changelogTitle: 'Neuigkeiten',
     changelogMeta: 'Neue Funktionen und Korrekturen in Auto Post Scheduler, die neuesten zuerst.',
     changelogLead: 'Neue Funktionen und Korrekturen, die neuesten zuerst.',
@@ -211,10 +211,10 @@ export const statusCopy: Record<StudioLanguage, StatusCopy> = {
       note: "Les résultats viennent de notre file de publication. Nous comptons chaque publication arrivée sur le réseau et chaque échec, y compris les échecs côté compte, comme un accès perdu ou un fichier au-delà de la limite du réseau. Un pourcentage apparaît dès qu'une période compte au moins {count} publications.",
     },
     notices: 'Annonces',
-    tiktokWeb: "La connexion TikTok sur le site ouvrira quand TikTok aura approuvé notre accès web. Vous pouvez déjà connecter TikTok dans l'appli mobile.",
-    tiktokPending: "TikTok examine encore notre appli. La connexion ouvrira dans l'appli mobile et sur le site dès que l'approbation arrivera.",
-    closedGuide: "{name} n'est pas encore ouvert à tous : nous attendons que la plateforme approuve notre accès. Ce guide servira dès l'ouverture.",
-    reviewWaiting: "En attente de l'approbation du réseau lui-même : {names}.",
+    tiktokWeb: "La connexion TikTok sur le site n'est pas encore disponible. Vous pouvez déjà connecter TikTok dans l'appli mobile.",
+    tiktokPending: "TikTok n'est pas encore disponible pour tous. Ce guide servira dès son ouverture dans l'appli mobile et sur le site.",
+    closedGuide: "{name} n'est pas encore ouvert à tous. Ce guide servira dès l'ouverture.",
+    reviewWaiting: 'Pas encore disponibles pour tous : {names}.',
     changelogTitle: 'Nouveautés',
     changelogMeta: "Nouvelles fonctions et corrections d'Auto Post Scheduler, les plus récentes d'abord.",
     changelogLead: 'Nouvelles fonctions et corrections, les plus récentes d’abord.',

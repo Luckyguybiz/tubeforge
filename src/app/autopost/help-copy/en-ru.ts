@@ -2,9 +2,9 @@ import { enAppGuides } from './app-networks/en';
 import { ruAppGuides } from './app-networks/ru';
 
 /** Networks the web studio connects. Mastodon is a block of its own there, for accounts on mastodon.social. */
-export type StudioHelpNetwork = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin' | 'mastodon';
+export type StudioHelpNetwork = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin' | 'pinterest' | 'mastodon' | 'vimeo';
 /** Networks that connect in the phone app. Telegram is the only one of them the web studio connects too. */
-export type AppHelpNetwork = 'telegram' | 'x' | 'tumblr' | 'discord' | 'wordpress' | 'blogger' | 'ghost' | 'misskey' | 'pixelfed' | 'viber' | 'line';
+export type AppHelpNetwork = 'telegram' | 'x' | 'tumblr' | 'discord' | 'wordpress' | 'blogger' | 'ghost' | 'misskey' | 'pixelfed' | 'viber' | 'line' | 'vk';
 export type HelpNetwork = StudioHelpNetwork | AppHelpNetwork;
 export type HelpGuide = {
   name: string; summary: string;
@@ -32,7 +32,7 @@ export const en: HelpCopy = {
   },
   general: [
     'You connect accounts in the studio: Channels, then the network you want. The network opens its own sign-in window, and the account you are signed in to there is the one that gets connected. If you manage several accounts, check which one is active before you continue.',
-    'Some networks connect in the phone app. Telegram connects both in the studio and in the app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber and LINE connect only in the app: open the Channels tab there and choose the network. Their guides say so at the top.',
+    'Some networks connect in the phone app. Telegram connects both in the studio and in the app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE and VK connect only in the app: open the Channels tab there and choose the network. Their guides say so at the top.',
     'The Free plan includes 3 connected channels. When it is full the studio says: Your plan has no room for another channel. Disconnect a channel you no longer use or choose a larger plan in Plans.',
     'Videos can be MP4, MOV or WebM, up to 2 GB. Each network then applies its own limits, listed in its guide.',
     'A scheduled time must be at least 15 minutes away. Next available slot uses the channel schedule you set with Edit schedule.',
@@ -48,7 +48,7 @@ export const en: HelpCopy = {
       ],
       steps: [
         'In the studio open Channels and choose YouTube (or Add another if you already have one).',
-        'Sign in with Google and pick the channel you want to use.',
+        'Sign in with Google and pick the channel you want to use. On the Google screens the app appears as TubeForge, the service behind Auto Post Scheduler.',
         'Allow both requested permissions: managing your YouTube videos and viewing your YouTube account. Without them we cannot upload or show the channel.',
         'You return to the studio and the channel appears in My channels with the status Connected.',
       ],
@@ -64,7 +64,7 @@ export const en: HelpCopy = {
         { problem: 'A video moved to the next slot because of the daily limit.', fix: 'YouTube limits how many uploads apps can make per day. The studio keeps the video and publishes it in the next free slot.' },
       ],
       disconnect: [
-        'Channels, Disconnect next to the channel. You can also remove access in your Google Account under Third-party apps with account access (security.google.com/settings/security/permissions).',
+        'Channels, Disconnect next to the channel. You can also remove access in your Google Account under Third-party apps with account access (security.google.com/settings/security/permissions), where the app is listed as TubeForge.',
       ],
     },
     instagram: {
@@ -144,6 +144,7 @@ export const en: HelpCopy = {
       summary: 'Post videos to your Bluesky account.',
       need: [
         'A Bluesky account. Accounts on other servers work too: you need your full handle, for example name.example.com.',
+        'Bluesky rules ask you to say clearly when a post is paid, sponsored or promotional, for example in the text.',
       ],
       steps: [
         'In the studio open Channels and choose Bluesky. For an account on another server, open Bluesky account on another server and enter your handle.',
@@ -212,12 +213,43 @@ export const en: HelpCopy = {
         'Channels, Disconnect next to the profile. You can also remove the app in LinkedIn on the Permitted services page: linkedin.com/psettings/permitted-services.',
       ],
     },
+    pinterest: {
+      name: 'Pinterest',
+      summary: 'Publish videos as Pins on a public board of your Pinterest business account.',
+      need: [
+        'A Pinterest business account. Pinterest does not open the boards of personal accounts to apps like ours, so connect a business account. It is free, and you can switch to one in your Pinterest settings.',
+        'At least one public board. The Pin with your video goes to the board you choose for each video, and the list shows public boards only.',
+        'Pinterest connects in the web studio and in the phone app. This guide follows the studio, where you choose the board for each video.',
+      ],
+      steps: [
+        'In the studio open Channels and choose Pinterest.',
+        'Sign in to Pinterest in the window that opens and allow access. We receive your account ID, username and profile picture, and we read your boards so you can choose one for each video.',
+        'You come back to the studio and the profile appears in My channels.',
+      ],
+      check: [
+        'The profile in My channels is the one you signed in to on Pinterest.',
+        'When you add a video, the form lists your public boards. Choose one and confirm that a Pin with this video will be published on it.',
+        'After publishing, History shows a link to the Pin.',
+      ],
+      errors: [
+        { problem: 'Your Pinterest profile has no public board. Create one on Pinterest, then connect again.', fix: 'Pins go only to public boards, and secret boards do not count. Create a public board or make an existing one public on Pinterest, then choose Pinterest in Channels again.' },
+        { problem: 'Channel not connected. Check the account permissions and try again.', fix: 'One known cause: the Pinterest account is a personal one. Switch it to a business account in the Pinterest settings and connect again. Also check that you allowed access in the Pinterest window.' },
+        { problem: 'Pinterest accepts MP4 and MOV videos from 4 seconds to 15 minutes long.', fix: 'The form does not let another file through. Export the video in MP4, trim it to these limits and choose it again.' },
+        { problem: 'Shorten the description for this platform.', fix: 'Pinterest allows 500 characters in the description and 100 in the title, counted separately. The counter under the text shows how many are left.' },
+        { problem: 'Reconnect the Pinterest profile.', fix: 'The studio could not load your boards with the current access, for example because the app was removed in the Pinterest settings. Press Reconnect next to the profile in My channels and sign in again.' },
+      ],
+      disconnect: [
+        'Channels, Disconnect next to the profile. The studio deletes its access to the profile and the videos scheduled for it. Pins already published stay on Pinterest.',
+        'Pinterest may keep listing the app in your account. To remove it there as well, open your Pinterest settings and the Security section, where connected apps are listed.',
+      ],
+    },
     mastodon: {
       name: 'Mastodon',
       summary: 'Schedule videos with text to your account on mastodon.social.',
       need: [
         'An account on mastodon.social. The studio does not connect accounts on other Mastodon servers.',
         'A video in MP4, MOV or WebM up to 2 GB. mastodon.social also has its own limits on video size and format.',
+        'The phone app connects accounts on other Mastodon servers as well and posts every video from the app as Public. Follow the rules of the server your account is on.',
         'Follow the mastodon.social server rules, label AI-generated media and credit content made by other people.',
       ],
       steps: [
@@ -245,6 +277,37 @@ export const en: HelpCopy = {
         'Disconnecting does not cancel videos that are already scheduled. If a video should not go out, cancel it before you disconnect.',
       ],
     },
+    vimeo: {
+      name: 'Vimeo',
+      summary: 'Upload a video to your Vimeo account straight from the studio and choose who can watch it.',
+      need: [
+        'A Vimeo account. Uploads use its storage and weekly upload quota, and your Vimeo plan sets both.',
+        'A video in MP4, MOV or M4V up to 2 GB.',
+        'Vimeo works only in the web studio, and a video goes out as soon as you publish it: the studio does not schedule Vimeo uploads.',
+      ],
+      steps: [
+        'In the studio open Channels and scroll to the Vimeo block below the networks. Press Connect.',
+        'Sign in to Vimeo in the window that opens and allow access. We receive your account ID, your name and an access token for uploads.',
+        'You come back to the studio and the account appears in the Vimeo block with its number, for example Vimeo · #12345.',
+      ],
+      check: [
+        'Under the account open Publish a video, choose the file, enter a title of up to 128 characters and, if you like, a description of up to 5000.',
+        'Under Who can watch pick Anyone, Anyone with the link or Only me, press Prepare video, look over the summary the studio shows and press Publish to Vimeo.',
+        'The studio says the video is uploaded and shows Open on Vimeo. The link works once Vimeo finishes processing, usually within a few minutes.',
+      ],
+      errors: [
+        { problem: 'Choose an MP4, MOV or M4V video up to 2 GB.', fix: 'Export the video in one of these formats or compress it below 2 GB, then choose it again.' },
+        { problem: 'Your Vimeo account is out of storage or weekly upload quota.', fix: 'Your Vimeo plan sets both limits. Free up space on Vimeo, wait for the weekly quota to renew or move to a larger plan.' },
+        { problem: 'Your Vimeo plan does not allow link-only videos. Choose another option.', fix: 'Anyone with the link is not part of every Vimeo plan. Choose Anyone or Only me and prepare the video again.' },
+        { problem: 'Vimeo did not confirm the upload. Check your Vimeo videos before trying again.', fix: 'The video may have reached Vimeo anyway. Open your videos on Vimeo: if it is there, do not publish it again, or you will get a second copy.' },
+        { problem: 'Too many attempts. Try again in a few minutes.', fix: 'The studio limits how often one account prepares and publishes videos. Wait a few minutes and press the button again.' },
+        { problem: 'Reconnect Vimeo.', fix: 'Vimeo no longer accepts the access of the studio, for example because the app was removed in the Vimeo settings. Press Disconnect from studio next to the account, then Connect, and sign in again.' },
+      ],
+      disconnect: [
+        'In the Vimeo block press Disconnect from studio next to the account and confirm. The studio deletes its access token. Published videos stay on Vimeo.',
+        'Vimeo keeps listing the app in your account after that. You can remove it at vimeo.com/settings/apps; the Manage access on Vimeo link under the block leads there while the account is connected.',
+      ],
+    },
     ...enAppGuides,
   },
 };
@@ -262,7 +325,7 @@ export const ru: HelpCopy = {
   },
   general: [
     'Аккаунты подключаются в студии: «Каналы», затем нужная сеть. Сеть открывает своё окно входа и подключает тот аккаунт, в который вы вошли в этом браузере. Если у вас несколько аккаунтов, проверьте, какой из них открыт, прежде чем продолжать.',
-    'Часть сетей подключается в приложении на телефоне. Telegram подключается и в студии, и в приложении. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber и LINE подключаются только в приложении: откройте там вкладку «Каналы» и выберите сеть. Об этом сказано в начале каждой такой инструкции.',
+    'Часть сетей подключается в приложении на телефоне. Telegram подключается и в студии, и в приложении. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE и VK подключаются только в приложении: откройте там вкладку «Каналы» и выберите сеть. Об этом сказано в начале каждой такой инструкции.',
     'На бесплатном тарифе можно подключить 3 канала. Когда места закончились, студия так и пишет. Отключите ненужный канал или выберите тариф больше в разделе «Тарифы».',
     'Видео принимаются в MP4, MOV и WebM размером до 2 ГБ. Дальше действуют ограничения самой сети, они указаны в инструкции по ней.',
     'Время публикации должно быть не раньше чем через 15 минут. «Ближайший свободный слот» берёт расписание канала, которое вы задаёте кнопкой «Настроить расписание».',
@@ -278,7 +341,7 @@ export const ru: HelpCopy = {
       ],
       steps: [
         'В студии откройте «Каналы» и выберите YouTube (или «Добавить ещё», если канал уже есть).',
-        'Войдите в Google и выберите нужный канал.',
+        'Войдите в Google и выберите нужный канал. На экранах Google приложение называется TubeForge: это сервис, на котором работает «Автопостинг видео».',
         'Разрешите оба доступа: управление роликами YouTube и просмотр аккаунта YouTube. Без них мы не сможем загружать видео и показывать канал.',
         'Вы вернётесь в студию, канал появится в разделе «Мои каналы» со статусом «Подключён».',
       ],
@@ -294,7 +357,7 @@ export const ru: HelpCopy = {
         { problem: 'Ролик перенесён на следующий слот из-за суточного лимита.', fix: 'YouTube ограничивает число загрузок через приложения в сутки. Студия сохранит ролик и опубликует его в ближайший свободный слот.' },
       ],
       disconnect: [
-        '«Каналы», кнопка «Отключить» рядом с каналом. Ещё доступ можно отозвать в аккаунте Google: «Сторонние приложения с доступом к аккаунту» (security.google.com/settings/security/permissions).',
+        '«Каналы», кнопка «Отключить» рядом с каналом. Ещё доступ можно отозвать в аккаунте Google: «Сторонние приложения с доступом к аккаунту» (security.google.com/settings/security/permissions), там приложение называется TubeForge.',
       ],
     },
     instagram: {
@@ -374,6 +437,7 @@ export const ru: HelpCopy = {
       summary: 'Публикация видео в ваш аккаунт Bluesky.',
       need: [
         'Аккаунт Bluesky. Аккаунты на других серверах тоже подходят, нужен полный адрес, например name.example.com.',
+        'Правила Bluesky требуют прямо говорить, что пост платный, спонсорский или рекламный, например в тексте поста.',
       ],
       steps: [
         'В студии откройте «Каналы» и выберите Bluesky. Для аккаунта на другом сервере раскройте «Аккаунт Bluesky на другом сервере?» и введите адрес.',
@@ -442,12 +506,43 @@ export const ru: HelpCopy = {
         '«Каналы», кнопка «Отключить» рядом с профилем. Ещё приложение можно удалить в LinkedIn на странице разрешённых сервисов: linkedin.com/psettings/permitted-services.',
       ],
     },
+    pinterest: {
+      name: 'Pinterest',
+      summary: 'Публикация видео пинами на публичную доску вашего бизнес-аккаунта Pinterest.',
+      need: [
+        'Бизнес-аккаунт Pinterest. Доски личных аккаунтов Pinterest не открывает таким приложениям, как наше, поэтому подключайте бизнес-аккаунт. Он бесплатный, перейти на него можно в настройках Pinterest.',
+        'Хотя бы одна публичная доска. Пин с видео выходит на доску, которую вы выбираете для каждого ролика, и в списке есть только публичные доски.',
+        'Pinterest подключается и в веб-студии, и в приложении на телефоне. Ниже описана студия: в ней доска выбирается для каждого ролика.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и выберите Pinterest.',
+        'Войдите в Pinterest в открывшемся окне и разрешите доступ. Мы получаем ID аккаунта, имя пользователя и фото профиля и читаем список досок, чтобы вы выбирали доску для каждого ролика.',
+        'Вы вернётесь в студию, профиль появится в «Моих каналах».',
+      ],
+      check: [
+        'В «Моих каналах» стоит тот профиль, в который вы вошли в Pinterest.',
+        'При добавлении ролика форма показывает ваши публичные доски. Выберите доску и подтвердите, что пин с этим видео будет опубликован на ней.',
+        'После публикации в «Истории» появится ссылка на пин.',
+      ],
+      errors: [
+        { problem: 'На Pinterest нет публичной доски. Создайте её на Pinterest и подключите профиль снова.', fix: 'Пины выходят только на публичные доски, секретные не подходят. Создайте публичную доску или откройте существующую в Pinterest, затем снова выберите Pinterest в «Каналах».' },
+        { problem: 'Канал не подключён. Проверьте разрешения аккаунта и повторите попытку.', fix: 'Одна из известных причин: аккаунт Pinterest личный. Переведите его в бизнес-аккаунт в настройках Pinterest и подключите снова. Ещё проверьте, что в окне Pinterest вы разрешили доступ.' },
+        { problem: 'Pinterest принимает видео MP4 и MOV от 4 секунд до 15 минут.', fix: 'Форма не пропускает другой файл. Сохраните ролик в MP4, обрежьте под эти пределы и выберите снова.' },
+        { problem: 'Сократите описание для этой площадки.', fix: 'Pinterest разрешает 500 символов в описании и 100 в названии, они считаются отдельно. Счётчик под текстом показывает остаток.' },
+        { problem: 'Подключите профиль Pinterest заново.', fix: 'Студия не смогла загрузить доски с текущим доступом, например потому что приложение удалили в настройках Pinterest. Нажмите «Подключить заново» рядом с профилем в «Моих каналах» и войдите снова.' },
+      ],
+      disconnect: [
+        '«Каналы», кнопка «Отключить» рядом с профилем. Студия удалит свой доступ к профилю и запланированные для него ролики. Уже опубликованные пины останутся в Pinterest.',
+        'Pinterest может и дальше показывать приложение в вашем аккаунте. Чтобы убрать его и там, откройте настройки Pinterest, раздел «Безопасность», где перечислены подключённые приложения.',
+      ],
+    },
     mastodon: {
       name: 'Mastodon',
       summary: 'Отложенная публикация видео с текстом в ваш аккаунт на mastodon.social.',
       need: [
         'Аккаунт на mastodon.social. Аккаунты на других серверах Mastodon студия не подключает.',
         'Видео в MP4, MOV или WebM размером до 2 ГБ. У mastodon.social есть и свои ограничения на размер и формат видео.',
+        'В приложении на телефоне можно подключить аккаунт и на другом сервере Mastodon, и ролики из приложения выходят с аудиторией «Все». Соблюдайте правила сервера, на котором ваш аккаунт.',
         'Соблюдайте правила сервера mastodon.social, помечайте медиа, созданные с помощью ИИ, и указывайте авторов чужого контента.',
       ],
       steps: [
@@ -473,6 +568,37 @@ export const ru: HelpCopy = {
       disconnect: [
         '«Каналы», кнопка «Отключить» рядом с аккаунтом в блоке Mastodon. Студия сначала завершает свой доступ на mastodon.social и только потом убирает аккаунт из списка.',
         'Отключение не отменяет уже запланированные ролики. Если ролик не должен выйти, отмените его до отключения.',
+      ],
+    },
+    vimeo: {
+      name: 'Vimeo',
+      summary: 'Загрузка видео в ваш аккаунт Vimeo прямо из студии с выбором, кто может его смотреть.',
+      need: [
+        'Аккаунт Vimeo. Загрузки расходуют его место и недельную квоту загрузок, оба лимита задаёт тариф Vimeo.',
+        'Видео MP4, MOV или M4V до 2 ГБ.',
+        'Vimeo работает только в веб-студии, и видео выходит сразу после публикации: расписания для Vimeo в студии нет.',
+      ],
+      steps: [
+        'В студии откройте «Каналы» и пролистайте до блока Vimeo под списком сетей. Нажмите «Подключить».',
+        'Войдите в Vimeo в открывшемся окне и разрешите доступ. Мы получаем ID аккаунта, имя и токен доступа для загрузок.',
+        'Вы вернётесь в студию, аккаунт появится в блоке Vimeo со своим номером, например Vimeo · #12345.',
+      ],
+      check: [
+        'Под аккаунтом откройте «Опубликовать видео», выберите файл, введите название до 128 символов и, если нужно, описание до 5000.',
+        'В поле «Кто может смотреть» выберите «Все», «По ссылке» или «Только я», нажмите «Подготовить видео», проверьте сводку, которую покажет студия, и нажмите «Опубликовать в Vimeo».',
+        'Студия сообщит, что видео загружено, и покажет ссылку «Открыть в Vimeo». Ссылка заработает, когда Vimeo закончит обработку, обычно через несколько минут.',
+      ],
+      errors: [
+        { problem: 'Выберите видео MP4, MOV или M4V до 2 ГБ.', fix: 'Сохраните ролик в одном из этих форматов или сожмите его меньше чем до 2 ГБ и выберите снова.' },
+        { problem: 'В аккаунте Vimeo закончилось место или недельная квота загрузок.', fix: 'Оба лимита задаёт тариф Vimeo. Освободите место в Vimeo, дождитесь новой недели или перейдите на тариф больше.' },
+        { problem: 'Доступ по ссылке недоступен на вашем тарифе Vimeo. Выберите другой вариант.', fix: 'Вариант «По ссылке» есть не на всех тарифах Vimeo. Выберите «Все» или «Только я» и подготовьте видео заново.' },
+        { problem: 'Vimeo не подтвердил загрузку. Проверьте свои видео в Vimeo перед новой попыткой.', fix: 'Видео могло всё же дойти до Vimeo. Откройте список своих видео: если ролик там есть, не публикуйте его снова, иначе появится копия.' },
+        { problem: 'Слишком много попыток. Попробуйте через несколько минут.', fix: 'Студия ограничивает, как часто один аккаунт готовит и публикует видео. Подождите несколько минут и нажмите кнопку снова.' },
+        { problem: 'Подключите Vimeo заново.', fix: 'Vimeo больше не принимает доступ студии, например потому что приложение удалили в настройках Vimeo. Нажмите «Отключить в студии» рядом с аккаунтом, затем «Подключить» и войдите снова.' },
+      ],
+      disconnect: [
+        'В блоке Vimeo нажмите «Отключить в студии» рядом с аккаунтом и подтвердите. Студия удалит свой токен доступа. Опубликованные видео останутся в Vimeo.',
+        'Vimeo и после этого показывает приложение в вашем аккаунте. Убрать его можно на странице vimeo.com/settings/apps, туда же ведёт ссылка «Управлять доступом в Vimeo» под блоком, пока аккаунт подключён.',
       ],
     },
     ...ruAppGuides,

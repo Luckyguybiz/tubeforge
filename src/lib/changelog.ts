@@ -55,12 +55,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     type: 'feature',
   },
   {
-    date: '2026-02-25',
-    title: 'Shorts and TikTok Analytics',
-    description: 'New dashboards for YouTube Shorts and TikTok: views, CTR, retention time. Cross-platform metric comparison.',
-    type: 'feature',
-  },
-  {
     date: '2026-02-20',
     title: 'Editor Improvements',
     description: 'Added stickers, improved canvas scaling, fixed undo/redo behavior with multiple changes.',

@@ -32,13 +32,13 @@ export const en: LandingCopy = {
     updateBody: 'These networks are already open on our server. They arrive in the iPhone app with the update that is now in Apple review.',
     soonTitle: 'Soon',
     soonReview: {
-      one: '{networks} is waiting for approval from the network itself; the code is ready.',
-      other: '{networks} are waiting for approval from the networks themselves; the code is ready.',
+      one: '{networks} is not open to everyone yet.',
+      other: '{networks} are not open to everyone yet.',
     },
     soonRest: 'The rest open once testing is done.',
     soonRestOnly: { one: 'It opens once testing is done.', other: 'They open once testing is done.' },
     soonFooter: 'When a network opens, it shows up in your channel list.',
-    soonAwaiting: 'Waiting for network approval',
+    soonAwaiting: 'Not open yet',
     soonTesting: 'In testing',
     limits: {
       title: 'File limits and conditions by network',
@@ -125,7 +125,7 @@ export const en: LandingCopy = {
   faq: {
     title: 'Questions and answers',
     tiktokQuestion: 'Can I post to TikTok and Instagram?',
-    tiktokAnswer: 'The integrations are ready and waiting for approval from TikTok and Meta. As soon as a network approves the app, it opens for everyone. Working today: {networks}.',
+    tiktokAnswer: 'Not yet: TikTok and Instagram are not open to everyone. When a network opens, it shows up in your channel list. Working today: {networks}.',
     bufferQuestion: 'How are you different from Buffer or Later?',
     bufferAnswer: 'We only do video: Shorts, vertical clips and long videos. Time slots, video batches and a status for every post.',
     bufferAnswerSingle: 'We only do video: Shorts, vertical clips and long videos. Time slots and a status for every post.',

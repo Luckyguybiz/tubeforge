@@ -9,19 +9,21 @@ import {
 } from '@/app/autopost/help-copy';
 import { landingNetworks } from '@/app/autopost/landing-networks';
 import { marketPath, productName, studioLanguages } from '@/app/autopost/market-locales';
-import { MAX_UPLOAD_BYTES } from '@/app/autopost/studio/studio-api';
+import { MAX_UPLOAD_BYTES, PINTEREST_UPLOAD_SECONDS } from '@/app/autopost/studio/studio-api';
 import { statusCopy } from '@/app/autopost/status-copy';
 import HelpRedirect from '@/app/autopost/help/page';
 import HelpGuideRedirect from '@/app/autopost/help/[network]/page';
 import sitemap from '@/app/sitemap';
 import { PLAN_LIMITS } from '@/lib/autopost/billing/plans';
-import { TUMBLR_TEXT_BLOCK_LIMIT } from '@/lib/autopost/social/caption';
+import { PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, TUMBLR_TEXT_BLOCK_LIMIT } from '@/lib/autopost/social/caption';
 import { DISCORD_TRANSCODE_SECONDS } from '@/lib/autopost/social/discord-video';
 import { DISCORD_CONTENT_LIMIT, DISCORD_FILE_BYTES } from '@/lib/autopost/social/discord-webhook';
 import { MISSKEY_TEXT_DEFAULT } from '@/lib/autopost/social/misskey-auth';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from '@/lib/autopost/social/telegram';
 import { LINE_TEXT_LIMIT, LINE_VIDEO_BYTES, VIBER_TEXT_LIMIT, VIBER_VIDEO_BYTES, VIBER_VIDEO_SECONDS } from '@/lib/autopost/social/token-limits';
 import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from '@/lib/autopost/social/tumblr-post';
+import { VIMEO_DESCRIPTION_MAX, VIMEO_TITLE_MAX } from '@/lib/autopost/social/vimeo-input';
+import { VK_DESCRIPTION_LIMIT, VK_VIDEO_TYPES } from '@/lib/autopost/social/vk-video';
 import { X_TEXT_LIMIT, X_URL_WEIGHT, X_VIDEO_SECONDS } from '@/lib/autopost/social/x-post';
 
 const dash = /[–—]/;
@@ -38,7 +40,7 @@ const openAppNetworks: Record<string, string> = {
   ...oauth('X'), AUTOPOST_X_PUBLIC: 'true', ...oauth('TUMBLR'), AUTOPOST_TUMBLR_PUBLIC: 'true', AUTOPOST_DISCORD_PUBLIC: 'true',
   ...oauth('WORDPRESS'), AUTOPOST_WORDPRESS_PUBLIC: 'true', ...oauth('BLOGGER'), AUTOPOST_BLOGGER_PUBLIC: 'true',
   AUTOPOST_GHOST_PUBLIC: 'true', AUTOPOST_MISSKEY_PUBLIC: 'true', AUTOPOST_PIXELFED_PUBLIC: 'true',
-  AUTOPOST_VIBER_PUBLIC: 'true', AUTOPOST_LINE_PUBLIC: 'true',
+  AUTOPOST_VIBER_PUBLIC: 'true', AUTOPOST_LINE_PUBLIC: 'true', AUTOPOST_VK_CLIENT_ID: '12345', AUTOPOST_VK_PUBLIC: 'true',
 };
 function useFlags(flags: Record<string, string>) {
   for (const key of Object.keys(process.env)) if (key.startsWith('AUTOPOST_') || key === 'AUTH_SECRET') vi.stubEnv(key, '');
@@ -166,7 +168,7 @@ describe('help for the phone app networks', () => {
   it('has a guide, a page and a sitemap address for every network in every language', () => {
     expect(helpNetworks).toEqual([...studioHelpNetworks, ...appHelpNetworks]);
     expect(new Set(helpNetworks).size).toBe(helpNetworks.length);
-    expect(appHelpNetworks).toEqual(['telegram', 'x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line']);
+    expect(appHelpNetworks).toEqual(['telegram', 'x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line', 'vk']);
     const pages = generateStaticParams().map(page => page.language + '/' + page.network);
     const addresses = sitemap().map(entry => entry.url);
     for (const lang of studioLanguages) for (const network of helpNetworks) {
@@ -243,9 +245,10 @@ describe('help for the phone app networks', () => {
     for (const network of appHelpNetworks) {
       const note = (await page(network)).querySelector('[data-note="network-closed"]')?.textContent;
       const name = helpCopy[lang].networks[network].name;
-      expect(note, network).toBe(helpCopy[lang].labels.appClosed.replace('{name}', name));
-      // The flag is ours, so the note does not blame a review by the platform.
-      expect(note, network).not.toBe(statusCopy[lang].closedGuide.replace('{name}', name));
+      // A network that was open says it is closed right now. VK has never been open to everyone and says only that.
+      const closed = network === 'vk' ? statusCopy[lang].closedGuide : helpCopy[lang].labels.appClosed;
+      expect(note, network).toBe(closed.replace('{name}', name));
+      if (network !== 'vk') expect(note, network).not.toBe(statusCopy[lang].closedGuide.replace('{name}', name));
       expect(note, network).not.toMatch(dash);
     }
   });
@@ -277,6 +280,8 @@ describe('help for the phone app networks', () => {
     has(text('viber'), VIBER_TEXT_LIMIT, 'viber text');
     has(text('line'), LINE_VIDEO_BYTES / 1e6, 'line size');
     has(text('line'), LINE_TEXT_LIMIT, 'line text');
+    has(text('vk'), VK_DESCRIPTION_LIMIT, 'vk description');
+    for (const type of Object.keys(VK_VIDEO_TYPES)) expect(text('vk').toLowerCase(), 'vk ' + type).toContain(type);
   });
 });
 
@@ -304,18 +309,18 @@ describe('help for Mastodon in the web studio', () => {
   }
   const guidePage = (lang: Lang) => html(HelpGuidePage({ params: Promise.resolve({ language: lang, network: 'mastodon' }) }));
 
-  it('is the eighth studio guide of 19, with a short address of its own', async () => {
-    expect(studioHelpNetworks).toEqual(['youtube', 'instagram', 'tiktok', 'facebook', 'bluesky', 'threads', 'linkedin', 'mastodon']);
-    expect(helpNetworks).toHaveLength(19);
+  it('is the ninth studio guide of 22, with a short address of its own', async () => {
+    expect(studioHelpNetworks).toEqual(['youtube', 'instagram', 'tiktok', 'facebook', 'bluesky', 'threads', 'linkedin', 'pinterest', 'mastodon', 'vimeo']);
+    expect(helpNetworks).toHaveLength(22);
     expect(connectsInStudio('mastodon')).toBe(true);
     expect(isAppHelpNetwork('mastodon')).toBe(false);
     await expect(HelpGuideRedirect({ params: Promise.resolve({ network: 'mastodon' }) })).rejects.toThrow(/NEXT_REDIRECT/);
   });
 
-  it.each(studioLanguages)('shows 19 cards on the %s index in the order of the guides', async lang => {
+  it.each(studioLanguages)('shows 22 cards on the %s index in the order of the guides', async lang => {
     const doc = await html(HelpIndex({ params: Promise.resolve({ language: lang }) }));
     const cards = [...doc.querySelectorAll('ul.grid > li > a')].map(card => card.getAttribute('href'));
-    expect(cards).toHaveLength(19);
+    expect(cards).toHaveLength(22);
     expect(cards).toEqual(helpNetworks.map(network => helpPath(lang, network)));
     expect(doc.querySelector(`a[href="${helpPath(lang, 'mastodon')}"]`)?.textContent).toContain(helpCopy[lang].networks.mastodon.summary);
   });
@@ -414,5 +419,130 @@ describe('help for Mastodon in the web studio', () => {
     expect(note).not.toBe(statusCopy[lang].closedGuide.replace('{name}', name));
     expect(note).not.toMatch(dash);
     expect(doc.querySelector('[data-note="app-testers"]')).not.toBeNull();
+  });
+});
+
+describe('help for Pinterest, Vimeo and VK', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  type Lang = (typeof studioLanguages)[number];
+  const added = ['pinterest', 'vimeo', 'vk'] as const;
+  /** Credentials in place, the public flags closed: how the three networks stand until they open to everyone. */
+  const testersOnly = { AUTH_SECRET: 'x'.repeat(40), ...oauth('PINTEREST'), ...oauth('VIMEO'), AUTOPOST_VK_CLIENT_ID: '12345' };
+  const everyone = { ...testersOnly, AUTOPOST_PINTEREST_PUBLIC: 'true', AUTOPOST_VIMEO_PUBLIC: 'true', AUTOPOST_VK_PUBLIC: 'true' };
+  const page = (lang: Lang, network: (typeof added)[number]) => html(HelpGuidePage({ params: Promise.resolve({ language: lang, network }) }));
+  const studioSource = (file: string) => readFileSync(join(process.cwd(), 'src/app/autopost/studio', file), 'utf8');
+  /** Words that would claim a review, an approval, a partnership or an official status, in the six languages. */
+  const claims = /review|approv|aprob|aprova|partner|parceir|official|oficial|offiziell|officiel|genehmig|freigabe|одобр|ревью|партн[её]р|официальн|модерац/i;
+
+  it('puts Pinterest and Vimeo where the studio lists them and VK among the phone app networks', async () => {
+    expect(studioHelpNetworks.indexOf('pinterest')).toBe(studioHelpNetworks.indexOf('linkedin') + 1);
+    expect(studioHelpNetworks.at(-1)).toBe('vimeo');
+    expect(appHelpNetworks.at(-1)).toBe('vk');
+    expect(added.map(network => connectsInStudio(network))).toEqual([true, true, false]);
+    for (const network of added) {
+      await expect(HelpGuideRedirect({ params: Promise.resolve({ network }) })).rejects.toMatchObject({ digest: expect.stringContaining('/autopost/en/help/' + network) });
+    }
+  });
+
+  it('agrees with the catalog of the landing about where each one connects', () => {
+    useFlags(everyone);
+    const live = landingNetworks().live;
+    const where = (id: string) => { const item = live.find(entry => entry.id === id); return [item?.web, item?.app]; };
+    expect(where('pinterest')).toEqual([true, true]);
+    expect(where('vimeo')).toEqual([true, false]);
+    expect(where('vk')).toEqual([false, true]);
+  });
+
+  it.each(studioLanguages)('fills every part of the three guides in %s, without dashes or claims', lang => {
+    for (const network of added) {
+      const guide = helpCopy[lang].networks[network];
+      const label = lang + ' ' + network;
+      expect(guide.name, label).toBe(helpCopy.en.networks[network].name);
+      expect(guide.steps.length, label).toBeGreaterThanOrEqual(3);
+      expect(guide.errors.length, label).toBeGreaterThanOrEqual(3);
+      const lines = guideLines(guide);
+      for (const line of lines) {
+        expect(line.trim(), label).toBe(line);
+        expect(line.length, label + ': ' + line).toBeGreaterThan(10);
+        expect(line, label).not.toMatch(dash);
+        expect(line, label).not.toMatch(/[\u00a0\u202f]|\s{2}/);
+        expect(line, label + ': ' + line).not.toMatch(claims);
+      }
+      expect(new Set(lines).size, label).toBe(lines.length);
+    }
+  });
+
+  it('keeps Russian free of the "not this, but that" turn', () => {
+    for (const network of added) for (const line of guideLines(helpCopy.ru.networks[network])) {
+      expect(line, network).not.toMatch(/(^|[\s«(])не\s[^.!?:]{0,80},\sа\s/i);
+    }
+  });
+
+  it.each(studioLanguages)('shows in %s the closed note until each network opens to everyone, then none', async lang => {
+    useFlags(testersOnly);
+    for (const network of added) {
+      const doc = await page(lang, network);
+      expect(doc.querySelector('[data-note="network-closed"]')?.textContent, network)
+        .toBe(statusCopy[lang].closedGuide.replace('{name}', helpCopy[lang].networks[network].name));
+      expect(doc.querySelectorAll('[role="note"]'), network).toHaveLength(1);
+    }
+    useFlags(everyone);
+    for (const network of added) expect((await page(lang, network)).querySelector('[role="note"]'), network).toBeNull();
+  });
+
+  it.each(studioLanguages)('quotes in %s the limits of the studio and the server', lang => {
+    const text = (network: (typeof added)[number]) => guideText(helpCopy[lang].networks[network]);
+    has(text('pinterest'), PINTEREST_TITLE_LIMIT, 'pinterest title');
+    has(text('pinterest'), PINTEREST_DESCRIPTION_LIMIT, 'pinterest description');
+    has(text('pinterest'), PINTEREST_UPLOAD_SECONDS[0], 'pinterest shortest');
+    has(text('pinterest'), PINTEREST_UPLOAD_SECONDS[1] / 60, 'pinterest longest');
+    has(text('vimeo'), VIMEO_TITLE_MAX, 'vimeo title');
+    has(text('vimeo'), VIMEO_DESCRIPTION_MAX, 'vimeo description');
+  });
+
+  it.each(studioLanguages)('explains in %s only messages the studio really shows for Pinterest and Vimeo', lang => {
+    const shown = ['Studio.tsx', 'Composer.tsx', 'PinterestBoardField.tsx', 'VimeoComposer.tsx'].map(studioSource).join('\n');
+    for (const network of ['pinterest', 'vimeo'] as const) for (const error of helpCopy[lang].networks[network].errors) {
+      expect(shown, lang + ' ' + network + ': ' + error.problem).toContain(error.problem);
+    }
+  });
+});
+
+describe('help lines the platform rules ask for', () => {
+  type Lang = (typeof studioLanguages)[number];
+  const permissions = 'security.google.com/settings/security/permissions';
+  /** The audience the phone app always posts with (visibility 'public'), in the words the studio form uses. */
+  const everyoneAudience: Record<Lang, string> = { en: 'Public', ru: '«Все»', es: 'Público', 'pt-br': 'Todos', de: 'Öffentlich', fr: 'Tout le monde' };
+  const promotional: Record<Lang, string> = { en: 'promotional', ru: 'рекламный', es: 'promocional', 'pt-br': 'promocional', de: 'werbliche', fr: 'promotionnelle' };
+  const editChannel: Record<Lang, string> = { en: 'Edit Channel', ru: '«Настроить канал»', es: 'Editar canal', 'pt-br': 'Editar canal', de: 'Kanal bearbeiten', fr: 'Modifier le salon' };
+
+  it.each(studioLanguages)('says in %s which name Google shows for YouTube and Blogger', lang => {
+    const { youtube, blogger } = helpCopy[lang].networks;
+    // The YouTube client belongs to the verified TubeForge brand; Google names it so on sign-in and in the account.
+    expect(youtube.steps.some(line => line.includes('TubeForge') && line.includes(productName(lang))), lang).toBe(true);
+    expect(youtube.disconnect.some(line => line.includes('TubeForge') && line.includes(permissions)), lang).toBe(true);
+    // Blogger has a Google project of its own: the sign-in page shows the domain, the list entry is found by its access.
+    expect(blogger.steps.some(line => line.includes('tubeforge.co') && line.includes(productName(lang))), lang).toBe(true);
+    expect(blogger.disconnect.some(line => line.includes(permissions) && line.split(permissions)[1].includes('Blogger')), lang).toBe(true);
+  });
+
+  it.each(studioLanguages)('asks in %s for the disclosures Bluesky and Mastodon expect', lang => {
+    const { bluesky, mastodon } = helpCopy[lang].networks;
+    expect(bluesky.need.some(line => line.includes(promotional[lang])), lang).toBe(true);
+    const app = mastodon.need.find(line => line.includes(everyoneAudience[lang]));
+    expect(app, lang).toBeDefined();
+    expect(mastodon.steps.join(' '), lang).toContain(everyoneAudience[lang]);
+    // The phone app really posts to Mastodon for everyone.
+    expect(readFileSync(join(process.cwd(), 'src/lib/autopost/social/mastodon-instance-delivery.ts'), 'utf8')).toContain("visibility: 'public'");
+  });
+
+  it.each(studioLanguages)('says in %s where to delete the Discord webhook and that Tumblr posts go through its API', lang => {
+    const { discord, tumblr } = helpCopy[lang].networks;
+    const last = discord.disconnect.at(-1) ?? '';
+    expect(last, lang).toContain(editChannel[lang]);
+    expect(last.match(/Webhooks|«Вебхуки»/g), lang).toHaveLength(2);
+    expect(tumblr.summary, lang).toMatch(/API/);
+    expect(tumblr.summary, lang).toContain('Tumblr');
   });
 });

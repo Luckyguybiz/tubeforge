@@ -30,9 +30,9 @@ export interface ServiceHealth {
   /** Every platform of the queue together, the closed ones included. Null when the database did not answer. */
   delivery: DeliveryHealth | null;
   networks: NetworkHealth[];
-  /** Networks closed until the network itself approves our app, in display order. */
+  /** Networks that are not open to everyone yet (the landing's review flag), in display order. */
   waiting: string[];
-  /** TikTok is public in the phone app while the web sign-in still waits for TikTok. */
+  /** TikTok is public in the phone app while the web sign-in is not open yet. */
   tiktokWebPending: boolean;
 }
 

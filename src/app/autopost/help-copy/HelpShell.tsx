@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
-import { NetworkMark } from '../NetworkMark';
+import { NetworkMark, nameOnlyNetworks } from '../NetworkMark';
 import type { HelpNetwork } from './en-ru';
 import { helpCopy, helpPath } from './index';
 import { changelogPath, statusCopy, statusPath } from '../status-copy';
@@ -18,6 +18,8 @@ export function appDownloadHref(lang: StudioLanguage) {
 }
 
 export function NetworkIcon({ network }: { network: HelpNetwork }) {
+  // A network whose brand rules restrict its logo is named by the heading next to the icon only.
+  if (nameOnlyNetworks.has(network)) return null;
   return <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f2f4f8]"><NetworkMark network={network} size={22} /></span>;
 }
 

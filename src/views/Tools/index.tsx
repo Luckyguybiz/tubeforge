@@ -24,7 +24,6 @@ const tools: Record<string, () => Promise<{ [key: string]: React.ComponentType }
   'reddit-video': () => import('./RedditVideoGenerator'),
   'fake-texts': () => import('./FakeTextsGenerator'),
   'video-inspector': () => import('./YoutubeDownloader'),
-  'tiktok-downloader': () => import('./TiktokDownloader'),
   'audio-balancer': () => import('./AudioBalancer'),
   'video-compressor': () => import('./VideoCompressor'),
   'mp3-converter': () => import('./Mp3Converter'),
@@ -35,7 +34,6 @@ const tools: Record<string, () => Promise<{ [key: string]: React.ComponentType }
   'content-planner': () => import('./ContentPlanner'),
   'video-translator': () => import('./VideoTranslator'),
   'mp4-to-gif': () => import('./Mp4ToGif'),
-  'multi-publisher': () => import('./MultiPublisher'),
 };
 
 const COMPONENT_NAMES: Record<string, string> = {
@@ -52,8 +50,7 @@ const COMPONENT_NAMES: Record<string, string> = {
   'subtitle-remover': 'SubtitleRemover',
   'reddit-video': 'RedditVideoGenerator',
   'fake-texts': 'FakeTextsGenerator',
-  'video-inspector': 'YoutubeDownloader',
-  'tiktok-downloader': 'TiktokDownloader',
+  'video-inspector': 'VideoInspector',
   'audio-balancer': 'AudioBalancer',
   'video-compressor': 'VideoCompressor',
   'mp3-converter': 'Mp3Converter',
@@ -64,7 +61,6 @@ const COMPONENT_NAMES: Record<string, string> = {
   'content-planner': 'ContentPlanner',
   'video-translator': 'VideoTranslator',
   'mp4-to-gif': 'Mp4ToGif',
-  'multi-publisher': 'MultiPublisher',
 };
 
 /**
@@ -114,5 +110,4 @@ export const AVAILABLE_TOOL_IDS = new Set([
   'image-generator',
   'video-translator',
   'mp4-to-gif',
-  'multi-publisher',
 ]);

@@ -53,8 +53,8 @@ import { ToolPageShell, ActionButton, ResultPreview } from '@/views/Tools/ToolPa
 
 describe('ToolPageShell', () => {
   const defaultProps = {
-    title: 'YouTube Downloader',
-    subtitle: 'Download videos from YouTube',
+    title: 'Video Inspector',
+    subtitle: 'Look up public video details',
     gradient: ['#ff2d55', '#ec4899'] as [string, string],
   };
 
@@ -68,7 +68,7 @@ describe('ToolPageShell', () => {
         <div>Content</div>
       </ToolPageShell>,
     );
-    expect(screen.getByText('YouTube Downloader')).toBeDefined();
+    expect(screen.getByText('Video Inspector')).toBeDefined();
   });
 
   it('renders the subtitle', () => {
@@ -77,7 +77,7 @@ describe('ToolPageShell', () => {
         <div>Content</div>
       </ToolPageShell>,
     );
-    expect(screen.getByText('Download videos from YouTube')).toBeDefined();
+    expect(screen.getByText('Look up public video details')).toBeDefined();
   });
 
   it('renders child content', () => {

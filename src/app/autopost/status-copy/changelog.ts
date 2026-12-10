@@ -7,8 +7,8 @@ export interface ChangelogEntry {
 }
 
 /**
- * Public release notes, newest first. Only what every visitor can use today goes here: a network still closed by its flag
- * or waiting for the network's own review is not announced until it opens.
+ * Public release notes, newest first. Only what every visitor can use today goes here: a network that is not open to
+ * everyone yet is not announced until it opens.
  */
 export const changelog: ChangelogEntry[] = [
   {

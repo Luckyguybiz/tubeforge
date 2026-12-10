@@ -47,13 +47,13 @@ export interface LandingCopy {
     updateTitle: string;
     updateBody: string;
     soonTitle: string;
-    /** {networks} waiting for the network's own review; plural by their number. */
+    /** {networks} that are not open to everyone yet, said without naming a reason or another company's review; plural by their number. */
     soonReview: Plural;
     soonRest: string;
-    /** Used when no closed network waits for a review; plural by the number of closed networks. */
+    /** Used when every closed network is one we are still testing; plural by the number of closed networks. */
     soonRestOnly: Plural;
     soonFooter: string;
-    /** Text label on a "Soon" item: waiting for the network to approve the app. */
+    /** Text label on a "Soon" item that is not open to everyone yet (a neutral availability label, no review claim). */
     soonAwaiting: string;
     /** Text label on a "Soon" item that we are still testing. */
     soonTesting: string;

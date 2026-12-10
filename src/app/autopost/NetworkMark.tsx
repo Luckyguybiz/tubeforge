@@ -39,6 +39,12 @@ const marks: Record<Exclude<LandingNetwork, 'instagram'>, Shape[]> = {
   lemmy: [{ d: 'M7 5h3v11h7v3H7z', fill: '#14161A', transform: 'translate(-0.6 -0.6) scale(1.05)' }],
 };
 
+/**
+ * Networks named in words only on public pages (landing, help, status): their brand rules restrict logo use in marketing
+ * without written permission (LinkedIn, VK, Telegram; Pinterest, Tumblr, Vimeo; WordPress needs Automattic's consent).
+ */
+export const nameOnlyNetworks: ReadonlySet<LandingNetwork> = new Set<LandingNetwork>(['linkedin', 'vk', 'telegram', 'pinterest', 'tumblr', 'vimeo', 'wordpress']);
+
 /** Always in the network's own colours: a mark is never greyed out or dimmed. */
 export function NetworkMark({ network, size = 24 }: { network: LandingNetwork; size?: number }) {
   if (network === 'instagram') {

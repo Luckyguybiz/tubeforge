@@ -32,14 +32,14 @@ export const es: LandingCopy = {
     updateBody: 'Estas redes ya están abiertas en nuestro servidor. Llegarán a la app de iPhone con la actualización que Apple está revisando ahora.',
     soonTitle: 'Muy pronto',
     soonReview: {
-      one: '{networks} espera la aprobación de la propia plataforma; el código ya está listo.',
-      many: '{networks} esperan la aprobación de las propias plataformas; el código ya está listo.',
-      other: '{networks} esperan la aprobación de las propias plataformas; el código ya está listo.',
+      one: '{networks} aún no está disponible para todos.',
+      many: '{networks} aún no están disponibles para todos.',
+      other: '{networks} aún no están disponibles para todos.',
     },
     soonRest: 'El resto se abrirá cuando terminen las pruebas.',
     soonRestOnly: { one: 'Se abrirá cuando terminen las pruebas.', many: 'Se abrirán cuando terminen las pruebas.', other: 'Se abrirán cuando terminen las pruebas.' },
     soonFooter: 'Cuando una red se abra, aparecerá en tu lista de canales.',
-    soonAwaiting: 'Esperando la aprobación de la red',
+    soonAwaiting: 'Aún no disponible',
     soonTesting: 'En pruebas',
     limits: {
       title: 'Límites y condiciones por red',
@@ -126,7 +126,7 @@ export const es: LandingCopy = {
   faq: {
     title: 'Preguntas frecuentes',
     tiktokQuestion: '¿Puedo publicar en TikTok e Instagram?',
-    tiktokAnswer: 'Las integraciones están listas y esperan la aprobación de TikTok y Meta. En cuanto una plataforma apruebe la app, la red se abrirá para todos. Ahora funcionan: {networks}.',
+    tiktokAnswer: 'Todavía no: TikTok e Instagram aún no están disponibles para todos. Cuando una red se abra, aparecerá en tu lista de canales. Ahora funcionan: {networks}.',
     bufferQuestion: '¿En qué os diferenciáis de Buffer o Later?',
     bufferAnswer: 'Solo hacemos vídeo: Shorts, vídeos verticales y vídeos largos. Franjas horarias, lotes de vídeos y el estado de cada publicación.',
     bufferAnswerSingle: 'Solo hacemos vídeo: Shorts, vídeos verticales y vídeos largos. Franjas horarias y el estado de cada publicación.',

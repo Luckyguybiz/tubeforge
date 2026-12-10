@@ -60,7 +60,7 @@ export const frAppGuides: Record<AppHelpNetwork, HelpGuide> = {
   },
   tumblr: {
     name: 'Tumblr',
-    summary: 'Publiez des vidéos avec du texte sur le blog principal de votre compte Tumblr.',
+    summary: 'Publiez des vidéos avec du texte sur le blog principal de votre compte Tumblr via l’API Tumblr.',
     need: [
       'L’application Auto Post Scheduler sur votre téléphone. Tumblr se connecte uniquement dans l’application : le studio web ne le propose pas.',
       'Un compte Tumblr. Les publications vont sur son blog principal, et ce blog ne doit pas être privé.',
@@ -107,7 +107,7 @@ export const frAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'Le texte ne tient pas dans un message.', fix: 'Un message Discord contient le titre et la description réunis, jusqu’à 2000 caractères. Raccourcissez le texte.' },
     ],
     disconnect: [
-      'Ouvrez la chaîne dans l’onglet Chaînes et touchez Dissocier la chaîne. Le webhook lui-même reste dans Discord : pour le fermer définitivement, supprimez-le dans Paramètres du serveur, Intégrations, Webhooks.',
+      'Ouvrez la chaîne dans l’onglet Chaînes et touchez Dissocier la chaîne. Le webhook lui-même reste dans Discord : pour le fermer définitivement, supprimez-le dans Paramètres du serveur, Intégrations, Webhooks ou dans le salon lui-même : Modifier le salon, Intégrations, Webhooks.',
     ],
   },
   wordpress: {
@@ -147,7 +147,7 @@ export const frAppGuides: Record<AppHelpNetwork, HelpGuide> = {
     ],
     steps: [
       'Dans l’application mobile, ouvrez l’onglet Chaînes et choisissez Blogger sous Connexions. Si vous ne le voyez pas, touchez Tous les réseaux.',
-      'Google ouvre sa page de connexion. Choisissez le compte propriétaire du blog et autorisez l’accès à vos blogs Blogger.',
+      'Google ouvre sa page de connexion. Choisissez le compte propriétaire du blog et autorisez l’accès à vos blogs Blogger. Sur la page de connexion Google, l’application apparaît sous le nom tubeforge.co : TubeForge est le service qui fait fonctionner Auto Post Scheduler.',
       'Vous revenez dans l’application. Une seule connexion associe tous les blogs du compte, chacun comme une chaîne à part.',
     ],
     check: [
@@ -160,7 +160,7 @@ export const frAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'La chaîne a été déconnectée', fix: 'L’accès de Google à Blogger a été retiré ou ne couvre plus vos blogs. Reconnectez Blogger et autorisez l’accès.' },
     ],
     disconnect: [
-      'Ouvrez le blog dans l’onglet Chaînes et touchez Dissocier la chaîne. Lorsque vous dissociez le dernier blog du compte, nous mettons aussi fin à l’accès chez Google. Vous pouvez également le retirer vous-même dans votre compte Google, dans la section sécurité, rubrique des applications tierces ayant accès au compte (security.google.com/settings/security/permissions).',
+      'Ouvrez le blog dans l’onglet Chaînes et touchez Dissocier la chaîne. Lorsque vous dissociez le dernier blog du compte, nous mettons aussi fin à l’accès chez Google. Vous pouvez également le retirer vous-même dans votre compte Google, dans la section sécurité, rubrique des applications tierces ayant accès au compte (security.google.com/settings/security/permissions). Dans cette liste, cherchez l’entrée dont le détail des accès mentionne Blogger.',
     ],
   },
   ghost: {
@@ -304,6 +304,34 @@ export const frAppGuides: Record<AppHelpNetwork, HelpGuide> = {
     ],
     disconnect: [
       'Ouvrez le compte dans l’onglet Chaînes et touchez Dissocier la chaîne. Le jeton lui-même reste valide dans LINE : pour qu’il cesse de fonctionner, réémettez-le dans LINE Developers.',
+    ],
+  },
+  vk: {
+    name: 'VK',
+    summary: 'Publiez des vidéos avec un titre et une description dans les vidéos de votre profil VK.',
+    need: [
+      'L’application Auto Post Scheduler sur votre téléphone. VK se connecte uniquement dans l’application : le studio web ne le propose pas.',
+      'Un compte VK ID, celui avec lequel vous vous connectez à VK. Les vidéos vont sur votre profil personnel ; les communautés ne peuvent pas être associées.',
+      'Une vidéo au format MP4, MOV, M4V ou WebM.',
+    ],
+    steps: [
+      'Dans l’application mobile, ouvrez l’onglet Chaînes et choisissez VK sous Connexions. Si vous ne le voyez pas, touchez Tous les réseaux.',
+      'VK ID ouvre sa page de connexion. Connectez-vous si on vous le demande et autorisez l’accès à votre profil et à vos vidéos. Nous recevons votre identifiant d’utilisateur, vos nom et prénom, votre photo et l’identifiant d’appareil que VK ID attribue à la connexion.',
+      'Vous revenez dans l’application et le profil apparaît dans votre liste sous votre nom.',
+    ],
+    check: [
+      'L’application affiche Chaîne connectée, et la chaîne présente dans Mes chaînes porte vos prénom et nom de VK.',
+      'La vidéo publiée apparaît dans les vidéos de votre profil, visible par tous. Aucune publication séparée n’est créée sur votre mur.',
+    ],
+    errors: [
+      { problem: 'Connexion annulée', fix: 'La fenêtre VK ID s’est fermée avant que l’accès soit autorisé. Choisissez de nouveau VK et terminez la connexion.' },
+      { problem: 'Autorisation de publication refusée', fix: 'VK ID a donné l’accès sans l’autorisation pour les vidéos. Reconnectez le compte et autorisez l’accès à vos vidéos.' },
+      { problem: 'La chaîne a été déconnectée', fix: 'VK n’accepte plus notre accès, par exemple parce que l’application a été retirée dans VK ID. Reconnectez la chaîne et la vidéo sera publiée au prochain créneau libre.' },
+      { problem: 'La description dépasse 5000 caractères', fix: 'VK autorise jusqu’à 5000 caractères dans la description d’une vidéo. Raccourcissez le texte.' },
+      { problem: 'La plateforme a refusé la vidéo', fix: 'VK n’a pas accepté le fichier. Vérifiez la durée, le format et les règles de VK, puis choisissez une autre vidéo.' },
+    ],
+    disconnect: [
+      'Ouvrez le profil dans l’onglet Chaînes et touchez Dissocier la chaîne. Il est retiré de l’application avec ses vidéos et son calendrier, et notre accès est aussi retiré dans VK ID. Ce qui est déjà publié reste sur VK.',
     ],
   },
 };

@@ -33,14 +33,14 @@ export const fr: LandingCopy = {
     updateBody: 'Ces réseaux sont déjà ouverts sur notre serveur. Ils arrivent dans l’application iPhone avec la mise à jour en cours de validation chez Apple.',
     soonTitle: 'Bientôt',
     soonReview: {
-      one: '{networks} attend la validation de la plateforme elle-même, le code est prêt.',
-      many: '{networks} attendent la validation des plateformes elles-mêmes, le code est prêt.',
-      other: '{networks} attendent la validation des plateformes elles-mêmes, le code est prêt.',
+      one: '{networks} n’est pas encore disponible pour tous.',
+      many: '{networks} ne sont pas encore disponibles pour tous.',
+      other: '{networks} ne sont pas encore disponibles pour tous.',
     },
     soonRest: 'Les autres ouvriront une fois les tests terminés.',
     soonRestOnly: { one: 'Il ouvrira une fois les tests terminés.', many: 'Ils ouvriront une fois les tests terminés.', other: 'Ils ouvriront une fois les tests terminés.' },
     soonFooter: 'Dès qu’un réseau ouvre, il apparaît dans votre liste de chaînes.',
-    soonAwaiting: 'En attente de l’accord du réseau',
+    soonAwaiting: 'Pas encore disponible',
     soonTesting: 'En test',
     limits: {
       title: 'Limites et conditions par réseau',
@@ -127,7 +127,7 @@ export const fr: LandingCopy = {
   faq: {
     title: 'Questions fréquentes',
     tiktokQuestion: 'Puis-je publier sur TikTok et Instagram ?',
-    tiktokAnswer: 'Les intégrations sont prêtes et attendent la validation de TikTok et de Meta. Dès qu’une plateforme valide l’application, le réseau s’ouvre à tous. Déjà disponibles : {networks}.',
+    tiktokAnswer: 'Pas encore : TikTok et Instagram ne sont pas encore disponibles pour tous. Dès qu’un réseau ouvre, il apparaît dans votre liste de chaînes. Déjà disponibles : {networks}.',
     bufferQuestion: 'Qu’est-ce qui vous distingue de Buffer ou de Later ?',
     bufferAnswer: 'Nous ne faisons que de la vidéo : Shorts, vidéos verticales et vidéos longues. Des créneaux, des lots de vidéos et un statut pour chaque publication.',
     bufferAnswerSingle: 'Nous ne faisons que de la vidéo : Shorts, vidéos verticales et vidéos longues. Des créneaux et un statut pour chaque publication.',

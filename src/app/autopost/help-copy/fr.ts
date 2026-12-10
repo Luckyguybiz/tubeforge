@@ -14,7 +14,7 @@ export const fr: HelpCopy = {
   },
   general: [
     'Vous associez vos comptes dans le studio : Chaînes, puis le réseau voulu. Le réseau ouvre sa propre fenêtre de connexion, et c’est le compte auquel vous y êtes connecté qui est associé. Si vous gérez plusieurs comptes, vérifiez lequel est actif avant de continuer.',
-    'Certains réseaux se connectent dans l’application mobile. Telegram s’associe dans le studio comme dans l’application. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber et LINE se connectent uniquement dans l’application : ouvrez-y l’onglet Chaînes et choisissez le réseau. Leur guide le précise dès le début.',
+    'Certains réseaux se connectent dans l’application mobile. Telegram s’associe dans le studio comme dans l’application. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE et VK se connectent uniquement dans l’application : ouvrez-y l’onglet Chaînes et choisissez le réseau. Leur guide le précise dès le début.',
     'Le forfait gratuit inclut 3 chaînes associées. Quand il est plein, le studio affiche : Votre forfait n’a plus de place pour une autre chaîne. Déconnectez une chaîne ou choisissez un forfait plus grand dans Forfaits.',
     'Les vidéos peuvent être au format MP4, MOV ou WebM, jusqu’à 2 Go. Ensuite, chaque réseau applique ses propres limites, indiquées dans son guide.',
     'L’heure programmée doit se situer au moins 15 minutes plus tard. Prochain créneau libre utilise le calendrier de la chaîne que vous définissez avec Modifier le calendrier.',
@@ -30,7 +30,7 @@ export const fr: HelpCopy = {
       ],
       steps: [
         'Dans le studio, ouvrez Chaînes et choisissez YouTube (ou Ajouter une chaîne si vous en avez déjà une).',
-        'Connectez-vous avec Google et choisissez la chaîne à utiliser.',
+        'Connectez-vous avec Google et choisissez la chaîne à utiliser. Sur les écrans de Google, l’application s’affiche sous le nom TubeForge, le service qui fait fonctionner Auto Post Scheduler.',
         'Autorisez les deux accès demandés : gérer vos vidéos YouTube et consulter votre compte YouTube. Sans eux, nous ne pouvons ni mettre en ligne de vidéos ni afficher la chaîne.',
         'Vous revenez dans le studio et la chaîne apparaît dans Mes chaînes avec le statut Connectée.',
       ],
@@ -46,7 +46,7 @@ export const fr: HelpCopy = {
         { problem: 'Une vidéo a été décalée au créneau suivant à cause de la limite quotidienne.', fix: 'YouTube limite le nombre de mises en ligne que les applications peuvent faire par jour. Le studio conserve la vidéo et la publie au prochain créneau libre.' },
       ],
       disconnect: [
-        'Chaînes, Déconnecter à côté de la chaîne. Vous pouvez aussi retirer l’accès dans votre compte Google, dans la section sécurité, rubrique des applications tierces ayant accès au compte (security.google.com/settings/security/permissions).',
+        'Chaînes, Déconnecter à côté de la chaîne. Vous pouvez aussi retirer l’accès dans votre compte Google, dans la section sécurité, rubrique des applications tierces ayant accès au compte (security.google.com/settings/security/permissions), où l’application figure sous le nom TubeForge.',
       ],
     },
     instagram: {
@@ -126,6 +126,7 @@ export const fr: HelpCopy = {
       summary: 'Publiez des vidéos sur votre compte Bluesky.',
       need: [
         'Un compte Bluesky. Les comptes sur d’autres serveurs fonctionnent aussi : il vous faut votre pseudo complet, par exemple name.example.com.',
+        'Les règles de Bluesky demandent d’indiquer clairement qu’une publication est payée, sponsorisée ou promotionnelle, par exemple dans le texte.',
       ],
       steps: [
         'Dans le studio, ouvrez Chaînes et choisissez Bluesky. Pour un compte sur un autre serveur, ouvrez Compte Bluesky sur un autre serveur ? et saisissez votre pseudo.',
@@ -194,12 +195,43 @@ export const fr: HelpCopy = {
         'Chaînes, Déconnecter à côté du profil. Vous pouvez aussi retirer l’app dans LinkedIn, sur la page des services autorisés : linkedin.com/psettings/permitted-services.',
       ],
     },
+    pinterest: {
+      name: 'Pinterest',
+      summary: 'Publiez des vidéos en épingles sur un tableau public de votre compte professionnel Pinterest.',
+      need: [
+        'Un compte professionnel Pinterest. Pinterest n’ouvre pas les tableaux des comptes personnels aux applications comme la nôtre : associez donc un compte professionnel. Il est gratuit, et vous pouvez y passer dans les paramètres de Pinterest.',
+        'Au moins un tableau public. L’épingle avec la vidéo est publiée sur le tableau que vous choisissez pour chaque vidéo, et la liste ne montre que les tableaux publics.',
+        'Pinterest s’associe dans le studio web comme dans l’application mobile. Ce guide suit le studio, où vous choisissez le tableau de chaque vidéo.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et choisissez Pinterest.',
+        'Connectez-vous à Pinterest dans la fenêtre qui s’ouvre et autorisez l’accès. Nous recevons l’identifiant de votre compte, votre nom d’utilisateur et votre photo de profil, et nous lisons vos tableaux pour que vous en choisissiez un pour chaque vidéo.',
+        'Vous revenez au studio et le profil apparaît dans Mes chaînes.',
+      ],
+      check: [
+        'Le profil affiché dans Mes chaînes est celui avec lequel vous vous êtes connecté à Pinterest.',
+        'Quand vous ajoutez une vidéo, le formulaire affiche vos tableaux publics. Choisissez-en un et confirmez qu’une épingle avec cette vidéo y sera publiée.',
+        'Après la publication, l’Historique affiche un lien vers l’épingle.',
+      ],
+      errors: [
+        { problem: 'Votre profil Pinterest n’a aucun tableau public. Créez-en un sur Pinterest, puis reconnectez-vous.', fix: 'Les épingles ne vont que sur des tableaux publics, les tableaux secrets ne comptent pas. Créez un tableau public ou rendez public un tableau existant sur Pinterest, puis choisissez de nouveau Pinterest dans Chaînes.' },
+        { problem: 'Chaîne non connectée. Vérifiez les autorisations du compte et réessayez.', fix: 'Une cause connue : le compte Pinterest est personnel. Passez-le en compte professionnel dans les paramètres de Pinterest et associez-le de nouveau. Vérifiez aussi que vous avez autorisé l’accès dans la fenêtre de Pinterest.' },
+        { problem: 'Pinterest accepte les vidéos MP4 et MOV de 4 secondes à 15 minutes.', fix: 'Le formulaire ne laisse pas passer un autre fichier. Exportez la vidéo en MP4, raccourcissez-la dans ces limites et choisissez-la à nouveau.' },
+        { problem: 'Raccourcissez la description pour cette plateforme.', fix: 'Pinterest autorise 500 caractères pour la description et 100 pour le titre, comptés séparément. Le compteur sous le texte indique combien il en reste.' },
+        { problem: 'Reconnectez le profil Pinterest.', fix: 'Le studio n’a pas pu charger vos tableaux avec l’accès actuel, par exemple parce que l’application a été retirée dans les paramètres de Pinterest. Cliquez sur Reconnecter à côté du profil dans Mes chaînes et reconnectez-vous.' },
+      ],
+      disconnect: [
+        'Chaînes, Déconnecter à côté du profil. Le studio supprime son accès au profil et les vidéos programmées pour lui. Les épingles déjà publiées restent sur Pinterest.',
+        'Pinterest peut continuer à afficher l’application dans votre compte. Pour la retirer aussi là-bas, ouvrez les paramètres de Pinterest, section Sécurité, où figurent les applications connectées.',
+      ],
+    },
     mastodon: {
       name: 'Mastodon',
       summary: 'Programmez des vidéos avec du texte sur votre compte mastodon.social.',
       need: [
         'Un compte sur mastodon.social. Le studio n’associe pas les comptes des autres serveurs Mastodon.',
         'Une vidéo en MP4, MOV ou WebM de 2 Go maximum. mastodon.social applique en plus ses propres limites de taille et de format vidéo.',
+        'L’application mobile associe aussi des comptes d’autres serveurs Mastodon et publie chaque vidéo de l’application pour Tout le monde. Respectez les règles du serveur où se trouve votre compte.',
         'Respectez les règles du serveur mastodon.social, signalez les médias générés par IA et créditez les contenus d’autres personnes.',
       ],
       steps: [
@@ -225,6 +257,37 @@ export const fr: HelpCopy = {
       disconnect: [
         'Chaînes, Déconnecter à côté du compte dans la section Mastodon. Le studio met d’abord fin à son accès sur mastodon.social, puis retire le compte de la liste.',
         'La déconnexion n’annule pas les vidéos déjà programmées. Si une vidéo ne doit pas être publiée, annulez-la avant de déconnecter le compte.',
+      ],
+    },
+    vimeo: {
+      name: 'Vimeo',
+      summary: 'Envoyez une vidéo sur votre compte Vimeo directement depuis le studio et choisissez qui peut la regarder.',
+      need: [
+        'Un compte Vimeo. Les envois utilisent son espace de stockage et son quota d’envoi hebdomadaire, deux limites fixées par votre offre Vimeo.',
+        'Une vidéo MP4, MOV ou M4V de 2 Go maximum.',
+        'Vimeo fonctionne uniquement dans le studio web, et la vidéo part dès que vous la publiez : le studio ne programme pas les envois vers Vimeo.',
+      ],
+      steps: [
+        'Dans le studio, ouvrez Chaînes et descendez jusqu’au bloc Vimeo, sous les réseaux. Cliquez sur Associer.',
+        'Connectez-vous à Vimeo dans la fenêtre qui s’ouvre et autorisez l’accès. Nous recevons l’identifiant de votre compte, votre nom et un jeton d’accès pour les envois.',
+        'Vous revenez au studio et le compte apparaît dans le bloc Vimeo avec son numéro, par exemple Vimeo · #12345.',
+      ],
+      check: [
+        'Sous le compte, ouvrez Publier une vidéo, choisissez le fichier, saisissez un titre de 128 caractères maximum et, si vous le souhaitez, une description de 5000 caractères maximum.',
+        'Sous Qui peut regarder, choisissez Tout le monde, Personnes ayant le lien ou Moi uniquement, cliquez sur Préparer la vidéo, relisez le résumé affiché par le studio et cliquez sur Publier sur Vimeo.',
+        'Le studio indique que la vidéo est envoyée et affiche Ouvrir sur Vimeo. Le lien fonctionne quand Vimeo a fini le traitement, généralement en quelques minutes.',
+      ],
+      errors: [
+        { problem: 'Choisissez une vidéo MP4, MOV ou M4V de 2 Go maximum.', fix: 'Exportez la vidéo dans l’un de ces formats ou compressez-la sous 2 Go, puis choisissez-la à nouveau.' },
+        { problem: 'Votre compte Vimeo n’a plus d’espace ou de quota d’envoi hebdomadaire.', fix: 'Votre offre Vimeo fixe ces deux limites. Libérez de l’espace sur Vimeo, attendez le renouvellement du quota hebdomadaire ou passez à une offre supérieure.' },
+        { problem: 'Votre offre Vimeo ne permet pas les vidéos accessibles uniquement par lien. Choisissez une autre option.', fix: 'L’option Personnes ayant le lien n’existe pas dans toutes les offres Vimeo. Choisissez Tout le monde ou Moi uniquement et préparez la vidéo de nouveau.' },
+        { problem: 'Vimeo n’a pas confirmé l’envoi. Vérifiez vos vidéos sur Vimeo avant de réessayer.', fix: 'La vidéo est peut-être quand même arrivée sur Vimeo. Ouvrez vos vidéos sur Vimeo : si elle y est, ne la publiez pas une seconde fois, sinon vous aurez une copie.' },
+        { problem: 'Trop de tentatives. Réessayez dans quelques minutes.', fix: 'Le studio limite la fréquence à laquelle un compte prépare et publie des vidéos. Attendez quelques minutes et cliquez de nouveau.' },
+        { problem: 'Reconnectez Vimeo.', fix: 'Vimeo n’accepte plus l’accès du studio, par exemple parce que l’application a été retirée dans les paramètres de Vimeo. Cliquez sur Déconnecter du studio à côté du compte, puis sur Associer, et reconnectez-vous.' },
+      ],
+      disconnect: [
+        'Dans le bloc Vimeo, cliquez sur Déconnecter du studio à côté du compte et confirmez. Le studio supprime son jeton d’accès. Les vidéos publiées restent sur Vimeo.',
+        'Vimeo continue ensuite d’afficher l’application dans votre compte. Vous pouvez la retirer sur vimeo.com/settings/apps ; le lien Gérer l’accès sur Vimeo, sous le bloc, y mène tant que le compte est associé.',
       ],
     },
     ...frAppGuides,

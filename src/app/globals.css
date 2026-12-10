@@ -2594,6 +2594,14 @@ html, body {
 .tf-home-tools{border-top:1px solid var(--tf-line);padding:35px 0 52px}.tf-home-tools h2{margin:0 0 17px;font-size:clamp(26px,3vw,37px);letter-spacing:-.04em}
 .tf-home-tools>a,.tf-roadmap{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:19px 0;border-bottom:1px solid var(--tf-line)}.tf-home-tools h3{font-size:19px;margin:0;font-weight:650}.tf-home-tools p{font-size:15px;margin:4px 0 0;color:#56605d}.tf-roadmap small{color:#785033;font-size:13px;text-align:right}.tf-publishing>footer{border-top:1px solid var(--tf-line);padding:22px 0 36px;font-size:13px;flex-wrap:wrap}.tf-publishing footer b{margin-right:auto}
 .tf-publishing :focus-visible{outline:3px solid #bb542c;outline-offset:4px}
+.tf-home-data{width:min(1180px,calc(100% - 64px));margin-inline:auto;border-top:1px solid var(--tf-line);padding:35px 0 40px}
+.tf-home-data h2{margin:0 0 14px;font-size:clamp(26px,3vw,37px);letter-spacing:-.04em}
+.tf-home-data p,.tf-home-data li{font-size:16px;line-height:1.6;color:#505754;max-width:70ch}.tf-home-data p{margin:0 0 14px}
+.tf-home-data ul{margin:0 0 16px;padding-left:20px;list-style:disc}.tf-home-data li{margin:0 0 6px}
+.tf-home-data .tf-home-links{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:10px 22px;margin:20px 0 0}.tf-home-data .tf-home-links li{margin:0;font-size:15px;font-weight:600;color:#202323}
+.tf-publishing .tf-home-data a{text-decoration:underline;text-underline-offset:4px}
+.tf-home-note{flex-basis:100%;margin:4px 0 0;font-size:12px;line-height:1.5;color:#6a716e}
+@media(max-width:730px){.tf-home-data{width:calc(100% - 36px);padding:24px 0 28px}.tf-home-data p,.tf-home-data li{font-size:15px}}
 @media(max-width:730px){.tf-publishing>header,.tf-cover,.tf-home-tools,.tf-publishing>footer{width:calc(100% - 36px)}.tf-publishing>header{height:60px}.tf-cover{grid-template-columns:1fr;gap:26px;padding:32px 0}.tf-cover-art{height:310px}.tf-cover-copy{max-width:34rem}.tf-publishing nav{gap:10px}.tf-home-tools{padding:24px 0 30px}}
 
 .tf-product-wordmark{display:inline-flex;align-items:center;gap:9px;letter-spacing:-.045em;font-size:clamp(16px,2vw,23px);line-height:1.08}.tf-product-wordmark img{border-radius:7px;flex-shrink:0}@media(max-width:420px){.tf-publishing nav{font-size:12px}.tf-product-wordmark{gap:6px}.tf-product-wordmark img{width:24px;height:24px}}

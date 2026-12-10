@@ -143,6 +143,22 @@ describe('status page', () => {
     expect(doc.body.textContent).not.toMatch(placeholder);
   });
 
+  it.each(studioLanguages)('names the closed networks without a review or approval claim and shows no restricted logo in %s', async lang => {
+    const claims = /approv|review|partner|certif|одобр|провер|партн|aprova|aprob|revis|analis|parceir|Freigabe|prüft|genehmig|valid|examin|approuv/i;
+    for (const text of [statusCopy[lang].tiktokWeb, statusCopy[lang].tiktokPending, statusCopy[lang].closedGuide, statusCopy[lang].reviewWaiting]) {
+      expect(text).not.toMatch(claims);
+      expect(text).not.toMatch(dash);
+    }
+    const live = { ...networks, live: [...networks.live, item('tiktok', 'TikTok')], soon: [item('instagram', 'Instagram', true)] };
+    health.value = summarizeHealth({ ...base, networks: live });
+    const doc = await html(StatusPage({ params: Promise.resolve({ language: lang }) }));
+    expect(doc.body.textContent).toContain(statusCopy[lang].reviewWaiting.replace('{names}', 'Instagram'));
+    expect(doc.body.textContent).toContain(statusCopy[lang].tiktokWeb);
+    // Telegram is named in words only: its tile stays empty.
+    expect(doc.querySelector('[data-network="telegram"] svg')).toBeNull();
+    expect(doc.querySelector('[data-network="youtube"] svg')).not.toBeNull();
+  });
+
   it('explains a network that does not answer and the late queue', async () => {
     health.value = summarizeHealth({ ...base, lateTotal: QUEUE_LATE_LIMIT, reachable: { youtube: false, telegram: true } });
     const doc = await html(StatusPage({ params: Promise.resolve({ language: 'en' }) }));

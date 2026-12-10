@@ -26,7 +26,6 @@ import {
   Clapperboard,
   ImageOff,
   Volume2,
-  RefreshCw,
   Sliders,
   Zap,
   TrendingUp,
@@ -53,8 +52,7 @@ type ToolCategory =
   | "publishing"
   | "ai"
   | "video"
-  | "free"
-  | "downloaders";
+  | "free";
 
 type ToolBadge = "PRO" | "FREE" | "NEW" | "BETA";
 
@@ -360,16 +358,16 @@ function getTools(t: (key: string) => string): ToolDef[] {
 
     /* ── Optimization ─────────────────────────────────── */
     {
-      id: "youtube-downloader",
+      id: "video-inspector",
       name: "Video Inspector",
-      subtitle: tx(t, "toolshub.tool.youtube-downloader.subtitle", "Views · Tags · Stats"),
+      subtitle: tx(t, "toolshub.tool.video-inspector.subtitle", "Views · Tags · Stats"),
       description: tx(
         t,
-        "toolshub.tool.youtube-downloader.description",
-        "Analyze YouTube videos — views, likes, comments, tags & description.",
+        "toolshub.tool.video-inspector.description",
+        "Look up the public details of a YouTube video: views, likes, comments, tags and description.",
       ),
       category: "optimization",
-      route: "/tools/youtube-downloader",
+      route: "/tools/video-inspector",
       available: true,
       badge: "FREE",
       gradient: "from-rose-500 to-indigo-500",
@@ -489,16 +487,16 @@ function getTools(t: (key: string) => string): ToolDef[] {
       Icon: Calendar,
     },
     {
-      id: "multi-publisher",
-      name: tx(t, "toolshub.tool.multi-publisher.name", "Multi-Publisher"),
-      subtitle: tx(t, "toolshub.tool.multi-publisher.subtitle", "YT · TT · IG · X"),
+      id: "autopost",
+      name: tx(t, "toolshub.tool.autopost.name", "Auto Post"),
+      subtitle: tx(t, "toolshub.tool.autopost.subtitle", "Schedule · Publish"),
       description: tx(
         t,
-        "toolshub.tool.multi-publisher.description",
-        "Publish to 8+ platforms in one click with platform-specific optimizations.",
+        "toolshub.tool.autopost.description",
+        "Schedule your videos and publish them to the channels you connect in Auto Post Scheduler.",
       ),
       category: "publishing",
-      route: "/tools/multi-publisher",
+      route: "/autopost",
       available: true,
       badge: "NEW",
       gradient: "from-indigo-500 to-pink-500",
@@ -559,20 +557,6 @@ function getTools(t: (key: string) => string): ToolDef[] {
       gradient: "from-violet-500 to-indigo-400",
       Icon: TrendingUp,
     },
-    {
-      id: "scheduler",
-      name: tx(t, "toolshub.tool.scheduler.name", "Scheduler"),
-      subtitle: tx(t, "toolshub.tool.scheduler.subtitle", "Calendar · Auto-publish"),
-      description: tx(
-        t,
-        "toolshub.tool.scheduler.description",
-        "Schedule posts across all platforms with smart timing.",
-      ),
-      category: "publishing",
-      available: false,
-      gradient: "from-indigo-500 to-violet-400",
-      Icon: RefreshCw,
-    },
   ];
 }
 
@@ -586,7 +570,6 @@ function getCategories(t: (key: string) => string): {
     { key: "video", label: tx(t, "toolshub.cat.video", "Video") },
     { key: "audio", label: tx(t, "toolshub.cat.audio", "Audio") },
     { key: "creation", label: tx(t, "toolshub.cat.creation", "Creation") },
-    { key: "downloaders", label: tx(t, "toolshub.cat.downloaders", "Downloaders") },
     { key: "free", label: tx(t, "toolshub.cat.free", "Free") },
     { key: "optimization", label: tx(t, "toolshub.cat.optimization", "Optimization") },
     { key: "publishing", label: tx(t, "toolshub.cat.publishing", "Publishing") },
@@ -790,7 +773,6 @@ export function ToolsHub() {
       video: 0,
       audio: 0,
       creation: 0,
-      downloaders: 0,
       free: 0,
       optimization: 0,
       publishing: 0,

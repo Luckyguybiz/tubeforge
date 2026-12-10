@@ -32,14 +32,14 @@ export const ptBr: LandingCopy = {
     updateBody: 'Essas redes já estão abertas no nosso servidor. Elas chegam ao app para iPhone com a atualização que está em análise na Apple.',
     soonTitle: 'Em breve',
     soonReview: {
-      one: '{networks} aguarda a aprovação da própria plataforma; o código já está pronto.',
-      many: '{networks} aguardam a aprovação das próprias plataformas; o código já está pronto.',
-      other: '{networks} aguardam a aprovação das próprias plataformas; o código já está pronto.',
+      one: '{networks} ainda não está disponível para todos.',
+      many: '{networks} ainda não estão disponíveis para todos.',
+      other: '{networks} ainda não estão disponíveis para todos.',
     },
     soonRest: 'As demais abrem quando os testes terminarem.',
     soonRestOnly: { one: 'Ela abre quando os testes terminarem.', many: 'Elas abrem quando os testes terminarem.', other: 'Elas abrem quando os testes terminarem.' },
     soonFooter: 'Quando uma rede abrir, ela aparece na sua lista de canais.',
-    soonAwaiting: 'Aguardando aprovação da rede',
+    soonAwaiting: 'Ainda não disponível',
     soonTesting: 'Em testes',
     limits: {
       title: 'Limites e condições por rede',
@@ -126,7 +126,7 @@ export const ptBr: LandingCopy = {
   faq: {
     title: 'Perguntas frequentes',
     tiktokQuestion: 'Dá para publicar no TikTok e no Instagram?',
-    tiktokAnswer: 'As integrações estão prontas e aguardam a aprovação do TikTok e da Meta. Assim que a plataforma aprovar o app, a rede abre para todos. Já funcionam: {networks}.',
+    tiktokAnswer: 'Ainda não: o TikTok e o Instagram ainda não estão disponíveis para todos. Quando uma rede abrir, ela aparece na sua lista de canais. Já funcionam: {networks}.',
     bufferQuestion: 'Qual a diferença para o Buffer ou o Later?',
     bufferAnswer: 'Nós fazemos só vídeo: Shorts, vídeos verticais e vídeos longos. Horários fixos, lotes de vídeos e o status de cada publicação.',
     bufferAnswerSingle: 'Nós fazemos só vídeo: Shorts, vídeos verticais e vídeos longos. Horários fixos e o status de cada publicação.',

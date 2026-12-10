@@ -26,7 +26,7 @@ interface Entry {
   app?: Gate;
   /** The phone app version live in the App Store already has it. */
   liveApp?: boolean;
-  /** Closed until the network itself approves our app. */
+  /** Closed to the public until access on the network side opens; the landing calls it "not open yet" without a reason. */
   review?: boolean;
 }
 

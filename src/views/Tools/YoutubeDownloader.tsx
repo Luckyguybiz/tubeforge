@@ -36,7 +36,6 @@ interface FullAnalysisResult {
   statistics: { views: number; likes: number; comments: number };
   description: string;
   tags: string[];
-  isShorts: boolean;
   structure: {
     hasTimestamps: boolean;
     hasLinks: boolean;
@@ -217,7 +216,7 @@ function AnalysisSkeleton() {
  * Main Component
  * ══════════════════════════════════════════════════════════════════════ */
 
-export function YoutubeDownloader() {
+export function VideoInspector() {
   const C = useThemeStore((s) => s.theme);
   const t = useLocaleStore((s) => s.t);
 
@@ -255,16 +254,16 @@ export function YoutubeDownloader() {
 
     try {
       const res = await fetch(
-        `/api/tools/youtube-download?url=${encodeURIComponent(videoUrl)}`,
+        `/api/tools/video-inspector?url=${encodeURIComponent(videoUrl)}`,
         { signal: controller.signal },
       );
 
       const ct = res.headers.get('content-type') ?? '';
       if (!ct.includes('application/json')) {
         if (res.status === 401 || res.redirected) {
-          setFetchError(t('tools.ytdl.sessionExpired'));
+          setFetchError(t('tools.inspector.sessionExpired'));
         } else {
-          setFetchError(`${t('tools.ytdl.serverError')} (${res.status})`);
+          setFetchError(`${t('tools.inspector.serverError')} (${res.status})`);
         }
         return;
       }
@@ -272,7 +271,7 @@ export function YoutubeDownloader() {
       const data = await res.json();
 
       if (!res.ok) {
-        setFetchError(data.error ?? t('tools.ytdl.fetchError'));
+        setFetchError(data.error ?? t('tools.inspector.fetchError'));
         return;
       }
 
@@ -280,12 +279,12 @@ export function YoutubeDownloader() {
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         if (controller.signal.aborted && abortRef.current === controller) {
-          setFetchError(t('tools.ytdl.serverTimeout'));
+          setFetchError(t('tools.inspector.serverTimeout'));
         }
         return;
       }
-      console.error('[VideoAnalyzer] fetchVideoInfo error:', err);
-      setFetchError(t('tools.ytdl.networkError'));
+      console.error('[VideoInspector] fetchVideoInfo error:', err);
+      setFetchError(t('tools.inspector.networkError'));
     } finally {
       clearTimeout(timeout);
       setFetchingInfo(false);
@@ -313,7 +312,7 @@ export function YoutubeDownloader() {
       return false;
     }
     if (!isValidYoutubeUrl(value)) {
-      setUrlError(t('tools.ytdl.invalidUrl'));
+      setUrlError(t('tools.inspector.invalidUrl'));
       return false;
     }
     setUrlError('');
@@ -347,12 +346,12 @@ export function YoutubeDownloader() {
   // Analyze handler
   const handleAnalyze = async () => {
     if (!url.trim() || !isValidYoutubeUrl(url)) {
-      setUrlError(t('tools.ytdl.invalidUrl'));
+      setUrlError(t('tools.inspector.invalidUrl'));
       return;
     }
 
     if (!videoInfo) {
-      showToast(t('tools.ytdl.waitForInfo'));
+      showToast(t('tools.inspector.waitForInfo'));
       return;
     }
 
@@ -368,7 +367,7 @@ export function YoutubeDownloader() {
     }, 30_000);
 
     try {
-      const res = await fetch('/api/tools/youtube-download', {
+      const res = await fetch('/api/tools/video-inspector', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ videoId: videoInfo.videoId }),
@@ -377,27 +376,27 @@ export function YoutubeDownloader() {
 
       const ct = res.headers.get('content-type') ?? '';
       if (!ct.includes('application/json')) {
-        setFetchError(t('tools.ytdl.serverError'));
+        setFetchError(t('tools.inspector.serverError'));
         return;
       }
 
       const data = await res.json();
 
       if (!res.ok) {
-        setFetchError(data.error ?? t('tools.ytdl.fetchError'));
+        setFetchError(data.error ?? t('tools.inspector.fetchError'));
         return;
       }
 
       setAnalysis(data as AnalysisResult);
-      showToast(t('tools.ytdl.analysisComplete'));
+      showToast(t('tools.inspector.analysisComplete'));
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         if (controller.signal.aborted && abortRef.current === controller) {
-          setFetchError(t('tools.ytdl.serverTimeout'));
+          setFetchError(t('tools.inspector.serverTimeout'));
         }
         return;
       }
-      setFetchError(t('tools.ytdl.networkError'));
+      setFetchError(t('tools.inspector.networkError'));
     } finally {
       clearTimeout(analysisTimeout);
       setLoading(false);
@@ -428,8 +427,8 @@ export function YoutubeDownloader() {
 
   return (
     <ToolPageShell
-      title={t('tools.ytdl.title')}
-      subtitle={t('tools.ytdl.subtitle')}
+      title={t('tools.inspector.title')}
+      subtitle={t('tools.inspector.subtitle')}
       gradient={['#6366f1', '#8b5cf6']}
     >
       {/* Toast Notification */}
@@ -506,7 +505,7 @@ export function YoutubeDownloader() {
             onBlur={() => {
               if (url.trim()) validateUrl(url);
             }}
-            placeholder={t('tools.ytdl.placeholder')}
+            placeholder={t('tools.inspector.placeholder')}
             aria-label="YouTube video URL"
             aria-invalid={!!urlError || undefined}
             style={{
@@ -578,7 +577,7 @@ export function YoutubeDownloader() {
             <rect x="9" y="9" width="13" height="13" rx="2" />
             <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
           </svg>
-          {t('tools.ytdl.paste')}
+          {t('tools.inspector.paste')}
         </button>
       </div>
 
@@ -773,23 +772,6 @@ export function YoutubeDownloader() {
                 >
                   {analysis.category}
                 </span>
-                {analysis.isShorts && (
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '3px 8px',
-                      borderRadius: 6,
-                      background: '#ef444415',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: '#ef4444',
-                    }}
-                  >
-                    Shorts
-                  </span>
-                )}
               </div>
             )}
           </div>
@@ -955,7 +937,7 @@ export function YoutubeDownloader() {
 
           {/* Title Length */}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 16, marginBottom: 4 }}>
-            <span style={{ fontSize: 13, color: C.sub }}>{t('tools.ytdl.titleLength')}</span>
+            <span style={{ fontSize: 13, color: C.sub }}>{t('tools.inspector.titleLength')}</span>
             <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{analysis.analysis.titleLength} chars</span>
           </div>
         </div>
@@ -965,10 +947,10 @@ export function YoutubeDownloader() {
       <ActionButton
         label={
           fetchingInfo
-            ? t('tools.ytdl.loadingInfo')
+            ? t('tools.inspector.loadingInfo')
             : analysis
-              ? t('tools.ytdl.analyzeAgain')
-              : t('tools.ytdl.analyze')
+              ? t('tools.inspector.analyzeAgain')
+              : t('tools.inspector.analyze')
         }
         gradient={['#6366f1', '#8b5cf6']}
         onClick={handleAnalyze}

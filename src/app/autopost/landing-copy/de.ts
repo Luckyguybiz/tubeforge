@@ -32,13 +32,13 @@ export const de: LandingCopy = {
     updateBody: 'Diese Netzwerke sind auf unserem Server schon freigeschaltet. Sie kommen mit dem Update in die iPhone-App, das Apple gerade prüft.',
     soonTitle: 'Bald',
     soonReview: {
-      one: '{networks} wartet auf die Freigabe durch die Plattform selbst, der Code ist fertig.',
-      other: '{networks} warten auf die Freigabe durch die Plattformen selbst, der Code ist fertig.',
+      one: '{networks} ist noch nicht für alle verfügbar.',
+      other: '{networks} sind noch nicht für alle verfügbar.',
     },
     soonRest: 'Die übrigen öffnen wir, sobald die Tests abgeschlossen sind.',
     soonRestOnly: { one: 'Es öffnet, sobald die Tests abgeschlossen sind.', other: 'Sie öffnen, sobald die Tests abgeschlossen sind.' },
     soonFooter: 'Sobald ein Netzwerk freigeschaltet ist, erscheint es in deiner Kanalliste.',
-    soonAwaiting: 'Wartet auf Freigabe des Netzwerks',
+    soonAwaiting: 'Noch nicht verfügbar',
     soonTesting: 'Im Test',
     limits: {
       title: 'Dateigrenzen und Bedingungen je Netzwerk',
@@ -125,7 +125,7 @@ export const de: LandingCopy = {
   faq: {
     title: 'Fragen und Antworten',
     tiktokQuestion: 'Kann ich auf TikTok und Instagram veröffentlichen?',
-    tiktokAnswer: 'Die Integrationen sind fertig und warten auf die Freigabe durch TikTok und Meta. Sobald eine Plattform die App freigibt, steht das Netzwerk allen offen. Heute funktionieren: {networks}.',
+    tiktokAnswer: 'Noch nicht: TikTok und Instagram sind noch nicht für alle verfügbar. Sobald ein Netzwerk freigeschaltet ist, erscheint es in deiner Kanalliste. Heute funktionieren: {networks}.',
     bufferQuestion: 'Was unterscheidet euch von Buffer oder Later?',
     bufferAnswer: 'Wir machen nur Video: Shorts, Hochkantvideos und lange Videos. Zeitfenster, mehrere Videos auf einmal und ein Status für jeden Beitrag.',
     bufferAnswerSingle: 'Wir machen nur Video: Shorts, Hochkantvideos und lange Videos. Zeitfenster und ein Status für jeden Beitrag.',

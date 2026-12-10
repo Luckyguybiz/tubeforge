@@ -7,10 +7,14 @@ import { fr } from './fr';
 
 export type { AppHelpNetwork, HelpCopy, HelpNetwork, HelpGuide, StudioHelpNetwork } from './en-ru';
 
-/** Guides of the networks the web studio connects, in the order the studio lists them: the tiles, then the Mastodon block. */
-export const studioHelpNetworks: readonly StudioHelpNetwork[] = ['youtube', 'instagram', 'tiktok', 'facebook', 'bluesky', 'threads', 'linkedin', 'mastodon'];
+/** Guides of the networks the web studio connects, in the order the studio lists them: the tiles, then the Mastodon and Vimeo blocks. */
+export const studioHelpNetworks: readonly StudioHelpNetwork[] = [
+  'youtube', 'instagram', 'tiktok', 'facebook', 'bluesky', 'threads', 'linkedin', 'pinterest', 'mastodon', 'vimeo',
+];
 /** Guides of the networks that connect in the phone app, in the order of the landing. */
-export const appHelpNetworks: readonly AppHelpNetwork[] = ['telegram', 'x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line'];
+export const appHelpNetworks: readonly AppHelpNetwork[] = [
+  'telegram', 'x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line', 'vk',
+];
 export const helpNetworks: readonly HelpNetwork[] = [...studioHelpNetworks, ...appHelpNetworks];
 
 export function isHelpNetwork(value: string): value is HelpNetwork {

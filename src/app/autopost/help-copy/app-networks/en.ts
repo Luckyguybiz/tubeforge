@@ -61,7 +61,7 @@ export const enAppGuides: Record<AppHelpNetwork, HelpGuide> = {
   },
   tumblr: {
     name: 'Tumblr',
-    summary: 'Post videos with text to the primary blog of your Tumblr account.',
+    summary: 'Post videos with text to the primary blog of your Tumblr account through the Tumblr API.',
     need: [
       'The Auto Post Scheduler app on your phone. Tumblr connects in the app, not in the web studio.',
       'A Tumblr account. Posts go to its primary blog, and that blog must not be private.',
@@ -108,7 +108,7 @@ export const enAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'The text does not fit into a message.', fix: 'A Discord message holds the title and description together, up to 2000 characters. Shorten the text.' },
     ],
     disconnect: [
-      'Open the channel in the Channels tab and tap Disconnect the channel. The webhook itself stays in Discord: to close it for good, delete it in Server Settings, Integrations, Webhooks.',
+      'Open the channel in the Channels tab and tap Disconnect the channel. The webhook itself stays in Discord: to close it for good, delete it in Server Settings, Integrations, Webhooks, or in the channel itself: Edit Channel, Integrations, Webhooks.',
     ],
   },
   wordpress: {
@@ -148,7 +148,7 @@ export const enAppGuides: Record<AppHelpNetwork, HelpGuide> = {
     ],
     steps: [
       'In the phone app open the Channels tab and choose Blogger under Connections. If you do not see it, tap All networks.',
-      'Google opens its sign-in page. Choose the account that owns the blog and allow access to your Blogger blogs.',
+      'Google opens its sign-in page. Choose the account that owns the blog and allow access to your Blogger blogs. On the Google sign-in page the app appears as tubeforge.co: TubeForge is the service behind Auto Post Scheduler.',
       'You come back to the app. One sign-in connects every blog of the account, each as a channel of its own.',
     ],
     check: [
@@ -161,7 +161,7 @@ export const enAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'The channel was disconnected', fix: 'Google access to Blogger was removed or no longer covers your blogs. Connect Blogger again and allow access.' },
     ],
     disconnect: [
-      'Open the blog in the Channels tab and tap Disconnect the channel. When you disconnect the last blog of the account, we end the access at Google as well. You can also remove it yourself in your Google Account under Third-party apps with account access (security.google.com/settings/security/permissions).',
+      'Open the blog in the Channels tab and tap Disconnect the channel. When you disconnect the last blog of the account, we end the access at Google as well. You can also remove it yourself in your Google Account under Third-party apps with account access (security.google.com/settings/security/permissions). In that list, look for the entry whose details mention access to Blogger.',
     ],
   },
   ghost: {
@@ -305,6 +305,34 @@ export const enAppGuides: Record<AppHelpNetwork, HelpGuide> = {
     ],
     disconnect: [
       'Open the account in the Channels tab and tap Disconnect the channel. The token itself stays valid in LINE: to retire it, reissue it in LINE Developers.',
+    ],
+  },
+  vk: {
+    name: 'VK',
+    summary: 'Publish videos with a title and description to the videos of your VK profile.',
+    need: [
+      'The Auto Post Scheduler app on your phone. VK connects in the app, not in the web studio.',
+      'A VK ID account, the one you sign in to VK with. Videos go to your personal profile; communities cannot be connected.',
+      'A video in MP4, MOV, M4V or WebM.',
+    ],
+    steps: [
+      'In the phone app open the Channels tab and choose VK under Connections. If you do not see it, tap All networks.',
+      'VK ID opens its sign-in page. Sign in if it asks and allow access to your profile and videos. We receive your user ID, first and last name, photo and the device identifier VK ID issues at sign-in.',
+      'You come back to the app and the profile shows up in your list under your name.',
+    ],
+    check: [
+      'The app says Channel connected, and the channel under My channels carries your first and last name from VK.',
+      'A published video appears among the videos of your profile, open to everyone. No separate post is made on your wall.',
+    ],
+    errors: [
+      { problem: 'Connecting was cancelled', fix: 'The VK ID window closed before access was allowed. Choose VK again and finish signing in.' },
+      { problem: 'Publishing permission was not granted', fix: 'VK ID gave access without the permission for videos. Connect again and allow access to your videos.' },
+      { problem: 'The channel was disconnected', fix: 'VK no longer accepts our access, for example because the app was removed in VK ID. Reconnect the channel and the video will go out in the next free slot.' },
+      { problem: 'The description is over 5000 characters', fix: 'VK allows up to 5000 characters in a video description. Make it shorter.' },
+      { problem: 'The platform rejected the video', fix: 'VK did not accept the file. Check the length, the file type and the VK rules, then choose another video.' },
+    ],
+    disconnect: [
+      'Open the profile in the Channels tab and tap Disconnect the channel. It leaves the app together with its videos and schedule, and our access is withdrawn at VK ID as well. What is already published stays on VK.',
     ],
   },
 };

@@ -60,7 +60,7 @@ export const deAppGuides: Record<AppHelpNetwork, HelpGuide> = {
   },
   tumblr: {
     name: 'Tumblr',
-    summary: 'Poste Videos mit Text im Hauptblog deines Tumblr-Kontos.',
+    summary: 'Poste Videos mit Text über die Tumblr-API im Hauptblog deines Tumblr-Kontos.',
     need: [
       'Die App Auto Post Scheduler auf deinem Handy. Tumblr lässt sich nur in der App verbinden, im Web-Studio gibt es Tumblr nicht.',
       'Ein Tumblr-Konto. Beiträge erscheinen in seinem Hauptblog, und dieser Blog darf nicht privat sein.',
@@ -107,7 +107,7 @@ export const deAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'Der Text passt nicht in eine Nachricht.', fix: 'Eine Discord-Nachricht enthält Titel und Beschreibung zusammen, bis zu 2000 Zeichen. Kürze den Text.' },
     ],
     disconnect: [
-      'Öffne den Kanal im Tab Kanäle und tippe auf Kanal trennen. Der Webhook selbst bleibt in Discord: Um ihn ganz zu schließen, lösche ihn in den Servereinstellungen unter Integrationen, Webhooks.',
+      'Öffne den Kanal im Tab Kanäle und tippe auf Kanal trennen. Der Webhook selbst bleibt in Discord: Um ihn ganz zu schließen, lösche ihn in den Servereinstellungen unter Integrationen, Webhooks oder direkt im Kanal unter Kanal bearbeiten, Integrationen, Webhooks.',
     ],
   },
   wordpress: {
@@ -147,7 +147,7 @@ export const deAppGuides: Record<AppHelpNetwork, HelpGuide> = {
     ],
     steps: [
       'Öffne in der Handy-App den Tab Kanäle und wähle Blogger unter Verbindungen. Falls du es nicht siehst, tippe auf Alle Netzwerke.',
-      'Google öffnet die Anmeldeseite. Wähle das Konto, dem der Blog gehört, und erlaube den Zugriff auf deine Blogger-Blogs.',
+      'Google öffnet die Anmeldeseite. Wähle das Konto, dem der Blog gehört, und erlaube den Zugriff auf deine Blogger-Blogs. Auf der Google-Anmeldeseite erscheint die App als tubeforge.co: TubeForge ist der Dienst hinter Auto Post Scheduler.',
       'Du kommst zurück in die App. Eine Anmeldung verbindet alle Blogs des Kontos, jeden als eigenen Kanal.',
     ],
     check: [
@@ -160,7 +160,7 @@ export const deAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'Der Kanal wurde getrennt', fix: 'Der Google-Zugriff auf Blogger wurde entzogen oder deckt deine Blogs nicht mehr ab. Verbinde Blogger erneut und erlaube den Zugriff.' },
     ],
     disconnect: [
-      'Öffne den Blog im Tab Kanäle und tippe auf Kanal trennen. Trennst du den letzten Blog des Kontos, beenden wir den Zugriff auch bei Google. Du kannst ihn außerdem selbst in deinem Google-Konto entziehen, im Bereich Sicherheit unter den Apps von Drittanbietern mit Kontozugriff (security.google.com/settings/security/permissions).',
+      'Öffne den Blog im Tab Kanäle und tippe auf Kanal trennen. Trennst du den letzten Blog des Kontos, beenden wir den Zugriff auch bei Google. Du kannst ihn außerdem selbst in deinem Google-Konto entziehen, im Bereich Sicherheit unter den Apps von Drittanbietern mit Kontozugriff (security.google.com/settings/security/permissions). Such in dieser Liste den Eintrag, in dessen Zugriffsdetails Blogger steht.',
     ],
   },
   ghost: {
@@ -304,6 +304,34 @@ export const deAppGuides: Record<AppHelpNetwork, HelpGuide> = {
     ],
     disconnect: [
       'Öffne das Konto im Tab Kanäle und tippe auf Kanal trennen. Das Token selbst bleibt in LINE gültig: Damit es nicht mehr funktioniert, stelle es in LINE Developers neu aus.',
+    ],
+  },
+  vk: {
+    name: 'VK',
+    summary: 'Veröffentliche Videos mit Titel und Beschreibung im Videobereich deines VK-Profils.',
+    need: [
+      'Die App Auto Post Scheduler auf deinem Handy. VK lässt sich nur in der App verbinden, im Web-Studio gibt es VK nicht.',
+      'Ein VK-ID-Konto, mit dem du dich bei VK anmeldest. Videos erscheinen in deinem persönlichen Profil, Communitys lassen sich nicht verbinden.',
+      'Ein Video im Format MP4, MOV, M4V oder WebM.',
+    ],
+    steps: [
+      'Öffne in der Handy-App den Tab Kanäle und wähle VK unter Verbindungen. Falls du es nicht siehst, tippe auf Alle Netzwerke.',
+      'VK ID öffnet die Anmeldeseite. Melde dich an, falls du gefragt wirst, und erlaube den Zugriff auf Profil und Videos. Wir erhalten deine Nutzer-ID, deinen Vor- und Nachnamen, dein Foto und die Gerätekennung, die VK ID bei der Anmeldung vergibt.',
+      'Du kommst zurück in die App, und das Profil erscheint mit deinem Namen in deiner Liste.',
+    ],
+    check: [
+      'Die App meldet Kanal verbunden, und der Kanal unter Meine Kanäle trägt deinen Vor- und Nachnamen aus VK.',
+      'Ein veröffentlichtes Video erscheint in den Videos deines Profils und ist für alle sichtbar. Einen eigenen Beitrag auf deiner Pinnwand gibt es nicht.',
+    ],
+    errors: [
+      { problem: 'Verbindung abgebrochen', fix: 'Das VK-ID-Fenster wurde geschlossen, bevor du den Zugriff erlaubt hast. Wähle VK erneut und schließe die Anmeldung ab.' },
+      { problem: 'Veröffentlichung nicht erlaubt', fix: 'VK ID hat Zugriff ohne die Berechtigung für Videos gegeben. Verbinde das Konto erneut und erlaube den Zugriff auf deine Videos.' },
+      { problem: 'Der Kanal wurde getrennt', fix: 'VK akzeptiert unseren Zugriff nicht mehr, zum Beispiel weil die App in VK ID entfernt wurde. Verbinde den Kanal erneut, dann erscheint das Video zum nächsten freien Termin.' },
+      { problem: 'Die Beschreibung hat mehr als 5000 Zeichen', fix: 'VK erlaubt bis zu 5000 Zeichen in der Videobeschreibung. Kürze den Text.' },
+      { problem: 'Die Plattform hat das Video abgelehnt', fix: 'VK hat die Datei nicht angenommen. Prüfe Länge, Dateiformat und die Regeln von VK und wähle ein anderes Video.' },
+    ],
+    disconnect: [
+      'Öffne das Profil im Tab Kanäle und tippe auf Kanal trennen. Es verschwindet mit seinen Videos und seinem Zeitplan aus der App, und unser Zugriff wird auch bei VK ID widerrufen. Bereits Veröffentlichtes bleibt auf VK.',
     ],
   },
 };

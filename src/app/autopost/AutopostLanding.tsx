@@ -8,7 +8,7 @@ import { InstallStudio } from './InstallStudio';
 import { LandingEffects, LanguageMenu, PricingPlans } from './LandingClient';
 import { appStoreUrl, fill, landingModel, type LandingModel } from './landing-model';
 import { companyOperator, independenceNote, instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
-import { NetworkMark } from './NetworkMark';
+import { NetworkMark, nameOnlyNetworks as nameOnly } from './NetworkMark';
 import type { LandingNetwork } from './landing-networks';
 import { helpCopy, helpPath } from './help-copy';
 import { changelogPath, statusCopy, statusPath } from './status-copy';
@@ -30,9 +30,6 @@ function AppStoreBadge({ copy }: { copy: LandingModel['copy']['appStore'] }) {
     <span className="flex flex-col text-left leading-[1.1]"><span className="text-[11px]">{copy.top}</span><span className="text-lg font-semibold tracking-tight">{copy.bottom}</span></span>
   </a>;
 }
-
-/** LinkedIn, VK and Telegram appear on the landing by name only: their logos are not used in marketing. */
-const nameOnly: ReadonlySet<LandingNetwork> = new Set<LandingNetwork>(['linkedin', 'vk', 'telegram']);
 
 /** The network logo, or nothing for a name-only network (an empty box of the same size where rows line up). */
 function Mark({ network, size, keepSpace = false }: { network: LandingNetwork; size: number; keepSpace?: boolean }) {
@@ -250,7 +247,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
         {model.networks.soon.length > 0 && <div className="mt-14">
           <h3 className="!text-xl font-semibold tracking-tight">{c.networks.soonTitle}</h3>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {model.networks.soon.map(item => <li key={item.id} data-soon={item.review ? 'review' : 'testing'}
+            {model.networks.soon.map(item => <li key={item.id} data-soon={item.review ? 'closed' : 'testing'}
               className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-2xl bg-[#F5F6F8] px-3.5 py-1.5 text-sm text-[#3D4352]">
               <Mark network={item.id} size={16} /><span className="font-medium">{item.name}</span>
               <span className="text-xs text-[#5F6675]">{item.review ? c.networks.soonAwaiting : c.networks.soonTesting}</span>

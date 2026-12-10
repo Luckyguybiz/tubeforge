@@ -9,12 +9,12 @@ import {
 export const metadata: Metadata = {
   title: "Video Inspector — YouTube Public Video Info Lookup",
   description:
-    "Paste any YouTube URL to view public video info: title, channel, description, tags, view/like/comment counts, and download the thumbnail for reference.",
+    "Paste any YouTube URL to view public video info from the YouTube Data API: title, channel, description, tags and the view, like and comment counts.",
   robots: { index: true, follow: true },
   openGraph: {
     title: "Video Inspector — YouTube Public Video Info Lookup",
     description:
-      "Paste any YouTube URL to view public video info: title, channel, description, tags, view/like/comment counts, and download the thumbnail for reference.",
+      "Paste any YouTube URL to view public video info from the YouTube Data API: title, channel, description, tags and the view, like and comment counts.",
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/features/youtube-analyzer",
@@ -25,32 +25,32 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Video Inspector — YouTube Public Video Info Lookup",
     description:
-      "Paste any YouTube URL to view public video info: title, channel, description, tags, view/like/comment counts, and download the thumbnail for reference.",
+      "Paste any YouTube URL to view public video info from the YouTube Data API: title, channel, description, tags and the view, like and comment counts.",
   },
 };
 
 const FAQ_ITEMS = [
   { q: "Can I look up any YouTube video?", a: "Yes — any public YouTube video. Paste the URL and we display the public info that the YouTube Data API returns for it." },
   { q: "Is Video Inspector free?", a: "Yes. 10 free lookups per month on the Free plan. Pro removes the cap." },
-  { q: "What information is shown?", a: "Title, channel, publish date, duration, definition (HD/SD), captions flag, category, view count, like count, comment count, description, and tags. Plus the like-rate and comment-rate calculated as count over views." },
+  { q: "What information is shown?", a: "Title, channel, publish date, duration, definition (HD/SD), captions flag, category, view count, like count, comment count, description, and tags." },
   { q: "Does Video Inspector score or rank videos?", a: "No. We do not generate any score, rating, recommendation, or comparison metric from the YouTube Data API. The page shows only the fields YouTube returns directly." },
-  { q: "Can I download the thumbnail?", a: "Yes — the maxres thumbnail URL is shown and can be downloaded for reference or inspiration." },
+  { q: "Does Video Inspector download videos?", a: "No. It shows public details only and does not download videos or thumbnails." },
   { q: "Where does the data come from?", a: "Directly from the YouTube Data API v3 in real time on each request. We do not store or aggregate the response." },
 ];
 
 const FEATURES = [
   { title: "Title & Channel", desc: "Video title, channel name, and a link to the channel — straight from the public listing." },
-  { title: "Public Counts", desc: "Views, likes, and comments. Like-rate and comment-rate calculated as count over views." },
+  { title: "Public Counts", desc: "Views, likes and comments, exactly as YouTube reports them." },
   { title: "Description & Tags", desc: "Full description text, tag list, plus simple structure flags for timestamps, links, hashtags, and CTAs." },
   { title: "Format & Metadata", desc: "Publish date, duration, definition (HD/SD), captions, and category — every field YouTube returns in the snippet." },
-  { title: "Thumbnail Download", desc: "Get the maxres thumbnail URL to download for reference. Inspect what works in your niche." },
+  { title: "Thumbnail Preview", desc: "See the thumbnail of the video as YouTube shows it, next to its details." },
   { title: "Real-Time Lookup", desc: "Each lookup queries the YouTube Data API live. Nothing cached, nothing aggregated, nothing stored long-term." },
 ];
 
 const STEPS = [
   { n: 1, title: "Paste YouTube URL", desc: "Copy any public YouTube video URL into the inspector to get started." },
   { n: 2, title: "See Public Info", desc: "Title, channel, stats, description, tags, and thumbnail — direct from the YouTube Data API." },
-  { n: 3, title: "Save What Helps", desc: "Download the thumbnail, copy tags, or jot down ideas. Nothing about the video is stored on our side." },
+  { n: 3, title: "Save What Helps", desc: "Copy tags or jot down ideas. Nothing about the video is stored on our side." },
 ];
 
 const STATS = [

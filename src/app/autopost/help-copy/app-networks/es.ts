@@ -60,7 +60,7 @@ export const esAppGuides: Record<AppHelpNetwork, HelpGuide> = {
   },
   tumblr: {
     name: 'Tumblr',
-    summary: 'Publica vídeos con texto en el blog principal de tu cuenta de Tumblr.',
+    summary: 'Publica vídeos con texto en el blog principal de tu cuenta de Tumblr a través de la API de Tumblr.',
     need: [
       'La app Auto Post Scheduler en tu móvil. Tumblr se conecta solo en la app; el estudio web no lo tiene.',
       'Una cuenta de Tumblr. Las publicaciones van a su blog principal, y ese blog no puede ser privado.',
@@ -107,7 +107,7 @@ export const esAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'El texto no cabe en un mensaje.', fix: 'Un mensaje de Discord lleva el título y la descripción juntos, hasta 2000 caracteres. Acorta el texto.' },
     ],
     disconnect: [
-      'Abre el canal en la pestaña Canales y toca Desconectar el canal. El webhook en sí se queda en Discord: para cerrarlo del todo, elimínalo en Ajustes del servidor, Integraciones, Webhooks.',
+      'Abre el canal en la pestaña Canales y toca Desconectar el canal. El webhook en sí se queda en Discord: para cerrarlo del todo, elimínalo en Ajustes del servidor, Integraciones, Webhooks o en el propio canal: Editar canal, Integraciones, Webhooks.',
     ],
   },
   wordpress: {
@@ -147,7 +147,7 @@ export const esAppGuides: Record<AppHelpNetwork, HelpGuide> = {
     ],
     steps: [
       'En la app móvil abre la pestaña Canales y elige Blogger en Conexiones. Si no lo ves, toca Todas las redes.',
-      'Google abre su página de inicio de sesión. Elige la cuenta propietaria del blog y permite el acceso a tus blogs de Blogger.',
+      'Google abre su página de inicio de sesión. Elige la cuenta propietaria del blog y permite el acceso a tus blogs de Blogger. En la página de inicio de sesión de Google la app aparece como tubeforge.co: TubeForge es el servicio que está detrás de Auto Post Scheduler.',
       'Vuelves a la app. Un solo inicio de sesión conecta todos los blogs de la cuenta, cada uno como un canal propio.',
     ],
     check: [
@@ -160,7 +160,7 @@ export const esAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'El canal se ha desconectado', fix: 'El acceso de Google a Blogger se retiró o ya no cubre tus blogs. Vuelve a conectar Blogger y permite el acceso.' },
     ],
     disconnect: [
-      'Abre el blog en la pestaña Canales y toca Desconectar el canal. Cuando desconectas el último blog de la cuenta, también retiramos el acceso en Google. Además, puedes quitarlo tú mismo en tu cuenta de Google, en la sección de seguridad, apartado de aplicaciones de terceros con acceso a la cuenta (security.google.com/settings/security/permissions).',
+      'Abre el blog en la pestaña Canales y toca Desconectar el canal. Cuando desconectas el último blog de la cuenta, también retiramos el acceso en Google. Además, puedes quitarlo tú mismo en tu cuenta de Google, en la sección de seguridad, apartado de aplicaciones de terceros con acceso a la cuenta (security.google.com/settings/security/permissions). En esa lista, busca la entrada cuyo detalle de acceso menciona Blogger.',
     ],
   },
   ghost: {
@@ -304,6 +304,34 @@ export const esAppGuides: Record<AppHelpNetwork, HelpGuide> = {
     ],
     disconnect: [
       'Abre la cuenta en la pestaña Canales y toca Desconectar el canal. El token en sí sigue siendo válido en LINE: para que deje de funcionar, vuelve a emitirlo en LINE Developers.',
+    ],
+  },
+  vk: {
+    name: 'VK',
+    summary: 'Publica vídeos con título y descripción en la sección de vídeos de tu perfil de VK.',
+    need: [
+      'La app Auto Post Scheduler en tu móvil. VK se conecta solo en la app; el estudio web no lo tiene.',
+      'Una cuenta de VK ID, la que usas para entrar en VK. Los vídeos van a tu perfil personal; las comunidades no se pueden conectar.',
+      'Un vídeo en MP4, MOV, M4V o WebM.',
+    ],
+    steps: [
+      'En la app móvil abre la pestaña Canales y elige VK en Conexiones. Si no lo ves, toca Todas las redes.',
+      'VK ID abre su página de inicio de sesión. Inicia sesión si te lo pide y permite el acceso a tu perfil y a tus vídeos. Recibimos tu ID de usuario, tu nombre y apellido, tu foto y el identificador de dispositivo que VK ID asigna al iniciar sesión.',
+      'Vuelves a la app y el perfil aparece en tu lista con tu nombre.',
+    ],
+    check: [
+      'La app dice Canal conectado, y el canal de Mis canales lleva tu nombre y apellido de VK.',
+      'El vídeo publicado aparece en los vídeos de tu perfil y lo puede ver cualquiera. No se crea una publicación aparte en tu muro.',
+    ],
+    errors: [
+      { problem: 'Conexión cancelada', fix: 'La ventana de VK ID se cerró antes de permitir el acceso. Elige VK de nuevo y termina de iniciar sesión.' },
+      { problem: 'No se ha concedido permiso para publicar', fix: 'VK ID dio acceso sin el permiso para vídeos. Vuelve a conectar y permite el acceso a tus vídeos.' },
+      { problem: 'El canal se ha desconectado', fix: 'VK ya no acepta nuestro acceso, por ejemplo porque quitaste la app en VK ID. Vuelve a conectar el canal y el vídeo se publicará en el próximo horario libre.' },
+      { problem: 'La descripción supera los 5000 caracteres', fix: 'VK permite hasta 5000 caracteres en la descripción de un vídeo. Acórtala.' },
+      { problem: 'La plataforma ha rechazado el vídeo', fix: 'VK no aceptó el archivo. Comprueba la duración, el formato y las normas de VK, y elige otro vídeo.' },
+    ],
+    disconnect: [
+      'Abre el perfil en la pestaña Canales y toca Desconectar el canal. Se quita de la app junto con sus vídeos y su calendario, y nuestro acceso se retira también en VK ID. Lo que ya está publicado se queda en VK.',
     ],
   },
 };

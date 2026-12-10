@@ -186,6 +186,11 @@ export async function POST(req: NextRequest) {
     return jsonError('Invalid request body');
   }
 
+  // Retired in December 2026: "recreate" fetched the thumbnail of any YouTube video and redrew it. No page calls it any more.
+  if (rawBody && typeof rawBody === 'object' && (rawBody as { action?: unknown }).action === 'recreate') {
+    return jsonError('This action has been retired.', 410);
+  }
+
   const parsed = requestSchema.safeParse(rawBody);
   if (!parsed.success) {
     return jsonError(parsed.error.issues.map((i) => i.message).join(', '));

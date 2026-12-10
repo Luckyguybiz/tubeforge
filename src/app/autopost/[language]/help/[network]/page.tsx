@@ -33,13 +33,15 @@ const section = 'mt-9 max-w-[70ch] border-t border-[#e4e9f1] pt-6';
 export default async function HelpGuidePage({ params }: Props) {
   const { lang, network, c, guide } = await resolve(params);
   const labels = await landingMessages(lang);
-  // A guide must not read as if the network were open while it waits for the platform: the note says who can use it.
+  // A guide must not read as if the network were open while it is closed: the note says who can use it.
   const status = statusCopy[lang];
-  // A phone app network follows the public flags the landing reads. Its flag is ours to close, so the note does not
-  // speak of a platform review the way closedGuide does. Mastodon follows its studio flag like the other studio
-  // networks, but no platform reviews it either, so it takes the same plain words.
+  // A phone app network follows the public flags the landing reads. One that was open says it is closed right now
+  // (appClosed). VK (vkConfig) has never been open to everyone, so its note says just that, in closedGuide's words.
+  // The studio networks follow their studio gate (studioSocialEnabled: studioGrantConfig for Pinterest and Vimeo).
+  // Mastodon's flag is ours too, so it takes appClosed's plain words.
   const note = isAppHelpNetwork(network)
-    ? (landingNetworks().live.some(item => item.id === network) ? null : { id: 'network-closed', text: c.labels.appClosed.replace('{name}', guide.name) })
+    ? (landingNetworks().live.some(item => item.id === network) ? null
+      : { id: 'network-closed', text: (network === 'vk' ? status.closedGuide : c.labels.appClosed).replace('{name}', guide.name) })
     : network === 'youtube' ? null
     : network === 'tiktok' && !tiktokWebConnectOpen()
       ? { id: 'tiktok-web', text: socialEnabled('tiktok', PUBLIC_VISITOR) ? status.tiktokWeb : status.tiktokPending }
