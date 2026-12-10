@@ -4,14 +4,14 @@ export default function SecurityPage() {
   const badges = [
     { icon: "🔒", label: "HTTPS Everywhere" },
     { icon: "🔐", label: "OAuth 2.0" },
-    { icon: "🎯", label: "PCI-DSS Level 1" },
-    { icon: "🇪🇺", label: "EU Data Residency" },
+    { icon: "💳", label: "Payments by Stripe" },
+    { icon: "🇪🇺", label: "Main servers in the EU" },
   ];
 
   return (
     <div>
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl mb-2">Security</h1>
-      <p className="text-xs text-muted-foreground mb-4">Last updated: March 20, 2026</p>
+      <p className="text-xs text-muted-foreground mb-4">Last updated: December 11, 2026</p>
       <p className="text-base leading-relaxed text-muted-foreground mb-10">
         Protecting your data is our priority. We apply a multi-layered approach to security,
         using industry best practices and standards.
@@ -56,7 +56,7 @@ export default function SecurityPage() {
         <p>TubeForge uses Google OAuth 2.0 for user authentication. This means:</p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
           <li>
-            We <strong className="text-foreground font-semibold">do not store passwords</strong> —
+            We <strong className="text-foreground font-semibold">do not store passwords</strong>:
             authentication is delegated to Google
           </li>
           <li>Standard OAuth 2.0 protocol with PKCE is used</li>
@@ -69,10 +69,9 @@ export default function SecurityPage() {
       <Section id="payments" title="3. Payment Security">
         <p>
           Payment processing is fully delegated to{" "}
-          <strong className="text-foreground font-semibold">Stripe</strong> — a world-leading payment
-          platform with{" "}
-          <strong className="text-foreground font-semibold">PCI-DSS Level 1</strong> certification
-          (the highest level of security in the payments industry).
+          <strong className="text-foreground font-semibold">Stripe</strong>, a payment platform
+          certified to PCI-DSS Level 1 (the highest level of security in the payments industry).
+          TubeForge itself does not handle card data.
         </p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
           <li>Credit card numbers never pass through our servers</li>
@@ -82,17 +81,18 @@ export default function SecurityPage() {
         </ul>
       </Section>
 
-      <Section id="data-residency" title="4. Data Residency (EU)">
-        <p>All TubeForge data is stored on servers physically located in the European Union:</p>
+      <Section id="data-residency" title="4. Where Data Is Stored">
+        <p>TubeForge runs on OVHcloud servers:</p>
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li>Primary application servers — EU (OVH, France)</li>
-          <li>Database — EU</li>
-          <li>Backups — EU</li>
-          <li>File storage — EU</li>
+          <li>Application servers, database and file storage: OVHcloud, Warsaw, Poland (EU)</li>
+          <li>
+            Backups: on the main server and, for recovery after a failure, on a second OVHcloud
+            server in Virginia, United States. Copies are transferred over encrypted SSH connections.
+          </li>
         </ul>
         <p>
-          EU data residency ensures compliance with GDPR and other European data protection
-          regulations.
+          Some services we use process data in the United States, for example Stripe, Google,
+          OpenAI and Resend. The Privacy Policy and the DPA list them and what they receive.
         </p>
       </Section>
 
@@ -106,33 +106,7 @@ export default function SecurityPage() {
         </ul>
       </Section>
 
-      <Section id="soc2" title="6. SOC 2 Type II">
-        <p>
-          TubeForge is in the process of preparing for SOC 2 Type II certification, which
-          verifies compliance with the following principles:
-        </p>
-        <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
-          <li>
-            <strong className="text-foreground font-semibold">Security</strong> — protection against
-            unauthorized access
-          </li>
-          <li>
-            <strong className="text-foreground font-semibold">Availability</strong> — service availability
-          </li>
-          <li>
-            <strong className="text-foreground font-semibold">Confidentiality</strong> — data confidentiality
-          </li>
-          <li>
-            <strong className="text-foreground font-semibold">Processing Integrity</strong> — processing integrity
-          </li>
-          <li>
-            <strong className="text-foreground font-semibold">Privacy</strong> — personal data protection
-          </li>
-        </ul>
-        <p className="italic">Status: certification preparation (in progress).</p>
-      </Section>
-
-      <Section id="infrastructure" title="7. Infrastructure Security">
+      <Section id="infrastructure" title="6. Infrastructure Security">
         <ul className="text-sm leading-loose text-muted-foreground pl-6 my-3 list-disc">
           <li>Firewall and IP-based access restrictions</li>
           <li>SSH authentication by keys only (passwords disabled)</li>
@@ -143,7 +117,7 @@ export default function SecurityPage() {
         </ul>
       </Section>
 
-      <Section id="disclosure" title="8. Responsible Vulnerability Disclosure">
+      <Section id="disclosure" title="7. Responsible Vulnerability Disclosure">
         <p>
           We value the community&apos;s help in ensuring TubeForge&apos;s security. If you discover
           a security vulnerability, please report it to us:

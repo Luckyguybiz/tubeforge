@@ -9,7 +9,7 @@ export default function DpaPage() {
         Data Processing Agreement (DPA)
       </h1>
       <p className="text-xs text-muted-foreground mb-4">
-        Effective Date: March 20, 2026
+        Effective Date: March 20, 2026 · Updated December 11, 2026
       </p>
 
       {/* 1. Purposes of Processing */}
@@ -150,9 +150,27 @@ export default function DpaPage() {
             </tr>
             <tr>
               <td className="px-3 py-2 border-b border-border text-sm"><strong className="text-foreground font-semibold">OVHcloud</strong></td>
-              <td className="px-3 py-2 border-b border-border text-sm">Server and database hosting</td>
-              <td className="px-3 py-2 border-b border-border text-sm">EU (France)</td>
+              <td className="px-3 py-2 border-b border-border text-sm">Server and database hosting, backups</td>
+              <td className="px-3 py-2 border-b border-border text-sm">EU (Poland); backups also in the US (Virginia)</td>
               <td className="px-3 py-2 border-b border-border text-sm">All platform data</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 border-b border-border text-sm"><strong className="text-foreground font-semibold">PostHog, Inc.</strong></td>
+              <td className="px-3 py-2 border-b border-border text-sm">Usage statistics</td>
+              <td className="px-3 py-2 border-b border-border text-sm">US</td>
+              <td className="px-3 py-2 border-b border-border text-sm">Session and device identifiers, usage events</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 border-b border-border text-sm"><strong className="text-foreground font-semibold">fal.ai</strong></td>
+              <td className="px-3 py-2 border-b border-border text-sm">AI image generation</td>
+              <td className="px-3 py-2 border-b border-border text-sm">US</td>
+              <td className="px-3 py-2 border-b border-border text-sm">Text prompts (no personal data)</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 border-b border-border text-sm"><strong className="text-foreground font-semibold">Expo</strong></td>
+              <td className="px-3 py-2 border-b border-border text-sm">App notifications</td>
+              <td className="px-3 py-2 border-b border-border text-sm">US</td>
+              <td className="px-3 py-2 border-b border-border text-sm">Device notification address, notification text</td>
             </tr>
           </tbody>
         </table>

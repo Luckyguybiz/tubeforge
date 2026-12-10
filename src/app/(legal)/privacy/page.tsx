@@ -302,9 +302,11 @@ export default function PrivacyPage() {
       <div className="mb-9">
         <h2 id="hranenie-dannyh" className="text-xl font-bold mb-3 tracking-tight scroll-mt-24">5. Data Storage</h2>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
-          Your data is stored on servers located in the European Union (EU).
-          We use reliable hosting providers with ISO 27001 certification to ensure
-          data security and availability.
+          Our application servers, database and file storage are in the European Union
+          (OVHcloud, Warsaw, Poland). Backup copies are also kept on a second OVHcloud server in
+          Virginia, United States, so the service can be restored after a failure. Some providers
+          listed in this policy process data in the United States. Our hosting provider holds
+          ISO 27001 certification.
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground mb-3">
           Data is stored for the entire duration of your account usage. Upon account deletion,
