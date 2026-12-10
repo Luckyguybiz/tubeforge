@@ -79,7 +79,8 @@ describe('privacy policy in six languages', () => {
     expect(revoked).toBe('X, VK, Bluesky and Mastodon: access is revoked at the network itself when you disconnect.');
     expect(removed).toMatch(/^LinkedIn, Pinterest, Vimeo, Telegram and the other networks: disconnecting removes our access/);
     expect(instagram).toContain('Settings, Website permissions, Apps and websites');
-    expect(text(policies.en.sections[9])).toContain('the Instagram token is deleted');
+    expect(text(policies.en.sections[9])).toContain('we ask Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy and Blogger to revoke our access');
+    expect(text(policies.en.sections[9])).toContain('the tokens of Instagram and the other networks are deleted on our side');
   });
 
   it('lists the cookies the studio really sets', () => {

@@ -273,7 +273,7 @@
               "Cuando desconectas un canal, su conexión y sus tokens se eliminan de inmediato de nuestra base de datos de trabajo.",
               "Si retiras el acceso en la página de Google, una comprobación diaria lo detecta y eliminamos los datos de YouTube de ese canal en un plazo de 7 días.",
               "Los datos recibidos de YouTube se actualizan o se eliminan en un plazo de 30 días.",
-              "Al eliminar tu cuenta, sus datos se eliminan de inmediato de nuestra base de datos de trabajo. En ese momento se revoca el acceso en Google y TikTok y se elimina el token de Instagram.",
+              "Al eliminar tu cuenta, sus datos se eliminan de inmediato de nuestra base de datos de trabajo. En ese momento pedimos a Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy y Blogger que revoquen nuestro acceso, y eliminamos de nuestro lado los tokens de Instagram y de las demás redes.",
               "Conservamos los registros técnicos durante el tiempo necesario para investigar fallos y proteger el servicio.",
               "Los tokens se guardan solo en nuestro servidor; los de todas las redes, salvo YouTube, además están cifrados. Las copias de seguridad de la base de datos solo sirven para recuperarnos de fallos: 7 copias diarias en el servidor principal y, en un segundo servidor, copias diarias de hasta 30 días y una copia mensual de hasta 6 meses. No las usamos para nada más, y los datos eliminados desaparecen de ellas a medida que caducan las copias."
             ]

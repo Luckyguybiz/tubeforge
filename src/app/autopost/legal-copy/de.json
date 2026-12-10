@@ -273,7 +273,7 @@
               "Wenn du einen Kanal trennst, werden seine Verbindung und Token sofort aus unserer Arbeitsdatenbank gelöscht.",
               "Entziehst du den Zugriff auf der Google-Seite, erkennt eine tägliche Prüfung das, und wir löschen die YouTube-Daten dieses Kanals innerhalb von 7 Tagen.",
               "Von YouTube erhaltene Daten werden innerhalb von 30 Tagen aktualisiert oder gelöscht.",
-              "Wenn du dein Konto löschst, werden seine Daten sofort aus unserer Arbeitsdatenbank gelöscht. Gleichzeitig wird der Zugriff bei Google und TikTok widerrufen und das Instagram-Token gelöscht.",
+              "Wenn du dein Konto löschst, werden seine Daten sofort aus unserer Arbeitsdatenbank gelöscht. Gleichzeitig bitten wir Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy und Blogger, unseren Zugriff zu widerrufen, und löschen bei uns die Token von Instagram und den übrigen Netzwerken.",
               "Technische Protokolle bleiben so lange gespeichert, wie es für die Untersuchung von Fehlern und den Schutz des Dienstes erforderlich ist.",
               "Token liegen nur auf unserem Server; Token aller Netzwerke außer YouTube sind zusätzlich verschlüsselt. Datenbank-Backups dienen nur der Wiederherstellung nach Ausfällen: 7 tägliche Kopien auf dem Hauptserver sowie auf einem zweiten Server tägliche Kopien für bis zu 30 Tage und eine monatliche Kopie für bis zu 6 Monate. Für nichts anderes nutzen wir sie, und gelöschte Daten verschwinden daraus, sobald die Kopien ablaufen."
             ]

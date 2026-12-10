@@ -273,7 +273,7 @@
               "When you disconnect a channel, its connection and tokens are deleted from our working database right away.",
               "If you remove access on the Google page, a daily check finds it, and we delete the YouTube data of that channel within 7 days.",
               "Data received from YouTube is refreshed or deleted within 30 days.",
-              "When you delete your account, its data is deleted from our working database right away. At the same time, access at Google and TikTok is revoked and the Instagram token is deleted.",
+              "When you delete your account, its data is deleted from our working database right away. At the same time, we ask Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy and Blogger to revoke our access, and the tokens of Instagram and the other networks are deleted on our side.",
               "Technical logs are kept for as long as it takes to investigate failures and protect the service.",
               "Tokens are kept only on our server; tokens of all networks except YouTube are also encrypted. Database backups exist only to recover from failures: 7 daily copies on the main server, plus daily copies for up to 30 days and one monthly copy for up to 6 months on a second server. We do not use them for anything else, and deleted data leaves them as the copies expire."
             ]

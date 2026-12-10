@@ -273,7 +273,7 @@
               "Lorsque vous déconnectez une chaîne, sa connexion et ses jetons sont aussitôt supprimés de notre base de données de travail.",
               "Si vous retirez l’accès sur la page Google, une vérification quotidienne le détecte, et nous supprimons les données YouTube de cette chaîne sous 7 jours.",
               "Les données reçues de YouTube sont actualisées ou supprimées sous 30 jours.",
-              "Lorsque vous supprimez votre compte, ses données sont aussitôt supprimées de notre base de données de travail. Au même moment, l’accès est révoqué chez Google et TikTok, et le jeton Instagram est supprimé.",
+              "Lorsque vous supprimez votre compte, ses données sont aussitôt supprimées de notre base de données de travail. Au même moment, nous demandons à Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy et Blogger de révoquer notre accès, et nous supprimons de notre côté les jetons d’Instagram et des autres réseaux.",
               "Les journaux techniques sont conservés le temps nécessaire à l’analyse des incidents et à la protection du service.",
               "Les jetons sont conservés uniquement sur notre serveur ; ceux de tous les réseaux sauf YouTube sont en plus chiffrés. Les sauvegardes de la base de données servent uniquement à la reprise après une panne : 7 copies quotidiennes sur le serveur principal et, sur un second serveur, des copies quotidiennes conservées jusqu’à 30 jours et une copie mensuelle conservée jusqu’à 6 mois. Nous ne les utilisons à aucune autre fin, et les données supprimées en disparaissent à l’expiration des copies."
             ]

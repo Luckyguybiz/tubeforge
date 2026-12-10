@@ -273,7 +273,7 @@
               "Ao desconectar um canal, a conexão e os tokens dele são excluídos na hora do nosso banco de dados de trabalho.",
               "Se você remover o acesso na página do Google, uma verificação diária detecta isso e excluímos os dados do YouTube desse canal em até 7 dias.",
               "Os dados recebidos do YouTube são atualizados ou excluídos em até 30 dias.",
-              "Ao excluir sua conta, os dados dela são excluídos na hora do nosso banco de dados de trabalho. No mesmo momento, o acesso no Google e no TikTok é revogado e o token do Instagram é excluído.",
+              "Ao excluir sua conta, os dados dela são excluídos na hora do nosso banco de dados de trabalho. No mesmo momento, pedimos ao Google, ao TikTok, ao X, ao VK, ao Bluesky, ao Mastodon, ao PeerTube, ao Lemmy e ao Blogger que revoguem nosso acesso, e excluímos do nosso lado os tokens do Instagram e das outras redes.",
               "Mantemos os registros técnicos pelo tempo necessário para investigar falhas e proteger o serviço.",
               "Os tokens ficam só no nosso servidor; os de todas as redes, exceto o YouTube, também são criptografados. Os backups do banco de dados servem apenas para recuperação após falhas: 7 cópias diárias no servidor principal e, em um segundo servidor, cópias diárias por até 30 dias e uma cópia mensal por até 6 meses. Não usamos os backups para mais nada, e os dados excluídos saem deles à medida que as cópias expiram."
             ]
