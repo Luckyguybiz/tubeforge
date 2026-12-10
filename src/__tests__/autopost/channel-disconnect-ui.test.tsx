@@ -114,3 +114,44 @@ it('lists the first three channels in the rail and links to all of them', () => 
   fireEvent.click(all);
   expect(openChannels).toHaveBeenCalledOnce();
 });
+
+const mastodonPanel = (lang: (typeof studioLanguages)[number], refresh = () => {}) => render(<ChannelsPanel lang={lang}
+  data={{ networks: { youtube: true, bluesky: false, threads: false, linkedin: false, pinterest: false, facebook: false, tiktok: true, instagram: true }, channels: [], posts: [],
+    mastodon: { canConnect: false, accountIds: ['mastodon.social:42'] } }}
+  connect={() => {}} opening={null} create={() => {}} refresh={refresh} onRulesSaved={() => {}} />);
+
+it('asks before it disconnects a Mastodon account and says what the studio can no longer do', async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ disconnected: true }), { status: 200 }));
+  vi.stubGlobal('fetch', fetch);
+  const refresh = vi.fn();
+  mastodonPanel('en', refresh);
+  fireEvent.click(screen.getByRole('button', { name: 'Disconnect mastodon.social:42' }));
+  const dialog = screen.getByRole('alertdialog');
+  expect(within(dialog).getByRole('heading').textContent).toBe('Disconnect this mastodon.social account from the studio?');
+  expect(dialog.textContent).toContain('The studio will no longer be able to cancel scheduled posts.');
+  expect(fetch).not.toHaveBeenCalled();
+  await confirmInDialog();
+  expect(fetch.mock.calls[0][0]).toMatch(/\/mastodon\/disconnect$/);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ accountId: 'mastodon.social:42' });
+  expect(refresh).toHaveBeenCalled();
+});
+
+it('keeps the Mastodon account when the creator cancels', () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
+  mastodonPanel('en');
+  fireEvent.click(screen.getByRole('button', { name: 'Disconnect mastodon.social:42' }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it.each(studioLanguages)('asks about Mastodon with a question and a consequence in %s', lang => {
+  vi.stubGlobal('fetch', vi.fn());
+  mastodonPanel(lang);
+  fireEvent.click(screen.getAllByRole('button').find(b => (b.getAttribute('aria-label') ?? '').endsWith(' mastodon.social:42'))!);
+  const dialog = screen.getByRole('alertdialog');
+  expect(within(dialog).getByRole('heading').textContent).toMatch(/mastodon\.social.*\?$/);
+  expect(dialog.querySelector('#studio-confirm-body')!.textContent!.length).toBeGreaterThan(40);
+  expect(dialog.textContent).not.toMatch(/[\u2013\u2014]/);
+});

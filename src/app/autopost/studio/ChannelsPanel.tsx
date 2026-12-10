@@ -30,12 +30,12 @@ const grantRemoval = {
   'pt-br': 'Desconectar do estúdio', de: 'Vom Studio trennen', fr: 'Déconnecter du studio',
 };
 const mastodonCopy = {
-  ru: { access: 'Публикация видео в ваш аккаунт на mastodon.social. Другие серверы Mastodon пока не подключаются.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
-  en: { access: 'Videos are posted to your mastodon.social account. Other Mastodon servers cannot be connected yet.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.' },
-  es: { access: 'Los vídeos se publican en tu cuenta de mastodon.social. Otros servidores de Mastodon aún no se pueden conectar.', disconnect: 'Desconectar', error: 'No se pudo confirmar la desconexión. Actualiza la página e inténtalo de nuevo.' },
-  'pt-br': { access: 'Os vídeos são publicados na sua conta do mastodon.social. Outros servidores do Mastodon ainda não podem ser conectados.', disconnect: 'Desconectar', error: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.' },
-  de: { access: 'Videos werden in deinem Konto auf mastodon.social veröffentlicht. Andere Mastodon-Server lassen sich noch nicht verbinden.', disconnect: 'Trennen', error: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.' },
-  fr: { access: 'Les vidéos sont publiées sur votre compte mastodon.social. Les autres serveurs Mastodon ne peuvent pas encore être connectés.', disconnect: 'Déconnecter', error: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.' },
+  ru: { access: 'Публикация видео в ваш аккаунт на mastodon.social. Другие серверы Mastodon пока не подключаются.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.', confirmRemove: 'Отключить аккаунт mastodon.social от студии? Опубликованные видео останутся в Mastodon. Запланированные публикации студия после этого отменить не сможет.' },
+  en: { access: 'Videos are posted to your mastodon.social account. Other Mastodon servers cannot be connected yet.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.', confirmRemove: 'Disconnect this mastodon.social account from the studio? Published videos stay on Mastodon. The studio will no longer be able to cancel scheduled posts.' },
+  es: { access: 'Los vídeos se publican en tu cuenta de mastodon.social. Otros servidores de Mastodon aún no se pueden conectar.', disconnect: 'Desconectar', error: 'No se pudo confirmar la desconexión. Actualiza la página e inténtalo de nuevo.', confirmRemove: '¿Desconectar esta cuenta de mastodon.social del estudio? Los vídeos publicados se quedan en Mastodon. El estudio ya no podrá cancelar las publicaciones programadas.' },
+  'pt-br': { access: 'Os vídeos são publicados na sua conta do mastodon.social. Outros servidores do Mastodon ainda não podem ser conectados.', disconnect: 'Desconectar', error: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.', confirmRemove: 'Desconectar esta conta do mastodon.social do estúdio? Os vídeos publicados continuam no Mastodon. O estúdio não poderá mais cancelar as publicações agendadas.' },
+  de: { access: 'Videos werden in deinem Konto auf mastodon.social veröffentlicht. Andere Mastodon-Server lassen sich noch nicht verbinden.', disconnect: 'Trennen', error: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.', confirmRemove: 'Dieses Konto auf mastodon.social vom Studio trennen? Veröffentlichte Videos bleiben auf Mastodon. Geplante Beiträge kann das Studio danach nicht mehr abbrechen.' },
+  fr: { access: 'Les vidéos sont publiées sur votre compte mastodon.social. Les autres serveurs Mastodon ne peuvent pas encore être connectés.', disconnect: 'Déconnecter', error: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.', confirmRemove: 'Déconnecter ce compte mastodon.social du studio ? Les vidéos publiées restent sur Mastodon. Le studio ne pourra plus annuler les publications programmées.' },
 };
 const vimeoCopy = {
   ru: { access: 'Тестовый доступ: публикация видео в ваш аккаунт Vimeo.', confirmRemove: 'Отключить профиль Vimeo от студии? Опубликованные видео останутся в Vimeo.', manage: 'Управлять доступом в Vimeo' },
@@ -171,8 +171,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const [asking, setAsking] = useState<{ text: string; run: () => void } | null>(null);
   function disconnect(platform: 'mastodon' | 'vimeo', accountId: string) {
     if (removing) return;
-    if (platform === 'vimeo') setAsking({ text: vimeoCopy[lang].confirmRemove, run: () => void removeAccount(platform, accountId) });
-    else void removeAccount(platform, accountId);
+    const text = (platform === 'vimeo' ? vimeoCopy : mastodonCopy)[lang].confirmRemove;
+    setAsking({ text, run: () => void removeAccount(platform, accountId) });
   }
   async function removeAccount(platform: 'mastodon' | 'vimeo', accountId: string) {
     setRemoving(accountId);
