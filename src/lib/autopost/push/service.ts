@@ -14,6 +14,7 @@ import type { AutopostNotificationSettings, AutopostPushEvent, UploadJob } from 
 import { db } from '@/server/db';
 import { createLogger } from '@/lib/logger';
 import { AUTOPOST_REF, DAILY_CAP, activePauseUntil, mobileV1Platforms, rulesOf } from '../service';
+import { scanOpenedNetworks } from '../platform-interest';
 import { effectivePerDay } from '../slots';
 import { DAY, MINUTE, localParts, safeTimeZone } from '../time';
 import { pushLocale, pushReason } from './copy';
@@ -436,6 +437,7 @@ export async function runPushTick(now = new Date(), deps: PushDeps = defaultPush
   if (now.getTime() - lastMaintenance >= MAINTENANCE_EVERY_MS) {
     lastMaintenance = now.getTime();
     result.stock = await scanStockLow(now).catch(() => 'failed');
+    result.networks = await scanOpenedNetworks().catch(() => 'failed');
     result.receipts = await checkPushReceipts(now, deps).catch(() => 'failed');
     await db.autopostPushEvent
       .deleteMany({ where: { sentAt: { lt: new Date(now.getTime() - EVENT_KEEP_MS) } } })

@@ -48,6 +48,10 @@ interface Copy {
   stockEmptyTitle: (channel: string) => string;
   stockEmptyBody: string;
   stockMany: (n: number, names: string) => string;
+  networkOpenOne: (network: string) => string;
+  networkOpenBody: string;
+  networkOpenMany: string;
+  networkOpenManyBody: (names: string) => string;
   reasons: Record<PushReason, string>;
 }
 
@@ -65,6 +69,10 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `У «${c}» закончились ролики`,
     stockEmptyBody: 'Канал замолчит, пока вы не добавите новые.',
     stockMany: (n, names) => `У ${n} ${ruPlural(n, 'канала', 'каналов', 'каналов')} роликов меньше чем на два дня: ${names}.`,
+    networkOpenOne: (n) => `Можно подключать ${n}`,
+    networkOpenBody: 'Сеть открылась. Подключите канал и ставьте ролики в расписание.',
+    networkOpenMany: 'Открылись новые сети',
+    networkOpenManyBody: (names) => `${names}. Подключите каналы и ставьте ролики в расписание.`,
     reasons: {
       quota: 'Дневной лимит площадки исчерпан. Повторите завтра.',
       auth: 'Канал отключился. Подключите его заново.',
@@ -93,6 +101,10 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} has run out of videos`,
     stockEmptyBody: 'The channel will go quiet until you add more.',
     stockMany: (n, names) => `${n} channels have under two days of videos: ${names}.`,
+    networkOpenOne: (n) => `${n} is now open`,
+    networkOpenBody: 'Connect your account and start scheduling videos.',
+    networkOpenMany: 'New networks are open',
+    networkOpenManyBody: (names) => `${names}. Connect your accounts and start scheduling videos.`,
     reasons: {
       quota: 'The platform daily limit is used up. Try again tomorrow.',
       auth: 'The channel was disconnected. Reconnect it.',
@@ -121,6 +133,10 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} se ha quedado sin vídeos`,
     stockEmptyBody: 'El canal dejará de publicar hasta que añadas más.',
     stockMany: (n, names) => `A ${n} canales les quedan vídeos para menos de dos días: ${names}.`,
+    networkOpenOne: (n) => `${n} ya está disponible`,
+    networkOpenBody: 'Conecta tu cuenta y empieza a programar vídeos.',
+    networkOpenMany: 'Hay nuevas redes disponibles',
+    networkOpenManyBody: (names) => `${names}. Conecta tus cuentas y empieza a programar vídeos.`,
     reasons: {
       quota: 'Se agotó el límite diario de la plataforma. Inténtalo mañana.',
       auth: 'El canal se desconectó. Vuelve a conectarlo.',
@@ -149,6 +165,10 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} hat keine Videos mehr`,
     stockEmptyBody: 'Der Kanal pausiert, bis du neue hinzufügst.',
     stockMany: (n, names) => `${n} Kanäle haben Videos für weniger als zwei Tage: ${names}.`,
+    networkOpenOne: (n) => `${n} ist jetzt verfügbar`,
+    networkOpenBody: 'Verbinde dein Konto und plane deine Videos.',
+    networkOpenMany: 'Neue Netzwerke sind verfügbar',
+    networkOpenManyBody: (names) => `${names}. Verbinde deine Konten und plane deine Videos.`,
     reasons: {
       quota: 'Das Tageslimit der Plattform ist erreicht. Versuche es morgen erneut.',
       auth: 'Der Kanal wurde getrennt. Verbinde ihn neu.',
@@ -177,6 +197,10 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} n’a plus de vidéos`,
     stockEmptyBody: 'La chaîne ne publiera plus tant que vous n’en ajoutez pas.',
     stockMany: (n, names) => `${n} chaînes ont des vidéos pour moins de deux jours : ${names}.`,
+    networkOpenOne: (n) => `${n} est maintenant disponible`,
+    networkOpenBody: 'Connectez votre compte et programmez vos vidéos.',
+    networkOpenMany: 'De nouveaux réseaux sont disponibles',
+    networkOpenManyBody: (names) => `${names}. Connectez vos comptes et programmez vos vidéos.`,
     reasons: {
       quota: 'La limite quotidienne de la plateforme est atteinte. Réessayez demain.',
       auth: 'La chaîne a été déconnectée. Reconnectez-la.',
@@ -205,6 +229,10 @@ const COPY: Record<PushLocale, Copy> = {
     stockEmptyTitle: (c) => `${c} ficou sem vídeos`,
     stockEmptyBody: 'O canal vai parar de publicar até você adicionar mais.',
     stockMany: (n, names) => `${n} canais têm vídeos para menos de dois dias: ${names}.`,
+    networkOpenOne: (n) => `${n} já está disponível`,
+    networkOpenBody: 'Conecte sua conta e comece a agendar vídeos.',
+    networkOpenMany: 'Novas redes disponíveis',
+    networkOpenManyBody: (names) => `${names}. Conecte suas contas e comece a agendar vídeos.`,
     reasons: {
       quota: 'O limite diário da plataforma acabou. Tente amanhã.',
       auth: 'O canal foi desconectado. Conecte de novo.',
@@ -220,6 +248,14 @@ const COPY: Record<PushLocale, Copy> = {
       x_quota_exhausted: 'Seus posts no X deste mês acabaram.',
     },
   },
+};
+
+/** Names of the networks in a notification; the ids are the ones of platformList. */
+export const NETWORK_TITLES: Record<string, string> = {
+  youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', threads: 'Threads', pinterest: 'Pinterest',
+  linkedin: 'LinkedIn', bluesky: 'Bluesky', tumblr: 'Tumblr', vk: 'VK', discord: 'Discord', x: 'X', mastodon: 'Mastodon',
+  misskey: 'Misskey', pixelfed: 'Pixelfed', wordpress: 'WordPress', viber: 'Viber', ghost: 'Ghost', line: 'LINE', blogger: 'Blogger',
+  smugmug: 'SmugMug', nostr: 'Nostr', peertube: 'PeerTube', lemmy: 'Lemmy', telegram: 'Telegram',
 };
 
 export function pushCopy(locale: PushLocale): Copy {

@@ -2,9 +2,9 @@
  * Pure part of the phone notifications: which events a person wants, how a burst of events
  * becomes one notification per kind, and where a tap leads (autopost://… deep links of the app).
  */
-import { nameList, pushCopy, type PushLocale, type PushReason } from './copy';
+import { NETWORK_TITLES, nameList, pushCopy, type PushLocale, type PushReason } from './copy';
 
-export type PushKind = 'published' | 'failed' | 'stock_low' | 'stock_empty';
+export type PushKind = 'published' | 'failed' | 'stock_low' | 'stock_empty' | 'network_open';
 
 export interface PushEventLike {
   id: string;
@@ -37,6 +37,8 @@ export function wants(settings: NotificationSettings, kind: string): boolean {
   if (kind === 'published') return settings.published;
   if (kind === 'failed') return settings.failed;
   if (kind === 'stock_low' || kind === 'stock_empty') return settings.stockLow;
+  // Asked for by hand, one network at a time («tell me when it opens»), so no switch turns it off.
+  if (kind === 'network_open') return true;
   return false;
 }
 
@@ -61,7 +63,7 @@ export function channelLink(channelId: string): string {
 }
 
 export interface ComposedNotification {
-  kind: 'published' | 'failed' | 'stock';
+  kind: 'published' | 'failed' | 'stock' | 'network_open';
   title: string;
   body: string;
   url: string;
@@ -120,6 +122,15 @@ export function composeNotifications(
       body: c.stockMany(stock.length, nameList(locale, stock.map(name), false)),
       url: `${APP_SCHEME}channels`,
     });
+  }
+
+  // Networks the person asked to hear about: the event title carries the network id.
+  const opened = [...new Set(events.filter((e) => e.kind === 'network_open' && e.title).map((e) => e.title as string))]
+    .map((id) => NETWORK_TITLES[id] ?? id);
+  if (opened.length === 1) {
+    out.push({ kind: 'network_open', title: c.networkOpenOne(opened[0]), body: c.networkOpenBody, url: `${APP_SCHEME}channels` });
+  } else if (opened.length > 1) {
+    out.push({ kind: 'network_open', title: c.networkOpenMany, body: c.networkOpenManyBody(opened.join(', ')), url: `${APP_SCHEME}channels` });
   }
   return out;
 }
