@@ -19,12 +19,11 @@ import { getProviders, signIn, useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { OnlineAccess } from '@/app/autopost/access/OnlineAccess';
-import { demoLinkText, isMarketLocale, marketDemoPath, productName } from '@/app/autopost/market-locales';
+import { demoLinkText, isMarketLocale, marketDemoPath, productDocumentPath, productName, type MarketLocale } from '@/app/autopost/market-locales';
 import { extraMarketCopy } from '@/app/autopost/market-copy/extra';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { YouTubeMark } from '@/components/YouTubeMark';
 import { cn } from '@/lib/utils';
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -34,6 +33,17 @@ const MODE_STORAGE_KEY = 'tf-login-mode';
 const registerLabels = {
   en: 'Create an account', ru: 'Создать аккаунт', es: 'Crear una cuenta',
   de: 'Konto erstellen', fr: 'Créer un compte', 'pt-br': 'Criar uma conta', kk: 'Тіркелгі жасау',
+};
+
+/** The Auto Post sign-in line: continuing means accepting the product Terms and Privacy Policy, both linked. */
+const autopostAgreement: Record<MarketLocale, { before: string; terms: string; between: string; privacy: string; after: string }> = {
+  en: { before: 'By continuing, you agree to the ', terms: 'Terms', between: ' and the ', privacy: 'Privacy Policy', after: '.' },
+  ru: { before: 'Продолжая, вы соглашаетесь с ', terms: 'Условиями использования', between: ' и ', privacy: 'Политикой конфиденциальности', after: '.' },
+  es: { before: 'Al continuar, aceptas las ', terms: 'Condiciones', between: ' y la ', privacy: 'Política de privacidad', after: '.' },
+  'pt-br': { before: 'Ao continuar, você concorda com os ', terms: 'Termos de Uso', between: ' e a ', privacy: 'Política de Privacidade', after: '.' },
+  de: { before: 'Wenn du fortfährst, stimmst du den ', terms: 'Nutzungsbedingungen', between: ' und der ', privacy: 'Datenschutzerklärung', after: ' zu.' },
+  fr: { before: 'En continuant, vous acceptez les ', terms: 'Conditions d’utilisation', between: ' et la ', privacy: 'Politique de confidentialité', after: '.' },
+  kk: { before: 'Жалғастыра отырып, сіз ', terms: 'Пайдалану шарттарымен', between: ' және ', privacy: 'Құпиялық саясатымен', after: ' келісесіз.' },
 };
 
 type LoginStep = 'email' | 'code';
@@ -567,20 +577,11 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
 
       {isAutopost && step === 'email' && <a href={marketDemoPath(productLocale)} className="mt-3 inline-flex min-h-11 items-center rounded px-3 text-sm font-semibold text-brand-500 underline-offset-4 hover:underline focus-visible:outline-2">{demoLinkText[productLocale]}</a>}
 
-      <p className="mt-4 max-w-[360px] text-center text-xs leading-relaxed text-muted-foreground/70">
-        {t('auth.login.consent')}
-      </p>
-
-      <a
-        href="https://www.youtube.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="YouTube"
-        className="mt-6 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <YouTubeMark height={24} />
-        <span>Powered by YouTube</span>
-      </a>
+      {isAutopost ? <AutopostAgreement locale={isMarketLocale(productLocale) ? productLocale : 'en'} /> : (
+        <p className="mt-4 max-w-[360px] text-center text-xs leading-relaxed text-muted-foreground/70">
+          {t('auth.login.consent')}
+        </p>
+      )}
     </main>
   );
 }
@@ -611,6 +612,16 @@ function ModeTabButton({
     >
       {label}
     </button>
+  );
+}
+
+function AutopostAgreement({ locale }: { locale: MarketLocale }) {
+  const a = autopostAgreement[locale];
+  const link = 'rounded underline underline-offset-2 hover:text-foreground focus-visible:outline-2';
+  return (
+    <p data-testid="autopost-login-terms" className="mt-4 max-w-[360px] text-center text-xs leading-relaxed text-muted-foreground">
+      {a.before}<a href={productDocumentPath(locale, 'terms')} className={link}>{a.terms}</a>{a.between}<a href={productDocumentPath(locale, 'privacy')} className={link}>{a.privacy}</a>{a.after}
+    </p>
   );
 }
 
@@ -645,16 +656,6 @@ export default function LoginScreen({ autopost = false, initialAgePassed = false
       fallback={
         <main className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-background">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-foreground" />
-          <a
-            href="https://www.youtube.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="YouTube"
-            className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <YouTubeMark height={24} />
-            <span>Powered by YouTube</span>
-          </a>
         </main>
       }
     >

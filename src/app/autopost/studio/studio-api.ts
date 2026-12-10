@@ -14,6 +14,18 @@ export const THREADS_UPLOAD_SECONDS = 300;
 export const LINKEDIN_UPLOAD_SECONDS: readonly [number, number] = [3, 1800];
 /** Pinterest video Pins: 4 seconds to 15 minutes (checkNetworkDuration of service.ts). */
 export const PINTEREST_UPLOAD_SECONDS: readonly [number, number] = [4, 900];
+/** Instagram Reels: MP4 or MOV, 3 seconds to 15 minutes, up to 300 MB (Instagram Graph API, IG User Media). */
+export const INSTAGRAM_UPLOAD_BYTES = 300_000_000;
+export const INSTAGRAM_UPLOAD_SECONDS: readonly [number, number] = [3, 900];
+/** Facebook Page Reels: 3 to 90 seconds, vertical 9:16, at least 540x960 (Video API, Reels publishing). */
+export const FACEBOOK_REEL_SECONDS: readonly [number, number] = [3, 90];
+export const FACEBOOK_REEL_MIN_FRAME: readonly [number, number] = [540, 960];
+
+/** A 9:16 frame of at least 540x960; frames a few pixels off 9:16 (1080x1918) still count as vertical 9:16. */
+export function fitsFacebookReelFrame(width: number, height: number): boolean {
+  if (!(width > 0 && height > 0)) return true;
+  return Math.abs(width / height - 9 / 16) <= 0.01 && width >= FACEBOOK_REEL_MIN_FRAME[0] && height >= FACEBOOK_REEL_MIN_FRAME[1];
+}
 export const isStudioVideo = (file: File) => file.size > 0 && file.size <= MAX_UPLOAD_BYTES && /\.(mp4|mov|webm)$/i.test(file.name);
 export type ComposerStart = { file?: File; channelId?: string; day?: string };
 /** The studio composer shows YouTube, Instagram, TikTok, Facebook Page, Bluesky, Threads, LinkedIn and Pinterest channels; other networks are managed in the phone app or as studio grants. */

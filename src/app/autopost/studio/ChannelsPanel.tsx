@@ -1,27 +1,87 @@
 'use client';
-import type { StudioLanguage } from '../market-locales';
+import { productDocumentPath, productName, type StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
+import { NetworkMark } from '../NetworkMark';
 import { MastodonComposer } from './MastodonComposer';
 import { forgetScheduled } from './mastodon-scheduled';
 import { useMastodonNames } from './useMastodonNames';
 import { VimeoComposer } from './VimeoComposer';
-import { VimeoIcon } from './VimeoIcon';
 import { TelegramPanel } from './TelegramPanel';
 import { ChannelSchedule } from './ChannelSchedule';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
 import { StudioError, studioRequest, platformLabel, type StudioChannel, type StudioData } from './studio-api';
 
+/**
+ * Disconnecting asks the network to revoke our grant only where the server does so (account.ts revokeChannelGrants):
+ * Google for YouTube, TikTok and Bluesky. Instagram, Facebook Page, Threads, LinkedIn and Pinterest grants are only
+ * deleted on our side, so the dialog says where the person can also remove the app in the network.
+ */
 const channelRemoveCopy = {
-  ru: { action: 'Отключить', busy: 'Отключаем', confirm: 'Отключить «{title}» от студии? Доступ к аккаунту будет отозван, запланированные для него видео удалятся из студии. Уже опубликованное останется в {platform}.', uploading: 'Сейчас загружается видео. Попробуйте через несколько минут.', error: 'Не удалось отключить канал. Обновите страницу и попробуйте снова.' },
-  en: { action: 'Disconnect', busy: 'Disconnecting', confirm: 'Disconnect “{title}” from the studio? We revoke access to the account and remove its scheduled videos from the studio. Posts already published stay on {platform}.', uploading: 'A video is uploading right now. Try again in a few minutes.', error: 'Could not disconnect the channel. Refresh the page and try again.' },
-  es: { action: 'Desconectar', busy: 'Desconectando', confirm: '¿Desconectar «{title}» del estudio? Revocamos el acceso a la cuenta y quitamos del estudio sus videos programados. Lo ya publicado se queda en {platform}.', uploading: 'Se está subiendo un video. Inténtalo de nuevo en unos minutos.', error: 'No se pudo desconectar el canal. Actualiza la página e inténtalo de nuevo.' },
-  'pt-br': { action: 'Desconectar', busy: 'Desconectando', confirm: 'Desconectar “{title}” do estúdio? Revogamos o acesso à conta e removemos do estúdio os vídeos agendados. O que já foi publicado continua no {platform}.', uploading: 'Um vídeo está sendo enviado agora. Tente novamente em alguns minutos.', error: 'Não foi possível desconectar o canal. Atualize a página e tente novamente.' },
-  de: { action: 'Trennen', busy: 'Wird getrennt', confirm: '„{title}“ vom Studio trennen? Wir widerrufen den Zugriff auf das Konto und entfernen die geplanten Videos aus dem Studio. Bereits Veröffentlichtes bleibt auf {platform}.', uploading: 'Gerade wird ein Video hochgeladen. Versuche es in ein paar Minuten erneut.', error: 'Der Kanal konnte nicht getrennt werden. Lade die Seite neu und versuche es erneut.' },
-  fr: { action: 'Déconnecter', busy: 'Déconnexion', confirm: 'Déconnecter « {title} » du studio ? Nous révoquons l’accès au compte et retirons du studio ses vidéos programmées. Ce qui est déjà publié reste sur {platform}.', uploading: 'Une vidéo est en cours d’envoi. Réessayez dans quelques minutes.', error: 'Impossible de déconnecter la chaîne. Actualisez la page et réessayez.' },
+  ru: { action: 'Отключить', busy: 'Отключаем', question: 'Отключить «{title}» от студии?', revoked: 'Мы отзовём доступ к аккаунту в {network}, а запланированные для него видео удалятся из студии.', removed: 'Мы удалим наши токены доступа, а запланированные для него видео удалятся из студии.', published: 'Уже опубликованное останется в {platform}.', uploading: 'Сейчас загружается видео. Попробуйте через несколько минут.', error: 'Не удалось отключить канал. Обновите страницу и попробуйте снова.' },
+  en: { action: 'Disconnect', busy: 'Disconnecting', question: 'Disconnect “{title}” from the studio?', revoked: 'We revoke our access to the account at {network} and remove its scheduled videos from the studio.', removed: 'We delete our access tokens and remove its scheduled videos from the studio.', published: 'Posts already published stay on {platform}.', uploading: 'A video is uploading right now. Try again in a few minutes.', error: 'Could not disconnect the channel. Refresh the page and try again.' },
+  es: { action: 'Desconectar', busy: 'Desconectando', question: '¿Desconectar «{title}» del estudio?', revoked: 'Revocamos nuestro acceso a la cuenta en {network} y quitamos del estudio sus vídeos programados.', removed: 'Eliminamos nuestros tokens de acceso y quitamos del estudio sus vídeos programados.', published: 'Lo ya publicado se queda en {platform}.', uploading: 'Se está subiendo un video. Inténtalo de nuevo en unos minutos.', error: 'No se pudo desconectar el canal. Actualiza la página e inténtalo de nuevo.' },
+  'pt-br': { action: 'Desconectar', busy: 'Desconectando', question: 'Desconectar “{title}” do estúdio?', revoked: 'Revogamos nosso acesso à conta no {network} e removemos do estúdio os vídeos agendados.', removed: 'Excluímos nossos tokens de acesso e removemos do estúdio os vídeos agendados.', published: 'O que já foi publicado continua no {platform}.', uploading: 'Um vídeo está sendo enviado agora. Tente novamente em alguns minutos.', error: 'Não foi possível desconectar o canal. Atualize a página e tente novamente.' },
+  de: { action: 'Trennen', busy: 'Wird getrennt', question: '„{title}“ vom Studio trennen?', revoked: 'Wir widerrufen unseren Zugriff auf das Konto bei {network} und entfernen die geplanten Videos aus dem Studio.', removed: 'Wir löschen unsere Zugriffstoken und entfernen die geplanten Videos aus dem Studio.', published: 'Bereits Veröffentlichtes bleibt auf {platform}.', uploading: 'Gerade wird ein Video hochgeladen. Versuche es in ein paar Minuten erneut.', error: 'Der Kanal konnte nicht getrennt werden. Lade die Seite neu und versuche es erneut.' },
+  fr: { action: 'Déconnecter', busy: 'Déconnexion', question: 'Déconnecter « {title} » du studio ?', revoked: 'Nous révoquons notre accès au compte chez {network} et retirons du studio ses vidéos programmées.', removed: 'Nous supprimons nos jetons d’accès et retirons du studio ses vidéos programmées.', published: 'Ce qui est déjà publié reste sur {platform}.', uploading: 'Une vidéo est en cours d’envoi. Réessayez dans quelques minutes.', error: 'Impossible de déconnecter la chaîne. Actualisez la page et réessayez.' },
 } as const;
+/** Where the server revokes the grant at the network itself when a channel is disconnected. */
+const revokedAt: Partial<Record<StudioChannel['platform'], string>> = { youtube: 'Google', tiktok: 'TikTok', bluesky: 'Bluesky' };
+/** Where to remove the app in the network after we delete our tokens (the same paths as the privacy policy). */
+const removeAppThere: Record<StudioLanguage, Partial<Record<StudioChannel['platform'], string>> & { other: string }> = {
+  ru: {
+    instagram: 'Чтобы убрать приложение и в Instagram, откройте «Настройки», «Разрешения для сайтов», «Приложения и сайты».',
+    facebook: 'Чтобы убрать приложение и в Facebook, откройте настройки, раздел «Приложения и сайты» (в некоторых аккаунтах приложение находится в разделе «Бизнес-интеграции»).',
+    threads: 'Чтобы убрать приложение и в Threads, откройте «Настройки», «Аккаунт», «Разрешения веб-сайтов».',
+    other: 'Приложение может оставаться в настройках {platform}, пока вы не удалите его там.',
+  },
+  en: {
+    instagram: 'To remove the app in Instagram as well, open Settings, Website permissions, Apps and websites.',
+    facebook: 'To remove the app in Facebook as well, open Settings, Apps and websites (on some accounts it is listed under Business integrations).',
+    threads: 'To remove the app in Threads as well, open Settings, Account, Website permissions.',
+    other: 'The app may stay listed in your {platform} settings until you remove it there.',
+  },
+  es: {
+    instagram: 'Para quitar la app también en Instagram, abre Configuración, Permisos de sitios web, Aplicaciones y sitios web.',
+    facebook: 'Para quitar la app también en Facebook, abre Configuración, Aplicaciones y sitios web (en algunas cuentas aparece en Integraciones comerciales).',
+    threads: 'Para quitar la app también en Threads, abre Configuración, Cuenta, Permisos de sitios web.',
+    other: 'La app puede seguir apareciendo en la configuración de {platform} hasta que la quites allí.',
+  },
+  'pt-br': {
+    instagram: 'Para remover o app também no Instagram, abra Configurações, Permissões de sites, Apps e sites.',
+    facebook: 'Para remover o app também no Facebook, abra Configurações, Apps e sites (em algumas contas ele aparece em Integrações comerciais).',
+    threads: 'Para remover o app também no Threads, abra Configurações, Conta, Permissões de sites.',
+    other: 'O app pode continuar listado nas configurações do {platform} até você removê-lo lá.',
+  },
+  de: {
+    instagram: 'Um die App auch in Instagram zu entfernen, öffne Einstellungen, Website-Berechtigungen, Apps und Websites.',
+    facebook: 'Um die App auch bei Facebook zu entfernen, öffne Einstellungen, Apps und Websites (bei manchen Konten steht sie unter Unternehmensintegrationen).',
+    threads: 'Um die App auch in Threads zu entfernen, öffne Einstellungen, Konto, Website-Berechtigungen.',
+    other: 'Die App kann in den Einstellungen von {platform} sichtbar bleiben, bis du sie dort entfernst.',
+  },
+  fr: {
+    instagram: 'Pour retirer aussi l’application dans Instagram, ouvrez Paramètres, Autorisations de sites web, Applications et sites web.',
+    facebook: 'Pour retirer aussi l’application dans Facebook, ouvrez Paramètres, Applications et sites web (sur certains comptes, elle figure sous Intégrations professionnelles).',
+    threads: 'Pour retirer aussi l’application dans Threads, ouvrez Paramètres, Compte, Autorisations de sites web.',
+    other: 'L’application peut rester affichée dans les paramètres de {platform} jusqu’à ce que vous l’y retiriez.',
+  },
+};
+
+/** The disconnect question and what really happens to the grant of this channel's network. */
+export function disconnectText(lang: StudioLanguage, channel: Pick<StudioChannel, 'title' | 'platform'>): string {
+  const r = channelRemoveCopy[lang];
+  const platform = platformLabel[channel.platform];
+  const network = revokedAt[channel.platform];
+  const there = removeAppThere[lang];
+  return [
+    r.question.replace('{title}', channel.title),
+    network ? r.revoked.replace('{network}', network) : r.removed,
+    network ? '' : (there[channel.platform] ?? there.other).replace('{platform}', platform),
+    r.published.replace('{platform}', platform),
+  ].filter(Boolean).join(' ');
+}
 
 export type StudioNetwork = StudioChannel['platform'];
 type Language = StudioLanguage;
@@ -71,11 +131,71 @@ const pinterestTrialNote: Record<Language, string> = {
   de: 'Solange der Pinterest-Zugang in der Testphase ist, siehst nur du deine Pins.',
   fr: 'Tant que l’accès à Pinterest est en essai, vous seul voyez vos épingles.',
 };
-const connectedIcon: Record<StudioNetwork, string> = {
-  youtube: 'bg-[#ffedef] text-[#cc1532]', instagram: 'bg-[#fcecf5] text-[#a72b71]', tiktok: 'bg-[#e9f4f2] text-[#152c31]', facebook: 'bg-[#e8f0fe] text-[#1559c9]',
-  bluesky: 'bg-[#e6f1ff] text-[#0b62c4]', threads: 'bg-[#efefef] text-[#101010]', linkedin: 'bg-[#e8f1fa] text-[#0a66c2]',
-  pinterest: 'bg-[#fdecee] text-[#bd081c]',
+/** What a connection gives the studio, shown before the person signs in to the network (LinkedIn, Vimeo, Meta and X terms). */
+const connectData: Record<Language, { account: string; youtube: string; facebook: string; pinterest: string; policy: string }> = {
+  ru: {
+    account: 'Мы получим ID, имя и фото аккаунта и разрешение публиковать видео.',
+    youtube: 'Попросим два разрешения: загружать ваши видео и видеть название и аватар канала. Google покажет название TubeForge: этот сервис ведёт «{product}». Доступ хранится на нашем сервере, отключить канал можно в любой момент.',
+    facebook: 'Мы получим ID, название и фото каждой выбранной страницы и разрешение публиковать на ней Reels.',
+    pinterest: 'Мы получим ID, имя и фото аккаунта, список досок и разрешение публиковать пины.',
+    policy: 'Политика конфиденциальности',
+  },
+  en: {
+    account: 'We receive the account ID, name and picture, and permission to publish videos.',
+    youtube: 'We ask for two permissions: to upload your videos and to see the channel name and picture. Google will show the name TubeForge, the service behind {product}. Access is kept on our server, and you can disconnect the channel at any time.',
+    facebook: 'We receive the ID, name and picture of each Page you choose, and permission to publish Reels on it.',
+    pinterest: 'We receive the account ID, name and picture, your boards, and permission to publish Pins.',
+    policy: 'Privacy Policy',
+  },
+  es: {
+    account: 'Recibimos el ID, el nombre y la foto de la cuenta, y permiso para publicar vídeos.',
+    youtube: 'Pedimos dos permisos: subir tus vídeos y ver el nombre y la imagen del canal. Google mostrará el nombre TubeForge, el servicio que gestiona {product}. El acceso se guarda en nuestro servidor y puedes desconectar el canal cuando quieras.',
+    facebook: 'Recibimos el ID, el nombre y la foto de cada página que elijas, y permiso para publicar reels en ella.',
+    pinterest: 'Recibimos el ID, el nombre y la foto de la cuenta, tus tableros y permiso para publicar pines.',
+    policy: 'Política de privacidad',
+  },
+  'pt-br': {
+    account: 'Recebemos o ID, o nome e a foto da conta e a permissão para publicar vídeos.',
+    youtube: 'Pedimos duas permissões: enviar seus vídeos e ver o nome e a imagem do canal. O Google vai mostrar o nome TubeForge, o serviço responsável pelo {product}. O acesso fica guardado no nosso servidor, e você pode desconectar o canal a qualquer momento.',
+    facebook: 'Recebemos o ID, o nome e a foto de cada Página que você escolher e a permissão para publicar reels nela.',
+    pinterest: 'Recebemos o ID, o nome e a foto da conta, suas pastas e a permissão para publicar Pins.',
+    policy: 'Política de Privacidade',
+  },
+  de: {
+    account: 'Wir erhalten ID, Namen und Bild des Kontos sowie die Berechtigung, Videos zu veröffentlichen.',
+    youtube: 'Wir bitten um zwei Berechtigungen: deine Videos hochzuladen und Namen und Bild des Kanals zu sehen. Google zeigt den Namen TubeForge an, den Dienst hinter {product}. Der Zugriff wird auf unserem Server gespeichert, und du kannst den Kanal jederzeit trennen.',
+    facebook: 'Wir erhalten ID, Namen und Bild jeder gewählten Seite sowie die Berechtigung, dort Reels zu veröffentlichen.',
+    pinterest: 'Wir erhalten ID, Namen und Bild des Kontos, deine Pinnwände sowie die Berechtigung, Pins zu veröffentlichen.',
+    policy: 'Datenschutzerklärung',
+  },
+  fr: {
+    account: 'Nous recevons l’identifiant (ID), le nom et la photo du compte, ainsi que l’autorisation de publier des vidéos.',
+    youtube: 'Nous demandons deux autorisations : mettre en ligne vos vidéos et voir le nom et l’image de la chaîne. Google affichera le nom TubeForge, le service qui gère {product}. L’accès est conservé sur notre serveur et vous pouvez déconnecter la chaîne à tout moment.',
+    facebook: 'Nous recevons l’identifiant (ID), le nom et la photo de chaque Page choisie, ainsi que l’autorisation d’y publier des reels.',
+    pinterest: 'Nous recevons l’identifiant (ID), le nom et la photo du compte, vos tableaux, ainsi que l’autorisation de publier des épingles.',
+    policy: 'Politique de confidentialité',
+  },
 };
+
+/** One line under a connect action: what we receive, and the privacy policy. The link sits above the row-wide button. */
+function ConnectData({ lang, network }: { lang: Language; network: StudioNetwork | 'vimeo' | 'mastodon' }) {
+  const d = connectData[lang];
+  // YouTube: the two Google scopes, and that Google's consent screen names TubeForge, the service behind the studio.
+  const said = network === 'youtube' ? d.youtube.replace('{product}', productName(lang)) : network === 'facebook' || network === 'pinterest' ? d[network] : d.account;
+  return <p className="mt-0.5 text-xs leading-5 text-[#526078]">{said}{' '}
+    <a href={productDocumentPath(lang, 'privacy')} target="_blank" rel="noopener"
+      className={'relative z-10 rounded text-[#214bbb] underline underline-offset-2 ' + focus}>{d.policy}</a></p>;
+}
+
+/**
+ * Network marks in their owners' colours (NetworkMark), never tinted or greyed; Instagram as the plain black glyph.
+ * Whether a network is connected or available is said in text next to the mark.
+ */
+function StudioMark({ network, size = 22 }: { network: StudioNetwork | 'vimeo'; size?: number }) {
+  return network === 'instagram' ? <SocialPlatformIcon platform="Instagram" size={size} color="#000000" /> : <NetworkMark network={network} size={size} />;
+}
+const markTile = 'grid size-10 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-[#e3e8f0]';
+const instagramUserId = (channel: StudioChannel) => channel.platform === 'instagram' ? /^ig:(\d+)$/.exec(channel.id)?.[1] ?? null : null;
 /** Bluesky accounts outside bsky.social sign in on their own server, found from the handle. */
 const blueskyServerCopy: Record<Language, { summary: string; label: string; hint: string }> = {
   ru: { summary: 'Аккаунт Bluesky на другом сервере?', label: 'Имя пользователя Bluesky', hint: 'Например, name.bsky.social или ваш домен. Вход откроется на сервере этого аккаунта.' },
@@ -191,8 +311,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const [channelError, setChannelError] = useState<{ id: string; text: string } | null>(null);
   function disconnectOwned(channel: StudioChannel) {
     if (removing) return;
-    const text = channelRemoveCopy[lang].confirm.replace('{title}', channel.title).replace('{platform}', platformLabel[channel.platform]);
-    setAsking({ text, run: () => void removeOwned(channel) });
+    setAsking({ text: disconnectText(lang, channel), run: () => void removeOwned(channel) });
   }
   async function removeOwned(channel: StudioChannel) {
     const r = channelRemoveCopy[lang];
@@ -225,7 +344,8 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
               <div className="grid min-w-0 flex-1 gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <h3 className="break-words !text-base font-semibold sm:col-start-1 sm:row-start-1">{channel.title}</h3>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">
-                  <p className="text-sm text-[#526078] sm:col-start-1 sm:row-start-2">{platformLabel[channel.platform]}</p>
+                  {/* The Instagram account ID next to the username, as instagram_business_basic returns it (channel id ig:<user_id>). */}
+                  <p className="text-sm text-[#526078] sm:col-start-1 sm:row-start-2">{platformLabel[channel.platform]}{instagramUserId(channel) && ' · ID ' + instagramUserId(channel)}</p>
                   <span className={'inline-flex items-center gap-1 text-xs font-semibold sm:col-start-2 sm:row-span-2 sm:row-start-1 ' + (usable ? 'text-[#176644]' : 'text-[#875017]')}>
                     {usable ? <Check size={14} aria-hidden /> : <CircleAlert size={14} aria-hidden />}
                     {usable ? c.connected : channel.available ? c.lost : c.limited}
@@ -269,13 +389,14 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
           const status = !enabled ? c.review : waiting ? pending.text : count ? c.count + ' · ' + count : platform === 'instagram' ? instagramHint : c[platform];
           const instagramHintId = enabled && platform === 'instagram' ? 'studio-instagram-requirement' : undefined;
           return <li key={platform} className={'group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:px-5 ' + (enabled ? 'hover:bg-[#f6f8fe] focus-within:bg-[#f6f8fe]' : '')}>
-            <span aria-hidden="true" className={'grid size-10 place-items-center rounded-xl ' + (enabled && count ? connectedIcon[platform] : 'bg-[#eff1f5] text-[#647084]') + (enabled ? ' motion-safe:transition-transform motion-safe:group-hover:scale-105' : '')}>
-              <SocialPlatformIcon platform={name} size={22} />
+            <span aria-hidden="true" className={markTile + (enabled ? ' motion-safe:transition-transform motion-safe:group-hover:scale-105' : '')}>
+              <StudioMark network={platform} />
             </span>
             <div className="min-w-0"><h3 className="!text-base font-semibold">{name}</h3>
               <p id={count ? undefined : instagramHintId} className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
               {instagramHintId && count > 0 && <p id={instagramHintId} className="text-xs leading-5 text-[#526078]">{instagramHint}</p>}
               {platform === 'pinterest' && data.pinterestTrial !== false && <p className="text-xs leading-5 text-[#526078]">{pinterestTrialNote[lang]}</p>}
+              {enabled && !waiting && <ConnectData lang={lang} network={platform} />}
             </div>
             {waiting ? <a href={IPHONE_APP_URL} target="_blank" rel="noopener noreferrer"
               className={'inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 ' + focus}>{pending.link}</a>
@@ -315,6 +436,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         </button>}
       </div>
       <p className="text-sm text-[#526078]">{mastodonCopy[lang].access}</p>
+      {data.mastodon.canConnect && <ConnectData lang={lang} network="mastodon" />}
       <ul className="divide-y divide-[#e5eaf1]">{data.mastodon.accountIds.map(id => <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-2">
         <span className="break-all text-sm">{mastodonName(id) ?? id.replace('mastodon.social:', 'mastodon.social · #')}</span>
         <button type="button" disabled={!!removing} onClick={() => void disconnect('mastodon', id)}
@@ -326,7 +448,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
     {data.vimeo && (data.vimeo.canConnect || data.vimeo.accountIds.length > 0) && <section aria-labelledby="studio-vimeo" className="rounded-2xl bg-white p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className={'grid size-10 place-items-center rounded-xl ' + (data.vimeo.accountIds.length ? 'bg-[#e5f6fc] text-[#0a6d94]' : 'bg-[#eff1f5] text-[#647084]')}><VimeoIcon size={22} /></span>
+          <span aria-hidden="true" className={markTile}><StudioMark network="vimeo" /></span>
           <h2 id="studio-vimeo" className="!text-xl font-semibold">Vimeo</h2>
         </div>
         {data.vimeo.canConnect && <button type="button" disabled={!!opening} onClick={() => connect('vimeo')}
@@ -335,6 +457,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         </button>}
       </div>
       <p className="mt-1 text-sm text-[#526078]">{vimeoCopy[lang].access}</p>
+      {data.vimeo.canConnect && <ConnectData lang={lang} network="vimeo" />}
       <ul className="divide-y divide-[#e5eaf1]">{data.vimeo.accountIds.map(id => <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
         <span>Vimeo · #{id.replace(/^vimeo:/, '')}</span>
         <button type="button" disabled={!!removing} onClick={() => void disconnect('vimeo', id)}
