@@ -1,16 +1,19 @@
 import type { HelpCopy } from './en-ru';
+import { frAppGuides } from './app-networks/fr';
 
 export const fr: HelpCopy = {
   title: 'Centre d’aide',
   lead: 'Comment associer chaque réseau à Auto Post Scheduler, ce qu’il faut prévoir avant de commencer et que faire en cas de problème.',
-  metaDescription: 'Guides pas à pas pour associer YouTube, Instagram, TikTok, les Pages Facebook, Bluesky, Threads et LinkedIn à Auto Post Scheduler.',
+  metaDescription: 'Guides pas à pas pour associer YouTube, Instagram, TikTok, les Pages Facebook, Telegram, X, LinkedIn et d’autres réseaux à Auto Post Scheduler.',
   labels: {
     need: 'Ce dont vous avez besoin', steps: 'Comment associer', check: 'Vérifiez que ça a marché', errors: 'En cas de problème',
     disconnect: 'Déconnecter', openStudio: 'Ouvrir le studio', allGuides: 'Tous les guides', general: 'Avant de commencer',
+    getApp: 'Télécharger l’application', appClosed: 'Les nouvelles connexions à {name} sont fermées pour le moment. Ce guide s’appliquera à la réouverture.',
     support: 'Toujours bloqué ?', supportLead: 'Écrivez à support@tubeforge.co ou utilisez le formulaire d’assistance. Indiquez-nous le réseau et le message exact que vous avez vu.',
   },
   general: [
     'Vous associez vos comptes dans le studio : Chaînes, puis le réseau voulu. Le réseau ouvre sa propre fenêtre de connexion, et c’est le compte auquel vous y êtes connecté qui est associé. Si vous gérez plusieurs comptes, vérifiez lequel est actif avant de continuer.',
+    'Certains réseaux se connectent dans l’application mobile. Telegram s’associe dans le studio comme dans l’application. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber et LINE se connectent uniquement dans l’application : ouvrez-y l’onglet Chaînes et choisissez le réseau. Leur guide le précise dès le début.',
     'Le forfait gratuit inclut 3 chaînes associées. Quand il est plein, le studio affiche : Votre forfait n’a plus de place pour une autre chaîne. Déconnectez une chaîne ou choisissez un forfait plus grand dans Forfaits.',
     'Les vidéos peuvent être au format MP4, MOV ou WebM, jusqu’à 2 Go. Ensuite, chaque réseau applique ses propres limites, indiquées dans son guide.',
     'L’heure programmée doit se situer au moins 15 minutes plus tard. Prochain créneau libre utilise le calendrier de la chaîne que vous définissez avec Modifier le calendrier.',
@@ -190,5 +193,6 @@ export const fr: HelpCopy = {
         'Chaînes, Déconnecter à côté du profil. Vous pouvez aussi retirer l’app dans LinkedIn, sur la page des services autorisés : linkedin.com/psettings/permitted-services.',
       ],
     },
+    ...frAppGuides,
   },
 };

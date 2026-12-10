@@ -11,6 +11,11 @@ export function studioChannelsHref(lang: StudioLanguage) {
   return '/autopost/studio?view=channels' + (lang === 'en' ? '' : '&lang=' + lang);
 }
 
+/** Where the phone app is: the download block of the landing in the same language. */
+export function appDownloadHref(lang: StudioLanguage) {
+  return marketPath(lang) + '#download';
+}
+
 export function NetworkIcon({ network }: { network: HelpNetwork }) {
   return <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f2f4f8]"><NetworkMark network={network} size={22} /></span>;
 }

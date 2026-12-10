@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isStudioLanguage, marketLang, productName, studioLanguages } from '../../../market-locales';
 import { landingMessages } from '../../../landing-content';
-import { helpCopy, helpNetworks, helpPath, isHelpNetwork } from '../../../help-copy';
-import { HelpShell, NetworkIcon, helpFocus, studioChannelsHref } from '../../../help-copy/HelpShell';
+import { connectsInStudio, helpCopy, helpNetworks, helpPath, isAppHelpNetwork, isHelpNetwork } from '../../../help-copy';
+import { HelpShell, NetworkIcon, appDownloadHref, helpFocus, studioChannelsHref } from '../../../help-copy/HelpShell';
+import { landingNetworks } from '../../../landing-networks';
 import { statusCopy } from '../../../status-copy';
 import { PUBLIC_VISITOR } from '@/lib/autopost/platform-list';
 import { socialEnabled, studioSocialEnabled, tiktokWebConnectOpen } from '@/lib/autopost/social/config';
@@ -34,10 +35,15 @@ export default async function HelpGuidePage({ params }: Props) {
   const labels = await landingMessages(lang);
   // A guide must not read as if the network were open while it waits for the platform: the note says who can use it.
   const status = statusCopy[lang];
-  const note = network === 'youtube' ? null
+  // A phone app network follows the public flags the landing reads. Its flag is ours to close, so the note does not
+  // speak of a platform review the way closedGuide does.
+  const note = isAppHelpNetwork(network)
+    ? (landingNetworks().live.some(item => item.id === network) ? null : { id: 'network-closed', text: c.labels.appClosed.replace('{name}', guide.name) })
+    : network === 'youtube' ? null
     : network === 'tiktok' && !tiktokWebConnectOpen()
       ? { id: 'tiktok-web', text: socialEnabled('tiktok', PUBLIC_VISITOR) ? status.tiktokWeb : status.tiktokPending }
       : studioSocialEnabled(network, PUBLIC_VISITOR) ? null : { id: 'network-closed', text: status.closedGuide.replace('{name}', guide.name) };
+  const inStudio = connectsInStudio(network);
   return <HelpShell lang={lang} languageLabel={labels.language} supportLabel={labels.support} pathFor={code => helpPath(code, network)}>
     <article className="mx-auto my-8 max-w-4xl rounded-3xl bg-white px-5 py-8 sm:px-12 sm:py-12">
       <a href={helpPath(lang)} className={'inline-flex min-h-11 items-center text-sm font-semibold text-[#214bbb] underline-offset-2 hover:underline ' + helpFocus}>← {c.labels.allGuides}</a>
@@ -51,7 +57,7 @@ export default async function HelpGuidePage({ params }: Props) {
 
       <section className={section} aria-labelledby="steps"><h2 id="steps" className="!text-xl font-semibold">{c.labels.steps}</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 leading-relaxed">{guide.steps.map(item => <li key={item}>{item}</li>)}</ol>
-        <a href={studioChannelsHref(lang)} className={'mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#2854ec] px-5 font-semibold text-white hover:bg-[#2048c6] ' + helpFocus}>{c.labels.openStudio}</a></section>
+        <a href={inStudio ? studioChannelsHref(lang) : appDownloadHref(lang)} className={'mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#2854ec] px-5 font-semibold text-white hover:bg-[#2048c6] ' + helpFocus}>{inStudio ? c.labels.openStudio : c.labels.getApp}</a></section>
 
       <section className={section} aria-labelledby="check"><h2 id="check" className="!text-xl font-semibold">{c.labels.check}</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">{guide.check.map(item => <li key={item}>{item}</li>)}</ul></section>

@@ -1,16 +1,19 @@
 import type { HelpCopy } from './en-ru';
+import { esAppGuides } from './app-networks/es';
 
 export const es: HelpCopy = {
   title: 'Centro de ayuda',
   lead: 'Cómo conectar cada red a Auto Post Scheduler, qué necesitas antes de empezar y qué hacer si algo sale mal.',
-  metaDescription: 'Guías paso a paso para conectar YouTube, Instagram, TikTok, páginas de Facebook, Bluesky, Threads y LinkedIn a Auto Post Scheduler.',
+  metaDescription: 'Guías paso a paso para conectar YouTube, Instagram, TikTok, páginas de Facebook, Telegram, X, LinkedIn y otras redes a Auto Post Scheduler.',
   labels: {
     need: 'Qué necesitas', steps: 'Cómo conectar', check: 'Comprueba que funcionó', errors: 'Si algo sale mal',
     disconnect: 'Desconectar', openStudio: 'Abrir el estudio', allGuides: 'Todas las guías', general: 'Antes de empezar',
+    getApp: 'Descargar la app', appClosed: '{name} no admite conexiones nuevas en este momento. Esta guía servirá cuando vuelva a abrirse.',
     support: '¿Sigues atascado?', supportLead: 'Escribe a support@tubeforge.co o usa el formulario de soporte. Indícanos la red y el mensaje exacto que viste.',
   },
   general: [
     'Las cuentas se conectan en el estudio: Canales y luego la red que quieras. La red abre su propia ventana de inicio de sesión y se conecta la cuenta con la que hayas iniciado sesión allí. Si gestionas varias cuentas, comprueba cuál está activa antes de continuar.',
+    'Algunas redes se conectan en la app móvil. Telegram se conecta tanto en el estudio como en la app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber y LINE se conectan solo en la app: abre allí la pestaña Canales y elige la red. Su guía lo indica al principio.',
     'El plan gratuito incluye 3 canales conectados. Cuando se llena, el estudio dice: Tu plan no tiene espacio para otro canal. Desconecta un canal o elige un plan mayor en Planes.',
     'Los vídeos pueden ser MP4, MOV o WebM, de hasta 2 GB. Después, cada red aplica sus propios límites, que figuran en su guía.',
     'La hora programada debe estar al menos a 15 minutos de distancia. Próximo horario libre usa el calendario del canal que defines con Editar calendario.',
@@ -190,5 +193,6 @@ export const es: HelpCopy = {
         'Canales, Desconectar junto al perfil. También puedes quitar la app en LinkedIn, en la página de servicios permitidos: linkedin.com/psettings/permitted-services.',
       ],
     },
+    ...esAppGuides,
   },
 };
