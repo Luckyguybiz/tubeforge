@@ -9,7 +9,7 @@ export default function PrivacyPage() {
         Privacy Policy
       </h1>
       <p className="text-xs text-muted-foreground mb-4">
-        Effective date: March 20, 2026 · Updated December 10, 2026
+        Effective date: March 20, 2026 · Updated December 11, 2026
       </p>
 
       {/* Table of contents */}
@@ -258,6 +258,16 @@ export default function PrivacyPage() {
             Your content may be processed through OpenAI&apos;s API under an enterprise
             data-processing agreement. OpenAI does not retain your data beyond request
             processing and does not use it to train its general models.
+          </li>
+          <li>
+            <strong className="text-foreground font-semibold">fal.ai</strong>: image generation for AI thumbnails
+            (Flux models). It receives only the text prompt for the image: your description, the style
+            you choose and, when you start from an uploaded picture, the text description of that picture
+            made by OpenAI. The picture itself, your videos, account details and data from Google are not
+            sent. See{' '}
+            <a href="https://fal.ai/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-brand-500">
+              fal.ai Privacy Policy
+            </a>.
           </li>
           <li>
             <strong className="text-foreground font-semibold">Anthropic</strong>: AI assistant (Atlas). Atlas is not available
