@@ -9,7 +9,7 @@ const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visi
 const text = {
   ru: {
     confirmRemove: 'Отключить канал? Запланированные ролики этого канала будут удалены из очереди.',
-    access: 'Тестовый доступ. Публикация видео в ваш канал от имени нашего бота.',
+    access: 'Публикация видео в ваш канал от имени нашего бота.',
     signIn: 'Войти через Telegram', opening: 'Открываем', signedIn: 'Вы вошли как', signOut: 'Выйти из Telegram',
     step: 'Добавьте бота администратором канала с правом публиковать сообщения, затем укажите канал.',
     addBot: 'Добавить бота в канал', channel: 'Канал', placeholder: '@channel или t.me/channel', connect: 'Подключить канал', checking: 'Проверяем',
@@ -24,7 +24,7 @@ const text = {
   },
   en: {
     confirmRemove: 'Disconnect this channel? Its scheduled videos will be removed from the queue.',
-    access: 'Test access. Videos are posted to your channel by our bot.',
+    access: 'Videos are posted to your channel by our bot.',
     signIn: 'Sign in with Telegram', opening: 'Opening', signedIn: 'Signed in as', signOut: 'Sign out of Telegram',
     step: 'Make the bot a channel administrator that can post messages, then enter the channel.',
     addBot: 'Add the bot to a channel', channel: 'Channel', placeholder: '@channel or t.me/channel', connect: 'Connect channel', checking: 'Checking',
@@ -39,7 +39,7 @@ const text = {
   },
   es: {
     confirmRemove: '¿Desconectar este canal? Sus vídeos programados se quitarán de la cola.',
-    access: 'Acceso de prueba. Nuestro bot publica los vídeos en tu canal.',
+    access: 'Nuestro bot publica los vídeos en tu canal.',
     signIn: 'Iniciar sesión con Telegram', opening: 'Abriendo', signedIn: 'Sesión iniciada como', signOut: 'Cerrar sesión de Telegram',
     step: 'Haz que el bot sea administrador del canal con permiso para publicar y luego indica el canal.',
     addBot: 'Añadir el bot a un canal', channel: 'Canal', placeholder: '@canal o t.me/canal', connect: 'Conectar canal', checking: 'Comprobando',
@@ -54,7 +54,7 @@ const text = {
   },
   'pt-br': {
     confirmRemove: 'Desconectar este canal? Os vídeos agendados dele serão removidos da fila.',
-    access: 'Acesso de teste. Nosso bot publica os vídeos no seu canal.',
+    access: 'Nosso bot publica os vídeos no seu canal.',
     signIn: 'Entrar com o Telegram', opening: 'Abrindo', signedIn: 'Conectado como', signOut: 'Sair do Telegram',
     step: 'Torne o bot administrador do canal com permissão para publicar e depois informe o canal.',
     addBot: 'Adicionar o bot a um canal', channel: 'Canal', placeholder: '@canal ou t.me/canal', connect: 'Conectar canal', checking: 'Verificando',
@@ -69,7 +69,7 @@ const text = {
   },
   de: {
     confirmRemove: 'Diesen Kanal trennen? Seine geplanten Videos werden aus der Warteschlange entfernt.',
-    access: 'Testzugang. Unser Bot veröffentlicht die Videos in deinem Kanal.',
+    access: 'Unser Bot veröffentlicht die Videos in deinem Kanal.',
     signIn: 'Mit Telegram anmelden', opening: 'Wird geöffnet', signedIn: 'Angemeldet als', signOut: 'Von Telegram abmelden',
     step: 'Mache den Bot zum Kanaladministrator mit dem Recht, Nachrichten zu posten, und gib dann den Kanal an.',
     addBot: 'Bot zu einem Kanal hinzufügen', channel: 'Kanal', placeholder: '@kanal oder t.me/kanal', connect: 'Kanal verbinden', checking: 'Wird geprüft',
@@ -84,7 +84,7 @@ const text = {
   },
   fr: {
     confirmRemove: 'Déconnecter ce canal ? Ses vidéos programmées seront retirées de la file.',
-    access: 'Accès de test. Notre bot publie les vidéos dans votre canal.',
+    access: 'Notre bot publie les vidéos dans votre canal.',
     signIn: 'Se connecter avec Telegram', opening: 'Ouverture', signedIn: 'Connecté en tant que', signOut: 'Se déconnecter de Telegram',
     step: 'Nommez le bot administrateur du canal avec le droit de publier, puis indiquez le canal.',
     addBot: 'Ajouter le bot à un canal', channel: 'Canal', placeholder: '@canal ou t.me/canal', connect: 'Associer le canal', checking: 'Vérification',

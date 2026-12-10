@@ -30,12 +30,12 @@ const grantRemoval = {
   'pt-br': 'Desconectar do estúdio', de: 'Vom Studio trennen', fr: 'Déconnecter du studio',
 };
 const mastodonCopy = {
-  ru: { access: 'Тестовый доступ для mastodon.social.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
-  en: { access: 'Test access for mastodon.social.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.' },
-  es: { access: 'Acceso de prueba a mastodon.social.', disconnect: 'Desconectar', error: 'No se pudo confirmar la desconexión. Actualiza la página e inténtalo de nuevo.' },
-  'pt-br': { access: 'Acesso de teste ao mastodon.social.', disconnect: 'Desconectar', error: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.' },
-  de: { access: 'Testzugang für mastodon.social.', disconnect: 'Trennen', error: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.' },
-  fr: { access: 'Accès de test à mastodon.social.', disconnect: 'Déconnecter', error: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.' },
+  ru: { access: 'Публикация видео в ваш аккаунт на mastodon.social. Другие серверы Mastodon пока не подключаются.', disconnect: 'Отключить', error: 'Не удалось подтвердить отключение. Обновите список и попробуйте снова.' },
+  en: { access: 'Videos are posted to your mastodon.social account. Other Mastodon servers cannot be connected yet.', disconnect: 'Disconnect', error: 'Could not confirm disconnection. Refresh and try again.' },
+  es: { access: 'Los vídeos se publican en tu cuenta de mastodon.social. Otros servidores de Mastodon aún no se pueden conectar.', disconnect: 'Desconectar', error: 'No se pudo confirmar la desconexión. Actualiza la página e inténtalo de nuevo.' },
+  'pt-br': { access: 'Os vídeos são publicados na sua conta do mastodon.social. Outros servidores do Mastodon ainda não podem ser conectados.', disconnect: 'Desconectar', error: 'Não foi possível confirmar a desconexão. Atualize a página e tente novamente.' },
+  de: { access: 'Videos werden in deinem Konto auf mastodon.social veröffentlicht. Andere Mastodon-Server lassen sich noch nicht verbinden.', disconnect: 'Trennen', error: 'Die Trennung konnte nicht bestätigt werden. Lade die Seite neu und versuche es erneut.' },
+  fr: { access: 'Les vidéos sont publiées sur votre compte mastodon.social. Les autres serveurs Mastodon ne peuvent pas encore être connectés.', disconnect: 'Déconnecter', error: 'La déconnexion n’a pas pu être confirmée. Actualisez la page et réessayez.' },
 };
 const vimeoCopy = {
   ru: { access: 'Тестовый доступ: публикация видео в ваш аккаунт Vimeo.', confirmRemove: 'Отключить профиль Vimeo от студии? Опубликованные видео останутся в Vimeo.', manage: 'Управлять доступом в Vimeo' },
