@@ -570,6 +570,10 @@
           },
           {
             "kind": "text",
+            "text": "Some of these rules are checked before a post is scheduled: the app does not schedule the same text for more than one of your X accounts, and every Pin goes to the board you choose."
+          },
+          {
+            "kind": "text",
             "text": "You agree to follow the rules of every platform you publish to, including community guidelines and copyright requirements."
           },
           {

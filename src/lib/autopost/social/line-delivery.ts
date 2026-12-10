@@ -90,9 +90,10 @@ export async function advanceLineDelivery(state: Delivery, job: LineJob, save: (
   if (size > LINE_VIDEO_BYTES) throw new SocialApiError('rejected', false, false, 'line_video_too_large');
   const preview = await thumbnail(job.videoUrl);
   if (!preview || preview.size > LINE_PREVIEW_BYTES) throw new SocialApiError('rejected', false, false, 'line_preview_missing');
+  // A post without a title and description is the video alone: LINE refuses an empty text message.
   const messages: LineMessage[] = [
     { type: 'video', originalContentUrl: job.videoUrl, previewImageUrl: preview.url },
-    { type: 'text', text: caption },
+    ...(caption ? [{ type: 'text', text: caption } as const] : []),
   ];
 
   if (!resumed) await persist({ stage: 'publishing', startedAt: new Date(now).toISOString(), retryKey: randomUUID() });

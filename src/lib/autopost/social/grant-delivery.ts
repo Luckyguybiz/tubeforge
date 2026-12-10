@@ -115,18 +115,18 @@ export async function advanceGrantDelivery(state: Delivery, job: GrantJob, save:
       throw new SocialApiError('rejected', false, false, 'caption_too_long');
     }
     let target: string | undefined;
+    // Pinterest Developer Guidelines: the person chooses each Pin. A post without the board they chose (scheduled before
+    // the board became required) fails with a clear reason; no board is ever picked for them.
+    if (platform === 'pinterest' && !state.target) throw new SocialApiError('rejected', false, false, 'pinterest_board_required');
     if (platform === 'pinterest' && state.target) {
-      // The board chosen in the composer: still there and still public, or the post stops with a clear reason.
+      // The board chosen in the composer: still there and still public, or the post stops with a clear reason. Boards of
+      // personal accounts may not be readable at all (checkBoard answers 'unreadable'); the chosen board is then used as is.
       target = state.target;
       await new PinterestVideo(access.token, access.scope ?? '').checkBoard({ id: target, privacy: 'PUBLIC' }).catch(error => {
         // Checked by field: instanceof is not reliable in the standalone bundle.
         const status = (error as { status?: unknown } | null)?.status;
         throw typeof status === 'number' && status !== 404 ? providerError(error, false) : new SocialApiError('rejected', false, false, 'pinterest_board_unavailable');
       });
-    } else if (platform === 'pinterest') {
-      const { boards } = await new PinterestVideo(access.token, access.scope ?? '').boards().catch(error => { throw providerError(error, false); });
-      target = boards.find(board => board.privacy === 'PUBLIC')?.id;
-      if (!target) throw new SocialApiError('rejected', false, false, 'pinterest_no_board');
     }
     const file = platform === 'threads' ? null : await openLocalVideo(job.videoUrl);
     await persist({ stage: 'initializing', startedAt: new Date().toISOString(), ...(target ? { target } : {}) });

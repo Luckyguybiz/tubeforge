@@ -171,7 +171,7 @@ export async function advancePixelfedDelivery(state: Delivery, job: InstanceJob 
   let status: z.infer<typeof Status>;
   try {
     status = Status.parse(await withRenewal(token => pixelfedCall(access.host, '/api/v1/statuses', '/api/v1/statuses', token, {
-      body: JSON.stringify({ status: text, media_ids: [state.providerId], visibility: 'public' }),
+      body: JSON.stringify({ ...(text ? { status: text } : {}), media_ids: [state.providerId], visibility: 'public' }),
       type: 'application/json', key: 'autopost-' + job.id,
     })));
   } catch (error) {

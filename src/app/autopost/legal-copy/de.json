@@ -570,6 +570,10 @@
           },
           {
             "kind": "text",
+            "text": "Einige dieser Regeln prüft die App schon vor der Planung: Sie plant denselben Text nicht für mehrere deiner X-Konten ein, und jeder Pin landet auf der Pinnwand, die du auswählst."
+          },
+          {
+            "kind": "text",
             "text": "Du hältst die Regeln jeder genutzten Plattform ein, insbesondere Community-Richtlinien und Urheberrechtsvorgaben."
           },
           {

@@ -570,6 +570,10 @@
           },
           {
             "kind": "text",
+            "text": "Algunas de estas reglas se comprueban antes de programar una publicación: la app no programa el mismo texto en más de una de tus cuentas de X, y cada pin va al tablero que eliges."
+          },
+          {
+            "kind": "text",
             "text": "Aceptas respetar las reglas de cada plataforma en la que publiques, incluidas las normas de la comunidad y los requisitos de derechos de autor."
           },
           {

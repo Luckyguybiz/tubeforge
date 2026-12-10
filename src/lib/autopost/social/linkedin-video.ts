@@ -9,6 +9,29 @@ const uploadPlan = z.object({ value: z.object({
   })).nonempty(),
 }) });
 
+/** Characters that little text reserves for mentions, hashtags and templates; each one needs a backslash to stay plain text. */
+const LITTLE_RESERVED = /[\\|{}@[\]()<>#*_~]/g;
+/** A hashtag as LinkedIn's composer makes one: # after a space or punctuation, then letters, digits or _ with a letter. */
+const HASHTAG = /(^|[^\p{L}\p{M}\p{N}_])#([\p{L}\p{M}\p{N}_]*\p{L}[\p{L}\p{M}\p{N}_]*)/gu;
+
+const escapeLittle = (text: string) => text.replace(LITTLE_RESERVED, char => '\\' + char);
+
+/**
+ * Commentary of the Posts API is little text: every reserved character is escaped so the post shows exactly the text the
+ * person confirmed, and each hashtag becomes LinkedIn's hashtag template, so it stays a hashtag as in LinkedIn's composer.
+ * https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format
+ */
+export function littleText(text: string): string {
+  let out = '';
+  let last = 0;
+  for (const match of text.matchAll(HASHTAG)) {
+    const sign = match.index! + match[1].length;
+    out += escapeLittle(text.slice(last, sign)) + '{hashtag|\\#|' + escapeLittle(match[2]) + '}';
+    last = sign + 1 + match[2].length;
+  }
+  return out + escapeLittle(text.slice(last));
+}
+
 export class LinkedInMemberVideo {
   constructor(private readonly token: string, private readonly owner: string) { personUrn.parse(owner); }
 
@@ -73,7 +96,7 @@ export class LinkedInMemberVideo {
     if (!await this.ready(video)) return null;
     await beforePost?.();
     const response = await this.api('posts', {
-      author: this.owner, commentary, visibility: audience,
+      author: this.owner, commentary: littleText(commentary), visibility: audience,
       distribution: { feedDistribution: 'MAIN_FEED', targetEntities: [], thirdPartyDistributionChannels: [] },
       content: { media: { id: video } }, lifecycleState: 'PUBLISHED', isReshareDisabledByAuthor: false,
     });

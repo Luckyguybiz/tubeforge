@@ -15,6 +15,23 @@ export function socialCaption(title: string, description?: string | null): strin
 
 export const characters = (text: string) => Array.from(text).length;
 
+/**
+ * The title and body for networks whose posts have a separate title field (blogs, VK, PeerTube, Lemmy, Vimeo). Posts
+ * for networks other than YouTube may come without a title (the composer does not prefill one): the first non-empty line
+ * of the description then becomes the title and the rest stays the body. A line longer than `max` is shortened with an
+ * ellipsis and the description is kept whole. Without a title and a description both stay empty.
+ */
+export function postHeadline(title: string, description?: string | null, max?: number): { title: string; description: string | null } {
+  const own = title.trim();
+  const body = description?.trim() || null;
+  if (own || !body) return { title: own, description: body };
+  const lines = body.split(/\r?\n/);
+  const first = lines.findIndex(line => line.trim());
+  const line = lines[first].trim();
+  if (max && characters(line) > max) return { title: Array.from(line).slice(0, max - 1).join('').trimEnd() + '…', description: body };
+  return { title: line, description: lines.slice(first + 1).join('\n').trim() || null };
+}
+
 /** User-perceived characters: an emoji with modifiers or a flag counts once, as Bluesky counts them. */
 export function graphemes(text: string): number {
   return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)).length;

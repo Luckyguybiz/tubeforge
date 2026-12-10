@@ -222,7 +222,8 @@ export async function xMediaStatus(session: XSession, id: string): Promise<XProc
 export async function xCreatePost(session: XSession, text: string, id: string): Promise<string> {
   const response = await xRequest(session, 'create', '/2/tweets', X_API + 'tweets', {
     method: 'POST', timeout: 30_000, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, media: { media_ids: [mediaId(id)] } }),
+    // text is optional with media: a post without a title and description is the video alone.
+    body: JSON.stringify({ ...(text ? { text } : {}), media: { media_ids: [mediaId(id)] } }),
   });
   const body = await response.json().catch(() => null) as { data?: { id?: unknown } } | null;
   const postId = body?.data?.id;

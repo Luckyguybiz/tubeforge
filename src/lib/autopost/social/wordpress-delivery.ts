@@ -12,6 +12,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { db } from '@/server/db';
 import { SocialApiError } from './api';
+import { postHeadline } from './caption';
 import { wordpressConfig } from './config';
 import type { Delivery } from './delivery';
 import { channelAccount, localVideo } from './instance-profile';
@@ -83,10 +84,23 @@ export function wordpressContent(embed: string, description: string | null): str
   return [embed, ...paragraphs].join('\n\n');
 }
 
+/**
+ * The post for the site: the title (or, without one, the first line of the description, postHeadline), the video and
+ * the rest of the description, and tags from both.
+ */
+export function wordpressPostFields(job: { title: string; description: string | null }, embed: string) {
+  const post = postHeadline(job.title, job.description);
+  return {
+    title: escapeHtml(post.title), content: wordpressContent(embed, post.description),
+    tags: tumblrTags([post.title, post.description ?? ''].join('\n')),
+  };
+}
+
 export async function wordpressUpload(token: string, blogId: string, file: { filename: string; blob: Blob }, title: string) {
   const boundary = 'TubeForgeBoundary' + randomBytes(12).toString('hex');
-  const safeTitle = title.replace(/[\r\n]+/g, ' ');
-  const head = `--${boundary}\r\nContent-Disposition: form-data; name="attrs[0][title]"\r\n\r\n${safeTitle}\r\n`
+  const safeTitle = title.replace(/[\r\n]+/g, ' ').trim();
+  // Without a title the media item keeps the name WordPress.com gives it.
+  const head = (safeTitle ? `--${boundary}\r\nContent-Disposition: form-data; name="attrs[0][title]"\r\n\r\n${safeTitle}\r\n` : '')
     + `--${boundary}\r\nContent-Disposition: form-data; name="media[]"; filename="${file.filename}"\r\nContent-Type: ${file.blob.type || 'video/mp4'}\r\n\r\n`;
   const response = await fetch(`${WORDPRESS_API}sites/${encodeURIComponent(blogId)}/media/new`, {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30 * 60_000),
@@ -144,7 +158,7 @@ export async function advanceWordpressDelivery(state: Delivery, job: InstanceJob
     if (access.profile.maxBytes && file.size > access.profile.maxBytes) throw new SocialApiError('rejected', false, false, 'wordpress_too_large');
     await access.assertCurrent();
     let item: z.infer<typeof MediaItem>;
-    try { item = await wordpressUpload(access.token, blogId, file, job.title); }
+    try { item = await wordpressUpload(access.token, blogId, file, postHeadline(job.title, job.description).title); }
     catch (error) { throw wordpressError(error, false); }
     const embed = wordpressEmbed(item);
     if (!embed) throw new SocialApiError('invalid_response');
@@ -155,10 +169,7 @@ export async function advanceWordpressDelivery(state: Delivery, job: InstanceJob
   await persist({ stage: 'publishing' });
   let created: z.infer<typeof Created>;
   try {
-    const text = [job.title, job.description ?? ''].join('\n');
-    created = await wordpressCreatePost(access.token, blogId, {
-      title: escapeHtml(job.title), content: wordpressContent(state.embed!, job.description), tags: tumblrTags(text),
-    });
+    created = await wordpressCreatePost(access.token, blogId, wordpressPostFields(job, state.embed!));
   } catch (error) {
     const known = wordpressError(error, true);
     if (known.uncertain) throw known;

@@ -280,6 +280,7 @@ export const autopostTerms = {
           'When you confirm a TikTok post, you authorize us to send the video, caption and selected settings to your connected TikTok account. TikTok’s terms and community rules apply to the post.',
           'If you connect a Snapchat public profile, confirming a post authorizes us to send the video and caption to that profile as a Story or a Spotlight post. Snap\'s Terms of Service, the Snapchat Community Guidelines and the Spotlight terms apply to the post, including the rights to it that you grant Snap, and you are responsible for having the rights to everything in it, including music.',
           'On Mastodon, Misskey, Pixelfed, PeerTube and Lemmy, the rules of the server you post to apply as well. On Viber, LINE, Blogger, Ghost, SmugMug and Nostr, the terms of that service, or of the relays you publish to, apply in the same way.',
+          'Some of these rules are checked before a post is scheduled: the app does not schedule the same text for more than one of your X accounts, and every Pin goes to the board you choose.',
         ],
         links: [
           { label: 'YouTube Terms of Service', href: youtubeTerms },
@@ -321,6 +322,7 @@ export const autopostTerms = {
           'Подтверждая публикацию в TikTok, вы разрешаете нам передать видео, подпись и выбранные настройки в подключённый аккаунт TikTok. К публикации применяются условия использования и правила сообщества TikTok.',
           'Если вы подключите публичный профиль Snapchat, то, подтверждая публикацию, разрешаете нам передать ролик и подпись в этот профиль как Story или в Spotlight. К публикации применяются Условия использования Snap, Правила сообщества Snapchat и условия Spotlight, включая права на публикацию, которые вы предоставляете Snap. Вы отвечаете за права на всё, что в ней есть, в том числе на музыку.',
           'В Mastodon, Misskey, Pixelfed, PeerTube и Lemmy действуют также правила сервера, на который вы публикуете. В Viber, LINE, Blogger, Ghost, SmugMug и Nostr так же действуют условия этого сервиса или ретрансляторов, через которые идёт публикация.',
+          'Часть этих правил проверяется ещё до постановки в расписание: приложение не ставит один и тот же текст в несколько ваших аккаунтов X, а каждый пин публикуется на выбранную вами доску.',
         ],
         links: [
           { label: 'Условия использования YouTube', href: youtubeTerms },

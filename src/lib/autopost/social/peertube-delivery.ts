@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { db } from '@/server/db';
 import { SocialApiError } from './api';
+import { postHeadline } from './caption';
 import { openNetworkEnabled } from './config';
 import type { Delivery } from './delivery';
 import { InstanceHttpError, instanceJson, uploadDeadlineMs, withInstanceBudget, type InstanceResponse } from './instance-net';
@@ -168,7 +169,9 @@ export async function advancePeertubeDelivery(state: Delivery, job: InstanceJob 
   }
 
   if (state.stage === 'new' || !state.target) {
-    const text = peertubeText(job.title, job.description);
+    // Without a title, the first line of the description names the video.
+    const headline = postHeadline(job.title, job.description);
+    const text = peertubeText(headline.title, headline.description);
     await assertCurrent();
     let answer: InstanceResponse;
     try {

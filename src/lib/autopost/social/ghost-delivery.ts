@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { db } from '@/server/db';
 import { localPathFromUrl, publicThumbnail } from '../media';
 import { SocialApiError } from './api';
+import { postHeadline } from './caption';
 import { tokenNetworkEnabled } from './config';
 import type { Delivery } from './delivery';
 import { createGhostPost, GhostApiError, ghostHttps, ghostPostHtml, parseGhostSiteUrl, uploadGhostMedia, type GhostKey,
@@ -95,7 +96,9 @@ export async function advanceGhostDelivery(state: Delivery, job: GhostJob, save:
   const video = state.uploaded!;
   await persist({ stage: 'publishing' });
   try {
-    const post = await createGhostPost(base, key, { title: job.title, html: ghostPostHtml(job.description, video) }, send);
+    // Without a title, the first line of the description is the post title (checked when the post was scheduled).
+    const text = postHeadline(job.title, job.description);
+    const post = await createGhostPost(base, key, { title: text.title, html: ghostPostHtml(text.description, video) }, send);
     return await persist({ stage: 'published', remoteId: post.id, externalUrl: post.url });
   } catch (error) {
     const known = ghostDeliveryError(error, true);
