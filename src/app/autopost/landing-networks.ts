@@ -1,6 +1,6 @@
 import {
   bloggerConfig, blueskyEnabled, discordEnabled, mastodonAppEnabled, mastodonStudioConfig, misskeyEnabled, openNetworkEnabled, pixelfedEnabled,
-  smugmugConfig, socialEnabled, studioGrantConfig, studioSocialEnabled, tokenNetworkEnabled, tumblrConfig, vkConfig, wordpressConfig, xConfig,
+  smugmugConfig, socialEnabled, studioGrantConfig, studioSocialEnabled, tokenNetworkEnabled, tumblrConfig, vkConfig, okConfig, wordpressConfig, xConfig,
 } from '@/lib/autopost/social/config';
 import { telegramStudioConfig } from '@/lib/autopost/social/telegram';
 
@@ -14,7 +14,7 @@ export const iosAllNetworks = true;
 export type LandingNetwork =
   | 'youtube' | 'telegram' | 'x' | 'linkedin' | 'bluesky' | 'mastodon' | 'tumblr' | 'discord' | 'wordpress' | 'blogger' | 'ghost'
   | 'misskey' | 'pixelfed' | 'viber' | 'line'
-  | 'tiktok' | 'instagram' | 'threads' | 'facebook' | 'pinterest' | 'vimeo' | 'vk' | 'smugmug' | 'nostr' | 'peertube' | 'lemmy';
+  | 'tiktok' | 'instagram' | 'threads' | 'facebook' | 'pinterest' | 'vimeo' | 'vk' | 'ok' | 'smugmug' | 'nostr' | 'peertube' | 'lemmy';
 
 type Gate = (visitor: string) => boolean;
 interface Entry {
@@ -54,6 +54,7 @@ const catalog: Entry[] = [
   { id: 'pinterest', name: 'Pinterest', web: v => studioGrantConfig('pinterest', v) !== null, app: v => studioGrantConfig('pinterest', v) !== null, review: true },
   { id: 'vimeo', name: 'Vimeo', web: v => studioGrantConfig('vimeo', v) !== null, review: true },
   { id: 'vk', name: 'VK', app: v => vkConfig(v) !== null, review: true },
+  { id: 'ok', name: 'OK', app: v => okConfig(v) !== null, review: true },
   { id: 'smugmug', name: 'SmugMug', app: v => smugmugConfig(v) !== null },
   { id: 'nostr', name: 'Nostr', app: v => openNetworkEnabled('nostr', v) },
   { id: 'peertube', name: 'PeerTube', app: v => openNetworkEnabled('peertube', v) },

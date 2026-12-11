@@ -13,7 +13,7 @@ export const studioHelpNetworks: readonly StudioHelpNetwork[] = [
 ];
 /** Guides of the networks that connect in the phone app, in the order of the landing. */
 export const appHelpNetworks: readonly AppHelpNetwork[] = [
-  'telegram', 'x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line', 'vk',
+  'telegram', 'x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line', 'vk', 'ok',
 ];
 export const helpNetworks: readonly HelpNetwork[] = [...studioHelpNetworks, ...appHelpNetworks];
 

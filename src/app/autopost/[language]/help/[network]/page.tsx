@@ -36,12 +36,12 @@ export default async function HelpGuidePage({ params }: Props) {
   // A guide must not read as if the network were open while it is closed: the note says who can use it.
   const status = statusCopy[lang];
   // A phone app network follows the public flags the landing reads. One that was open says it is closed right now
-  // (appClosed). VK (vkConfig) has never been open to everyone, so its note says just that, in closedGuide's words.
+  // (appClosed). VK (vkConfig) and OK (okConfig) have never been open to everyone, so their note says just that, in closedGuide's words.
   // The studio networks follow their studio gate (studioSocialEnabled: studioGrantConfig for Pinterest and Vimeo).
   // Mastodon's flag is ours too, so it takes appClosed's plain words.
   const note = isAppHelpNetwork(network)
     ? (landingNetworks().live.some(item => item.id === network) ? null
-      : { id: 'network-closed', text: (network === 'vk' ? status.closedGuide : c.labels.appClosed).replace('{name}', guide.name) })
+      : { id: 'network-closed', text: (network === 'vk' || network === 'ok' ? status.closedGuide : c.labels.appClosed).replace('{name}', guide.name) })
     : network === 'youtube' ? null
     : network === 'tiktok' && !tiktokWebConnectOpen()
       ? { id: 'tiktok-web', text: socialEnabled('tiktok', PUBLIC_VISITOR) ? status.tiktokWeb : status.tiktokPending }

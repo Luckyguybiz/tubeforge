@@ -1,5 +1,5 @@
 import { bloggerConfig, blueskyEnabled, discordEnabled, mastodonAppEnabled, misskeyEnabled, pixelfedEnabled, preferredInstagramLogin, socialEnabled,
-  openNetworkEnabled, smugmugConfig, studioGrantConfig, tokenNetworkEnabled, tumblrConfig, vkConfig, wordpressConfig, xConfig } from '@/lib/autopost/social/config';
+  openNetworkEnabled, smugmugConfig, studioGrantConfig, tokenNetworkEnabled, tumblrConfig, vkConfig, okConfig, wordpressConfig, xConfig } from '@/lib/autopost/social/config';
 import { telegramStudioConfig } from '@/lib/autopost/social/telegram';
 
 /** The id no account has: networks open to it are open to everyone, testers aside. */
@@ -22,6 +22,7 @@ export function platformList(userId: string) {
     { platform: 'bluesky', available: blueskyEnabled(auth.userId) },
     { platform: 'tumblr', available: tumblrConfig(auth.userId) !== null },
     { platform: 'vk', available: vkConfig(auth.userId) !== null },
+    { platform: 'ok', available: okConfig(auth.userId) !== null },
     { platform: 'discord', available: discordEnabled(auth.userId) },
     { platform: 'x', available: xConfig(auth.userId) !== null },
     // Mastodon, Misskey and Pixelfed start from the server the person types (instance in the start request).

@@ -464,6 +464,7 @@ enum ChannelPlatform {
   BLUESKY
   TUMBLR
   VK
+  OK
   DISCORD
   X
   MISSKEY

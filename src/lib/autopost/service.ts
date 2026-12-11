@@ -24,6 +24,7 @@ import { blueskyTextProblem, characters, graphemes, LINKEDIN_COMMENTARY_LIMIT, P
 import { BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS } from './social/bluesky-video';
 import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from './social/tumblr-post';
 import { VK_DESCRIPTION_LIMIT, VK_TITLE_LIMIT, vkTextProblem } from './social/vk-video';
+import { OK_DESCRIPTION_LIMIT, OK_MAX_BYTES, OK_TITLE_LIMIT, okTextProblem } from './social/ok-video';
 import { DISCORD_CONTENT_LIMIT } from './social/discord-webhook';
 import { discordPlan, DISCORD_TRANSCODE_SECONDS } from './social/discord-video';
 import { X_TEXT_LIMIT, X_VIDEO_MIN_SECONDS, X_VIDEO_SECONDS, xTextProblem } from './social/x-post';
@@ -36,11 +37,11 @@ import { smugmugFileProblem, smugmugTextProblem } from './social/smugmug-limits'
 export const AUTOPOST_REF = 'autopost-app';
 // v1 clients only understand these channel and post types. Filter before Prisma decodes rows.
 export const mobileV1Platforms: ChannelPlatform[] = ['YOUTUBE', 'INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER',
+  'VK', 'OK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER',
   'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON', 'SMUGMUG'];
 /** Networks published by the social worker rather than the YouTube uploader. */
 export const socialTargets: ChannelPlatform[] = ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR',
-  'VK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER',
+  'VK', 'OK', 'DISCORD', 'X', 'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER',
   'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON', 'SMUGMUG'];
 /** Protection ceiling per channel and day. The rules may ask for less. */
 export const DAILY_CAP = 10;
@@ -433,6 +434,17 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   }
   if (vk === 'description') {
     throw new AutopostError(400, 'caption_too_long', 'VK video descriptions are limited to 5000 characters', { platform: 'vk', max: VK_DESCRIPTION_LIMIT });
+  }
+  // OK limits the video title (video.update, 1000 characters); descriptions are kept to the same length as VK's.
+  const ok = platform === 'OK' ? okTextProblem(title, description) : null;
+  if (ok === 'title') {
+    throw new AutopostError(400, 'caption_too_long', 'OK video titles are limited to 1000 characters', { platform: 'ok', max: OK_TITLE_LIMIT });
+  }
+  if (ok === 'description') {
+    throw new AutopostError(400, 'caption_too_long', 'OK video descriptions are limited to 5000 characters', { platform: 'ok', max: OK_DESCRIPTION_LIMIT });
+  }
+  if (platform === 'OK' && typeof size === 'number' && size > OK_MAX_BYTES) {
+    throw new AutopostError(400, 'ok_video_too_large', 'OK accepts videos up to 1 GB');
   }
   // A Discord message holds the title and description together.
   if (platform === 'DISCORD' && characters(caption) > DISCORD_CONTENT_LIMIT) {

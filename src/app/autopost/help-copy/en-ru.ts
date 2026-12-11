@@ -4,7 +4,7 @@ import { ruAppGuides } from './app-networks/ru';
 /** Networks the web studio connects. Mastodon is a block of its own there, for accounts on mastodon.social. */
 export type StudioHelpNetwork = 'youtube' | 'instagram' | 'tiktok' | 'facebook' | 'bluesky' | 'threads' | 'linkedin' | 'pinterest' | 'mastodon' | 'vimeo';
 /** Networks that connect in the phone app. Telegram is the only one of them the web studio connects too. */
-export type AppHelpNetwork = 'telegram' | 'x' | 'tumblr' | 'discord' | 'wordpress' | 'blogger' | 'ghost' | 'misskey' | 'pixelfed' | 'viber' | 'line' | 'vk';
+export type AppHelpNetwork = 'telegram' | 'x' | 'tumblr' | 'discord' | 'wordpress' | 'blogger' | 'ghost' | 'misskey' | 'pixelfed' | 'viber' | 'line' | 'vk' | 'ok';
 export type HelpNetwork = StudioHelpNetwork | AppHelpNetwork;
 export type HelpGuide = {
   name: string; summary: string;
@@ -32,7 +32,7 @@ export const en: HelpCopy = {
   },
   general: [
     'You connect accounts in the studio: Channels, then the network you want. The network opens its own sign-in window, and the account you are signed in to there is the one that gets connected. If you manage several accounts, check which one is active before you continue.',
-    'Some networks connect in the phone app. Telegram connects both in the studio and in the app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE and VK connect only in the app: open the Channels tab there and choose the network. Their guides say so at the top.',
+    'Some networks connect in the phone app. Telegram connects both in the studio and in the app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE, VK and OK connect only in the app: open the Channels tab there and choose the network. Their guides say so at the top.',
     'The Free plan includes 3 connected channels. When it is full the studio says: Your plan has no room for another channel. Disconnect a channel you no longer use or choose a larger plan in Plans.',
     'Videos can be MP4, MOV or WebM, up to 2 GB. Each network then applies its own limits, listed in its guide.',
     'A scheduled time must be at least 15 minutes away. Next available slot uses the channel schedule you set with Edit schedule.',
@@ -325,7 +325,7 @@ export const ru: HelpCopy = {
   },
   general: [
     'Аккаунты подключаются в студии: «Каналы», затем нужная сеть. Сеть открывает своё окно входа и подключает тот аккаунт, в который вы вошли в этом браузере. Если у вас несколько аккаунтов, проверьте, какой из них открыт, прежде чем продолжать.',
-    'Часть сетей подключается в приложении на телефоне. Telegram подключается и в студии, и в приложении. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE и VK подключаются только в приложении: откройте там вкладку «Каналы» и выберите сеть. Об этом сказано в начале каждой такой инструкции.',
+    'Часть сетей подключается в приложении на телефоне. Telegram подключается и в студии, и в приложении. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE, VK и OK подключаются только в приложении: откройте там вкладку «Каналы» и выберите сеть. Об этом сказано в начале каждой такой инструкции.',
     'На бесплатном тарифе можно подключить 3 канала. Когда места закончились, студия так и пишет. Отключите ненужный канал или выберите тариф больше в разделе «Тарифы».',
     'Видео принимаются в MP4, MOV и WebM размером до 2 ГБ. Дальше действуют ограничения самой сети, они указаны в инструкции по ней.',
     'Время публикации должно быть не раньше чем через 15 минут. «Ближайший свободный слот» берёт расписание канала, которое вы задаёте кнопкой «Настроить расписание».',

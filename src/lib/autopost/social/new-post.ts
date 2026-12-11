@@ -12,7 +12,7 @@ export async function prepareSocialPost(userId: string, channel: { id: string; p
   }
   if (channel.platform === 'TELEGRAM') return { platform: 'telegram', stage: 'new' };
   const open = { FACEBOOK: 'facebook', THREADS: 'threads', LINKEDIN: 'linkedin', PINTEREST: 'pinterest', BLUESKY: 'bluesky',
-    TUMBLR: 'tumblr', VK: 'vk', DISCORD: 'discord', X: 'x', MISSKEY: 'misskey', PIXELFED: 'pixelfed', WORDPRESS: 'wordpress',
+    TUMBLR: 'tumblr', VK: 'vk', OK: 'ok', DISCORD: 'discord', X: 'x', MISSKEY: 'misskey', PIXELFED: 'pixelfed', WORDPRESS: 'wordpress',
     VIBER: 'viber', GHOST: 'ghost', LINE: 'line', BLOGGER: 'blogger',
     NOSTR: 'nostr', PEERTUBE: 'peertube', LEMMY: 'lemmy', MASTODON: 'mastodon', SMUGMUG: 'smugmug' } as const;
   if (channel.platform in open) {

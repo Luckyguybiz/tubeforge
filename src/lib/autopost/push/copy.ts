@@ -288,7 +288,7 @@ const COPY: Record<PushLocale, Copy> = {
 /** Names of the networks in a notification; the ids are the ones of platformList. */
 export const NETWORK_TITLES: Record<string, string> = {
   youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', threads: 'Threads', pinterest: 'Pinterest',
-  linkedin: 'LinkedIn', bluesky: 'Bluesky', tumblr: 'Tumblr', vk: 'VK', discord: 'Discord', x: 'X', mastodon: 'Mastodon',
+  linkedin: 'LinkedIn', bluesky: 'Bluesky', tumblr: 'Tumblr', vk: 'VK', ok: 'OK', discord: 'Discord', x: 'X', mastodon: 'Mastodon',
   misskey: 'Misskey', pixelfed: 'Pixelfed', wordpress: 'WordPress', viber: 'Viber', ghost: 'Ghost', line: 'LINE', blogger: 'Blogger',
   smugmug: 'SmugMug', nostr: 'Nostr', peertube: 'PeerTube', lemmy: 'Lemmy', telegram: 'Telegram',
 };

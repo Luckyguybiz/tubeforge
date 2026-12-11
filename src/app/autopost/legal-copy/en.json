@@ -173,7 +173,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "You can also connect Threads, Facebook Pages, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr. Each network asks for your consent on its own page and lists the permissions we request."
+            "text": "You can also connect Threads, Facebook Pages, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, OK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr. Each network asks for your consent on its own page and lists the permissions we request."
           },
           {
             "kind": "text",
@@ -195,6 +195,7 @@
               "X: your account ID, @username and profile picture, and access tokens. Protected accounts cannot be connected.",
               "Vimeo: your account ID, name and an access token.",
               "VK: your user ID, first and last name, photo, the device identifier VK ID issues at sign-in, and access tokens.",
+              "OK: your user ID, name, photo and access tokens.",
               "Bluesky: your DID, display name or handle, avatar, and the sign-in session with your server address and its key.",
               "Mastodon: your account ID, @username@server, avatar, your server address and its media limits, and an access token.",
               "Telegram: your Telegram user ID, name and username, and the ID and title of each channel you add. We keep no Telegram token: our bot posts to the channels you add it to.",
@@ -241,6 +242,10 @@
                 "url": "https://id.vk.ru/privacy"
               },
               {
+                "label": "OK Privacy Policy",
+                "url": "https://ok.ru/privacy"
+              },
+              {
                 "label": "Snap Privacy Policy",
                 "url": "https://values.snap.com/privacy/privacy-policy"
               }
@@ -260,7 +265,7 @@
             "items": [
               "YouTube, TikTok and Blogger: we also send Google or TikTok a request to revoke access. For Blogger, the request goes out when you disconnect the last blog of that Google account.",
               "X, VK, Bluesky and Mastodon: access is revoked at the network itself when you disconnect.",
-              "LinkedIn, Pinterest, Vimeo, Telegram and the other networks: disconnecting removes our access, because the tokens are deleted on our side. The app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel. For Discord, also delete the webhook in the channel settings, under Integrations, Webhooks.",
+              "LinkedIn, Pinterest, Vimeo, Telegram and the other networks: disconnecting removes our access, because the tokens are deleted on our side. The app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel. For Discord, also delete the webhook in the channel settings, under Integrations, Webhooks. For OK, you can also withdraw access at ok.ru/settings/oauth.",
               "Instagram: disconnecting deletes the token on our side. To remove the app in Instagram as well, open Settings, Website permissions, Apps and websites.",
               "Threads: open Settings, Account, Website permissions.",
               "Facebook Pages: open Facebook Settings, Apps and websites (on some accounts the app is listed under Business integrations). Removing the app there ends our access, but the saved Page data stays with us until you disconnect the Pages in the app or studio or write to privacy@tubeforge.co."
@@ -345,7 +350,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "If you sign up or sign in from a Russian IP address, or connect VK, we treat you as a user in Russia. Your account keeps this mark."
+            "text": "If you sign up or sign in from a Russian IP address, or connect VK or OK, we treat you as a user in Russia. Your account keeps this mark."
           },
           {
             "kind": "text",
@@ -546,6 +551,10 @@
               {
                 "label": "VK ID Terms of Use",
                 "url": "https://id.vk.ru/terms"
+              },
+              {
+                "label": "OK License Agreement",
+                "url": "https://ok.ru/regulations"
               },
               {
                 "label": "Telegram Terms of Service",

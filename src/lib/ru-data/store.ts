@@ -63,7 +63,7 @@ async function run<T>(operation: string, work: (db: PrismaClient) => Promise<T>)
   }
 }
 
-export type MarkReason = 'ip_signup' | 'ip_signin' | 'ip_request' | 'vk' | 'manual';
+export type MarkReason = 'ip_signup' | 'ip_signin' | 'ip_request' | 'vk' | 'ok' | 'manual';
 export type UserFields = { email?: string | null; name?: string | null; image?: string | null };
 export type ChannelFields = { platform?: string | null; title?: string | null; thumbnail?: string | null };
 export type AccessEntry = { sourceId?: string | null; action: string; ip?: string | null; userAgent?: string | null; at?: Date };

@@ -173,7 +173,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Vous pouvez aussi connecter Threads, des Pages Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr. Chaque réseau demande votre accord sur sa propre page et indique les autorisations que nous demandons."
+            "text": "Vous pouvez aussi connecter Threads, des Pages Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, OK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr. Chaque réseau demande votre accord sur sa propre page et indique les autorisations que nous demandons."
           },
           {
             "kind": "text",
@@ -195,6 +195,7 @@
               "X : l’identifiant de votre compte, votre @nom d’utilisateur et votre photo de profil, ainsi que les jetons d’accès. Les comptes protégés ne peuvent pas être associés.",
               "Vimeo : l’identifiant de votre compte, votre nom et un jeton d’accès.",
               "VK : votre identifiant d’utilisateur, vos nom et prénom, votre photo, l’identifiant d’appareil attribué par VK ID à la connexion et les jetons d’accès.",
+              "OK : votre identifiant d’utilisateur, votre nom, votre photo et les jetons d’accès.",
               "Bluesky : votre DID, votre nom affiché ou identifiant, votre avatar et la session de connexion avec l’adresse de votre serveur et sa clé.",
               "Mastodon : l’identifiant de votre compte, @nom@serveur, votre avatar, l’adresse de votre serveur et ses limites pour les médias, ainsi qu’un jeton d’accès.",
               "Telegram : votre identifiant d’utilisateur Telegram, votre nom et nom d’utilisateur, ainsi que l’identifiant et le titre de chaque chaîne ajoutée. Nous ne conservons aucun jeton Telegram : c’est notre bot qui publie dans les chaînes où vous l’ajoutez.",
@@ -241,6 +242,10 @@
                 "url": "https://id.vk.ru/privacy"
               },
               {
+                "label": "Politique de confidentialité d’OK",
+                "url": "https://ok.ru/privacy"
+              },
+              {
                 "label": "Politique de confidentialité de Snap",
                 "url": "https://values.snap.com/privacy/privacy-policy"
               }
@@ -260,7 +265,7 @@
             "items": [
               "YouTube, TikTok et Blogger : nous envoyons aussi à Google ou à TikTok une demande de révocation de l’accès. Pour Blogger, elle part lorsque vous déconnectez le dernier blog de ce compte Google.",
               "X, VK, Bluesky et Mastodon : l’accès est révoqué sur le réseau lui-même lors de la déconnexion.",
-              "LinkedIn, Pinterest, Vimeo, Telegram et les autres réseaux : la déconnexion retire notre accès, car les jetons sont supprimés de notre côté. L’application peut rester listée dans les paramètres du réseau jusqu’à ce que vous l’y retiriez. Pour Telegram, retirez aussi notre bot de la chaîne. Pour Discord, supprimez aussi le webhook dans les paramètres du salon, sous Intégrations, Webhooks.",
+              "LinkedIn, Pinterest, Vimeo, Telegram et les autres réseaux : la déconnexion retire notre accès, car les jetons sont supprimés de notre côté. L’application peut rester listée dans les paramètres du réseau jusqu’à ce que vous l’y retiriez. Pour Telegram, retirez aussi notre bot de la chaîne. Pour Discord, supprimez aussi le webhook dans les paramètres du salon, sous Intégrations, Webhooks. Pour OK, vous pouvez aussi retirer l’accès sur ok.ru/settings/oauth.",
               "Instagram : lors de la déconnexion, nous supprimons le jeton de notre côté. Pour retirer aussi l’application dans Instagram, ouvrez Paramètres, Autorisations de sites web, Applications et sites web.",
               "Threads : ouvrez Paramètres, Compte, Autorisations de sites web.",
               "Pages Facebook : ouvrez Paramètres Facebook, Applications et sites web (sur certains comptes, l’application figure sous Intégrations professionnelles). Retirer l’application à cet endroit met fin à notre accès, mais les données enregistrées des Pages restent chez nous jusqu’à ce que vous déconnectiez les Pages dans l’application ou le studio, ou que vous écriviez à privacy@tubeforge.co."
@@ -345,7 +350,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Si vous vous inscrivez ou vous connectez depuis une adresse IP russe, ou si vous connectez VK, nous vous considérons comme un utilisateur en Russie. Votre compte conserve cette mention."
+            "text": "Si vous vous inscrivez ou vous connectez depuis une adresse IP russe, ou si vous connectez VK ou OK, nous vous considérons comme un utilisateur en Russie. Votre compte conserve cette mention."
           },
           {
             "kind": "text",
@@ -546,6 +551,10 @@
               {
                 "label": "Conditions d’utilisation de VK ID",
                 "url": "https://id.vk.ru/terms"
+              },
+              {
+                "label": "Contrat de licence d’OK",
+                "url": "https://ok.ru/regulations"
               },
               {
                 "label": "Conditions d’utilisation de Telegram",

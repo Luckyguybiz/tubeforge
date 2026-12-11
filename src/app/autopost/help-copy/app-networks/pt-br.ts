@@ -334,4 +334,34 @@ export const ptBrAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       'Abra o perfil na aba Canais e toque em Desconectar canal. Ele sai do app junto com os vídeos e a agenda, e o nosso acesso também é retirado no VK ID. O que já foi publicado permanece no VK.',
     ],
   },
+  ok: {
+    name: 'OK',
+    summary: 'Publique vídeos com título e descrição na seção Vídeos do seu perfil do OK.',
+    need: [
+      'O app Auto Post Scheduler no seu celular. O OK é conectado só no app; o estúdio web não tem essa rede.',
+      'Uma conta do OK. Os vídeos vão para o seu próprio perfil; grupos não podem ser conectados.',
+      'Um arquivo de vídeo de até 1 GB.',
+    ],
+    steps: [
+      'No app do celular, abra a aba Canais e escolha OK em Conexões. Se não aparecer, toque em Todas as redes.',
+      'O OK abre a página de login. Entre na sua conta se for pedido e permita o acesso ao perfil, o acesso prolongado e o envio de vídeos. Recebemos o seu ID de usuário do OK, nome e foto de perfil.',
+      'Você volta para o app e o perfil aparece na sua lista com o seu nome.',
+    ],
+    check: [
+      'O app mostra Canal conectado, e o canal em Meus canais tem o seu nome do OK.',
+      'O vídeo publicado aparece na seção Vídeos do seu perfil com título e descrição, aberto para todos.',
+    ],
+    errors: [
+      { problem: 'Conexão cancelada', fix: 'A janela do OK fechou antes de o acesso ser permitido. Escolha OK de novo e termine o login.' },
+      { problem: 'A permissão para publicar não foi concedida', fix: 'O OK deu acesso sem a permissão para enviar vídeos. Reconecte e permita o acesso aos seus vídeos. Se isso se repetir, talvez o OK ainda não tenha liberado o envio de vídeos para o nosso app.' },
+      { problem: 'O canal foi desconectado', fix: 'O OK não aceita mais o nosso acesso: ele foi retirado em ok.ru/settings/oauth, a senha do OK foi trocada ou o canal ficou 30 dias sem uso. Reconecte o canal e o vídeo será publicado no próximo horário livre.' },
+      { problem: 'A descrição tem mais de 5000 caracteres', fix: 'No OK, a descrição de um vídeo pode ter até 5000 caracteres. Encurte o texto.' },
+      { problem: 'O vídeo é maior do que o OK aceita', fix: 'O OK aceita arquivos de até 1 GB. Comprima o vídeo ou escolha outro.' },
+      { problem: 'O OK recusou o texto.', fix: 'O filtro do OK não aceitou o título ou a descrição. Mude o texto e tente de novo.' },
+      { problem: 'O OK pede que você confirme a sua conta.', fix: 'O OK só aceita envios depois que você confirma a sua conta lá. Abra o OK, siga as instruções e depois toque em Tentar novamente no post.' },
+    ],
+    disconnect: [
+      'Abra o perfil na aba Canais e toque em Desconectar canal. Ele sai do app junto com os vídeos e a agenda. O que já foi publicado permanece no OK. Para retirar o nosso acesso também no OK, remova o app em ok.ru/settings/oauth.',
+    ],
+  },
 };

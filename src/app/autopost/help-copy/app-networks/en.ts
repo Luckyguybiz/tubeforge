@@ -335,4 +335,34 @@ export const enAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       'Open the profile in the Channels tab and tap Disconnect the channel. It leaves the app together with its videos and schedule, and our access is withdrawn at VK ID as well. What is already published stays on VK.',
     ],
   },
+  ok: {
+    name: 'OK',
+    summary: 'Publish videos with a title and description to the Videos section of your OK profile.',
+    need: [
+      'The Auto Post Scheduler app on your phone. OK connects in the app, not in the web studio.',
+      'An OK account. Videos go to your own profile; groups cannot be connected.',
+      'A video file up to 1 GB.',
+    ],
+    steps: [
+      'In the phone app open the Channels tab and choose OK under Connections. If you do not see it, tap All networks.',
+      'OK opens its sign-in page. Sign in if it asks and allow access to your profile, long-lived access and video uploads. We receive your OK user ID, name and profile photo.',
+      'You come back to the app and the profile shows up in your list under your name.',
+    ],
+    check: [
+      'The app says Channel connected, and the channel under My channels carries your name from OK.',
+      'A published video appears in the Videos section of your profile with its title and description, open to everyone.',
+    ],
+    errors: [
+      { problem: 'Connecting was cancelled', fix: 'The OK window closed before access was allowed. Choose OK again and finish signing in.' },
+      { problem: 'Publishing permission was not granted', fix: 'OK gave access without the permission for video uploads. Connect again and allow access to your videos. If it happens again, OK may not have opened video uploads for our app yet.' },
+      { problem: 'The channel was disconnected', fix: 'OK no longer accepts our access: it was withdrawn at ok.ru/settings/oauth, the OK password was changed, or the channel was not used for 30 days. Reconnect the channel and the video will go out in the next free slot.' },
+      { problem: 'The description is over 5000 characters', fix: 'For OK a video description can be up to 5000 characters. Make it shorter.' },
+      { problem: 'The video is larger than OK accepts', fix: 'OK accepts files up to 1 GB. Compress the video or pick another one.' },
+      { problem: 'OK refused the text.', fix: 'The OK filter did not accept the title or description. Change the text and try again.' },
+      { problem: 'OK asks you to confirm your account.', fix: 'OK takes no uploads until you confirm your account there. Open OK, follow its instructions, then tap Retry on the post.' },
+    ],
+    disconnect: [
+      'Open the profile in the Channels tab and tap Disconnect the channel. It leaves the app together with its videos and schedule. What is already published stays on OK. To withdraw our access at OK as well, remove the app at ok.ru/settings/oauth.',
+    ],
+  },
 };

@@ -96,7 +96,7 @@ describe('networks on the landing', () => {
     const state = landingNetworks(false);
     expect(state.live.map(item => item.id)).toEqual(['youtube', 'telegram', 'linkedin', 'bluesky', 'mastodon']);
     expect(state.update.map(item => item.id)).toEqual(['x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line']);
-    expect(state.soon.map(item => item.id)).toEqual(['tiktok', 'instagram', 'threads', 'facebook', 'pinterest', 'vimeo', 'vk', 'smugmug', 'nostr', 'peertube', 'lemmy']);
+    expect(state.soon.map(item => item.id)).toEqual(['tiktok', 'instagram', 'threads', 'facebook', 'pinterest', 'vimeo', 'vk', 'ok', 'smugmug', 'nostr', 'peertube', 'lemmy']);
     expect(state.phone.map(item => item.id)).toEqual(['youtube', 'telegram']);
 
     const everywhere = landingNetworks(true);
@@ -140,7 +140,7 @@ describe('networks on the landing', () => {
     expect(ru.connectBody).toBe('Войдите по коду из письма и подключите YouTube, Telegram, X или другую сеть. На бесплатном тарифе до трёх каналов.');
     expect(ru.features.map(item => item.id)).toEqual(['slots', 'batch', 'status', 'caption', 'devices']);
     expect(ru.features[1].body).toBe('Загрузите до 100 видео за раз на тарифе Solo. Название берётся из имени файла и правится в одно касание.');
-    expect(ru.soonText).toBe('Сети TikTok, Instagram, Threads, Facebook, Pinterest, Vimeo и VK пока открыты не всем. Остальные откроем после тестирования. Когда сеть откроется, она появится в вашем списке каналов.');
+    expect(ru.soonText).toBe('Сети TikTok, Instagram, Threads, Facebook, Pinterest, Vimeo, VK и OK пока открыты не всем. Остальные откроем после тестирования. Когда сеть откроется, она появится в вашем списке каналов.');
     expect(ru.faq.find(item => item.id === 'buffer')?.answer).toBe('Мы делаем только видео: Shorts, вертикальные ролики и длинные видео. Расписание по слотам, пачки роликов и статус каждой публикации. И площадки, до которых другие планировщики редко доходят: Telegram, Viber, LINE, Discord, Ghost, Mastodon.');
     const [free, solo, studio] = ru.pricing.plans;
     expect(free.items).toEqual(['3 канала', '10 роликов в очереди', 'Пачка до 5 видео', 'Статистика за 7 дней', 'X на платных тарифах']);
@@ -272,22 +272,23 @@ describe('rendered landing', () => {
     expect(html).not.toMatch(/[\u2013\u2014]/);
   });
 
-  it.each(['en', 'ru', 'de'] as const)('names LinkedIn, VK, Telegram, Pinterest, Tumblr, Vimeo and WordPress without their logos and labels every network that is not open yet (%s)', async locale => {
+  it.each(['en', 'ru', 'de'] as const)('names LinkedIn, VK, OK, Telegram, Pinterest, Tumblr, Vimeo and WordPress without their logos and labels every network that is not open yet (%s)', async locale => {
     const page = { locale, messages: await landingMessages(locale, false) };
     const html = renderToStaticMarkup(createElement(AutopostLanding, { page, androidDownload: false }));
-    // The LinkedIn, Telegram, VK, WordPress, Pinterest, Tumblr and Vimeo marks are drawn in these colours; no mark is greyed out or dimmed.
-    expect(html).not.toMatch(/#0A66C2|#26A5E4|#0077FF|#21759B|#E60023|#001935|#1AB7EA/i);
+    // The LinkedIn, Telegram, VK, OK, WordPress, Pinterest, Tumblr and Vimeo marks are drawn in these colours; no mark is greyed out or dimmed.
+    expect(html).not.toMatch(/#0A66C2|#26A5E4|#0077FF|#FF7700|#21759B|#E60023|#001935|#1AB7EA/i);
     expect(html).not.toMatch(/grayscale|opacity:\s*0\.55/);
     const doc = new DOMParser().parseFromString(html, 'text/html');
     expect(doc.body.textContent).toContain('LinkedIn');
     expect(doc.body.textContent).toContain('Telegram');
     const soon = [...doc.querySelectorAll('[data-soon]')];
     const item = (name: string) => soon.find(li => li.querySelector('span.font-medium')?.textContent === name);
-    for (const name of ['TikTok', 'Instagram', 'Pinterest', 'Vimeo', 'VK']) {
+    for (const name of ['TikTok', 'Instagram', 'Pinterest', 'Vimeo', 'VK', 'OK']) {
       expect(item(name)?.getAttribute('data-soon'), name).toBe('closed');
       expect(item(name)?.textContent, name).toContain(landingCopy[locale].networks.soonAwaiting);
     }
     expect(item('VK')?.querySelector('svg')).toBeNull();
+    expect(item('OK')?.querySelector('svg')).toBeNull();
     expect(item('Vimeo')?.querySelector('svg')).toBeNull();
     expect(item('Pinterest')?.querySelector('svg')).toBeNull();
     expect(item('TikTok')?.querySelector('svg')).not.toBeNull();

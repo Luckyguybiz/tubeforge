@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { fail, ok, readBody, requireUser } from '@/lib/autopost/http';
 import { isValidTimeZone } from '@/lib/autopost/time';
 import { bloggerConfig, blueskyEnabled, grantChannelPlatform, instanceEnabled, smugmugConfig, socialEnabled, socialPlatform, studioChannelGrant, studioGrantConfig, tumblrConfig,
-  vkConfig, wordpressConfig, xConfig, type InstancePlatform } from './config';
+  vkConfig, okConfig, wordpressConfig, xConfig, type InstancePlatform } from './config';
 import { InstanceError } from './instance-net';
 import { IdentityError } from './atproto-identity';
 import { createLogger } from '@/lib/logger';
@@ -86,12 +86,13 @@ export async function startConnectRoute(req: Request, platform: string) {
   const auth = await requireUser(req);
   if (auth instanceof NextResponse) return auth;
   const grant = grantChannelPlatform(platform);
-  if (!grant && !socialPlatform(platform) && platform !== 'tumblr' && platform !== 'vk' && platform !== 'x' && platform !== 'wordpress'
+  if (!grant && !socialPlatform(platform) && platform !== 'tumblr' && platform !== 'vk' && platform !== 'ok' && platform !== 'x' && platform !== 'wordpress'
     && platform !== 'blogger' && platform !== 'smugmug') {
     return fail(404, 'unsupported', 'Unknown network');
   }
   const enabled = platform === 'tumblr' ? tumblrConfig(auth.userId) !== null
     : platform === 'vk' ? vkConfig(auth.userId) !== null
+    : platform === 'ok' ? okConfig(auth.userId) !== null
     : platform === 'x' ? xConfig(auth.userId) !== null
     : platform === 'wordpress' ? wordpressConfig(auth.userId) !== null
     : platform === 'blogger' ? bloggerConfig(auth.userId) !== null
@@ -106,9 +107,10 @@ export async function startConnectRoute(req: Request, platform: string) {
   const body = await readBody(req, Input);
   if (!body.ok) return body.response;
   // X codes live 30 seconds, too short for the confirmation page, and apps without the binding have no X: bound only.
-  // WordPress.com and SmugMug are newer than the binding, so no app starts them unbound either.
+  // WordPress.com, SmugMug and OK are newer than the binding, so no app starts them unbound either (an OK code also
+  // lives only two minutes).
   if (!body.data.codeChallenge && (unboundConnectMode() === 'off'
-    || ((platform === 'x' || platform === 'wordpress' || platform === 'smugmug') && unboundConnectMode() !== 'allow'))) {
+    || ((platform === 'x' || platform === 'wordpress' || platform === 'smugmug' || platform === 'ok') && unboundConnectMode() !== 'allow'))) {
     return updateRequired();
   }
   const input: Parameters<typeof startSocialConnection>[0] = { platform, userId: auth.userId, apiKeyId: auth.apiKeyId, returnTo: body.data.redirectUri,

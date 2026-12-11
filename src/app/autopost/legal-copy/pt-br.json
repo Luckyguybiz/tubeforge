@@ -173,7 +173,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Você também pode conectar Threads, páginas do Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr. Cada rede pede seu consentimento na própria página e mostra as permissões que solicitamos."
+            "text": "Você também pode conectar Threads, páginas do Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, OK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr. Cada rede pede seu consentimento na própria página e mostra as permissões que solicitamos."
           },
           {
             "kind": "text",
@@ -195,6 +195,7 @@
               "X: o ID da sua conta, seu @usuário e foto de perfil e os tokens de acesso. Contas protegidas não podem ser conectadas.",
               "Vimeo: o ID da sua conta, seu nome e um token de acesso.",
               "VK: seu ID de usuário, nome e sobrenome, foto, o identificador de dispositivo que o VK ID atribui no login e os tokens de acesso.",
+              "OK: seu ID de usuário, nome, foto e os tokens de acesso.",
               "Bluesky: seu DID, nome de exibição ou identificador, avatar e a sessão de login com o endereço do seu servidor e a chave dela.",
               "Mastodon: o ID da sua conta, @usuário@servidor, avatar, o endereço do seu servidor e os limites de mídia dele, e um token de acesso.",
               "Telegram: seu ID de usuário no Telegram, nome e nome de usuário, e o ID e o título de cada canal que você adiciona. Não guardamos token do Telegram: quem publica é o nosso bot, nos canais aos quais você o adiciona.",
@@ -241,6 +242,10 @@
                 "url": "https://id.vk.ru/privacy"
               },
               {
+                "label": "Política de Privacidade do OK",
+                "url": "https://ok.ru/privacy"
+              },
+              {
                 "label": "Política de Privacidade da Snap",
                 "url": "https://values.snap.com/privacy/privacy-policy"
               }
@@ -260,7 +265,7 @@
             "items": [
               "YouTube, TikTok e Blogger: também enviamos ao Google ou ao TikTok um pedido de revogação do acesso. No Blogger, o pedido é enviado quando você desconecta o último blog dessa Conta do Google.",
               "X, VK, Bluesky e Mastodon: o acesso é revogado na própria rede quando você desconecta.",
-              "LinkedIn, Pinterest, Vimeo, Telegram e as demais redes: desconectar remove nosso acesso, porque os tokens são excluídos do nosso lado. O app pode continuar listado nas configurações da rede até você removê-lo lá. No Telegram, remova também nosso bot do canal. No Discord, exclua também o webhook nas configurações do canal (Integrações, Webhooks).",
+              "LinkedIn, Pinterest, Vimeo, Telegram e as demais redes: desconectar remove nosso acesso, porque os tokens são excluídos do nosso lado. O app pode continuar listado nas configurações da rede até você removê-lo lá. No Telegram, remova também nosso bot do canal. No Discord, exclua também o webhook nas configurações do canal (Integrações, Webhooks). No OK, você também pode retirar o acesso em ok.ru/settings/oauth.",
               "Instagram: ao desconectar, excluímos o token do nosso lado. Para remover o app também no Instagram, abra Configurações, Permissões de sites, Apps e sites.",
               "Threads: abra Configurações, Conta, Permissões de sites.",
               "Páginas do Facebook: abra Configurações do Facebook, Apps e sites (em algumas contas o app aparece em Integrações comerciais). Remover o app ali encerra nosso acesso, mas os dados salvos das Páginas ficam conosco até você desconectar as Páginas no app ou no estúdio ou escrever para privacy@tubeforge.co."
@@ -345,7 +350,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Se você se cadastra ou entra a partir de um endereço IP russo, ou conecta o VK, consideramos você um usuário na Rússia. Sua conta mantém essa marcação."
+            "text": "Se você se cadastra ou entra a partir de um endereço IP russo, ou conecta o VK ou o OK, consideramos você um usuário na Rússia. Sua conta mantém essa marcação."
           },
           {
             "kind": "text",
@@ -546,6 +551,10 @@
               {
                 "label": "Termos de Uso do VK ID",
                 "url": "https://id.vk.ru/terms"
+              },
+              {
+                "label": "Contrato de Licença do OK",
+                "url": "https://ok.ru/regulations"
               },
               {
                 "label": "Termos de Serviço do Telegram",

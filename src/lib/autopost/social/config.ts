@@ -18,7 +18,7 @@ export function grantChannelPlatform(value: string): value is GrantChannelPlatfo
   return value === 'threads' || value === 'linkedin' || value === 'pinterest';
 }
 /** Every network a phone can connect through the OAuth start and callback pair. */
-export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'wordpress'
+export type ConnectPlatform = SocialPlatform | GrantChannelPlatform | 'bluesky' | 'tumblr' | 'vk' | 'ok' | 'x' | 'misskey' | 'pixelfed' | 'wordpress'
   | 'blogger' | 'mastodon' | 'smugmug';
 /** Fediverse networks where the person names their own server. */
 export type InstancePlatform = 'misskey' | 'pixelfed' | 'mastodon';
@@ -113,6 +113,20 @@ export function vkConfig(userId: string) {
   return { clientId, serviceToken: process.env.AUTOPOST_VK_SERVICE_TOKEN?.trim() || null };
 }
 /**
+ * OK (Odnoklassniki), server OAuth: AUTOPOST_OK_CLIENT_ID (application id), AUTOPOST_OK_PUBLIC_KEY (application key,
+ * sent with every API call) and AUTOPOST_OK_CLIENT_SECRET (application secret key, exchanges codes and signs calls).
+ * Testers until AUTOPOST_OK_PUBLIC=true.
+ */
+export function okConfig(userId: string) {
+  const clientId = process.env.AUTOPOST_OK_CLIENT_ID?.trim();
+  const publicKey = process.env.AUTOPOST_OK_PUBLIC_KEY?.trim();
+  const secret = process.env.AUTOPOST_OK_CLIENT_SECRET?.trim();
+  const open = isSocialTester(userId) || process.env.AUTOPOST_OK_PUBLIC === 'true';
+  if (!userId || !open || !clientId || !/^\d{1,20}$/.test(clientId) || !publicKey || !/^[A-Za-z0-9]{8,64}$/.test(publicKey)
+    || !secret || !/^[A-Za-z0-9]{8,128}$/.test(secret) || (process.env.AUTH_SECRET?.length ?? 0) < 32) return null;
+  return { clientId, publicKey, secret };
+}
+/**
  * WordPress.com is connected from the phone app only: AUTOPOST_WORDPRESS_CLIENT_ID and AUTOPOST_WORDPRESS_CLIENT_SECRET
  * are the OAuth2 client (redirect https://tubeforge.co/api/v1/auth/wordpress/callback). Testers until
  * AUTOPOST_WORDPRESS_PUBLIC=true.
@@ -193,6 +207,12 @@ export function smugmugChannelId(nickName: string): string {
 export function vkChannelId(userId: string): string {
   if (!/^[1-9]\d{0,19}$/.test(userId)) throw new Error('Invalid VK user identifier');
   return 'vk:' + userId;
+}
+
+/** An OK channel is the person's own profile: the numeric OK user id. */
+export function okChannelId(userId: string): string {
+  if (!/^[1-9]\d{0,19}$/.test(userId)) throw new Error('Invalid OK user identifier');
+  return 'ok:' + userId;
 }
 
 /** An X channel is the person's account: the numeric X user id. */
@@ -290,6 +310,6 @@ export function studioBlocksNetwork(network: string, userId: string): boolean {
   if (studioChannelNetwork(network)) return !studioSocialEnabled(network, userId);
   // Phone-only networks; YouTube and Telegram keep their existing studio behaviour.
   return socialPlatform(network) || grantChannelPlatform(network) || network === 'bluesky' || network === 'tumblr'
-    || network === 'vk' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress'
+    || network === 'vk' || network === 'ok' || network === 'discord' || network === 'x' || network === 'misskey' || network === 'pixelfed' || network === 'wordpress'
     || tokenNetwork(network) || network === 'blogger' || openNetwork(network) || network === 'mastodon' || network === 'smugmug';
 }

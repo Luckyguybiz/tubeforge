@@ -5,13 +5,17 @@
 
 CREATE TABLE IF NOT EXISTS ru_user (
   user_id      text PRIMARY KEY,
-  mark_reason  text NOT NULL CHECK (mark_reason IN ('ip_signup', 'ip_signin', 'ip_request', 'vk', 'manual')),
+  mark_reason  text NOT NULL CHECK (mark_reason IN ('ip_signup', 'ip_signin', 'ip_request', 'vk', 'ok', 'manual')),
   marked_at    timestamptz NOT NULL DEFAULT now(),
   email        text,
   name         text,
   image        text,
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
+-- A database created before OK channels were marked has the older check: it is replaced, so running this file again updates it.
+ALTER TABLE ru_user DROP CONSTRAINT IF EXISTS ru_user_mark_reason_check;
+ALTER TABLE ru_user ADD CONSTRAINT ru_user_mark_reason_check
+  CHECK (mark_reason IN ('ip_signup', 'ip_signin', 'ip_request', 'vk', 'ok', 'manual'));
 
 -- Sign-in identities (Google, Apple) and connected accounts of networks: identifiers only, tokens stay on the main server.
 CREATE TABLE IF NOT EXISTS ru_account (

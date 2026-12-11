@@ -173,7 +173,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Du kannst außerdem Threads, Facebook-Seiten, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr verbinden. Jedes Netzwerk fragt auf seiner eigenen Seite nach deiner Zustimmung und zeigt die Berechtigungen, die wir anfordern."
+            "text": "Du kannst außerdem Threads, Facebook-Seiten, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, OK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug, Nostr verbinden. Jedes Netzwerk fragt auf seiner eigenen Seite nach deiner Zustimmung und zeigt die Berechtigungen, die wir anfordern."
           },
           {
             "kind": "text",
@@ -195,6 +195,7 @@
               "X: deine Konto-ID, dein @Benutzername und Profilbild sowie die Zugriffstoken. Geschützte Konten lassen sich nicht verbinden.",
               "Vimeo: deine Konto-ID, dein Name und ein Zugriffstoken.",
               "VK: deine Benutzer-ID, Vor- und Nachname, Foto, die Gerätekennung, die VK ID bei der Anmeldung vergibt, und die Zugriffstoken.",
+              "OK: deine Benutzer-ID, Name, Foto und die Zugriffstoken.",
               "Bluesky: deine DID, dein Anzeigename oder Handle, dein Avatar und die Anmeldesitzung mit der Adresse deines Servers und ihrem Schlüssel.",
               "Mastodon: deine Konto-ID, @name@server, dein Avatar, die Adresse deines Servers und seine Grenzen für Medien sowie ein Zugriffstoken.",
               "Telegram: deine Telegram-Benutzer-ID, Name und Benutzername sowie ID und Titel jedes Kanals, den du hinzufügst. Ein Telegram-Token speichern wir nicht: Unser Bot veröffentlicht in den Kanälen, denen du ihn hinzufügst.",
@@ -241,6 +242,10 @@
                 "url": "https://id.vk.ru/privacy"
               },
               {
+                "label": "Datenschutzerklärung von OK",
+                "url": "https://ok.ru/privacy"
+              },
+              {
                 "label": "Datenschutzerklärung von Snap",
                 "url": "https://values.snap.com/privacy/privacy-policy"
               }
@@ -260,7 +265,7 @@
             "items": [
               "YouTube, TikTok und Blogger: Wir senden Google oder TikTok zusätzlich eine Anfrage zum Widerruf des Zugriffs. Bei Blogger geht die Anfrage raus, wenn du den letzten Blog dieses Google-Kontos trennst.",
               "X, VK, Bluesky und Mastodon: Der Zugriff wird beim Trennen direkt beim Netzwerk widerrufen.",
-              "LinkedIn, Pinterest, Vimeo, Telegram und die übrigen Netzwerke: Durch das Trennen entfernen wir unseren Zugriff, weil die Token bei uns gelöscht werden. Die App kann in den Einstellungen des Netzwerks sichtbar bleiben, bis du sie dort entfernst. Bei Telegram entferne außerdem unseren Bot aus dem Kanal. Bei Discord lösche außerdem den Webhook in den Kanaleinstellungen unter Integrationen, Webhooks.",
+              "LinkedIn, Pinterest, Vimeo, Telegram und die übrigen Netzwerke: Durch das Trennen entfernen wir unseren Zugriff, weil die Token bei uns gelöscht werden. Die App kann in den Einstellungen des Netzwerks sichtbar bleiben, bis du sie dort entfernst. Bei Telegram entferne außerdem unseren Bot aus dem Kanal. Bei Discord lösche außerdem den Webhook in den Kanaleinstellungen unter Integrationen, Webhooks. Bei OK kannst du den Zugriff außerdem unter ok.ru/settings/oauth widerrufen.",
               "Instagram: Beim Trennen löschen wir das Token bei uns. Um die App auch in Instagram zu entfernen, öffne Einstellungen, Website-Berechtigungen, Apps und Websites.",
               "Threads: Öffne Einstellungen, Konto, Website-Berechtigungen.",
               "Facebook-Seiten: Öffne die Facebook-Einstellungen, Apps und Websites (bei manchen Konten steht die App unter Unternehmensintegrationen). Wenn du die App dort entfernst, endet unser Zugriff, die gespeicherten Seitendaten bleiben aber bei uns, bis du die Seiten in der App oder im Studio trennst oder an privacy@tubeforge.co schreibst."
@@ -345,7 +350,7 @@
         "blocks": [
           {
             "kind": "text",
-            "text": "Wenn du dich von einer russischen IP-Adresse aus registrierst oder anmeldest oder VK verbindest, behandeln wir dich als Nutzer in Russland. Dein Konto behält diese Markierung."
+            "text": "Wenn du dich von einer russischen IP-Adresse aus registrierst oder anmeldest oder VK oder OK verbindest, behandeln wir dich als Nutzer in Russland. Dein Konto behält diese Markierung."
           },
           {
             "kind": "text",
@@ -546,6 +551,10 @@
               {
                 "label": "Nutzungsbedingungen von VK ID",
                 "url": "https://id.vk.ru/terms"
+              },
+              {
+                "label": "Lizenzvereinbarung von OK",
+                "url": "https://ok.ru/regulations"
               },
               {
                 "label": "Nutzungsbedingungen von Telegram",

@@ -33,7 +33,7 @@ describe('GET /api/v1/mobile/platforms/public', () => {
     expect(open.has('tiktok')).toBe(false);
     expect(open.has('instagram')).toBe(false);
     expect(open.has('viber')).toBe(false);
-    expect(body.platforms).toHaveLength(25);
+    expect(body.platforms).toHaveLength(26);
     // Nothing that depends on an account leaves this route.
     expect(body.platforms.every((p) => Object.keys(p).sort().join() === 'available,platform')).toBe(true);
     expect(res.headers.get('cache-control')).toContain('max-age=300');

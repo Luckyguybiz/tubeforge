@@ -74,6 +74,8 @@ export async function revokeChannelGrants(userId: string, channel: Pick<Channel,
   // A Bluesky session serves this one channel only: it is ended at the provider.
   // Tumblr documents no token revocation route, so its grant is removed here only.
   // A VK grant serves this one profile: its permissions are withdrawn at VK ID.
+  // OK documents no route for an app to revoke its OAuth grant: the grant is removed here only, and the person can also
+  // revoke it at ok.ru/settings/oauth.
   // An X grant serves this one account (X keeps one grant per person and app): its tokens are revoked at X.
   // Misskey (MiAuth), Pixelfed and WordPress.com offer apps no revocation route for these tokens: the grant is removed
   // here only, and the person can also revoke it in the network's own settings.

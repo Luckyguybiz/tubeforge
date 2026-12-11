@@ -6,7 +6,7 @@ import { AutopostError, afterReconnect } from '../service';
 import { assertPlanRoom } from '../billing/entitlement';
 import { xConnectRefusal } from '../billing/x-quota';
 import { accountProvider, bloggerChannelId, bloggerConfig, blueskyEnabled, channelId, grantChannelId, grantChannelPlatform, mastodonAppEnabled,
-  misskeyEnabled, pixelfedEnabled, smugmugChannelId, smugmugConfig, socialConfig, studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, wordpressConfig, xChannelId, xConfig,
+  misskeyEnabled, pixelfedEnabled, smugmugChannelId, smugmugConfig, socialConfig, studioGrantConfig, tumblrChannelId, tumblrConfig, vkChannelId, vkConfig, okChannelId, okConfig, wordpressConfig, xChannelId, xConfig,
   studioChannelGrant, type ConnectPlatform, type GrantChannelPlatform } from './config';
 import { BLUESKY_CLIENT_ID, BlueskyPendingSchema, finishBlueskyAuthorization, startBlueskyAuthorization } from './bluesky-oauth';
 import { BLUESKY_PROVIDER, blueskyChannelId } from './bluesky-session';
@@ -19,6 +19,8 @@ import { exchangeTumblrCode, tumblrAuthorizationUrl } from './tumblr-oauth';
 import { TUMBLR_PROVIDER } from './tumblr-delivery';
 import { exchangeVkCode, vkAuthorizationUrl, vkDeviceId, VK_VERIFIER, vkPkce } from './vk-oauth';
 import { VK_PROVIDER } from './vk-delivery';
+import { exchangeOkCode, okAuthorizationUrl } from './ok-oauth';
+import { OK_PROVIDER } from './ok-delivery';
 import { exchangeXCode, xAuthorizationUrl, xPkce, X_VERIFIER } from './x-oauth';
 import { BLOGGER_VERIFIER, bloggerAuthorizationUrl, bloggerPkce, exchangeBloggerCode } from './blogger-oauth';
 import { BLOGGER_PROVIDER } from './blogger-delivery';
@@ -45,7 +47,7 @@ import { consumeStudioState, isStudioState } from '../studio-connection';
 import { bound, CodeChallenge, confirmPage, parkConnection, redirectTo, unboundConnectMode, type ParkedConnection } from '../connect-binding';
 
 const State = z.object({
-  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'x', 'misskey', 'pixelfed',
+  platform: z.enum(['instagram', 'tiktok', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'ok', 'x', 'misskey', 'pixelfed',
     'wordpress', 'blogger', 'mastodon', 'smugmug']), userId: z.string(), apiKeyId: z.string(),
   returnTo: z.string().refine(allowedReturn), timezone: z.string(),
   /** Bluesky: authorization server, PKCE verifier and the DPoP key of this sign-in, kept server side (sealed). */
@@ -77,19 +79,19 @@ const INSTANCE_FINISH_MS = 45_000;
 const PREFIX = 'autopost-social:';
 const CHANNEL_PLATFORM = {
   instagram: 'INSTAGRAM', tiktok: 'TIKTOK', facebook: 'FACEBOOK', threads: 'THREADS', linkedin: 'LINKEDIN', pinterest: 'PINTEREST',
-  bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK', x: 'X', misskey: 'MISSKEY', pixelfed: 'PIXELFED', wordpress: 'WORDPRESS', blogger: 'BLOGGER',
+  bluesky: 'BLUESKY', tumblr: 'TUMBLR', vk: 'VK', ok: 'OK', x: 'X', misskey: 'MISSKEY', pixelfed: 'PIXELFED', wordpress: 'WORDPRESS', blogger: 'BLOGGER',
   mastodon: 'MASTODON', smugmug: 'SMUGMUG',
 } as const;
 
 /** OAuth client for a network and person; null while the network is closed to them. */
-export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon' | 'smugmug'>,
+export function connectClient(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'ok' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon' | 'smugmug'>,
   userId: string) {
   if (platform === 'tumblr') return tumblrConfig(userId);
   if (platform === 'wordpress') return wordpressConfig(userId);
   return grantChannelPlatform(platform) ? studioGrantConfig(platform, userId) : socialConfig(platform);
 }
 
-function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon' | 'smugmug'>,
+function authorizationUrl(platform: Exclude<ConnectPlatform, 'bluesky' | 'vk' | 'ok' | 'x' | 'misskey' | 'pixelfed' | 'blogger' | 'mastodon' | 'smugmug'>,
   state: string,
   clientId: string) {
   if (platform === 'threads') return threadsAuthorizationUrl(clientId, state);
@@ -163,6 +165,10 @@ export async function startSocialConnection(input: Omit<SocialState, 'bluesky' |
     const pkce = vkPkce();
     data.vk = { verifier: pkce.verifier };
     url = vkAuthorizationUrl(client.clientId, state, pkce.challenge);
+  } else if (data.platform === 'ok') {
+    const client = okConfig(data.userId);
+    if (!client) throw new Error('Social provider is not configured');
+    url = okAuthorizationUrl(client.clientId, state);
   } else if (data.platform === 'x') {
     const client = xConfig(data.userId);
     if (!client) throw new Error('Social provider is not configured');
@@ -197,7 +203,7 @@ export async function completeSocialConnection(req: Request, platform: ConnectPl
   const state = platform === 'misskey' ? query.get('session') : platform === 'smugmug' ? query.get('oauth_token') : query.get('state');
   // Studio grants for Threads, LinkedIn and Pinterest finish in their own callback routes; the phone-only networks have no studio grant.
   if ((!grantChannelPlatform(platform) || studioChannelGrant(platform)) && platform !== 'bluesky' && platform !== 'tumblr'
-    && platform !== 'vk' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed' && platform !== 'wordpress'
+    && platform !== 'vk' && platform !== 'ok' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed' && platform !== 'wordpress'
     && platform !== 'blogger' && platform !== 'mastodon' && platform !== 'smugmug' && isStudioState(state, platform)) {
     // The studio state is checked against the signed-in browser session, so it is already bound to its initiator.
     const studio = await consumeStudioState(state, platform);
@@ -340,6 +346,12 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
       identities = [identity];
       vkDevice = identity.deviceId;
       clientId = client.clientId;
+    } else if (platform === 'ok') {
+      const client = okConfig(input.userId);
+      if (!client) return fail('unavailable');
+      // The code lives two minutes: it is exchanged right away, then the rights the uploads need are checked.
+      identities = [await exchangeOkCode(client, code)];
+      clientId = client.clientId;
     } else if (platform === 'x') {
       const client = xConfig(input.userId);
       if (!client || !input.x) return fail('unavailable');
@@ -380,6 +392,7 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
         const id = platform === 'bluesky' ? blueskyChannelId(identity.remoteId)
           : platform === 'tumblr' ? tumblrChannelId(identity.remoteId)
           : platform === 'vk' ? vkChannelId(identity.remoteId)
+          : platform === 'ok' ? okChannelId(identity.remoteId)
           : platform === 'x' ? xChannelId(identity.remoteId)
           : platform === 'misskey' ? misskeyChannelId(identity.remoteId, input.misskey!.host)
           : platform === 'pixelfed' ? pixelfedChannelId(identity.remoteId, input.pixelfed!.host)
@@ -389,6 +402,7 @@ async function connectChannels(input: Omit<SocialState, 'apiKeyId'> & { apiKeyId
           : platform === 'smugmug' ? smugmugChannelId(identity.remoteId)
           : grantChannelPlatform(platform) ? grantChannelId(platform, identity.remoteId) : channelId(platform, identity.remoteId);
         const provider = platform === 'bluesky' ? BLUESKY_PROVIDER : platform === 'tumblr' ? TUMBLR_PROVIDER : platform === 'vk' ? VK_PROVIDER
+          : platform === 'ok' ? OK_PROVIDER
           : platform === 'x' ? X_PROVIDER : platform === 'misskey' ? MISSKEY_PROVIDER : platform === 'pixelfed' ? PIXELFED_PROVIDER
           : platform === 'wordpress' ? WORDPRESS_PROVIDER : platform === 'blogger' ? BLOGGER_PROVIDER : platform === 'mastodon' ? MASTODON_PROVIDER
           : platform === 'smugmug' ? SMUGMUG_PROVIDER

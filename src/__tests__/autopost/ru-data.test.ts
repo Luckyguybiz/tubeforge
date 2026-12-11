@@ -207,6 +207,13 @@ describe('Russia first', () => {
     expect((t.calls[0][1] as { reason: string }).reason).toBe('vk');
   });
 
+  it('marks whoever connects OK', async () => {
+    const t = setup();
+    await t.write('Channel', 'create', { data: { id: 'ok:1', userId: 'u_world', platform: 'OK', title: 'Иван' } });
+    expect(t.calls.map(([name]) => name)).toEqual(['ru.markUser', 'main.mark', 'ru.upsertChannel', 'main.write']);
+    expect((t.calls[0][1] as { reason: string }).reason).toBe('ok');
+  });
+
   it('ignores reads', async () => {
     const t = setup({ marked: ['u_ru'] });
     await t.write('User', 'findMany', { where: {} });

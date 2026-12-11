@@ -18,6 +18,7 @@ import { advanceGrantDelivery } from './grant-delivery';
 import { advanceBlueskyDelivery } from './bluesky-delivery';
 import { advanceTumblrDelivery } from './tumblr-delivery';
 import { advanceVkDelivery } from './vk-delivery';
+import { advanceOkDelivery } from './ok-delivery';
 import { advanceDiscordDelivery } from './discord-delivery';
 import { advanceXDelivery } from './x-delivery';
 import { advanceMisskeyDelivery } from './misskey-delivery';
@@ -90,7 +91,7 @@ export async function processSocialQueue() {
   await renewPeertubeSessions(now.getTime()).catch(() => undefined);
   const stale = new Date(now.getTime() - 120_000);
   const eligible: Prisma.UploadJobWhereInput = {
-    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'DISCORD', 'X',
+    targetPlatform: { in: ['INSTAGRAM', 'TIKTOK', 'TELEGRAM', 'FACEBOOK', 'THREADS', 'LINKEDIN', 'PINTEREST', 'BLUESKY', 'TUMBLR', 'VK', 'OK', 'DISCORD', 'X',
       'MISSKEY', 'PIXELFED', 'WORDPRESS', 'VIBER', 'GHOST', 'LINE', 'BLOGGER', 'NOSTR', 'PEERTUBE', 'LEMMY', 'MASTODON', 'SMUGMUG'] },
     consumerRef: AUTOPOST_REF,
     OR: [{ status: 'QUEUED', scheduledAt: { lte: now } }, { status: 'UPLOADING' }],
@@ -103,7 +104,7 @@ export async function processSocialQueue() {
     const checkpoint = (candidate.metadata as Prisma.JsonObject | null)?.social;
     if (!checkpoint || typeof checkpoint !== 'object' || Array.isArray(checkpoint)) continue;
     let delivery = checkpoint as unknown as Delivery;
-    if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'discord', 'x',
+    if (!['instagram', 'tiktok', 'telegram', 'facebook', 'threads', 'linkedin', 'pinterest', 'bluesky', 'tumblr', 'vk', 'ok', 'discord', 'x',
       'misskey', 'pixelfed', 'wordpress', 'viber', 'ghost', 'line', 'blogger', 'nostr', 'peertube', 'lemmy', 'mastodon', 'smugmug'].includes(delivery.platform)) continue;
     if (delivery.nextCheckAt && Date.parse(delivery.nextCheckAt) > now.getTime()) continue;
 
@@ -139,6 +140,8 @@ export async function processSocialQueue() {
         result = await advanceTumblrDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'vk') {
         result = await advanceVkDelivery(delivery, job, save);
+      } else if (delivery.stage !== 'published' && platform === 'ok') {
+        result = await advanceOkDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'discord') {
         result = await advanceDiscordDelivery(delivery, job, save);
       } else if (delivery.stage !== 'published' && platform === 'viber') {
@@ -175,7 +178,7 @@ export async function processSocialQueue() {
       } else if (delivery.stage !== 'published' && platform === 'smugmug') {
         result = await advanceSmugmugDelivery(delivery, { ...job, durationSec: metaOf(job).durationSec ?? null }, save);
       } else if (delivery.stage !== 'published' && platform !== 'telegram' && platform !== 'bluesky' && platform !== 'tumblr'
-        && platform !== 'vk' && platform !== 'discord' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed'
+        && platform !== 'vk' && platform !== 'ok' && platform !== 'discord' && platform !== 'x' && platform !== 'misskey' && platform !== 'pixelfed'
         && platform !== 'wordpress' && platform !== 'viber' && platform !== 'ghost' && platform !== 'line' && platform !== 'blogger'
         && platform !== 'nostr' && platform !== 'peertube' && platform !== 'lemmy' && platform !== 'mastodon' && platform !== 'smugmug'
         && !grantChannelPlatform(platform)) {

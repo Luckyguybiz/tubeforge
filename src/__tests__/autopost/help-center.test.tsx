@@ -23,6 +23,7 @@ import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from '@/lib/autopost/soc
 import { LINE_TEXT_LIMIT, LINE_VIDEO_BYTES, VIBER_TEXT_LIMIT, VIBER_VIDEO_BYTES, VIBER_VIDEO_SECONDS } from '@/lib/autopost/social/token-limits';
 import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from '@/lib/autopost/social/tumblr-post';
 import { VIMEO_DESCRIPTION_MAX, VIMEO_TITLE_MAX } from '@/lib/autopost/social/vimeo-input';
+import { OK_DESCRIPTION_LIMIT, OK_MAX_BYTES } from '@/lib/autopost/social/ok-video';
 import { VK_DESCRIPTION_LIMIT, VK_VIDEO_TYPES } from '@/lib/autopost/social/vk-video';
 import { X_TEXT_LIMIT, X_URL_WEIGHT, X_VIDEO_SECONDS } from '@/lib/autopost/social/x-post';
 
@@ -41,6 +42,7 @@ const openAppNetworks: Record<string, string> = {
   ...oauth('WORDPRESS'), AUTOPOST_WORDPRESS_PUBLIC: 'true', ...oauth('BLOGGER'), AUTOPOST_BLOGGER_PUBLIC: 'true',
   AUTOPOST_GHOST_PUBLIC: 'true', AUTOPOST_MISSKEY_PUBLIC: 'true', AUTOPOST_PIXELFED_PUBLIC: 'true',
   AUTOPOST_VIBER_PUBLIC: 'true', AUTOPOST_LINE_PUBLIC: 'true', AUTOPOST_VK_CLIENT_ID: '12345', AUTOPOST_VK_PUBLIC: 'true',
+  AUTOPOST_OK_CLIENT_ID: '512005764106', AUTOPOST_OK_PUBLIC_KEY: 'PUBLICKEY1', AUTOPOST_OK_CLIENT_SECRET: 'SECRETKEY1', AUTOPOST_OK_PUBLIC: 'true',
 };
 function useFlags(flags: Record<string, string>) {
   for (const key of Object.keys(process.env)) if (key.startsWith('AUTOPOST_') || key === 'AUTH_SECRET') vi.stubEnv(key, '');
@@ -168,7 +170,7 @@ describe('help for the phone app networks', () => {
   it('has a guide, a page and a sitemap address for every network in every language', () => {
     expect(helpNetworks).toEqual([...studioHelpNetworks, ...appHelpNetworks]);
     expect(new Set(helpNetworks).size).toBe(helpNetworks.length);
-    expect(appHelpNetworks).toEqual(['telegram', 'x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line', 'vk']);
+    expect(appHelpNetworks).toEqual(['telegram', 'x', 'tumblr', 'discord', 'wordpress', 'blogger', 'ghost', 'misskey', 'pixelfed', 'viber', 'line', 'vk', 'ok']);
     const pages = generateStaticParams().map(page => page.language + '/' + page.network);
     const addresses = sitemap().map(entry => entry.url);
     for (const lang of studioLanguages) for (const network of helpNetworks) {
@@ -245,10 +247,11 @@ describe('help for the phone app networks', () => {
     for (const network of appHelpNetworks) {
       const note = (await page(network)).querySelector('[data-note="network-closed"]')?.textContent;
       const name = helpCopy[lang].networks[network].name;
-      // A network that was open says it is closed right now. VK has never been open to everyone and says only that.
-      const closed = network === 'vk' ? statusCopy[lang].closedGuide : helpCopy[lang].labels.appClosed;
+      // A network that was open says it is closed right now. VK and OK have never been open to everyone and say only that.
+      const neverOpen = network === 'vk' || network === 'ok';
+      const closed = neverOpen ? statusCopy[lang].closedGuide : helpCopy[lang].labels.appClosed;
       expect(note, network).toBe(closed.replace('{name}', name));
-      if (network !== 'vk') expect(note, network).not.toBe(statusCopy[lang].closedGuide.replace('{name}', name));
+      if (!neverOpen) expect(note, network).not.toBe(statusCopy[lang].closedGuide.replace('{name}', name));
       expect(note, network).not.toMatch(dash);
     }
   });
@@ -282,6 +285,8 @@ describe('help for the phone app networks', () => {
     has(text('line'), LINE_TEXT_LIMIT, 'line text');
     has(text('vk'), VK_DESCRIPTION_LIMIT, 'vk description');
     for (const type of Object.keys(VK_VIDEO_TYPES)) expect(text('vk').toLowerCase(), 'vk ' + type).toContain(type);
+    has(text('ok'), OK_DESCRIPTION_LIMIT, 'ok description');
+    has(text('ok'), OK_MAX_BYTES / 1024 ** 3, 'ok size');
   });
 });
 
@@ -309,18 +314,18 @@ describe('help for Mastodon in the web studio', () => {
   }
   const guidePage = (lang: Lang) => html(HelpGuidePage({ params: Promise.resolve({ language: lang, network: 'mastodon' }) }));
 
-  it('is the ninth studio guide of 22, with a short address of its own', async () => {
+  it('is the ninth studio guide of 23, with a short address of its own', async () => {
     expect(studioHelpNetworks).toEqual(['youtube', 'instagram', 'tiktok', 'facebook', 'bluesky', 'threads', 'linkedin', 'pinterest', 'mastodon', 'vimeo']);
-    expect(helpNetworks).toHaveLength(22);
+    expect(helpNetworks).toHaveLength(23);
     expect(connectsInStudio('mastodon')).toBe(true);
     expect(isAppHelpNetwork('mastodon')).toBe(false);
     await expect(HelpGuideRedirect({ params: Promise.resolve({ network: 'mastodon' }) })).rejects.toThrow(/NEXT_REDIRECT/);
   });
 
-  it.each(studioLanguages)('shows 22 cards on the %s index in the order of the guides', async lang => {
+  it.each(studioLanguages)('shows 23 cards on the %s index in the order of the guides', async lang => {
     const doc = await html(HelpIndex({ params: Promise.resolve({ language: lang }) }));
     const cards = [...doc.querySelectorAll('ul.grid > li > a')].map(card => card.getAttribute('href'));
-    expect(cards).toHaveLength(22);
+    expect(cards).toHaveLength(23);
     expect(cards).toEqual(helpNetworks.map(network => helpPath(lang, network)));
     expect(doc.querySelector(`a[href="${helpPath(lang, 'mastodon')}"]`)?.textContent).toContain(helpCopy[lang].networks.mastodon.summary);
   });
@@ -438,7 +443,7 @@ describe('help for Pinterest, Vimeo and VK', () => {
   it('puts Pinterest and Vimeo where the studio lists them and VK among the phone app networks', async () => {
     expect(studioHelpNetworks.indexOf('pinterest')).toBe(studioHelpNetworks.indexOf('linkedin') + 1);
     expect(studioHelpNetworks.at(-1)).toBe('vimeo');
-    expect(appHelpNetworks.at(-1)).toBe('vk');
+    expect(appHelpNetworks.slice(-2)).toEqual(['vk', 'ok']);
     expect(added.map(network => connectsInStudio(network))).toEqual([true, true, false]);
     for (const network of added) {
       await expect(HelpGuideRedirect({ params: Promise.resolve({ network }) })).rejects.toMatchObject({ digest: expect.stringContaining('/autopost/en/help/' + network) });

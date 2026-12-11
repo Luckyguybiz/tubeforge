@@ -5,7 +5,7 @@ import { SOCIAL_CAPTION_LIMIT } from './caption';
 
 export interface Delivery {
   stage: 'new' | 'initializing' | 'processing' | 'publishing' | 'published';
-  platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr' | 'vk' | 'discord' | 'x'
+  platform: SocialPlatform | 'telegram' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr' | 'vk' | 'ok' | 'discord' | 'x'
     | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger'
     | 'nostr' | 'peertube' | 'lemmy' | 'mastodon' | 'smugmug';
   /**
@@ -54,7 +54,7 @@ export async function advanceDelivery(
   };
   if (state.stage === 'published') return state;
   if (state.platform === 'telegram' || state.platform === 'threads' || state.platform === 'linkedin' || state.platform === 'pinterest'
-    || state.platform === 'bluesky' || state.platform === 'tumblr' || state.platform === 'vk' || state.platform === 'discord'
+    || state.platform === 'bluesky' || state.platform === 'tumblr' || state.platform === 'vk' || state.platform === 'ok' || state.platform === 'discord'
     || state.platform === 'x' || state.platform === 'misskey' || state.platform === 'pixelfed' || state.platform === 'wordpress'
     || state.platform === 'viber' || state.platform === 'ghost' || state.platform === 'line' || state.platform === 'blogger'
     || state.platform === 'nostr' || state.platform === 'peertube' || state.platform === 'lemmy' || state.platform === 'mastodon'

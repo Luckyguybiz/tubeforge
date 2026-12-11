@@ -14,7 +14,7 @@ export const fr: HelpCopy = {
   },
   general: [
     'Vous associez vos comptes dans le studio : Chaînes, puis le réseau voulu. Le réseau ouvre sa propre fenêtre de connexion, et c’est le compte auquel vous y êtes connecté qui est associé. Si vous gérez plusieurs comptes, vérifiez lequel est actif avant de continuer.',
-    'Certains réseaux se connectent dans l’application mobile. Telegram s’associe dans le studio comme dans l’application. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE et VK se connectent uniquement dans l’application : ouvrez-y l’onglet Chaînes et choisissez le réseau. Leur guide le précise dès le début.',
+    'Certains réseaux se connectent dans l’application mobile. Telegram s’associe dans le studio comme dans l’application. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE, VK et OK se connectent uniquement dans l’application : ouvrez-y l’onglet Chaînes et choisissez le réseau. Leur guide le précise dès le début.',
     'Le forfait gratuit inclut 3 chaînes associées. Quand il est plein, le studio affiche : Votre forfait n’a plus de place pour une autre chaîne. Déconnectez une chaîne ou choisissez un forfait plus grand dans Forfaits.',
     'Les vidéos peuvent être au format MP4, MOV ou WebM, jusqu’à 2 Go. Ensuite, chaque réseau applique ses propres limites, indiquées dans son guide.',
     'L’heure programmée doit se situer au moins 15 minutes plus tard. Prochain créneau libre utilise le calendrier de la chaîne que vous définissez avec Modifier le calendrier.',

@@ -59,6 +59,7 @@ export const networkProbe: Partial<Record<LandingNetwork, string>> = {
   pinterest: 'https://api.pinterest.com/',
   vimeo: 'https://api.vimeo.com/',
   vk: 'https://api.vk.com/',
+  ok: 'https://api.ok.ru/',
   smugmug: 'https://api.smugmug.com/',
 };
 

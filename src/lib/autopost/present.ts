@@ -41,7 +41,7 @@ export interface MobileChannel {
   thumbnail: string | null;
   subscribers: number | null;
   platform: 'youtube' | 'instagram' | 'tiktok' | 'telegram' | 'facebook' | 'threads' | 'linkedin' | 'pinterest' | 'bluesky' | 'tumblr'
-    | 'vk' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger'
+    | 'vk' | 'ok' | 'discord' | 'x' | 'misskey' | 'pixelfed' | 'wordpress' | 'viber' | 'ghost' | 'line' | 'blogger'
     | 'nostr' | 'peertube' | 'lemmy' | 'mastodon' | 'smugmug';
   connection: 'ok' | 'lost';
   /** When the access of the network ends and we cannot renew it (LinkedIn: 60 days). null: no end, or renewed by us. */
@@ -143,7 +143,7 @@ export async function listMobileChannels(userId: string, now = new Date()): Prom
 
   const [accounts, loginAccounts, byStatus, stock, next, last, recent, quota] = await Promise.all([
     db.account.findMany({
-      where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok', 'autopost_telegram', 'autopost_facebook', 'autopost_threads', 'autopost_linkedin', 'autopost_pinterest', 'autopost_bluesky', 'autopost_tumblr', 'autopost_vk', 'autopost_discord', 'autopost_x', 'autopost_misskey', 'autopost_pixelfed', 'autopost_wordpress', 'autopost_viber', 'autopost_ghost', 'autopost_line', 'autopost_blogger', 'autopost_nostr', 'autopost_peertube', 'autopost_lemmy', 'autopost_mastodon', 'autopost_smugmug'] }, providerAccountId: { in: ids } },
+      where: { userId, provider: { in: ['google', 'autopost_instagram', 'autopost_tiktok', 'autopost_telegram', 'autopost_facebook', 'autopost_threads', 'autopost_linkedin', 'autopost_pinterest', 'autopost_bluesky', 'autopost_tumblr', 'autopost_vk', 'autopost_ok', 'autopost_discord', 'autopost_x', 'autopost_misskey', 'autopost_pixelfed', 'autopost_wordpress', 'autopost_viber', 'autopost_ghost', 'autopost_line', 'autopost_blogger', 'autopost_nostr', 'autopost_peertube', 'autopost_lemmy', 'autopost_mastodon', 'autopost_smugmug'] }, providerAccountId: { in: ids } },
       select: { provider: true, providerAccountId: true, refresh_token: true, access_token: true, expires_at: true, scope: true, session_state: true },
     }),
     db.account.count({ where: { userId, provider: 'google', providerAccountId: { notIn: ids }, refresh_token: { not: null } } }),

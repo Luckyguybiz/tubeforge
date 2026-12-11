@@ -192,15 +192,18 @@ async function accountWrite(deps: RuDeps, { operation, args, query }: RuWrite): 
 async function channelWrite(deps: RuDeps, { operation, args, query }: RuWrite): Promise<any> {
   const { main, store } = deps;
   const select = { id: true, userId: true } as const;
-  const markForVk = async (owner: string | undefined, platform: unknown) => {
-    if (owner && scalar(platform) === 'VK') await markExistingUser(main, store, owner, 'vk');
+  // A VK or OK profile is a Russian network account: its owner is marked before the channel is written.
+  const markForNetwork = async (owner: string | undefined, platform: unknown) => {
+    const network = scalar(platform);
+    if (owner && network === 'VK') await markExistingUser(main, store, owner, 'vk');
+    if (owner && network === 'OK') await markExistingUser(main, store, owner, 'ok');
   };
   switch (operation) {
     case 'create':
     case 'createMany':
     case 'createManyAndReturn': {
       const list = rows(args.data);
-      for (const row of list) await markForVk(ownerOf(row), row.platform);
+      for (const row of list) await markForNetwork(ownerOf(row), row.platform);
       const russian = await russianIds(deps, list.map(ownerOf));
       for (const row of list) {
         const owner = ownerOf(row);
@@ -214,7 +217,7 @@ async function channelWrite(deps: RuDeps, { operation, args, query }: RuWrite): 
       const existing = await main.channel.findUnique({ where: args.where, select });
       const owner = existing?.userId ?? ownerOf(args.create);
       const channelId = existing?.id ?? args.create?.id ?? args.where?.id;
-      if (!existing) await markForVk(owner, args.create?.platform);
+      if (!existing) await markForNetwork(owner, args.create?.platform);
       if (owner && typeof channelId === 'string' && (await isRussianUser(main, owner))) {
         const fields = existing ? pick(args.update, CHANNEL_FIELDS) : pick(args.create, CHANNEL_FIELDS);
         await store.upsertChannel(owner, channelId, fields as ChannelFields);

@@ -20,6 +20,7 @@ const linkedinPrivacy = 'https://www.linkedin.com/legal/privacy-policy';
 const xPrivacy = 'https://x.com/privacy';
 const vimeoPrivacy = 'https://vimeo.com/legal/privacy/policy';
 const vkPrivacy = 'https://id.vk.ru/privacy';
+const okPrivacy = 'https://ok.ru/privacy';
 const snapPrivacy = 'https://values.snap.com/privacy/privacy-policy';
 /** Terms of the networks the app publishes to, in the order the terms list them. */
 const networkTerms = [
@@ -28,7 +29,7 @@ const networkTerms = [
   ['x', 'https://x.com/en/tos'], ['xRules', 'https://help.x.com/en/rules-and-policies/x-rules'],
   ['xAutomation', 'https://help.x.com/en/rules-and-policies/x-automation'], ['linkedin', 'https://www.linkedin.com/legal/user-agreement'],
   ['pinterest', 'https://policy.pinterest.com/en/terms-of-service'], ['vimeo', 'https://vimeo.com/legal'], ['vk', 'https://id.vk.ru/terms'],
-  ['telegram', 'https://telegram.org/tos'], ['bluesky', 'https://bsky.social/about/support/tos'],
+  ['ok', 'https://ok.ru/regulations'], ['telegram', 'https://telegram.org/tos'], ['bluesky', 'https://bsky.social/about/support/tos'],
   ['tumblr', 'https://www.tumblr.com/policy/en/terms-of-service'], ['discord', 'https://discord.com/terms'],
   ['discordGuidelines', 'https://discord.com/guidelines'], ['wordpress', 'https://automattic.com/tos/'],
   ['snap', 'https://www.snap.com/terms'], ['snapGuidelines', 'https://values.snap.com/policy/policy-community-guidelines'],
@@ -82,7 +83,7 @@ export const autopostPrivacy = {
       {
         heading: 'Threads, Facebook and other networks',
         paragraphs: [
-          'You can also connect Threads, Facebook Pages, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug and Nostr. Each network asks for your consent on its own page and lists the permissions we request.',
+          'You can also connect Threads, Facebook Pages, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, OK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug and Nostr. Each network asks for your consent on its own page and lists the permissions we request.',
           'From each network we receive the account or channel identifier, name, picture, the permissions you granted and access tokens. We use them only to show which account is connected, list destinations you pick (such as a Pinterest board or a Facebook Page), publish the videos and captions you confirm and check the result. For Threads we request threads_basic to show your profile name and threads_content_publish to publish the posts you schedule. For Facebook Pages we request pages_show_list to list the Pages you choose, pages_read_engagement to show each Page name and picture and check the status of the Reels we publish, and pages_manage_posts to publish the Reels you schedule. We do not read private messages, follower lists or other people\'s content, and we do not request advertising access.',
           'Access tokens are encrypted on our server. Disconnecting a channel deletes its saved tokens right away. You can also remove Auto Post Scheduler in the network\'s own settings; for Threads, open Settings, Account, Website permissions. When you remove the app in Threads, the connection stops working and we record the event. When you ask Meta to delete your data from Threads or Instagram, we delete the access we store for that account, along with the account name and picture, and give Meta a confirmation code you can check on the deletion page. The channel stays in your list as disconnected, with your own schedule, until you remove it.',
           'For Facebook Pages, open Facebook Settings, Apps and websites (on some accounts the app is listed under Business integrations). Removing the app there ends our access, but the saved Page data stays with us until you disconnect the Pages in the app or studio or write to privacy@tubeforge.co.',
@@ -92,6 +93,7 @@ export const autopostPrivacy = {
           'X: your account ID, @username and profile picture, and access tokens. Protected accounts cannot be connected.',
           'Vimeo: your account ID, name and an access token.',
           'VK: your user ID, first and last name, photo, the device identifier VK ID issues at sign-in, and access tokens.',
+          'OK: your user ID, name, photo and access tokens.',
           'Bluesky: your DID, display name or handle, avatar, and the sign-in session with your server address and its key.',
           'Mastodon: your account ID, @username@server, avatar, your server address and its media limits, and an access token.',
           'Telegram: your Telegram user ID, name and username, and the ID and title of each channel you add. We keep no Telegram token: our bot posts to the channels you add it to.',
@@ -110,6 +112,7 @@ export const autopostPrivacy = {
           { label: 'X Privacy Policy', href: xPrivacy },
           { label: 'Vimeo Privacy Policy', href: vimeoPrivacy },
           { label: 'VK ID Privacy Policy', href: vkPrivacy },
+          { label: 'OK Privacy Policy', href: okPrivacy },
           { label: 'Snap Privacy Policy', href: snapPrivacy },
         ],
       },
@@ -130,7 +133,7 @@ export const autopostPrivacy = {
       {
         heading: 'Revoking access, retention and deletion',
         paragraphs: [
-          'In the app or the web studio, open the channel and choose Disconnect. We delete the saved connection and tokens from our working database right away. For YouTube, TikTok and Blogger we also send Google or TikTok a request to revoke access; for Blogger, it goes out when you disconnect the last blog of that Google account. X, VK, Bluesky and Mastodon access is revoked at the network itself. For LinkedIn, Pinterest, Vimeo, Telegram and the other networks, disconnecting removes our access because the tokens are deleted on our side; the app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel. For Discord, also delete the webhook in the channel settings, under Integrations, Webhooks.',
+          'In the app or the web studio, open the channel and choose Disconnect. We delete the saved connection and tokens from our working database right away. For YouTube, TikTok and Blogger we also send Google or TikTok a request to revoke access; for Blogger, it goes out when you disconnect the last blog of that Google account. X, VK, Bluesky and Mastodon access is revoked at the network itself. For LinkedIn, Pinterest, Vimeo, Telegram and the other networks, disconnecting removes our access because the tokens are deleted on our side; the app may stay listed in the network settings until you remove it there. For Telegram, also remove our bot from the channel. For Discord, also delete the webhook in the channel settings, under Integrations, Webhooks. For OK, you can also withdraw access at ok.ru/settings/oauth.',
           'In your Google Account, open the page of apps with access to your account, find TubeForge in the list (that is the name Google shows for our app; Blogger access is listed as Auto Post Scheduler) and remove access. A daily check finds the removed access, and we delete the YouTube data of that channel within 7 days. Data received from YouTube is refreshed or deleted within 30 days.',
           'Use Profile > Delete account to delete your account, or use the web request below. Channel connections, saved videos, rules, the schedule and history are deleted from our working database right away. At the same time, we ask Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy and Blogger to revoke our access, and the tokens of Instagram and the other networks are deleted on our side. We keep a security audit record of the deletion. Videos already uploaded remain on the platforms, where you can manage them yourself.',
           'Tokens are kept only on our server; tokens of all networks except YouTube are also encrypted. Database backups exist only to recover from failures. Full backups, which include Google tokens and YouTube data, are kept for at most 7 days. Longer-term backups are made without Google and YouTube data (Google and Blogger tokens, YouTube channel names, pictures, subscriber counts and video IDs are removed): they are kept up to 30 days, and the copy from the first day of each month up to 6 months. Backups are kept on our own servers and copied between them over encrypted SSH connections. We do not use them for anything else, and deleted data leaves them as the copies expire.',
@@ -190,7 +193,7 @@ export const autopostPrivacy = {
       {
         heading: 'Threads, Facebook и другие сети',
         paragraphs: [
-          'Также можно подключить Threads, страницы Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug и Nostr. Каждая сеть спрашивает ваше согласие на своей странице и показывает, какие разрешения мы запрашиваем.',
+          'Также можно подключить Threads, страницы Facebook, LinkedIn, Pinterest, X, Bluesky, Tumblr, VK, OK, Vimeo, Mastodon, Misskey, Pixelfed, PeerTube, Lemmy, Telegram, Discord, Viber, LINE, WordPress, Blogger, Ghost, SmugMug и Nostr. Каждая сеть спрашивает ваше согласие на своей странице и показывает, какие разрешения мы запрашиваем.',
           'От каждой сети мы получаем идентификатор аккаунта или канала, название, изображение, выданные разрешения и токены доступа. Мы используем их только чтобы показать, какой аккаунт подключён, вывести выбранные вами места публикации (например, доску Pinterest или страницу Facebook), опубликовать подтверждённые вами ролики и подписи и проверить результат. В Threads мы запрашиваем threads_basic, чтобы показать имя профиля, и threads_content_publish, чтобы публиковать запланированные вами посты. Для страниц Facebook мы запрашиваем pages_show_list, чтобы показать выбранные вами страницы, pages_read_engagement, чтобы показать название и изображение страницы и проверить статус опубликованных Reels, и pages_manage_posts, чтобы публиковать запланированные вами Reels. Мы не читаем личные сообщения, списки подписчиков и чужие публикации и не запрашиваем доступ к рекламе.',
           'Токены доступа зашифрованы на сервере. При отключении канала сохранённые токены сразу удаляются. Приложение можно убрать и в настройках самой сети; в Threads откройте «Настройки», «Аккаунт», «Разрешения веб-сайтов». Если вы удалите приложение в Threads, подключение перестанет работать, а мы сохраним запись об этом. Если вы попросите Meta удалить ваши данные из Threads или Instagram, мы удалим сохранённый доступ к этому аккаунту вместе с его названием и изображением и передадим Meta код подтверждения, который можно проверить на странице удаления. Канал останется в списке как отключённый, с вашим расписанием, пока вы его не удалите.',
           'Для страниц Facebook откройте настройки Facebook, раздел «Приложения и сайты» (в некоторых аккаунтах приложение находится в разделе «Бизнес-интеграции»). Удаление приложения там закрывает нам доступ, но сохранённые данные страниц остаются у нас, пока вы не отключите страницы в приложении или студии или не напишете на privacy@tubeforge.co.',
@@ -200,6 +203,7 @@ export const autopostPrivacy = {
           'X: идентификатор аккаунта, @имя пользователя, фото профиля и токены доступа. Закрытые аккаунты подключить нельзя.',
           'Vimeo: идентификатор аккаунта, имя и токен доступа.',
           'VK: идентификатор пользователя, имя и фамилия, фото, идентификатор устройства, который VK ID выдаёт при входе, и токены доступа.',
+          'OK: идентификатор пользователя, имя, фото и токены доступа.',
           'Bluesky: DID, отображаемое имя или хендл, аватар и сессия входа с адресом вашего сервера и её ключом.',
           'Mastodon: идентификатор аккаунта, @имя@сервер, аватар, адрес сервера и его ограничения на медиафайлы, токен доступа.',
           'Telegram: ваш идентификатор в Telegram, имя и имя пользователя, а также идентификатор и название каждого добавленного канала. Токена Telegram мы не храним: публикует наш бот в каналах, куда вы его добавили.',
@@ -218,6 +222,7 @@ export const autopostPrivacy = {
           { label: 'Политика конфиденциальности X', href: xPrivacy },
           { label: 'Политика конфиденциальности Vimeo', href: vimeoPrivacy },
           { label: 'Политика конфиденциальности VK ID', href: vkPrivacy },
+          { label: 'Политика конфиденциальности Одноклассников', href: okPrivacy },
           { label: 'Политика конфиденциальности Snap', href: snapPrivacy },
         ],
       },
@@ -238,7 +243,7 @@ export const autopostPrivacy = {
       {
         heading: 'Отзыв доступа, хранение и удаление',
         paragraphs: [
-          'В приложении или веб-студии откройте канал и выберите «Отключить». Мы сразу удаляем сохранённое подключение и токены из рабочей базы данных. Для YouTube, TikTok и Blogger мы также отправляем в Google или TikTok запрос на отзыв доступа; для Blogger он уходит, когда вы отключаете последний блог этого аккаунта Google. Доступ X, VK, Bluesky и Mastodon отзывается на стороне самой сети. Для LinkedIn, Pinterest, Vimeo, Telegram и остальных сетей отключение убирает наш доступ, потому что токены удаляются у нас; приложение может оставаться в настройках сети, пока вы не удалите его там. Для Telegram также удалите нашего бота из канала. Для Discord также удалите вебхук в настройках канала (интеграции, вебхуки).',
+          'В приложении или веб-студии откройте канал и выберите «Отключить». Мы сразу удаляем сохранённое подключение и токены из рабочей базы данных. Для YouTube, TikTok и Blogger мы также отправляем в Google или TikTok запрос на отзыв доступа; для Blogger он уходит, когда вы отключаете последний блог этого аккаунта Google. Доступ X, VK, Bluesky и Mastodon отзывается на стороне самой сети. Для LinkedIn, Pinterest, Vimeo, Telegram и остальных сетей отключение убирает наш доступ, потому что токены удаляются у нас; приложение может оставаться в настройках сети, пока вы не удалите его там. Для Telegram также удалите нашего бота из канала. Для Discord также удалите вебхук в настройках канала (интеграции, вебхуки). Для Одноклассников доступ также можно отозвать на странице ok.ru/settings/oauth.',
           'В аккаунте Google откройте страницу приложений, у которых есть доступ к аккаунту, найдите в списке TubeForge (под этим именем Google показывает наше приложение; доступ Blogger называется Auto Post Scheduler) и закройте доступ. Ежедневная проверка находит закрытый доступ, и мы удаляем данные YouTube этого канала в течение 7 дней. Данные, полученные от YouTube, обновляются или удаляются в течение 30 дней.',
           'Чтобы удалить аккаунт, откройте «Профиль», затем «Удалить аккаунт», или отправьте запрос по ссылке ниже. Подключения, сохранённые ролики, правила, расписание и история сразу удаляются из рабочей базы данных. В тот же момент мы просим Google, TikTok, X, VK, Bluesky, Mastodon, PeerTube, Lemmy и Blogger отозвать наш доступ, а токены Instagram и остальных сетей удаляем у себя. Запись об удалении сохраняется в журнале безопасности. Уже загруженные ролики остаются на площадках, где вы можете управлять ими сами.',
           'Токены хранятся только на нашем сервере; токены всех сетей, кроме YouTube, дополнительно зашифрованы. Резервные копии базы данных нужны только для восстановления после сбоев. Полные копии, в которых есть токены Google и данные YouTube, хранятся не дольше 7 дней. Более долгие копии делаются без данных Google и YouTube (из них убраны токены Google и Blogger, названия, изображения и число подписчиков каналов YouTube и идентификаторы роликов): они хранятся до 30 дней, а копия за первое число каждого месяца до 6 месяцев. Копии лежат на наших собственных серверах и передаются между ними по зашифрованным SSH-соединениям. Ни для чего другого мы их не используем, а удалённые данные исчезают из них, когда истекает срок копий.',
@@ -283,7 +288,7 @@ export const autopostTerms = {
         ],
         links: [
           { label: 'YouTube Terms of Service', href: youtubeTerms },
-          ...termsLinks(['TikTok Terms of Service', 'Meta Terms of Service', 'Instagram Terms of Use', 'Threads Terms of Use', 'Facebook Pages, Groups and Events Policies', 'X Terms of Service', 'X Rules', 'X Automation Rules', 'LinkedIn User Agreement', 'Pinterest Terms of Service', 'Vimeo Terms of Service', 'VK ID Terms of Use', 'Telegram Terms of Service', 'Bluesky Terms of Service', 'Tumblr Terms of Service', 'Discord Terms of Service', 'Discord Community Guidelines', 'WordPress.com Terms of Service', 'Snap Terms of Service', 'Snapchat Community Guidelines', 'Spotlight Terms']),
+          ...termsLinks(['TikTok Terms of Service', 'Meta Terms of Service', 'Instagram Terms of Use', 'Threads Terms of Use', 'Facebook Pages, Groups and Events Policies', 'X Terms of Service', 'X Rules', 'X Automation Rules', 'LinkedIn User Agreement', 'Pinterest Terms of Service', 'Vimeo Terms of Service', 'VK ID Terms of Use', 'OK License Agreement', 'Telegram Terms of Service', 'Bluesky Terms of Service', 'Tumblr Terms of Service', 'Discord Terms of Service', 'Discord Community Guidelines', 'WordPress.com Terms of Service', 'Snap Terms of Service', 'Snapchat Community Guidelines', 'Spotlight Terms']),
         ],
       },
       {
@@ -324,7 +329,7 @@ export const autopostTerms = {
         ],
         links: [
           { label: 'Условия использования YouTube', href: youtubeTerms },
-          ...termsLinks(['Условия использования TikTok', 'Условия использования Meta', 'Условия использования Instagram', 'Условия использования Threads', 'Правила Facebook для страниц, групп и мероприятий', 'Условия использования X', 'Правила X', 'Правила автоматизации X', 'Пользовательское соглашение LinkedIn', 'Условия использования Pinterest', 'Условия использования Vimeo', 'Пользовательское соглашение VK ID', 'Условия использования Telegram', 'Условия использования Bluesky', 'Условия использования Tumblr', 'Условия использования Discord', 'Правила сообщества Discord', 'Условия использования WordPress.com', 'Условия использования Snap', 'Правила сообщества Snapchat', 'Условия Spotlight']),
+          ...termsLinks(['Условия использования TikTok', 'Условия использования Meta', 'Условия использования Instagram', 'Условия использования Threads', 'Правила Facebook для страниц, групп и мероприятий', 'Условия использования X', 'Правила X', 'Правила автоматизации X', 'Пользовательское соглашение LinkedIn', 'Условия использования Pinterest', 'Условия использования Vimeo', 'Пользовательское соглашение VK ID', 'Лицензионное соглашение Одноклассников', 'Условия использования Telegram', 'Условия использования Bluesky', 'Условия использования Tumblr', 'Условия использования Discord', 'Правила сообщества Discord', 'Условия использования WordPress.com', 'Условия использования Snap', 'Правила сообщества Snapchat', 'Условия Spotlight']),
         ],
       },
       {

@@ -14,7 +14,7 @@ export const es: HelpCopy = {
   },
   general: [
     'Las cuentas se conectan en el estudio: Canales y luego la red que quieras. La red abre su propia ventana de inicio de sesión y se conecta la cuenta con la que hayas iniciado sesión allí. Si gestionas varias cuentas, comprueba cuál está activa antes de continuar.',
-    'Algunas redes se conectan en la app móvil. Telegram se conecta tanto en el estudio como en la app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE y VK se conectan solo en la app: abre allí la pestaña Canales y elige la red. Su guía lo indica al principio.',
+    'Algunas redes se conectan en la app móvil. Telegram se conecta tanto en el estudio como en la app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE, VK y OK se conectan solo en la app: abre allí la pestaña Canales y elige la red. Su guía lo indica al principio.',
     'El plan gratuito incluye 3 canales conectados. Cuando se llena, el estudio dice: Tu plan no tiene espacio para otro canal. Desconecta un canal o elige un plan mayor en Planes.',
     'Los vídeos pueden ser MP4, MOV o WebM, de hasta 2 GB. Después, cada red aplica sus propios límites, que figuran en su guía.',
     'La hora programada debe estar al menos a 15 minutos de distancia. Próximo horario libre usa el calendario del canal que defines con Editar calendario.',

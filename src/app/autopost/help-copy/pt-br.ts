@@ -14,7 +14,7 @@ export const ptBr: HelpCopy = {
   },
   general: [
     'Você conecta as contas no estúdio: Canais e, em seguida, a rede desejada. A rede abre a própria janela de login, e a conta em que você estiver logado ali é a que será conectada. Se você gerencia várias contas, confira qual está ativa antes de continuar.',
-    'Algumas redes são conectadas no app do celular. O Telegram pode ser conectado no estúdio e no app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE e VK são conectados só no app: abra a aba Canais e escolha a rede. O guia de cada uma avisa isso logo no início.',
+    'Algumas redes são conectadas no app do celular. O Telegram pode ser conectado no estúdio e no app. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE, VK e OK são conectados só no app: abra a aba Canais e escolha a rede. O guia de cada uma avisa isso logo no início.',
     'O plano gratuito inclui 3 canais conectados. Quando ele enche, o estúdio avisa: Seu plano não tem espaço para outro canal. Desconecte um canal ou escolha um plano maior em Planos.',
     'Os vídeos podem ser MP4, MOV ou WebM, de até 2 GB. Depois, cada rede aplica os próprios limites, que estão no guia dela.',
     'O horário agendado precisa estar a pelo menos 15 minutos de distância. Próximo horário livre usa a agenda do canal que você define em Editar agenda.',

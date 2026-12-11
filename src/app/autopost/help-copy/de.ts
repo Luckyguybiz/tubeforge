@@ -14,7 +14,7 @@ export const de: HelpCopy = {
   },
   general: [
     'Du verbindest Konten im Studio: Kanäle, dann das gewünschte Netzwerk. Das Netzwerk öffnet sein eigenes Anmeldefenster, und verbunden wird das Konto, bei dem du dort angemeldet bist. Wenn du mehrere Konten verwaltest, prüfe vor dem Weitermachen, welches gerade aktiv ist.',
-    'Einige Netzwerke verbindest du in der Handy-App. Telegram lässt sich im Studio und in der App verbinden. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE und VK verbindest du nur in der App: Öffne dort den Tab Kanäle und wähle das Netzwerk. Die jeweilige Anleitung sagt das gleich am Anfang.',
+    'Einige Netzwerke verbindest du in der Handy-App. Telegram lässt sich im Studio und in der App verbinden. X, Tumblr, Discord, WordPress, Blogger, Ghost, Misskey, Pixelfed, Viber, LINE, VK und OK verbindest du nur in der App: Öffne dort den Tab Kanäle und wähle das Netzwerk. Die jeweilige Anleitung sagt das gleich am Anfang.',
     'Der kostenlose Tarif enthält 3 verbundene Kanäle. Ist er voll, zeigt das Studio: Dein Tarif hat keinen Platz für einen weiteren Kanal. Trenne einen Kanal oder wähle unter Tarife einen größeren Tarif.',
     'Videos können MP4, MOV oder WebM sein, bis zu 2 GB. Danach gelten die Grenzen des jeweiligen Netzwerks, die du in seiner Anleitung findest.',
     'Ein geplanter Zeitpunkt muss mindestens 15 Minuten in der Zukunft liegen. Nächster freier Termin nutzt den Zeitplan des Kanals, den du mit Zeitplan bearbeiten festlegst.',

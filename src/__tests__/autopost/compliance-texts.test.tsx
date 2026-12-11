@@ -102,10 +102,10 @@ describe('privacy policy in six languages', () => {
 
   it('describes what is kept for each network', () => {
     const keep = policies.en.sections[7].blocks[4].items as string[];
-    expect(keep.map(item => item.split(':')[0])).toEqual(['LinkedIn', 'Pinterest', 'X', 'Vimeo', 'VK', 'Bluesky', 'Mastodon', 'Telegram',
+    expect(keep.map(item => item.split(':')[0])).toEqual(['LinkedIn', 'Pinterest', 'X', 'Vimeo', 'VK', 'OK', 'Bluesky', 'Mastodon', 'Telegram',
       'Tumblr', 'Discord', 'WordPress.com', 'Blogger', 'Snapchat']);
     expect(keep[0]).toContain('60 days');
-    expect(keep[7]).toMatch(/user ID, name and username, and the ID and title of each channel/);
+    expect(keep[8]).toMatch(/user ID, name and username, and the ID and title of each channel/);
   });
 
   it('says that a deletion request from Meta removes the access, name and picture and keeps the channel disconnected', () => {
