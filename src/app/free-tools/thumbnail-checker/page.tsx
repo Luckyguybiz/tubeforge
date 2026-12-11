@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/free-tools/thumbnail-checker",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "Free Thumbnail Checker" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "Free Thumbnail Checker" }],
   },
   alternates: { canonical: "https://tubeforge.co/free-tools/thumbnail-checker" },
   twitter: {
     card: "summary_large_image",
     title: "Free Thumbnail Checker",
     description: "Upload a thumbnail and get instant readability, contrast, and composition analysis. Free, no signup.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

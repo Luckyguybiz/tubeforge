@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: 'Learn how TubeForge collects, uses, and protects your personal data.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge Privacy Policy' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge Privacy Policy' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/privacy',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Privacy Policy — TubeForge',
     description: 'Learn how TubeForge collects, uses, and protects your personal data.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

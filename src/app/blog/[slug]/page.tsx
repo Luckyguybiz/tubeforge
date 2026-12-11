@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       publishedTime: post.publishedAt,
       authors: [post.author],
       tags: post.tags,
-      images: [{ url: '/api/og', width: 1200, height: 630, alt: post.title }],
+      images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: post.title }],
     },
     alternates: {
       canonical: `https://tubeforge.co/blog/${post.slug}`,
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: 'summary_large_image',
       title: post.title,
       description: post.excerpt,
-      images: ['/api/og'],
+      images: ['/autopost/og.png'],
     },
     keywords: post.tags,
   };
@@ -103,7 +103,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     '@type': 'Article',
     headline: post.title,
     description: post.excerpt,
-    image: post.coverImage ?? 'https://tubeforge.co/api/og',
+    image: post.coverImage ?? 'https://tubeforge.co/autopost/og.png',
     author: {
       '@type': 'Organization',
       name: post.author,

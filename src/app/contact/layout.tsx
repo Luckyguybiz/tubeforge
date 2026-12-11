@@ -10,7 +10,7 @@ export const metadata: Metadata = {
       'Get in touch with the TubeForge team. Priority support for Pro and Studio subscribers.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'Contact TubeForge' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'Contact TubeForge' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/contact',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Contact Us — TubeForge',
     description: 'Get in touch with the TubeForge team for support and inquiries.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

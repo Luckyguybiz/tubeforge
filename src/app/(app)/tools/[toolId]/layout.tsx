@@ -119,7 +119,7 @@ export async function generateMetadata({
       type: 'website',
       locale: 'en_US',
       url: `https://tubeforge.co/tools/${toolId}`,
-      images: [{ url: '/api/og', width: 1200, height: 630, alt: meta.name }],
+      images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: meta.name }],
     },
     alternates: {
       canonical: `https://tubeforge.co/tools/${toolId}`,
@@ -128,7 +128,7 @@ export async function generateMetadata({
       card: 'summary_large_image',
       title,
       description: meta.description,
-      images: ['/api/og'],
+      images: ['/autopost/og.png'],
     },
   };
 }

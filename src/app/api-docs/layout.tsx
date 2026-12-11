@@ -10,7 +10,7 @@ export const metadata: Metadata = {
       'Explore the TubeForge API: endpoints, authentication, rate limits, and code examples for YouTube tool integration.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge API Documentation' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge API Documentation' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/api-docs',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'API Documentation — TubeForge',
     description: 'Integrate TubeForge AI-powered YouTube tools into your workflow.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

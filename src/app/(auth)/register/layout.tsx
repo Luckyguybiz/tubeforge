@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: 'Create a free TubeForge account. AI video editor, thumbnail generator, metadata optimizer, and more.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'Sign Up for TubeForge' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'Sign Up for TubeForge' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/register',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Sign Up — TubeForge',
     description: 'Create a free account and start creating YouTube content with AI.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
   robots: { index: true, follow: true },
 };

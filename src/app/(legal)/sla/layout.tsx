@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: 'TubeForge SLA: uptime guarantees, priority support, and service commitments for each plan.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge SLA' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge SLA' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/sla',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Service Level Agreement — TubeForge',
     description: 'TubeForge SLA: uptime guarantees and service commitments.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

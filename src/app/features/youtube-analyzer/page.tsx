@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/features/youtube-analyzer",
-    images: [{ url: "/api/og", width: 1200, height: 630 }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630 }],
   },
   alternates: { canonical: "https://tubeforge.co/features/youtube-analyzer" },
   twitter: {

@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/compare",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "TubeForge Comparisons" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "TubeForge Comparisons" }],
   },
   alternates: { canonical: "https://tubeforge.co/compare" },
   twitter: {
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     title: "TubeForge Comparisons — See How We Stack Up",
     description:
       "Compare TubeForge with popular video creation and YouTube optimization tools.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

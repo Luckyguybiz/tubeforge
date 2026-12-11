@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/pricing",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "TubeForge Pricing" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "TubeForge Pricing" }],
   },
   alternates: { canonical: "https://tubeforge.co/pricing" },
   twitter: {
     card: "summary_large_image",
     title: "TubeForge Pricing — Free, Pro & Studio Plans",
     description: "Simple, transparent pricing for YouTube creators.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

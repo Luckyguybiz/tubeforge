@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/api/og',
+        url: '/autopost/og.png',
         width: 1200,
         height: 630,
         alt: 'Auto Post Scheduler',
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Auto Post Scheduler',
     description: 'Plan video releases and prepare publishing materials in TubeForge.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
   manifest: '/manifest.json',
   appleWebApp: { capable: true, title: 'TubeForge', statusBarStyle: 'black-translucent' },

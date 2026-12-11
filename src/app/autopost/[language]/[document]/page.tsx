@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { companyOperator, independenceNote, instagramDataController, isStudioLanguage, legalDocuments, marketLabels, marketLang, marketPath, productDocumentPath, productName, studioLanguages,
+import { companyOperator, instagramDataController, isStudioLanguage, legalDocuments, marketLang, productDocumentPath, productName, studioLanguages,
   type ProductDocument, type StudioLanguage } from '../../market-locales';
 import { landingMessages } from '../../landing-content';
+import { ProductFooter, ProductHeader } from '../../help-copy/HelpShell';
 
 const load = {
   en: () => import('../../legal-copy/en.json'), ru: () => import('../../legal-copy/ru.json'),
@@ -42,17 +42,7 @@ export default async function ProductLegalPage({ params }: Props) {
   const { language, document, copy, sections, labels, heading } = await content(params);
   const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2854ec]';
   return <main lang={marketLang(language)} className="min-h-screen bg-[#f7f8fc] px-5 py-6 text-[#15203a] sm:px-8">
-    <header className="mx-auto flex max-w-4xl items-center justify-between gap-4">
-      <a href={marketPath(language)} className={'flex items-center gap-3 rounded-xl font-semibold '+focus}>
-        <Image src="/autopost/icon.png" width={42} height={42} alt="" className="rounded-xl" />
-        <span>{productName(language)}</span>
-      </a>
-      <details className="relative text-sm"><summary className={'min-h-11 cursor-pointer content-center rounded-full border bg-white px-4 '+focus}>{marketLabels[language]}</summary>
-        <nav aria-label={labels.language} className="absolute right-0 z-10 mt-2 w-44 rounded-xl border bg-white p-2 shadow-lg">
-          {studioLanguages.map(code=><a key={code} lang={marketLang(code)} hrefLang={marketLang(code)} href={productDocumentPath(code,document)} aria-current={code===language?'page':undefined}
-            className={'block rounded px-3 py-2 hover:bg-[#edf2ff] '+focus}>{marketLabels[code]}</a>)}
-        </nav></details>
-    </header>
+    <ProductHeader lang={language} languageLabel={labels.language} pathFor={code => productDocumentPath(code, document)} />
     <article className="mx-auto my-8 max-w-4xl rounded-3xl bg-white px-5 py-8 sm:px-12 sm:py-12">
       <h1 className="break-words !text-4xl font-semibold tracking-tight sm:!text-5xl">{heading}</h1>
       <p className="mt-4 text-sm text-[#526078]">{copy.revision}</p>
@@ -70,12 +60,6 @@ export default async function ProductLegalPage({ params }: Props) {
         })}
       </section>)}
     </article>
-    <footer className="mx-auto max-w-4xl pb-6 text-sm text-[#334866]">
-      <div className="flex flex-wrap gap-x-5 gap-y-3">
-        <a className={'underline '+focus} href={marketPath(language)}>{productName(language)}</a>
-        <a className={'underline '+focus} href={'/support?lang='+language}>{labels.support}</a>
-      </div>
-      <p className="mt-4 text-xs text-[#526078]">{independenceNote[language]}</p>
-    </footer>
+    <ProductFooter lang={language} supportLabel={labels.support} deleteLabel={labels.delete} operator={false} />
   </main>;
 }

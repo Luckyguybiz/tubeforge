@@ -1,4 +1,5 @@
 import { marketLocales, marketPath, marketDemoPath, marketLang } from './app/autopost/market-locales';
+import { isSignedInPage } from './lib/signed-in-pages';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
@@ -201,6 +202,10 @@ export default function middleware(req: NextRequest) {
     // December 2026: TikTok Content Sharing Guidelines forbid tools that download TikTok videos
     // or strip its watermark. The page is retired; the API route answers 410.
     "/tools/tiktok-downloader": "/tools",
+    // December 2026: the old TubeForge status page showed "Database: Outage" under "All Systems Operational" (the
+    // health answer no longer reports the database) and statuses it never checked. The Auto Post status page
+    // checks the studio, the queue and every network.
+    "/status": "/autopost/en/status",
   };
   const redirectTo = TOOL_REDIRECTS[pathname];
   if (redirectTo) {
@@ -294,6 +299,11 @@ export default function middleware(req: NextRequest) {
   });
 
   if (!hasSession) {
+    // A page that does not exist answers 404 for everyone. Only the signed-in pages send a guest to the login page;
+    // before, any mistyped address led to the login form and then to "page not found" after signing in.
+    if (!pathname.startsWith('/api/') && !isSignedInPage(pathname)) {
+      return nextWithSecurityHeaders();
+    }
     // API routes: return JSON 401 instead of redirect (fetch can't follow redirects to HTML)
     if (pathname.startsWith('/api/')) {
       return NextResponse.json(
