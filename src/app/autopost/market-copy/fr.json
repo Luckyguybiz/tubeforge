@@ -128,5 +128,6 @@
   "help.direct": "Ou par e-mail",
   "help.short": "Ajoutez quelques précisions, au moins 10 caractères.",
   "help.failed": "La réception n’a pas été confirmée. Vérifiez votre connexion et réessayez.",
-  "help.limit": "Trop de messages. Réessayez plus tard ou contactez-nous par e-mail."
+  "help.limit": "Trop de messages. Réessayez plus tard ou contactez-nous par e-mail.",
+  "auth.login.ruDataUnavailable": "Impossible d’enregistrer vos données pour le moment. Réessayez dans une minute."
 }

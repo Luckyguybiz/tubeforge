@@ -321,6 +321,17 @@ export default function PrivacyPage() {
           kept on our own servers and copied between them over encrypted SSH connections. We do
           not use them for anything else, and deleted data leaves them as the copies expire.
         </p>
+        <p className="text-sm leading-relaxed text-muted-foreground mb-3">
+          Users in Russia. If you sign up or sign in from a Russian IP address, or connect VK, we treat you
+          as a user in Russia, and your account keeps this mark. Your email address, name, profile photo,
+          Google and Apple sign-in identifiers, the identifiers, names and pictures of connected channels
+          and accounts, and the IP address and browser from the activity log are then first written to a
+          database on our server in Russia (Yandex Cloud), and only after that copied to our main server in
+          Poland. If the database in Russia does not respond, we save nothing and ask you to try again in a
+          minute. Data of users in Russia is not included in the backups on our server in the United
+          States. Deletion happens in the database in Russia first. The personal data operator is
+          Britikov Group, Inc.
+        </p>
       </div>
 
       {/* 6 */}

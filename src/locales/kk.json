@@ -3295,5 +3295,6 @@
   "autopost.loginTitle": "Auto Post Scheduler жүйесіне кіру",
   "toolshub.tool.autopost.name": "Auto Post",
   "toolshub.tool.autopost.subtitle": "Кесте · Жариялау",
-  "toolshub.tool.autopost.description": "Бейнелеріңізді жоспарлап, Auto Post Scheduler қолданбасында қосқан арналарыңызға жариялаңыз."
+  "toolshub.tool.autopost.description": "Бейнелеріңізді жоспарлап, Auto Post Scheduler қолданбасында қосқан арналарыңызға жариялаңыз.",
+  "auth.login.ruDataUnavailable": "Деректерді қазір сақтау мүмкін болмады. Бір минуттан кейін қайталап көріңіз."
 }

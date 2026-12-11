@@ -341,6 +341,40 @@
         ]
       },
       {
+        "heading": "Utilisateurs en Russie",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Si vous vous inscrivez ou vous connectez depuis une adresse IP russe, ou si vous connectez VK, nous vous considérons comme un utilisateur en Russie. Votre compte conserve cette mention."
+          },
+          {
+            "kind": "text",
+            "text": "Vos données personnelles sont alors d’abord enregistrées dans une base de données sur notre serveur en Russie (Yandex Cloud), puis seulement copiées sur notre serveur principal :"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Adresse e-mail, nom et photo de profil.",
+              "Identifiants de connexion Google et Apple.",
+              "Identifiants, noms et images des chaînes et comptes connectés.",
+              "Adresse IP et navigateur du journal d’activité."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Le serveur principal se trouve en Pologne (OVHcloud, Varsovie), un pays qui assure une protection adéquate des données personnelles. Si la base de données en Russie ne répond pas, nous n’enregistrons rien et vous invitons à réessayer dans une minute."
+          },
+          {
+            "kind": "text",
+            "text": "Les données des utilisateurs en Russie ne figurent pas dans les sauvegardes de notre serveur aux États-Unis. Les prestataires de la section « Destinataires des données » ne reçoivent que ce dont ils ont besoin pour leur part du travail."
+          },
+          {
+            "kind": "text",
+            "text": "La suppression de votre compte, d’une chaîne ou d’une connexion a lieu d’abord dans la base de données en Russie, puis sur le serveur principal. L’opérateur des données personnelles est Britikov Group, Inc. Pour savoir quelles données nous conservons sur vous, les faire corriger ou supprimer, écrivez-nous à l’adresse de la section « Nous contacter »."
+          }
+        ]
+      },
+      {
         "heading": "Âge",
         "blocks": [
           {

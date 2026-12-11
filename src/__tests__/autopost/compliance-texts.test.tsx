@@ -43,8 +43,15 @@ describe('privacy policy in six languages', () => {
     expect(policies.en.sections.map(section => section.heading)).toEqual([
       'What data we collect', 'What is kept on your phone', 'Cookies in the web studio', 'Usage statistics', 'Why we need this data',
       'YouTube API Services', 'Instagram and TikTok', 'Threads, Facebook and other networks', 'How to revoke access to a channel',
-      'How long we keep data', 'How to delete your account', 'Who we share data with', 'Age', 'Changes to this policy', 'How to contact us',
+      'How long we keep data', 'How to delete your account', 'Who we share data with', 'Users in Russia', 'Age', 'Changes to this policy', 'How to contact us',
     ]);
+  });
+
+  it.each(studioLanguages)('explains the database in Russia in %s', lang => {
+    const section = policies[lang].sections[12];
+    const all = section.blocks.map(block => [block.text ?? '', ...(block.items ?? []).filter((item): item is string => typeof item === 'string')].join(' ')).join(' ');
+    for (const fact of ['Yandex Cloud', 'OVHcloud', 'VK', 'Britikov Group, Inc.']) expect(all, lang).toContain(fact);
+    expect(all).not.toMatch(/[\u2013\u2014]/);
   });
 
   it.each(studioLanguages)('states the deletion and revocation facts in %s', lang => {

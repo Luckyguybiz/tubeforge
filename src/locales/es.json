@@ -3295,5 +3295,6 @@
   "autopost.loginTitle": "Entrar en Auto Post Scheduler",
   "toolshub.tool.autopost.name": "Auto Post",
   "toolshub.tool.autopost.subtitle": "Programar · Publicar",
-  "toolshub.tool.autopost.description": "Programa tus vídeos y publícalos en los canales que conectas en Auto Post Scheduler."
+  "toolshub.tool.autopost.description": "Programa tus vídeos y publícalos en los canales que conectas en Auto Post Scheduler.",
+  "auth.login.ruDataUnavailable": "No pudimos guardar tus datos ahora. Inténtalo de nuevo en un minuto."
 }

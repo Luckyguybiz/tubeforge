@@ -128,5 +128,6 @@
   "help.direct": "Oder per E-Mail",
   "help.short": "Gib mehr Details ein, mindestens 10 Zeichen.",
   "help.failed": "Der Empfang wurde nicht bestätigt. Prüfe die Verbindung und versuche es erneut.",
-  "help.limit": "Zu viele Nachrichten. Versuche es später oder kontaktiere uns per E-Mail."
+  "help.limit": "Zu viele Nachrichten. Versuche es später oder kontaktiere uns per E-Mail.",
+  "auth.login.ruDataUnavailable": "Wir konnten deine Daten gerade nicht speichern. Versuch es in einer Minute noch einmal."
 }

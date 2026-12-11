@@ -341,6 +341,40 @@
         ]
       },
       {
+        "heading": "Usuários na Rússia",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Se você se cadastra ou entra a partir de um endereço IP russo, ou conecta o VK, consideramos você um usuário na Rússia. Sua conta mantém essa marcação."
+          },
+          {
+            "kind": "text",
+            "text": "Nesse caso, seus dados pessoais são gravados primeiro em um banco de dados no nosso servidor na Rússia (Yandex Cloud) e só depois copiados para o nosso servidor principal:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "E-mail, nome e foto do perfil.",
+              "Identificadores de login do Google e da Apple.",
+              "Identificadores, nomes e imagens dos canais e contas conectados.",
+              "Endereço IP e navegador do registro de atividades."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "O servidor principal fica na Polônia (OVHcloud, Varsóvia), um país que garante proteção adequada aos dados pessoais. Se o banco de dados na Rússia não responder, não salvamos nada e pedimos que você tente de novo em um minuto."
+          },
+          {
+            "kind": "text",
+            "text": "Os dados de usuários na Rússia não entram nos backups do nosso servidor nos Estados Unidos. Os fornecedores da seção “Com quem compartilhamos dados” recebem só o que precisam para a parte deles do trabalho."
+          },
+          {
+            "kind": "text",
+            "text": "Ao excluir sua conta, um canal ou uma conexão, a exclusão acontece primeiro no banco de dados na Rússia e depois no servidor principal. O operador dos dados pessoais é a Britikov Group, Inc. Para saber quais dados seus guardamos, corrigi-los ou excluí-los, escreva para o endereço da seção “Como entrar em contato”."
+          }
+        ]
+      },
+      {
         "heading": "Idade",
         "blocks": [
           {

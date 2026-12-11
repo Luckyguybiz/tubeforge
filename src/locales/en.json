@@ -3312,5 +3312,6 @@
   "autopost.androidTest.refresh": "Reload page",
   "autopost.androidTest.noEmail": "This account has no invitation email. Contact support.",
   "autopost.codeFor": "Enter the 6-digit code for",
-  "autopost.loginTitle": "Sign in to Auto Post Scheduler"
+  "autopost.loginTitle": "Sign in to Auto Post Scheduler",
+  "auth.login.ruDataUnavailable": "We could not save your data right now. Try again in a minute."
 }

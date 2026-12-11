@@ -7,6 +7,9 @@ import { AppleRegistrationRequired, resolveAppleUser } from '@/lib/autopost/appl
 import { appleClient } from '@/lib/autopost/apple-identity';
 import { ageGateEnabled, isEligibleReceipt } from '@/lib/autopost/eligibility-server';
 import { clientIp, fail, ok, readBody } from '@/lib/autopost/http';
+import { withRuRequest } from '@/lib/ru-data/context';
+import { russiaPreflight, ruUnavailableResponse } from '@/lib/ru-data/gate';
+import { isRuDataUnavailable } from '@/lib/ru-data/store';
 
 export const runtime = 'nodejs';
 const slot = 'autopost:apple:native';
@@ -18,6 +21,10 @@ const bodySchema = z.discriminatedUnion('step', [
 const digest = (nonce: string) => createHash('sha256').update(nonce).digest('hex');
 
 export async function POST(req: Request) {
+  return withRuRequest(req, () => signInWithApple(req));
+}
+
+async function signInWithApple(req: Request) {
   const client = appleClient('ios');
   if (!client) return fail(503, 'unavailable', 'Apple sign-in is unavailable');
   const parsed = await readBody(req, bodySchema);
@@ -34,6 +41,7 @@ export async function POST(req: Request) {
     await db.verificationToken.create({ data: { identifier: declared ? slot : slot+':returning', token: digest(nonce), expires: new Date(Date.now()+5*60000) } });
     return ok({ nonce });
   }
+  if (!(await russiaPreflight(req))) return ruUnavailableResponse(req);
   const token = digest(body.nonce);
   const challenge = await db.verificationToken.findUnique({ where: { token } });
   if (!challenge || ![slot,slot+':returning'].includes(challenge.identifier)) return fail(400, 'apple_restart', 'Start Apple sign-in again');
@@ -44,6 +52,7 @@ export async function POST(req: Request) {
     const declared = challenge.identifier === slot;
     user = await resolveAppleUser(client, body.nonce, body.identity, body.code, true, declared || !ageGateEnabled(), declared);
   } catch (err) {
+    if (isRuDataUnavailable(err)) return ruUnavailableResponse(req);
     if (err instanceof AppleRegistrationRequired) return fail(403, 'apple_registration_required', 'Confirm online access to create an account');
     return fail(401, 'apple_auth_failed', 'Apple sign-in could not be completed');
   }

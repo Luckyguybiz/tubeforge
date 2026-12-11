@@ -40,7 +40,8 @@ export async function POST(request: Request) {
     const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
     try {
       const deletedLogs = await db.auditLog.deleteMany({
-        where: { createdAt: { lt: oneYearAgo } },
+        // ru_data.marked rows are the permanent mark of people from Russia (src/lib/ru-data/marks.ts).
+        where: { createdAt: { lt: oneYearAgo }, action: { not: 'ru_data.marked' } },
       });
       results.auditLogs = deletedLogs.count;
     } catch {

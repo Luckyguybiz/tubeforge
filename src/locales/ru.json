@@ -3330,5 +3330,6 @@
   "autopost.androidTest.refresh": "Обновить страницу",
   "autopost.androidTest.noEmail": "У этого аккаунта нет почты для приглашения. Обратитесь в поддержку.",
   "autopost.codeFor": "Введите шестизначный код для",
-  "autopost.loginTitle": "Вход в «Автопостинг видео»"
+  "autopost.loginTitle": "Вход в «Автопостинг видео»",
+  "auth.login.ruDataUnavailable": "Сейчас не получилось сохранить данные. Попробуйте через минуту."
 }

@@ -341,6 +341,40 @@
         ]
       },
       {
+        "heading": "Usuarios en Rusia",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Si te registras o inicias sesión desde una dirección IP rusa, o conectas VK, te consideramos un usuario en Rusia. Tu cuenta conserva esta marca."
+          },
+          {
+            "kind": "text",
+            "text": "En ese caso, tus datos personales se guardan primero en una base de datos de nuestro servidor en Rusia (Yandex Cloud) y solo después se copian a nuestro servidor principal:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Correo electrónico, nombre y foto de perfil.",
+              "Identificadores de inicio de sesión de Google y Apple.",
+              "Identificadores, nombres e imágenes de los canales y cuentas conectados.",
+              "Dirección IP y navegador del registro de actividad."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "El servidor principal está en Polonia (OVHcloud, Varsovia), un país que garantiza una protección adecuada de los datos personales. Si la base de datos en Rusia no responde, no guardamos nada y te pedimos que lo intentes de nuevo en un minuto."
+          },
+          {
+            "kind": "text",
+            "text": "Los datos de los usuarios en Rusia no se incluyen en las copias de seguridad de nuestro servidor en Estados Unidos. Los proveedores de la sección «Con quién compartimos los datos» reciben solo lo que necesitan para su parte del trabajo."
+          },
+          {
+            "kind": "text",
+            "text": "Al eliminar tu cuenta, un canal o una conexión, se borran primero en la base de datos en Rusia y después en el servidor principal. El operador de los datos personales es Britikov Group, Inc. Para saber qué datos tuyos guardamos, corregirlos o eliminarlos, escríbenos a la dirección de la sección «Cómo contactarnos»."
+          }
+        ]
+      },
+      {
         "heading": "Edad",
         "blocks": [
           {

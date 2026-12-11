@@ -75,6 +75,8 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
   const [step, setStep] = useState<LoginStep>('email');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
+  // Back from a sign-in whose data could not reach the database in Russia (src/lib/ru-data/gate.ts).
+  const [ruDataNotice, setRuDataNotice] = useState(searchParams.get('error') === 'ru_data_unavailable');
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -220,6 +222,11 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
         code,
         redirect: false,
       });
+      if (result?.code === 'ru_data_unavailable' || result?.error === 'ru_data_unavailable') {
+        setCodeError(t('auth.login.ruDataUnavailable'));
+        setVerifying(false);
+        return;
+      }
       if (result?.error) {
         setCodeError(t('auth.login.code.invalid'));
         setVerifying(false);
@@ -253,6 +260,11 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
         password,
         redirect: false,
       });
+      if (result?.error === 'ru_data_unavailable') {
+        setPasswordError(t('auth.login.ruDataUnavailable'));
+        setSigningInPassword(false);
+        return;
+      }
       if (result?.error) {
         setPasswordError(t('auth.login.password.invalid'));
         setSigningInPassword(false);
@@ -428,11 +440,12 @@ function LoginContent({ autopost = false, initialAgePassed = false }: { autopost
                   onChange={(e) => {
                     setEmail(e.target.value);
                     if (emailError) setEmailError(null);
+                    if (ruDataNotice) setRuDataNotice(false);
                   }}
                   disabled={sending || signingInPassword}
                   aria-invalid={!!emailError}
                 />
-                {emailError && <FieldError>{emailError}</FieldError>}
+                {(emailError || ruDataNotice) && <FieldError>{emailError ?? t('auth.login.ruDataUnavailable')}</FieldError>}
               </div>
 
               {mode === 'password' && (

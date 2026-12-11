@@ -341,6 +341,40 @@
         ]
       },
       {
+        "heading": "Nutzer in Russland",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "Wenn du dich von einer russischen IP-Adresse aus registrierst oder anmeldest oder VK verbindest, behandeln wir dich als Nutzer in Russland. Dein Konto behält diese Markierung."
+          },
+          {
+            "kind": "text",
+            "text": "Deine personenbezogenen Daten werden dann zuerst in einer Datenbank auf unserem Server in Russland (Yandex Cloud) gespeichert und erst danach auf unseren Hauptserver kopiert:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "E-Mail-Adresse, Name und Profilbild.",
+              "Anmeldekennungen von Google und Apple.",
+              "Kennungen, Namen und Bilder verbundener Kanäle und Konten.",
+              "IP-Adresse und Browser aus dem Aktivitätsprotokoll."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "Der Hauptserver steht in Polen (OVHcloud, Warschau), einem Land mit angemessenem Schutz personenbezogener Daten. Antwortet die Datenbank in Russland nicht, speichern wir nichts und bitten dich, es in einer Minute noch einmal zu versuchen."
+          },
+          {
+            "kind": "text",
+            "text": "Daten von Nutzern in Russland sind nicht in den Sicherungskopien auf unserem Server in den USA enthalten. Die Dienstleister aus dem Abschnitt „An wen wir Daten weitergeben“ erhalten nur, was sie für ihren Teil der Arbeit brauchen."
+          },
+          {
+            "kind": "text",
+            "text": "Wenn du dein Konto, einen Kanal oder eine Verbindung löschst, wird zuerst in der Datenbank in Russland gelöscht, dann auf dem Hauptserver. Verantwortlicher für die personenbezogenen Daten ist Britikov Group, Inc. Wenn du wissen möchtest, welche Daten wir über dich speichern, oder sie berichtigen oder löschen lassen willst, schreib uns an die Adresse im Abschnitt „Kontakt“."
+          }
+        ]
+      },
+      {
         "heading": "Alter",
         "blocks": [
           {

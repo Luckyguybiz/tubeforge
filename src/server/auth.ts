@@ -6,10 +6,17 @@
 import { createLogger } from '@/lib/logger';
 import { sendEmail } from '@/lib/email';
 
+/** Shown by the login page in the person's language (auth.login.ruDataUnavailable). */
+class RuDataSignIn extends CredentialsSignin {
+  code = RU_DATA_ERROR;
+}
+
 const authLog = createLogger('auth');
 authLog.info('Auth URL:', { AUTH_URL: process.env.AUTH_URL ?? 'not set' });
 
-import NextAuth from 'next-auth';
+import NextAuth, { CredentialsSignin } from 'next-auth';
+import { RU_DATA_ERROR, russiaPreflight, russiaSignIn } from '@/lib/ru-data/gate';
+import { isRuDataUnavailable } from '@/lib/ru-data/store';
 import Google from 'next-auth/providers/google';
 import Apple from 'next-auth/providers/apple';
 import { APPLE_ENROLLMENT_COOKIE, ageGateEnabled, browserReceipt, isEligibleReceipt, rememberAccountEligibility } from '@/lib/autopost/eligibility-server';
@@ -77,6 +84,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
           return null;
         }
         const email = normalizeEmail(rawEmail);
+        // A sign-in from a Russian address needs ru_data before the one-time code is spent.
+        if (!(await russiaPreflight())) throw new RuDataSignIn();
         let result: { ok: true } | { ok: false; reason: string };
         if (isReviewEmail(email)) {
           const limit = await rateLimit({ identifier: `auth:email:verify:email:${email}`, limit: 5, window: 15 * 60 });
@@ -90,13 +99,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
         }
         // Find or create the user. New users have emailVerified set immediately
         // since the OTP delivery proves they control the inbox.
-        const user = await db.user.upsert({
-          where: { email },
-          update: { emailVerified: new Date() },
-          create: { email, emailVerified: new Date() },
-          select: { id: true, email: true, name: true, image: true },
-        });
-        return user;
+        try {
+          return await db.user.upsert({
+            where: { email },
+            update: { emailVerified: new Date() },
+            create: { email, emailVerified: new Date() },
+            select: { id: true, email: true, name: true, image: true },
+          });
+        } catch (error) {
+          if (isRuDataUnavailable(error)) throw new RuDataSignIn();
+          throw error;
+        }
       },
     }),
     // Email + password. Optional alternative to OTP for return users
@@ -177,7 +190,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
     },
   },
   callbacks: {
-    async signIn({ account }) {
+    async signIn({ user, account }) {
+      // An existing account signing in from a Russian address gets the mark (docs/RU-DATA.md in autopost-app).
+      const callbackCookie = req?.cookies.get('__Secure-authjs.callback-url')?.value ?? req?.cookies.get('authjs.callback-url')?.value;
+      const russia = await russiaSignIn(user?.id, req, callbackCookie);
+      if (russia !== true) return russia;
       if (account?.provider !== 'apple') return true;
       // Without the age gate a new Apple identity gets an account right away.
       if (!ageGateEnabled()) return true;

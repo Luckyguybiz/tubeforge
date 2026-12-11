@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 import type { z } from 'zod';
 import { authenticateApiRequest, type ApiAuthContext } from '@/lib/api-auth';
+import { russiaGate } from '@/lib/ru-data/gate';
 
 export function fail(status: number, code: string, message: string, extra?: Record<string, unknown>) {
   return NextResponse.json({ error: { code, message, ...extra } }, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -17,7 +18,9 @@ export function ok<T>(data: T, status = 200) {
 
 /** X-Forge-Key of a device (or any key of the user). */
 export async function requireUser(req: Request): Promise<ApiAuthContext | NextResponse> {
-  return authenticateApiRequest(req);
+  const auth = await authenticateApiRequest(req);
+  if (!('userId' in auth)) return auth;
+  return (await russiaGate(auth.userId, req)) ?? auth;
 }
 
 export async function readBody<S extends z.ZodTypeAny>(

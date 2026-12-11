@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withRuData } from '@/lib/ru-data/extension';
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -20,8 +21,14 @@ const globalForPrisma = globalThis as unknown as {
  * For PM2 cluster mode (multiple Node.js processes), set connection_limit to
  * max_db_connections / number_of_pm2_instances (e.g., 100 / 4 = 25 per instance).
  */
-export const db = globalForPrisma.prisma ?? new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
-});
+function createClient(): PrismaClient {
+  const base = new PrismaClient({
+    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+  });
+  // People from Russia: personal data goes to ru_data first (152-FZ, src/lib/ru-data/extension.ts).
+  return process.env.RU_DATA_URL ? withRuData(base) : base;
+}
+
+export const db = globalForPrisma.prisma ?? createClient();
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db;

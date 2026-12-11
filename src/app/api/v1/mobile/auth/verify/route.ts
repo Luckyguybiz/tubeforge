@@ -13,6 +13,9 @@ import { createLogger } from '@/lib/logger';
 import { db } from '@/server/db';
 import { clientIp, fail, ok, readBody } from '@/lib/autopost/http';
 import { checkReviewCode, isReviewEmail } from '@/lib/autopost/review';
+import { withRuRequest } from '@/lib/ru-data/context';
+import { russiaPreflight, ruUnavailableResponse } from '@/lib/ru-data/gate';
+import { isRuDataUnavailable } from '@/lib/ru-data/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,6 +32,10 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  return withRuRequest(req, () => verify(req));
+}
+
+async function verify(req: Request) {
   const body = await readBody(req, Body);
   if (!body.ok) return fail(400, 'invalid_code', 'The code must be 6 digits');
   const email = normalizeEmail(body.data.email);
@@ -43,6 +50,8 @@ export async function POST(req: Request) {
   if (gate && body.data.access !== undefined && !declared) {
     return fail(403,'age_confirmation_required','Confirm online access in the app');
   }
+  // A sign-in from a Russian address needs ru_data before the one-time code is spent.
+  if (!(await russiaPreflight(req))) return ruUnavailableResponse(req);
   if (isReviewEmail(email)) {
     if (!checkReviewCode(email, code)) return fail(400, 'invalid_code', 'The code is wrong');
   } else {
@@ -57,12 +66,18 @@ export async function POST(req: Request) {
   if (gate && body.data.access === undefined && !(await canUseLegacyCode(email))) {
     return fail(403,'age_confirmation_required','Confirm online access using the link in your email, then request a new code');
   }
-  const user = await db.user.upsert({
-    where: { email },
-    update: { emailVerified: new Date() },
-    create: { email, emailVerified: new Date() },
-    select: { id: true, email: true, name: true },
-  });
+  let user;
+  try {
+    user = await db.user.upsert({
+      where: { email },
+      update: { emailVerified: new Date() },
+      create: { email, emailVerified: new Date() },
+      select: { id: true, email: true, name: true },
+    });
+  } catch (error) {
+    if (isRuDataUnavailable(error)) return ruUnavailableResponse(req);
+    throw error;
+  }
 
   if (declared) await rememberAccountEligibility(user.id);
   const device = body.data.device?.replace(/\s+/g, ' ') || 'Phone';

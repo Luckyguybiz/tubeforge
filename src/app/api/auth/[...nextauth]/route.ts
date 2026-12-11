@@ -2,6 +2,9 @@ import { appleBrowserCallback, appleStatePrefix } from '@/lib/autopost/apple-bro
 import { handlers, getLastAuthError } from '@/server/auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { createLogger } from '@/lib/logger';
+import { withRuRequest } from '@/lib/ru-data/context';
+import { ruLoginErrorPath } from '@/lib/ru-data/gate';
+import { ruDataFailedWithin } from '@/lib/ru-data/store';
 import { STATE_PREFIX as CONNECT_STATE_PREFIX, handleConnectCallback } from '@/lib/autopost/youtube-connect';
 
 const log = createLogger('auth-route');
@@ -82,6 +85,11 @@ async function wrappedHandler(req: NextRequest, method: 'GET' | 'POST') {
           headers.delete('Content-Length');
           return new Response(null, { status: 303, headers });
         }
+        // A person from Russia whose data could not reach ru_data: back to the login page with an explanation.
+        if (ruDataFailedWithin(10_000)) {
+          const destination = req.cookies.get('__Secure-authjs.callback-url')?.value ?? req.cookies.get('authjs.callback-url')?.value;
+          return new Response(null, { status: 303, headers: { Location: ruLoginErrorPath(destination), 'Cache-Control': 'no-store' } });
+        }
         log.error('Callback failed', {
           location,
           lastError: lastError ? JSON.stringify(lastError) : 'none',
@@ -100,6 +108,10 @@ async function wrappedHandler(req: NextRequest, method: 'GET' | 'POST') {
 }
 
 export async function GET(req: NextRequest) {
+  return withRuRequest(req, () => handleGet(req));
+}
+
+async function handleGet(req: NextRequest) {
   // The YouTube connect flow of /api/v1/auth/youtube/start returns through
   // this registered Google redirect URI. Its state carries our own prefix and
   // HMAC; NextAuth never issues such a state, so its sign-in is unaffected.
@@ -111,6 +123,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  return withRuRequest(req, () => handlePost(req));
+}
+
+async function handlePost(req: NextRequest) {
   if (new URL(req.url).pathname === '/api/auth/callback/apple') {
     const form = new URLSearchParams(await req.clone().text());
     if (form.get('state')?.startsWith(appleStatePrefix)) return appleBrowserCallback(form);

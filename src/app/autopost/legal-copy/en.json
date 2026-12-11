@@ -341,6 +341,40 @@
         ]
       },
       {
+        "heading": "Users in Russia",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "If you sign up or sign in from a Russian IP address, or connect VK, we treat you as a user in Russia. Your account keeps this mark."
+          },
+          {
+            "kind": "text",
+            "text": "Your personal data is then first written to a database on our server in Russia (Yandex Cloud), and only after that copied to our main server:"
+          },
+          {
+            "kind": "list",
+            "items": [
+              "Email address, name and profile photo.",
+              "Google and Apple sign-in identifiers.",
+              "Identifiers, names and pictures of connected channels and accounts.",
+              "IP address and browser from the activity log."
+            ]
+          },
+          {
+            "kind": "text",
+            "text": "The main server is in Poland (OVHcloud, Warsaw), a country that ensures adequate protection of personal data. If the database in Russia does not respond, we save nothing and ask you to try again in a minute."
+          },
+          {
+            "kind": "text",
+            "text": "Data of users in Russia is not included in the backups on our server in the United States. The providers listed under “Who we share data with” receive only what they need for their part of the work."
+          },
+          {
+            "kind": "text",
+            "text": "Deleting your account, a channel or a connection happens in the database in Russia first, then on the main server. The personal data operator is Britikov Group, Inc. To find out what data we keep about you, or to correct or delete it, write to us at the address under “How to contact us”."
+          }
+        ]
+      },
+      {
         "heading": "Age",
         "blocks": [
           {
