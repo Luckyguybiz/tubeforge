@@ -14,7 +14,6 @@ import nextConfig from '../../../next.config';
 import { SIGNED_IN_SECTIONS, isSignedInPage } from '@/lib/signed-in-pages';
 import { helpCopy, helpNetworks } from '@/app/autopost/help-copy';
 import { HelpShell, NetworkIcon, SupportLead, supportEmail } from '@/app/autopost/help-copy/HelpShell';
-import { nameOnlyNetworks } from '@/app/autopost/NetworkMark';
 import { marketLabels, productDocumentPath, studioLanguages } from '@/app/autopost/market-locales';
 
 const root = process.cwd();
@@ -101,8 +100,8 @@ describe('product page frame', () => {
     expect(html.body.textContent).toBe(helpCopy[lang].labels.supportLead);
   });
 
-  it('gives a name-only network a letter in the list of guides and nothing next to its own heading', () => {
-    for (const network of helpNetworks.filter(n => nameOnlyNetworks.has(n))) {
+  it('gives every network a letter in the list of guides and nothing next to its own heading, never a drawn logo', () => {
+    for (const network of helpNetworks) {
       const name = helpCopy.en.networks[network].name;
       const tile = doc(renderToStaticMarkup(NetworkIcon({ network, name }))).querySelector('[data-letter]');
       expect(tile?.textContent).toBe(name.slice(0, 1).toUpperCase());

@@ -77,7 +77,7 @@ describe('landing copy', () => {
   it('uses no en dash or em dash anywhere in the landing sources', () => {
     const files = [
       ...readdirSync(join(app, 'landing-copy')).map(file => join(app, 'landing-copy', file)),
-      ...['AutopostLanding.tsx', 'LandingClient.tsx', 'NetworkMark.tsx', 'PhoneShowcase.tsx', 'StoreBadges.tsx', 'AppQr.tsx', 'store-links.ts', 'get/route.ts',
+      ...['AutopostLanding.tsx', 'LandingClient.tsx', 'PhoneShowcase.tsx', 'StoreBadges.tsx', 'AppQr.tsx', 'store-links.ts', 'get/route.ts',
         'landing-model.ts', 'landing-networks.ts', 'landing-content.ts', 'page.tsx', '[language]/page.tsx']
         .map(file => join(app, file)),
     ];
@@ -277,11 +277,11 @@ describe('rendered landing', () => {
     expect(html).not.toMatch(/[\u2013\u2014]/);
   });
 
-  it.each(['en', 'ru', 'de'] as const)('names LinkedIn, VK, Telegram, Pinterest, Tumblr, Vimeo and WordPress without their logos and labels every network that is not open yet (%s)', async locale => {
+  it.each(['en', 'ru', 'de'] as const)('names every network in words, with no logo drawn by us, and labels every network that is not open yet (%s)', async locale => {
     const page = { locale, messages: await landingMessages(locale, false) };
     const html = renderToStaticMarkup(createElement(AutopostLanding, { page, androidDownload: false }));
-    // The LinkedIn, Telegram, VK, WordPress, Pinterest, Tumblr and Vimeo marks are drawn in these colours; no mark is greyed out or dimmed.
-    expect(html).not.toMatch(/#0A66C2|#26A5E4|#0077FF|#21759B|#E60023|#001935|#1AB7EA/i);
+    // Brand colours of the logos the page used to draw (YouTube, Instagram, TikTok, Facebook, LinkedIn, Telegram, Bluesky, Discord, Pinterest and others).
+    expect(html).not.toMatch(/#FF0000|#FF0033|#E4405F|#25F4EE|#FE2C55|#0866FF|#0A66C2|#26A5E4|#1185FE|#5865F2|#E60023|#6364FF|#06C755|#7360F2|#0077FF|#21759B|#001935|#1AB7EA/i);
     expect(html).not.toMatch(/grayscale|opacity:\s*0\.55/);
     const doc = new DOMParser().parseFromString(html, 'text/html');
     expect(doc.body.textContent).toContain('LinkedIn');
@@ -292,10 +292,11 @@ describe('rendered landing', () => {
       expect(item(name)?.getAttribute('data-soon'), name).toBe('closed');
       expect(item(name)?.textContent, name).toContain(landingCopy[locale].networks.soonAwaiting);
     }
-    expect(item('VK')?.querySelector('svg')).toBeNull();
-    expect(item('Vimeo')?.querySelector('svg')).toBeNull();
-    expect(item('Pinterest')?.querySelector('svg')).toBeNull();
-    expect(item('TikTok')?.querySelector('svg')).not.toBeNull();
+    // Network items carry no picture (the section's only svg is the chevron of the limits list).
+    expect(doc.querySelectorAll('#networks li svg')).toHaveLength(0);
+    expect(doc.querySelectorAll('#networks li').length).toBeGreaterThan(10);
+    // The hero figure (the phone and its cards) comes first; the QR code in #download is our own picture.
+    expect(doc.querySelector('figure')?.querySelectorAll('svg')).toHaveLength(0);
     for (const li of soon.filter(li => li.getAttribute('data-soon') === 'testing')) expect(li.textContent).toContain(landingCopy[locale].networks.soonTesting);
     expect(doc.querySelector('footer')?.textContent).toContain(independenceNote[locale]);
   });

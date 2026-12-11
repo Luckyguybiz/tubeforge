@@ -1,8 +1,11 @@
 import Image from 'next/image';
 import type { CSSProperties } from 'react';
-import { NetworkMark, nameOnlyNetworks } from './NetworkMark';
 import type { LandingNetwork } from './landing-networks';
 
+/**
+ * A card names its network in words. We never draw a network's logo ourselves: the owners allow only their own unchanged
+ * files, and some (TikTok, LinkedIn) not at all without permission. Rules read on 12 December 2026, see docs/COMPLIANCE.md.
+ */
 export type ShowcaseCard = {
   network: LandingNetwork;
   name: string;
@@ -48,11 +51,8 @@ export function PhoneShowcase({ screen, alt, cards }: { screen: string; alt: str
       <div aria-hidden>
         {cards.slice(0, spots.length).map((card, index) => <div key={card.network}
           className={`ap-card absolute z-10 ${spots[index]}`} style={{ '--ap-delay': `${0.25 + index * 0.35}s`, '--ap-float': `${index * -1.3}s` } as CSSProperties}>
-          <div className="ap-float flex w-max max-w-[208px] items-center gap-2.5 rounded-2xl bg-white/95 px-3 py-2.5 shadow-[0_1px_2px_rgba(14,22,48,0.06),0_14px_32px_-14px_rgba(14,22,48,0.3)] ring-1 ring-[#E8EAF0] backdrop-blur sm:max-w-[240px] sm:gap-3 sm:px-3.5 sm:py-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[#F4F5F8] sm:size-9 sm:rounded-xl">
-              {nameOnlyNetworks.has(card.network) ? <span className="text-xs font-bold text-[#3D4352]">{card.name.slice(0, 1)}</span> : <NetworkMark network={card.network} size={18} />}
-            </span>
-            <span className="min-w-0">
+          <div className="ap-float w-max max-w-[208px] rounded-2xl bg-white/95 px-4 py-2.5 shadow-[0_1px_2px_rgba(14,22,48,0.06),0_14px_32px_-14px_rgba(14,22,48,0.3)] ring-1 ring-[#E8EAF0] backdrop-blur sm:max-w-[240px] sm:py-3">
+            <span className="block min-w-0">
               <span className="block truncate text-[13px] font-semibold leading-tight text-[#0B0D12] sm:text-[14px]">{card.name}</span>
               {/* Both status lines share one cell, so the card is as wide as the longer one and nothing jumps when it changes. */}
               <span className="mt-0.5 grid text-[12px] leading-[18px] text-[#4A5161] tabular-nums sm:text-[12.5px]">

@@ -1,7 +1,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { ChevronDown, Languages } from 'lucide-react';
-import { NetworkMark, nameOnlyNetworks } from '../NetworkMark';
 import type { HelpNetwork } from './en-ru';
 import { helpCopy, helpPath } from './index';
 import { changelogPath, statusCopy, statusPath } from '../status-copy';
@@ -21,17 +20,13 @@ export function appDownloadHref(lang: StudioLanguage) {
 }
 
 /**
- * The network logo on a tile. A network whose brand rules restrict its logo is named in words only: in a list (with
- * `name`) it gets the first letter of its name in the same tile, so the names still line up; next to its own heading
- * it gets nothing.
+ * A network in the list of guides: the first letter of its name on a neutral tile, so the names line up. Next to its own
+ * heading it gets nothing. We never draw a network's logo ourselves (brand rules read on 12 December 2026, docs/COMPLIANCE.md).
  */
-export function NetworkIcon({ network, name }: { network: HelpNetwork; name?: string }) {
-  if (nameOnlyNetworks.has(network)) {
-    if (!name) return null;
-    return <span aria-hidden data-letter className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f2f4f8] text-base font-semibold text-[#526078]">
-      {name.slice(0, 1).toUpperCase()}</span>;
-  }
-  return <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f2f4f8]"><NetworkMark network={network} size={22} /></span>;
+export function NetworkIcon({ name }: { network: HelpNetwork; name?: string }) {
+  if (!name) return null;
+  return <span aria-hidden data-letter className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f2f4f8] text-base font-semibold text-[#526078]">
+    {name.slice(0, 1).toUpperCase()}</span>;
 }
 
 /** Words in each help text that point to the support form. */

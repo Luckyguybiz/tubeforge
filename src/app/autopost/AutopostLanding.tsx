@@ -9,8 +9,6 @@ import { InstallStudio } from './InstallStudio';
 import { LandingEffects, LanguageMenu, PricingPlans } from './LandingClient';
 import { appStoreUrl, fill, landingModel, type LandingModel, type MockRow } from './landing-model';
 import { companyOperator, independenceNote, instagramDataController, marketLang, marketPath, productDocumentPath, productName, type MarketLocale } from './market-locales';
-import { NetworkMark, nameOnlyNetworks as nameOnly } from './NetworkMark';
-import type { LandingNetwork } from './landing-networks';
 import { helpCopy, helpPath } from './help-copy';
 import { PhoneShowcase, type ShowcaseCard } from './PhoneShowcase';
 import { changelogPath, statusCopy, statusPath } from './status-copy';
@@ -25,12 +23,6 @@ const fontStack: CSSProperties = { fontFamily: '-apple-system, BlinkMacSystemFon
 /** Where the QR code leads: the App Store on an iPhone, Google Play on Android. */
 const installUrl = 'https://tubeforge.co/autopost/get';
 
-/** The network logo, or nothing for a name-only network (an empty box of the same size where rows line up). */
-function Mark({ network, size, keepSpace = false }: { network: LandingNetwork; size: number; keepSpace?: boolean }) {
-  if (!nameOnly.has(network)) return <NetworkMark network={network} size={size} />;
-  return keepSpace ? <span aria-hidden className="shrink-0" style={{ width: size, height: size }} /> : null;
-}
-
 function StatusDot({ tone }: { tone: 'published' | 'queued' | 'fix' }) {
   const color = tone === 'published' ? 'bg-[#16A34A]' : tone === 'fix' ? 'bg-[#D97706]' : 'bg-[#9AA1AE]';
   return <span aria-hidden className={`inline-block size-2 shrink-0 rounded-full ${color}`} />;
@@ -38,12 +30,11 @@ function StatusDot({ tone }: { tone: 'published' | 'queued' | 'fix' }) {
 
 /**
  * Publishing updates around the phone: a published post, then the post queued for 18:00 that goes out while you look.
- * Networks drawn with a logo come first, since a phone shows only the first two cards.
  */
 function showcaseCards(model: LandingModel): ShowcaseCard[] {
   const { published, queued } = model.copy.mock;
   const flip = model.mock.find(row => row.status === 'queued');
-  const rows = [...model.mock].sort((a, b) => Number(nameOnly.has(a.network)) - Number(nameOnly.has(b.network)));
+  const rows = model.mock;
   const first = rows.find(row => row.status === 'published') ?? rows[0];
   const ordered = [first, flip, ...rows.filter(row => row !== first && row !== flip)].filter((row): row is MockRow => Boolean(row));
   return ordered.map(row => ({ network: row.network, name: row.name, text: row.text, status: row.status,
@@ -94,7 +85,6 @@ function FeatureArt({ id, model, locale }: { id: LandingModel['features'][number
         const tone = index === 0 ? 'published' : index === 1 ? 'queued' : 'fix';
         return <li key={row.network} className="rounded-2xl bg-white px-4 py-3">
           <span className="flex items-center gap-2.5 text-[15px]">
-            <Mark network={row.network} size={20} keepSpace />
             <span className="font-semibold">{row.name}</span>
             <span className={`ml-auto flex items-center gap-1.5 text-sm ${tone === 'fix' ? 'font-semibold text-[#92400E]' : 'text-[#4A5161]'}`}>
               <StatusDot tone={tone} />{tone === 'published' ? demo.published : tone === 'queued' ? demo.queued : demo.needsFix}
@@ -109,7 +99,7 @@ function FeatureArt({ id, model, locale }: { id: LandingModel['features'][number
     return <div aria-hidden className="w-full">
       <div className="flex flex-wrap gap-1.5 text-[13px] font-semibold">
         <span className="rounded-full bg-white px-3.5 py-2 text-[#4A5161]">{demo.captionAll}</span>
-        <span className="flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 ring-2 ring-[#2A5BFF]"><NetworkMark network="x" size={13} />X</span>
+        <span className="rounded-full bg-white px-3.5 py-2 ring-2 ring-[#2A5BFF]">X</span>
         <span className="rounded-full bg-white px-3.5 py-2 text-[#4A5161]">LinkedIn</span>
       </div>
       <div className="mt-3 rounded-2xl bg-white p-4 text-[15px] leading-snug text-[#3D4352]">
@@ -124,12 +114,12 @@ function FeatureArt({ id, model, locale }: { id: LandingModel['features'][number
     <div className="w-[62%] rounded-2xl bg-white p-3">
       <div className="mb-2.5 flex gap-1"><span className="size-2 rounded-full bg-[#DCDFE6]" /><span className="size-2 rounded-full bg-[#DCDFE6]" /><span className="size-2 rounded-full bg-[#DCDFE6]" /></div>
       <p className="mb-1.5 text-xs font-semibold text-[#5F6675]">{demo.web}</p>
-      {rows.map(row => <p key={row.network} className="flex items-center gap-2 border-t border-[#EEF0F3] py-2 text-[13px]">{nameOnly.has(row.network) ? <span className="shrink-0 font-semibold">{row.name}</span> : <NetworkMark network={row.network} size={14} />}<span className="truncate">{row.text}</span></p>)}
+      {rows.map(row => <p key={row.network} className="flex items-center gap-2 border-t border-[#EEF0F3] py-2 text-[13px]"><span className="shrink-0 font-semibold">{row.name}</span><span className="truncate">{row.text}</span></p>)}
     </div>
     <div className="w-[30%] rounded-[18px] bg-white p-2 pt-3.5">
       <p className="mb-1.5 text-center text-xs font-semibold text-[#5F6675]">{demo.phone}</p>
       {rows.map(row => <p key={row.network} className="flex min-h-[34px] items-center justify-center border-t border-[#EEF0F3] py-2">
-        {nameOnly.has(row.network) ? <span className="truncate text-[11px] font-semibold text-[#3D4352]">{row.name}</span> : <NetworkMark network={row.network} size={16} />}
+        <span className="truncate text-[11px] font-semibold text-[#3D4352]">{row.name}</span>
       </p>)}
     </div>
     </div>
@@ -202,8 +192,8 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
         <div className={section}>
           <div className="mt-12 flex flex-col items-center gap-4 border-t border-[#EEF0F3] pt-8 md:mt-16">
             <p className="text-sm text-[#5F6675]">{c.hero.worksWith}</p>
-            <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-              {row.map(item => <li key={item.id} className="flex items-center gap-2 text-[15px] font-medium text-[#3D4352]"><Mark network={item.id} size={20} />{item.name}</li>)}
+            <ul className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
+              {row.map(item => <li key={item.id} className="text-[17px] font-semibold tracking-tight text-[#3D4352]">{item.name}</li>)}
               {more > 0 && <li><a href="#networks" className={`text-[15px] ${link}`}>{fill(c.hero.more, { count: more })}</a></li>}
             </ul>
           </div>
@@ -233,7 +223,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
           <h2 id="networks-title" className={h2}>{model.networksHeading}</h2>
           <p className="mt-4 max-w-[38rem] text-[17px] leading-relaxed text-[#4A5161]">{c.networks.subtitle}</p>
           <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {model.networks.live.map(item => <li key={item.id} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 py-3 font-semibold ring-1 ring-inset ring-[#EBEDF1]"><Mark network={item.id} size={26} />{item.name}</li>)}
+            {model.networks.live.map(item => <li key={item.id} className="flex min-h-16 items-center rounded-2xl bg-white px-4 py-3 font-semibold ring-1 ring-inset ring-[#EBEDF1]">{item.name}</li>)}
           </ul>
           <p className="mt-5 max-w-3xl text-sm leading-relaxed text-[#4A5161]">{model.surfaces}</p>
           {model.limits.length > 0 && <details id="network-limits" className="group mt-6 max-w-3xl rounded-2xl bg-white px-5 ring-1 ring-inset ring-[#EBEDF1]">
@@ -254,7 +244,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
             <h3 className="!text-xl font-semibold tracking-tight">{c.networks.updateTitle}</h3>
             <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#4A5161]">{c.networks.updateBody}</p>
             <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {model.networks.update.map(item => <li key={item.id} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-4 py-3 font-medium text-[#3D4352] ring-1 ring-inset ring-[#EBEDF1]"><Mark network={item.id} size={22} />{item.name}</li>)}
+              {model.networks.update.map(item => <li key={item.id} className="flex min-h-14 items-center rounded-2xl bg-white px-4 py-3 font-medium text-[#3D4352] ring-1 ring-inset ring-[#EBEDF1]">{item.name}</li>)}
             </ul>
           </div>}
           {model.networks.soon.length > 0 && <div className="mt-14">
@@ -262,7 +252,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
             <ul className="mt-4 flex flex-wrap gap-2">
               {model.networks.soon.map(item => <li key={item.id} data-soon={item.review ? 'closed' : 'testing'}
                 className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-0.5 rounded-full bg-white px-3.5 py-1.5 text-sm text-[#3D4352] ring-1 ring-inset ring-[#EBEDF1]">
-                <Mark network={item.id} size={16} /><span className="font-medium">{item.name}</span>
+                <span className="font-medium">{item.name}</span>
                 <span className="text-xs text-[#5F6675]">{item.review ? c.networks.soonAwaiting : c.networks.soonTesting}</span>
               </li>)}
             </ul>

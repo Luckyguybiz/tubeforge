@@ -4,7 +4,6 @@ import { isStudioLanguage, marketLang, productName, studioLanguages, type Studio
 import { landingMessages } from '../../landing-content';
 import { helpCopy, helpPath } from '../../help-copy';
 import { HelpShell, helpFocus } from '../../help-copy/HelpShell';
-import { NetworkMark, nameOnlyNetworks } from '../../NetworkMark';
 import { changelogPath, statusCopy, statusPath } from '../../status-copy';
 import { DELIVERY_PERCENT_FROM, deliveryTold, serviceHealth, type DeliveryHealth, type DeliveryNote, type HealthState } from '../../status-copy/health';
 
@@ -89,7 +88,7 @@ export default async function StatusPage({ params }: Props) {
         <ul className="mt-2 divide-y divide-[#e4e9f1]">
           {health.networks.map(n => <li key={n.id} className={row} data-network={n.id}>
             <span className="flex min-w-0 items-start gap-3">
-              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f2f4f8] text-sm font-semibold text-[#526078]">{nameOnlyNetworks.has(n.id) ? n.name.slice(0, 1).toUpperCase() : <NetworkMark network={n.id} size={18} />}</span>
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f2f4f8] text-sm font-semibold text-[#526078]">{n.name.slice(0, 1).toUpperCase()}</span>
               <span><span className="block font-medium">{n.name}</span>
                 <span className="block text-sm text-[#526078]">{[n.web && c.where.web, n.app && c.where.app].filter(Boolean).join(' · ')}</span>
                 {n.state !== 'operational' && <span className="mt-1 block text-sm text-[#526078]">{fill(n.state === 'down' ? c.details.networkDown : c.details.networkDelayed, 'name', n.name)}</span>}</span>
