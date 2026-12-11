@@ -55,11 +55,12 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'TubeForge', statusBarStyle: 'black-translucent' },
   icons: {
     icon: [
-      { url: '/favicon.ico?v=4', sizes: '32x32' },
-      { url: '/favicon.svg?v=4', type: 'image/svg+xml' },
+      { url: '/favicon.ico?v=5', sizes: '16x16 32x32 48x48' },
+      { url: '/favicon-32x32.png?v=5', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-192x192.png?v=5', type: 'image/png', sizes: '192x192' },
     ],
-    shortcut: '/favicon.svg?v=4',
-    apple: '/apple-touch-icon.png?v=4',
+    shortcut: '/favicon.ico?v=5',
+    apple: { url: '/apple-touch-icon.png?v=5', sizes: '180x180' },
   },
 };
 

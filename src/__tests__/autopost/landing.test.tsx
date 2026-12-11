@@ -77,7 +77,8 @@ describe('landing copy', () => {
   it('uses no en dash or em dash anywhere in the landing sources', () => {
     const files = [
       ...readdirSync(join(app, 'landing-copy')).map(file => join(app, 'landing-copy', file)),
-      ...['AutopostLanding.tsx', 'LandingClient.tsx', 'NetworkMark.tsx', 'landing-model.ts', 'landing-networks.ts', 'landing-content.ts', 'page.tsx', '[language]/page.tsx']
+      ...['AutopostLanding.tsx', 'LandingClient.tsx', 'NetworkMark.tsx', 'PhoneShowcase.tsx', 'StoreBadges.tsx', 'AppQr.tsx', 'store-links.ts', 'get/route.ts',
+        'landing-model.ts', 'landing-networks.ts', 'landing-content.ts', 'page.tsx', '[language]/page.tsx']
         .map(file => join(app, file)),
     ];
     for (const file of files) expect(readFileSync(file, 'utf8'), file).not.toMatch(/[\u2013\u2014]/);
@@ -255,8 +256,12 @@ describe('rendered landing', () => {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     expect(doc.querySelector('h1')?.textContent).toBe(landingCopy[locale].hero.title);
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    expect(doc.querySelector('figcaption')?.textContent).toBe(landingCopy[locale].mock.label);
-    for (const id of ['networks', 'how', 'pricing', 'faq', 'download']) expect(doc.getElementById(id), id).not.toBeNull();
+    expect(doc.querySelector('figure img')?.getAttribute('alt')).toBe(landingCopy[locale].hero.screen);
+    for (const id of ['networks', 'pricing', 'faq', 'download']) expect(doc.getElementById(id), id).not.toBeNull();
+    expect(doc.getElementById('how')).toBeNull();
+    expect(doc.querySelectorAll(`a[aria-label="${landingCopy[locale].appStore.label}"]`).length).toBeGreaterThanOrEqual(2);
+    expect(doc.querySelectorAll(`a[aria-label="${landingCopy[locale].googlePlay.label}"][href="https://play.google.com/store/apps/details?id=co.tubeforge.autopost"]`).length).toBeGreaterThanOrEqual(2);
+    expect(doc.querySelector(`#download svg[role="img"][aria-label="${landingCopy[locale].download.scan}"] path`)).not.toBeNull();
     expect(doc.querySelectorAll('a[href*="ct=autopost_launch_website"]').length).toBeGreaterThan(0);
     expect(doc.querySelector('a[href^="https://www.youtube.com/t/terms"]')).not.toBeNull();
     expect(doc.querySelector('a[href="https://policies.google.com/privacy"]')).not.toBeNull();

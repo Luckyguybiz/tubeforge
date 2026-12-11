@@ -1,7 +1,7 @@
 import type { MarketLocale } from './market-locales';
 
 export const xiaomiStoreUrl = 'https://global.app.mi.com/details?id=co.tubeforge.autopost';
-export const googlePlayUrl = 'https://play.google.com/store/apps/details?id=co.tubeforge.autopost';
+export { googlePlayUrl } from './store-links';
 
 type DownloadCopy = { getPlay: string; getApps: string; apkAnswer: string; catalog: string; updates: string; installObtainium: string; browser: string; playTest: string; button: string; details: string; sizeUnit: string; signer: string; availability: string; releaseAnswer: string };
 export const androidDownloadCopy: Record<MarketLocale, DownloadCopy> = {

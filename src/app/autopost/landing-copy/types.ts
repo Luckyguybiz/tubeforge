@@ -21,21 +21,25 @@ export interface LandingCopy {
     descriptionAll: string;
     ogLocale: string;
   };
-  nav: { label: string; networks: string; pricing: string; faq: string; login: string; language: string; home: string };
+  nav: { label: string; networks: string; pricing: string; faq: string; login: string; language: string; home: string; download: string };
   hero: {
     title: string;
     subtitle: string;
-    cta: string;
     risk: string;
     demo: string;
-    android: string;
-    androidMore: string;
     worksWith: string;
+    /** Where the app runs, shown above the headline. */
+    platforms: string;
+    /** The web studio link under the store badges. */
+    web: string;
+    /** Alternative text of the phone screenshot. */
+    screen: string;
     /** "+N" after the logo row. */
     more: string;
   };
   appStore: { top: string; bottom: string; label: string };
-  mock: { label: string; video: string; published: string; queued: string; tomorrow: string; channels: string };
+  googlePlay: { top: string; bottom: string; label: string };
+  mock: { video: string; published: string; queued: string; tomorrow: string; channels: string };
   networks: {
     heading: Plural;
     subtitle: string;
@@ -151,6 +155,6 @@ export interface LandingCopy {
     accessQuestion: string;
     accessAnswer: string;
   };
-  download: { title: string; body: string; iphone: string; android: string; web: string; openWeb: string };
-  final: { title: string; risk: string; cta: string };
+  download: { title: string; scan: string; body: string; android: string; web: string; openWeb: string };
+  final: { risk: string };
 }
