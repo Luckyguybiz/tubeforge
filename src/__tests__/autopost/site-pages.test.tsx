@@ -15,7 +15,7 @@ import { SIGNED_IN_SECTIONS, isSignedInPage } from '@/lib/signed-in-pages';
 import { helpCopy, helpNetworks } from '@/app/autopost/help-copy';
 import { HelpShell, NetworkIcon, SupportLead, supportEmail } from '@/app/autopost/help-copy/HelpShell';
 import { nameOnlyNetworks } from '@/app/autopost/NetworkMark';
-import { productDocumentPath, studioLanguages } from '@/app/autopost/market-locales';
+import { marketLabels, productDocumentPath, studioLanguages } from '@/app/autopost/market-locales';
 
 const root = process.cwd();
 const doc = (html: string) => new DOMParser().parseFromString(html, 'text/html');
@@ -89,6 +89,9 @@ describe('product page frame', () => {
     const html = doc(renderToStaticMarkup(HelpShell({ lang, languageLabel: 'Language', supportLabel: 'Support', deleteLabel: 'Delete account', pathFor: code => '/' + code, children: null })));
     expect(html.querySelector(`footer a[href="${productDocumentPath(lang, 'delete-account')}"]`)?.textContent).toBe('Delete account');
     expect(html.querySelector('header a[href^="/autopost/studio"]')).not.toBeNull();
+    // On a phone the language button shows an icon only, so a long name (Português (Brasil)) never covers the product name.
+    expect(html.querySelector('header summary')?.getAttribute('aria-label')).toBe('Language: ' + marketLabels[lang]);
+    expect(html.querySelector('header summary span')?.className).toContain('hidden sm:inline');
   });
 
   it.each(studioLanguages)('links the address and the support form in the %s help', lang => {

@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
+import { ChevronDown, Languages } from 'lucide-react';
 import { NetworkMark, nameOnlyNetworks } from '../NetworkMark';
 import type { HelpNetwork } from './en-ru';
 import { helpCopy, helpPath } from './index';
@@ -86,7 +87,9 @@ export function ProductHeader({ lang, languageLabel, pathFor }: { lang: StudioLa
     </a>
     <div className="flex shrink-0 items-center gap-2">
       <a href={studioHref(lang)} className={'inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold hover:bg-[#edf2ff] ' + helpFocus}>{landingCopy[lang].nav.login}</a>
-      <details className="relative text-sm"><summary className={'min-h-11 cursor-pointer content-center rounded-full border bg-white px-4 ' + helpFocus}>{marketLabels[lang]}</summary>
+      <details className="relative text-sm"><summary aria-label={languageLabel + ': ' + marketLabels[lang]}
+        className={'flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full border bg-white px-3 [&::-webkit-details-marker]:hidden ' + helpFocus}>
+        <Languages size={17} aria-hidden /><span className="hidden sm:inline">{marketLabels[lang]}</span><ChevronDown size={15} aria-hidden /></summary>
         <nav aria-label={languageLabel} className="absolute right-0 z-10 mt-2 w-44 rounded-xl border bg-white p-2 shadow-lg">
           {studioLanguages.map(code => <a key={code} lang={marketLang(code)} hrefLang={marketLang(code)} href={pathFor(code)} aria-current={code === lang ? 'page' : undefined}
             className={'block rounded px-3 py-2 hover:bg-[#edf2ff] ' + helpFocus}>{marketLabels[code]}</a>)}
