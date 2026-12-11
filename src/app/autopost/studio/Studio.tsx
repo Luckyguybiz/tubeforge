@@ -18,6 +18,7 @@ import { EmptySchedule } from './EmptySchedule';
 import { Composer } from './Composer';
 import { PostDetails } from './PostDetails';
 import { PlansPanel } from './PlansPanel';
+import { PolicyUpdateDialog } from '@/components/legal/PolicyUpdateDialog';
 import { platformLabel, StudioError, studioRequest, type ComposerStart, type StudioData } from './studio-api';
 import type { MobilePost } from '@/lib/autopost/present';
 
@@ -644,6 +645,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
           void load();
         }}
       />}
+      <PolicyUpdateDialog lang={lang} privacyHref={productDocumentPath(lang, 'privacy')} paused={surface === 'channels'} onManage={() => setSurface('channels')} />
       {compose && channels && <Composer lang={lang} channels={channels} pinterestTrial={data?.pinterestTrial !== false} initial={compose} onClose={() => setCompose(null)} onScheduled={(post) => {
         setCompose(null);
         setSurface('queue');

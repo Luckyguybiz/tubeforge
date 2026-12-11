@@ -7,6 +7,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { CookieConsent } from '@/components/ui/CookieConsent';
+import { PolicyUpdateDialog } from '@/components/legal/PolicyUpdateDialog';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { FeedbackWidget } from '@/components/ui/FeedbackWidget';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
@@ -24,6 +25,7 @@ const OnboardingTour = dynamic(
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const C = useThemeStore((s) => s.theme);
   const t = useLocaleStore((s) => s.t);
+  const locale = useLocaleStore((s) => s.locale);
   const pathname = usePathname();
   const isEditor = pathname === '/editor' || pathname === '/ai-thumbnails';
   const isOnboarding = pathname === '/onboarding';
@@ -256,6 +258,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </ErrorBoundary>
       <ErrorBoundary>
         <CookieConsent />
+      </ErrorBoundary>
+      <ErrorBoundary>
+        <PolicyUpdateDialog lang={locale} privacyHref="/privacy" manageHref="/settings" paused={pathname.startsWith('/settings')} />
       </ErrorBoundary>
     </>
   );
