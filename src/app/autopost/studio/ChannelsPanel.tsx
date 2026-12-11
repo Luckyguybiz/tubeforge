@@ -1,7 +1,7 @@
 'use client';
 import type { StudioLanguage } from '../market-locales';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { MastodonComposer } from './MastodonComposer';
 import { forgetScheduled } from './mastodon-scheduled';
@@ -11,7 +11,7 @@ import { VimeoIcon } from './VimeoIcon';
 import { TelegramPanel } from './TelegramPanel';
 import { ChannelSchedule } from './ChannelSchedule';
 import { ConfirmDialog } from './ConfirmDialog';
-import { ArrowUpRight, CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
+import { CalendarDays, Check, CircleAlert, Link2, LockKeyhole, Plus } from 'lucide-react';
 import { StudioError, studioRequest, platformLabel, type StudioChannel, type StudioData } from './studio-api';
 
 const channelRemoveCopy = {
@@ -152,10 +152,15 @@ function ChannelPortrait({ channel }: { channel: StudioChannel }) {
   </span>;
 }
 
-export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved }: {
+/** Where the channels list opens: on one channel from the rail, or on the list of platforms to connect. */
+export type ChannelsStart = { channelId?: string; add?: boolean };
+
+export function ChannelsPanel({ lang, data, connect, opening, create, refresh, onRulesSaved, layout = 'page', start }: {
   lang: Language; data: StudioData; opening: StudioNetwork | 'mastodon' | 'vimeo' | null; refresh: () => void;
   connect: (platform: StudioNetwork | 'mastodon' | 'vimeo', includeSecretBoards?: boolean, handle?: string) => void; create: (channelId: string) => void;
   onRulesSaved: (channel: StudioChannel) => void;
+  /** page: the first connection fills the studio; sheet: one column inside the channels panel beside the schedule. */
+  layout?: 'page' | 'sheet'; start?: ChannelsStart;
 }) {
   const c = copy[lang];
   // Instagram Login (the production sign-in) needs only a professional account; the Facebook Login fallback also needs a Page.
@@ -211,7 +216,20 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   const tiktokPending = data.tiktokWebConnect === false;
   const pending = tiktokPendingCopy[lang];
   const timestamp = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  return <div className={'studio-surface mt-6 grid items-start gap-5 ' + (first ? 'max-w-3xl' : 'xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]')}>
+  const startChannel = start?.channelId;
+  const startAdd = !!start?.add;
+  useEffect(() => {
+    if (!startChannel && !startAdd) return;
+    // After the dialog around the panel has opened, so the target can take focus and scroll into view.
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(startChannel ? 'studio-channel-' + startChannel : 'studio-add-channels');
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: startChannel ? 'center' : 'start', behavior: 'instant' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [startChannel, startAdd]);
+  return <div className={'studio-surface grid items-start ' + (layout === 'sheet' ? 'gap-4' : 'mt-6 gap-5 ' + (first ? 'max-w-3xl' : 'xl:grid-cols-[minmax(0,1.65fr)_minmax(290px,1fr)]'))}>
     {asking && <ConfirmDialog lang={lang} text={asking.text} confirmLabel={channelRemoveCopy[lang].action}
       onClose={() => setAsking(null)} onConfirm={() => { const run = asking.run; setAsking(null); run(); }} />}
     {!first && <section aria-labelledby="studio-owned-channels" className="min-w-0 overflow-hidden rounded-2xl bg-white">
@@ -220,10 +238,11 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
         {data.channels.map(channel => {
           const usable = channel.available && channel.connection === 'ok';
           const paused = !!channel.pausedUntil && Date.parse(channel.pausedUntil) > Date.now();
-          return <li key={channel.id} className="py-5">
+          const opened = channel.id === startChannel;
+          return <li key={channel.id} data-opened={opened || undefined} className={'py-5 ' + (opened ? '-mx-5 bg-[#f5f8ff] px-5 sm:-mx-6 sm:px-6' : '')}>
             <div className="flex min-w-0 items-center gap-3"><ChannelPortrait channel={channel} />
               <div className="grid min-w-0 flex-1 gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                <h3 className="break-words !text-base font-semibold sm:col-start-1 sm:row-start-1">{channel.title}</h3>
+                <h3 id={'studio-channel-' + channel.id} tabIndex={-1} className={'break-words rounded !text-base font-semibold sm:col-start-1 sm:row-start-1 ' + focus}>{channel.title}</h3>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">
                   <p className="text-sm text-[#526078] sm:col-start-1 sm:row-start-2">{platformLabel[channel.platform]}</p>
                   <span className={'inline-flex items-center gap-1 text-xs font-semibold sm:col-start-2 sm:row-span-2 sm:row-start-1 ' + (usable ? 'text-[#176644]' : 'text-[#875017]')}>
@@ -266,7 +285,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
           const name = platformLabel[platform];
           const action = opening === platform ? c.opening : count ? c.another : c.connect;
           const waiting = enabled && platform === 'tiktok' && tiktokPending;
-          const status = !enabled ? c.review : waiting ? pending.text : count ? c.count + ' · ' + count : platform === 'instagram' ? instagramHint : c[platform];
+          const status = !enabled ? c.review : waiting ? pending.text : count ? c.count + '\u00a0·\u00a0' + count : platform === 'instagram' ? instagramHint : c[platform];
           const instagramHintId = enabled && platform === 'instagram' ? 'studio-instagram-requirement' : undefined;
           return <li key={platform} className={'group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:px-5 ' + (enabled ? 'hover:bg-[#f6f8fe] focus-within:bg-[#f6f8fe]' : '')}>
             <span aria-hidden="true" className={'grid size-10 place-items-center rounded-xl ' + (enabled && count ? connectedIcon[platform] : 'bg-[#eff1f5] text-[#647084]') + (enabled ? ' motion-safe:transition-transform motion-safe:group-hover:scale-105' : '')}>
@@ -278,9 +297,9 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
               {platform === 'pinterest' && data.pinterestTrial !== false && <p className="text-xs leading-5 text-[#526078]">{pinterestTrialNote[lang]}</p>}
             </div>
             {waiting ? <a href={IPHONE_APP_URL} target="_blank" rel="noopener noreferrer"
-              className={'inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 ' + focus}>{pending.link}</a>
+              className={'col-start-2 inline-flex min-h-11 items-center justify-self-start rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 sm:col-start-auto sm:justify-self-auto ' + focus}>{pending.link}</a>
             : enabled && platform === 'facebook' && !count ? <button type="button" disabled={!!opening} onClick={() => connect(platform)}
-              className={'inline-flex min-h-10 items-center gap-2 rounded-md bg-[#1877F2] px-3 text-sm font-semibold text-white after:absolute after:inset-0 hover:bg-[#166fe5] disabled:opacity-60 ' + focus}>
+              className={'col-start-2 inline-flex min-h-10 items-center gap-2 justify-self-start rounded-md bg-[#1877F2] px-3 text-sm font-semibold text-white after:absolute after:inset-0 hover:bg-[#166fe5] disabled:opacity-60 sm:col-start-auto sm:justify-self-auto ' + focus}>
               <SocialPlatformIcon platform="Facebook" size={18} color="#ffffff" />{opening === platform ? c.opening : continueWithFacebook[lang]}</button>
             : enabled ? <button type="button" aria-describedby={instagramHintId} aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}
               className={'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 disabled:opacity-50 ' + focus}>
@@ -351,17 +370,39 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
   </div>;
 }
 
-/** The rail lists the first channels; the rest are one click away in the channels page. */
-const RAIL_CHANNELS = 3;
+/** The rail sits beside the schedule: channels that need attention first, each opens the channels panel on itself. */
+const RAIL_CHANNELS = 5;
 const allChannelsCopy: Record<Language, string> = {
   ru: 'Все каналы', en: 'All channels', es: 'Todos los canales', 'pt-br': 'Todos os canais', de: 'Alle Kanäle', fr: 'Toutes les chaînes',
 };
-
-export function ChannelRail({ channels, lang, openChannels }: { channels: StudioChannel[]; lang: Language; openChannels: () => void }) {
-  return <section className="rounded-2xl bg-white p-5">
-    <div className="flex items-center justify-between gap-2"><h2 className="!text-base font-semibold">{copy[lang].yours}</h2><button type="button" onClick={openChannels} aria-label={copy[lang].yours} className={'grid size-9 place-items-center rounded-lg text-[#214bbb] hover:bg-[#edf2ff] ' + focus}><ArrowUpRight size={18} aria-hidden /></button></div>
-    <ul className="mt-1 divide-y divide-[#e5eaf1]">{channels.slice(0, RAIL_CHANNELS).map(channel => <li key={channel.id} className="flex items-center gap-3 py-3"><ChannelPortrait channel={channel} /><div className="min-w-0"><p className="truncate text-sm font-semibold">{channel.title}</p><p className="text-xs text-[#526078]">{platformLabel[channel.platform]}</p></div></li>)}</ul>
-    {channels.length > RAIL_CHANNELS && <button type="button" onClick={openChannels} className={'mt-1 min-h-10 rounded-lg text-sm font-semibold text-[#214bbb] hover:underline ' + focus}>
-      {allChannelsCopy[lang]} · <span className="tabular-nums">{channels.length}</span></button>}
+const railConnectCopy: Record<Language, string> = {
+  ru: 'Подключить канал', en: 'Connect a channel', es: 'Conectar un canal', 'pt-br': 'Conectar um canal', de: 'Kanal verbinden', fr: 'Associer une chaîne',
+};
+export function ChannelRail({ channels, lang, openChannels }: { channels: StudioChannel[]; lang: Language; openChannels: (start?: ChannelsStart) => void }) {
+  const c = copy[lang];
+  const usable = (channel: StudioChannel) => channel.available && channel.connection === 'ok';
+  const shown = [...channels.filter(channel => !usable(channel)), ...channels.filter(usable)].slice(0, RAIL_CHANNELS);
+  return <section aria-labelledby="studio-rail-channels" className="min-w-0 rounded-2xl bg-white p-5">
+    <div className="flex items-center justify-between gap-2"><h2 id="studio-rail-channels" className="!text-base font-semibold">{c.yours}</h2>
+      <button type="button" aria-haspopup="dialog" onClick={() => openChannels({ add: true })} aria-label={railConnectCopy[lang]} title={railConnectCopy[lang]}
+        className={'grid size-9 place-items-center rounded-lg text-[#214bbb] hover:bg-[#edf2ff] ' + focus}><Plus size={18} aria-hidden /></button></div>
+    <ul className="mt-1 divide-y divide-[#e5eaf1]">{shown.map(channel => {
+      const ok = usable(channel);
+      return <li key={channel.id}>
+        <button type="button" aria-haspopup="dialog" onClick={() => openChannels({ channelId: channel.id })}
+          className={'-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-[#f5f8ff] ' + focus}>
+          <ChannelPortrait channel={channel} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{channel.title}</span>
+            <span className="block truncate text-xs text-[#526078]">{platformLabel[channel.platform]}</span>
+            {!ok && <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-[#875017]">
+              <CircleAlert size={13} aria-hidden className="shrink-0" /><span className="min-w-0 truncate">{channel.available ? c.lost : c.limited}</span>
+            </span>}
+          </span>
+        </button>
+      </li>;
+    })}</ul>
+    <button type="button" aria-haspopup="dialog" onClick={() => openChannels()} className={'mt-1 min-h-10 rounded-lg text-sm font-semibold text-[#214bbb] hover:underline ' + focus}>
+      {allChannelsCopy[lang]} · <span className="tabular-nums">{channels.length}</span></button>
   </section>;
 }

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { StudioChannel } from '@/app/autopost/studio/studio-api';
-import { ChannelRail, ChannelsPanel } from '@/app/autopost/studio/ChannelsPanel';
+import { ChannelsPanel } from '@/app/autopost/studio/ChannelsPanel';
 import { studioLanguages } from '@/app/autopost/market-locales';
 
 const channel: StudioChannel = {
@@ -103,16 +103,6 @@ it('keeps TikTok web sign-in closed until TikTok approves it and points to the p
   expect(screen.queryByRole('button', { name: /TikTok/ })).toBeNull();
   expect(connect).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Отключить Clips' })).toBeTruthy();
-});
-
-it('lists the first three channels in the rail and links to all of them', () => {
-  const openChannels = vi.fn();
-  const many = [0, 1, 2, 3].map(n => ({ ...channel, id: 'c' + n, title: 'Channel ' + n }));
-  render(<ChannelRail channels={many} lang="ru" openChannels={openChannels} />);
-  expect(screen.queryByText('Channel 3')).toBeNull();
-  const all = screen.getByRole('button', { name: 'Все каналы · 4' });
-  fireEvent.click(all);
-  expect(openChannels).toHaveBeenCalledOnce();
 });
 
 const mastodonPanel = (lang: (typeof studioLanguages)[number], refresh = () => {}) => render(<ChannelsPanel lang={lang}

@@ -1,6 +1,6 @@
 'use client';
 import { rememberLanguage, savedLanguage } from '../launch-language';
-import { documentLabels, isStudioLanguage, marketLabels, marketLang, marketManifest, marketPath, productDescriptor, productDocumentPath, productName, studioLanguages,
+import { documentLabels, isStudioLanguage, marketLabels, marketLang, marketManifest, productDescriptor, productDocumentPath, productName, studioLanguages,
   type StudioLanguage } from '../market-locales';
 import { extraMarketCopy } from '../market-copy/extra';
 
@@ -12,7 +12,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight, CreditCard, ExternalLink, Film, L
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { cn } from '@/lib/utils';
 import { InstallStudio } from '../InstallStudio';
-import { ChannelRail, ChannelsPanel, type StudioNetwork } from './ChannelsPanel';
+import { ChannelRail, ChannelsPanel, type ChannelsStart, type StudioNetwork } from './ChannelsPanel';
+import { ChannelsSheet } from './ChannelsSheet';
 import { EmptySchedule } from './EmptySchedule';
 import { Composer } from './Composer';
 import { PostDetails } from './PostDetails';
@@ -361,12 +362,25 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
   const params = useSearchParams();
   const router = useRouter();
   const view = params.get('view');
-  const surface = view === 'channels' ? 'channels' : view === 'plans' ? 'plans' : 'queue';
-  const setSurface = (value: 'queue' | 'channels' | 'plans') => {
+  // Channels open in a panel over the schedule (?view=channels, also where a network sends the creator back); plans replace it.
+  const surface = view === 'plans' ? 'plans' : 'queue';
+  const studioPath = (value?: 'channels' | 'plans') => {
     const query = new URLSearchParams();
-    if (value !== 'queue') query.set('view', value);
+    if (value) query.set('view', value);
     if (lang !== 'en' || params.has('lang')) query.set('lang', lang);
-    router.push('/autopost/studio' + (query.size ? '?' + query.toString() : ''), { scroll: false });
+    return '/autopost/studio' + (query.size ? '?' + query.toString() : '');
+  };
+  const pushedChannels = useRef(false);
+  const setSurface = (value: 'queue' | 'plans') => {
+    pushedChannels.current = false;
+    router.push(studioPath(value === 'plans' ? 'plans' : undefined), { scroll: false });
+  };
+  const [channelsStart, setChannelsStart] = useState<ChannelsStart>({});
+  const openChannels = (start: ChannelsStart = {}) => {
+    setChannelsStart(start);
+    if (view === 'channels') return;
+    pushedChannels.current = true;
+    router.push(studioPath('channels'), { scroll: false });
   };
   const [opening, setOpening] = useState<StudioNetwork | 'mastodon' | 'vimeo' | null>(null);
   const openingRef = useRef(false);
@@ -440,7 +454,6 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
   const startLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: week.getFullYear() !== endOfWeek.getFullYear() ? 'numeric' : undefined }).format(week);
   const endLabel = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(endOfWeek);
   const weekLabel = (lang === 'ru' ? 'От ' : '') + startLabel + extra[2] + endLabel;
-  const chooseChannels = surface !== 'plans' && (surface === 'channels' || (!!data && !data.channels.length && !data.posts.length));
   const returnedChannel = params.get('status') === 'ok' ? byChannel.get(params.get('channelId') ?? '') : null;
   const reason = params.get('status') === 'error' ? params.get('reason') : null;
   const reasonLabel = reason === 'cancelled' ? c.connectionCancelled
@@ -455,6 +468,19 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     : reason === 'bluesky_other_account' ? blueskyErrors[lang].otherAccount
     : reason === 'plan_limit' ? channelPlanLimit[lang]
     : reason === 'no_channel' || reason === 'social_no_channel' ? c.connectionMissing : c.connectionFailed;
+  // An empty account starts with the list of platforms in place of the schedule; after that channels open beside it.
+  const firstRun = surface !== 'plans' && !!data && !data.channels.length && !data.posts.length;
+  const channelsOpen = view === 'channels' && !!data && !firstRun;
+  useEffect(() => { if (!channelsOpen) setChannelsStart({}); }, [channelsOpen]);
+  // Back from a network: the panel opens on the channel that was just connected.
+  const sheetStart: ChannelsStart = channelsStart.channelId || channelsStart.add ? channelsStart : returnedChannel ? { channelId: returnedChannel.id } : {};
+  const closeChannels = () => {
+    setNotice('');
+    setChannelsStart({});
+    // Back keeps the browser history as it was before the panel opened; a return from a network has nothing to go back to.
+    if (pushedChannels.current) { pushedChannels.current = false; router.back(); }
+    else router.replace(studioPath(), { scroll: false });
+  };
   const startVideo = (initial: ComposerStart = {}) => {
     setNotice('');
     setCompose({ ...initial, day: day && day >= today ? day : undefined });
@@ -489,17 +515,28 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
     }
   }
 
+  const connectionNotices = <>
+    {(connectError || reason) && <p role="alert" className="mt-4 rounded-xl bg-[#fff2e7] p-4 text-sm text-[#743e17]">{connectError || reasonLabel}</p>}
+    {returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
+  </>;
+  const channelsPanel = (layout: 'page' | 'sheet') => data && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} refresh={() => void load()}
+    create={channelId => startVideo({ channelId })} layout={layout} start={layout === 'sheet' ? sheetStart : undefined} onRulesSaved={channel => {
+      setData(current => current && ({ ...current, channels: current.channels.map(item => item.id === channel.id ? { ...item, rules: channel.rules, pausedUntil: channel.pausedUntil } : item) }));
+      setNotice((extra[1] + ' · ') + channel.title);
+      void load();
+    }} />;
+
   return (
     <div className="autopost-studio min-h-dvh bg-[#f2f4f8] text-[#15203a] selection:bg-[#dbe5ff]">
       <div className="mx-auto grid max-w-[1600px] md:grid-cols-[222px_minmax(0,1fr)]">
         <aside className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 border-b border-[#dfe5ef] bg-[#f9fafc] px-4 pt-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:items-stretch md:border-b-0 md:border-r md:px-5 md:pt-7">
-          <Link href={marketPath(lang)} className={cn('inline-flex items-center gap-3 rounded-lg font-semibold', focus)}>
+          <Link href={studioPath()} className={cn('inline-flex items-center gap-3 rounded-lg font-semibold', focus)}>
             <Image src="/autopost/icon.png" width={34} height={34} alt="" className="rounded-lg" />
             <span>{productName(lang)}{lang !== "ru" && <span className="block text-xs font-medium text-[#526078]">{productDescriptor[lang]}</span>}</span>
           </Link>
           <nav aria-label={extra[0]} className="col-span-2 row-start-2 mt-3 grid grid-cols-2 gap-1 pb-2 md:mt-10 md:flex md:flex-col md:gap-2">
-            <button type="button" aria-pressed={surface === 'queue'} onClick={() => setSurface('queue')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'queue' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
-            <button type="button" aria-pressed={surface === 'channels'} onClick={() => setSurface('channels')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'channels' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
+            <button type="button" aria-pressed={surface === 'queue' && !channelsOpen} onClick={() => setSurface('queue')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'queue' && !channelsOpen && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Layers size={17} aria-hidden />{c.queue}</button>
+            <button type="button" aria-haspopup="dialog" aria-expanded={channelsOpen} onClick={() => firstRun ? document.getElementById('studio-add-channels')?.focus() : openChannels()} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', channelsOpen && 'bg-[#e5ecff] text-[#214bbb]', focus)}><Radio size={17} aria-hidden />{c.channels}</button>
             <button type="button" aria-pressed={surface === 'plans'} onClick={() => setSurface('plans')} className={cn('flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-1 text-xs font-semibold hover:bg-white sm:px-3 sm:text-sm md:justify-start', surface === 'plans' && 'bg-[#e5ecff] text-[#214bbb]', focus)}><CreditCard size={17} aria-hidden />{plansTitle[lang]}</button>
           </nav>
           <div className="col-start-2 row-start-1 flex items-center gap-0.5 md:mt-auto md:flex-col md:items-stretch md:border-t md:border-[#dfe5ef] md:py-4">
@@ -510,32 +547,23 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
         </aside>
         <main lang={marketLang(lang)} className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#dbe1eb] pb-5">
-            <h1 className="text-3xl font-semibold tracking-tight text-[#15203a] sm:text-4xl">{surface === 'plans' ? plansTitle[lang] : c[surface]}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight text-[#15203a] sm:text-4xl">{surface === 'plans' ? plansTitle[lang] : c.queue}</h1>
             <div className="flex flex-wrap items-center gap-2">
               <select aria-label={c.language} value={lang} onChange={(event) => switchLanguage(event.target.value)} className={cn('min-h-11 rounded-lg border border-[#dbe2ef] bg-white px-2 text-sm', focus)}>
                  {studioLanguages.map(code => <option key={code} value={code}>{marketLabels[code]}</option>)}
               </select>
               {data && surface === 'queue' && hasChannel && <button type="button" onClick={() => startVideo()} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white transition-colors hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.create}</button>}
-              {data && ((surface === 'channels' && data.channels.length > 0) || (!hasChannel && !chooseChannels && surface !== 'plans')) && <button type="button" onClick={() => {
-                if (!chooseChannels) { setSurface('channels'); return; }
-                const heading = document.getElementById('studio-add-channels');
-                heading?.focus({ preventScroll: true });
-                heading?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-              }} className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.connect}</button>}
+              {data && surface === 'queue' && !hasChannel && !firstRun && <button type="button" aria-haspopup="dialog" onClick={() => openChannels({ add: true })}
+                className={cn('inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#2854ec] px-4 font-semibold text-white hover:bg-[#2048cf]', focus)}><Plus size={18} aria-hidden />{c.connect}</button>}
             </div>
           </header>
-          {notice && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{notice}</p>}
+          {notice && !channelsOpen && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{notice}</p>}
           {error && <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-4 text-sm text-rose-800">{c.loadError}<button type="button" onClick={() => void load()} className={cn('font-semibold underline', focus)}>{c.retry}</button></div>}
           {!data && !error && surface !== 'plans' && <div aria-busy="true" className="mt-6 space-y-3"><div className="h-20 rounded-xl bg-white" /><div className="h-44 rounded-xl bg-white" /></div>}
-          {chooseChannels && (connectError || reason) && <p role="alert" className="mt-4 rounded-xl bg-[#fff2e7] p-4 text-sm text-[#743e17]">{connectError || reasonLabel}</p>}
-          {chooseChannels && returnedChannel?.connection === 'ok' && <p role="status" className="mt-4 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{c.added} · {returnedChannel.title}</p>}
-          {data && chooseChannels && <ChannelsPanel lang={lang} data={data} opening={opening} connect={connect} refresh={() => void load()} create={channelId => startVideo({ channelId })} onRulesSaved={channel => {
-            setData(current => current && ({ ...current, channels: current.channels.map(item => item.id === channel.id ? { ...item, rules: channel.rules, pausedUntil: channel.pausedUntil } : item) }));
-            setNotice((extra[1] + ' · ') + channel.title);
-            void load();
-          }} />}
+          {firstRun && connectionNotices}
+          {data && firstRun && channelsPanel('page')}
           {surface === 'plans' && <PlansPanel lang={lang} status={params.get('status')} />}
-          {data && !chooseChannels && surface !== 'plans' && <div className="studio-surface mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+          {data && !firstRun && surface !== 'plans' && <div className="studio-surface mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
             <section aria-label={c.queue} className="min-w-0 overflow-hidden rounded-xl bg-white">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e7ebf3] px-4 py-3 sm:px-5">
                 <div className="flex flex-wrap gap-1" aria-label={c.queue}>
@@ -597,7 +625,7 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
                 <button type="button" aria-haspopup="dialog" onClick={() => setSelectedPost(next)} className="block min-h-11 rounded text-left text-xl font-semibold leading-tight break-words underline decoration-[#627f9f] underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-white">{next.title || c.noTitle}</button>
                 {next.publishAt && <p className="text-sm text-[#d2dff0]">{time(next.publishAt)}</p>}
               </section>}
-              <ChannelRail channels={data.channels} lang={lang} openChannels={() => setSurface('channels')} />
+              <ChannelRail channels={data.channels} lang={lang} openChannels={openChannels} />
             </aside>
           </div>}
           <footer className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#dbe1eb] pt-5 text-sm text-[#485a74]">
@@ -606,6 +634,11 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
           </footer>
         </main>
       </div>
+      {channelsOpen && <ChannelsSheet lang={lang} title={c.channels} onClose={closeChannels}>
+        {notice && <p role="status" className="mb-4 mt-3 rounded-xl bg-[#e5f4ed] p-4 text-sm font-semibold text-emerald-900">{notice}</p>}
+        {connectionNotices}
+        {channelsPanel('sheet')}
+      </ChannelsSheet>}
       {selectedPost && <PostDetails key={selectedPost.id} lang={lang} post={selectedPost}
         status={statusText[lang][selectedPost.status]}
         channel={selectedChannel ? platformLabel[selectedChannel.platform] + ' · ' + selectedChannel.title : ''}
