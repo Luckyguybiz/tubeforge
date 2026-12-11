@@ -65,6 +65,14 @@ describe('old status page', () => {
     }
     expect(paths).toContain('/autopost/en/status');
   });
+
+  it('lists only pages a guest can open: no studio tools and no gallery of signed-in projects', () => {
+    const paths = sitemap().map(entry => new URL(entry.url).pathname);
+    for (const path of ['/tools', '/tools/image-generator', '/tools/video-inspector', '/tools/content-planner', '/gallery']) {
+      expect(paths).not.toContain(path);
+    }
+    for (const path of ['/tools/ai-title-generator', '/tools/revenue-calculator', '/free-tools']) expect(paths).toContain(path);
+  });
 });
 
 describe('cache of pages rebuilt every 300 s', () => {

@@ -20,7 +20,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/help', lastModified: '2026-03-20', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/contact', lastModified: '2026-03-20', changeFrequency: 'monthly', priority: 0.6 },
     { path: '/changelog', lastModified: '2026-03-20', changeFrequency: 'weekly', priority: 0.7 },
-    { path: '/gallery', lastModified: '2026-03-20', changeFrequency: 'weekly', priority: 0.7 },
     { path: '/api-docs', lastModified: '2026-03-20', changeFrequency: 'monthly', priority: 0.6 },
     { path: '/privacy', lastModified: '2026-03-01', changeFrequency: 'yearly', priority: 0.3 },
     { path: '/terms', lastModified: '2026-03-01', changeFrequency: 'yearly', priority: 0.3 },
@@ -51,20 +50,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/features/video-compressor', lastModified: '2026-03-23', changeFrequency: 'monthly', priority: 0.8 },
     { path: '/features/video-translator', lastModified: '2026-03-23', changeFrequency: 'monthly', priority: 0.8 },
     { path: '/features/youtube-analyzer', lastModified: '2026-03-23', changeFrequency: 'monthly', priority: 0.8 },
-    // Tools hub + individual tool pages
-    { path: '/tools', lastModified: '2026-03-22', changeFrequency: 'weekly', priority: 0.9 },
-    { path: '/tools/image-generator', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/subtitle-editor', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/video-compressor', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/mp3-converter', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/video-inspector', lastModified: '2026-05-19', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/voiceover-generator', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/background-remover', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/content-planner', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/cut-crop', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/ai-video-generator', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    { path: '/tools/video-translator', lastModified: '2026-03-22', changeFrequency: 'monthly', priority: 0.8 },
-    // Coming-soon tool pages — still SEO-valuable for indexing
+    // The tools hub and the studio tools need a TubeForge account, so a guest cannot see them: they are not listed.
     // Public SEO tool pages
     { path: '/tools/ai-title-generator', lastModified: '2026-05-19', changeFrequency: 'monthly', priority: 0.8 },
     { path: '/tools/ai-description-generator', lastModified: '2026-05-19', changeFrequency: 'monthly', priority: 0.8 },
