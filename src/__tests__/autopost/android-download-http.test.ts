@@ -63,6 +63,12 @@ it('keeps the published 1.3.4 (27) APK address and digest after an update', asyn
   expect(response.headers.get('ETag')).toBe('"b828c7c59af1f195ee5c7b09c102184cc494d957883a932cfaa31c9143ea5c1b"');
 });
 
+it('keeps the published 1.3.5 (28) APK address and digest after an update', async () => {
+  const response = await HEAD(request(), ctx('AutoPost-1.3.5-28.apk'));
+  expect(response.status).toBe(200);
+  expect(response.headers.get('ETag')).toBe('"35a1d8e5718c743c14cf9576e6f2cf19f6755697f393892ccdffbbe4b5be39d2"');
+});
+
 it('keeps the published 1.3.3 (26) APK address and digest after an update', async () => {
   const response = await HEAD(request(), ctx('AutoPost-1.3.3-26.apk'));
   expect(response.status).toBe(200);

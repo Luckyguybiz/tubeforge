@@ -1,9 +1,9 @@
 {
-  "fileName": "AutoPost-1.3.5-28.apk",
-  "version": "1.3.5",
-  "versionCode": 28,
+  "fileName": "AutoPost-1.3.6-29.apk",
+  "version": "1.3.6",
+  "versionCode": 29,
   "minimumAndroid": "7.0",
-  "bytes": 128298720,
-  "sha256": "35a1d8e5718c743c14cf9576e6f2cf19f6755697f393892ccdffbbe4b5be39d2",
+  "bytes": 128428976,
+  "sha256": "c982e1f5b392a2d69fff8eb3ca9fd623e9e08b48e6599b6b3c88bbaa80b3bd54",
   "signerSha256": "bcbe469e32de7d20eb9bb25471d15be3704eb716afceebae32a0425d776ef0d1"
 }
