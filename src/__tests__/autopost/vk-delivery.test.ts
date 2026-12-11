@@ -164,6 +164,7 @@ describe('scheduled delivery to VK', () => {
     for (const code of [7, 15, 204]) expect(e(code)).toMatchObject({ code: 'auth', providerCode: 'vk_scope_missing' });
     for (const code of [14, 17, 24, 704]) expect(e(code)).toMatchObject({ code: 'rejected', providerCode: 'vk_user_action' });
     expect(e(13000)).toMatchObject({ code: 'rejected', providerCode: 'vk_strikes' });
+    expect(e(807)).toMatchObject({ code: 'quota', retryable: true, providerCode: 'vk_rate_limit' });
     for (const code of [1, 10, 22]) expect(e(code)).toMatchObject({ code: 'network', retryable: true, uncertain: false });
     expect(e(100)).toMatchObject({ code: 'rejected', providerCode: 'vk_100' });
     expect(new VkApiError(200, 9, 'video.save').message).toBe('VK video.save returned error 9');

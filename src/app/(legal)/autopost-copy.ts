@@ -44,7 +44,7 @@ const contacts = [
 export const autopostPrivacy = {
   en: {
     title: 'Auto Post Scheduler privacy policy',
-    revision: 'Revised 10 December 2026',
+    revision: 'Revised 12 December 2026',
     sections: [
       {
         heading: 'Data we use',
@@ -154,7 +154,7 @@ export const autopostPrivacy = {
   },
   ru: {
     title: 'Политика конфиденциальности «Автопостинга видео»',
-    revision: 'Редакция от 10 декабря 2026',
+    revision: 'Редакция от 12 декабря 2026',
     sections: [
       {
         heading: 'Какие данные мы используем',
@@ -267,7 +267,7 @@ export const autopostPrivacy = {
 export const autopostTerms = {
   en: {
     title: 'Auto Post Scheduler terms of use',
-    revision: 'Revised 10 December 2026',
+    revision: 'Revised 12 December 2026',
     sections: [
       {
         heading: 'Using the app',
@@ -308,7 +308,7 @@ export const autopostTerms = {
   },
   ru: {
     title: 'Условия использования «Автопостинга видео»',
-    revision: 'Редакция от 10 декабря 2026',
+    revision: 'Редакция от 12 декабря 2026',
     sections: [
       {
         heading: 'Использование приложения',

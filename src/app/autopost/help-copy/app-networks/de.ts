@@ -357,8 +357,8 @@ export const deAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'Der Kanal wurde getrennt', fix: 'OK akzeptiert unseren Zugriff nicht mehr: Er wurde unter ok.ru/settings/oauth entzogen, das OK-Passwort wurde geändert, oder der Kanal war 30 Tage lang ungenutzt. Verbinde den Kanal erneut, dann erscheint das Video zum nächsten freien Termin.' },
       { problem: 'Die Beschreibung hat mehr als 5000 Zeichen', fix: 'Für OK darf eine Videobeschreibung bis zu 5000 Zeichen haben. Kürze den Text.' },
       { problem: 'Das Video ist größer, als OK annimmt', fix: 'OK nimmt Dateien bis 1 GB an. Komprimiere das Video oder wähle ein anderes.' },
-      { problem: 'OK hat den Text abgelehnt.', fix: 'Der Filter von OK hat Titel oder Beschreibung nicht angenommen. Ändere den Text und versuche es erneut.' },
-      { problem: 'OK bittet dich, dein Konto zu bestätigen.', fix: 'OK nimmt keine Uploads an, solange du dein Konto dort nicht bestätigt hast. Öffne OK, folge den Hinweisen dort und tippe dann beim Beitrag auf Erneut versuchen.' },
+      { problem: 'OK hat den Text abgelehnt', fix: 'Der Filter von OK hat Titel oder Beschreibung nicht angenommen. Ändere den Text und versuche es erneut.' },
+      { problem: 'OK bittet dich, dein Konto zu bestätigen', fix: 'OK nimmt keine Uploads an, solange du dein Konto dort nicht bestätigt hast. Öffne OK, folge den Hinweisen dort und tippe dann beim Beitrag auf Erneut versuchen.' },
     ],
     disconnect: [
       'Öffne das Profil im Tab Kanäle und tippe auf Kanal trennen. Es verschwindet mit seinen Videos und seinem Zeitplan aus der App. Bereits Veröffentlichtes bleibt auf OK. Um unseren Zugriff auch bei OK zu widerrufen, entferne die App unter ok.ru/settings/oauth.',

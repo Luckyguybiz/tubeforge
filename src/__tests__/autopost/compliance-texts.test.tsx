@@ -141,7 +141,7 @@ describe('privacy policy in six languages', () => {
       expect(copy.match(/ 6 (months|месяцев)/g)).toHaveLength(1);
       expect(copy.replace(/[^.]*(refreshed or deleted|обновляются или удаляются|backups|копии)[^.]*\./g, '')).not.toMatch(thirtyDayDeletion);
     }
-    expect(autopostPrivacy.en.revision).toBe('Revised 10 December 2026');
+    expect(autopostPrivacy.en.revision).toBe('Revised 12 December 2026');
   });
 
   it('drops the 30-day deletion promises and long dashes from the general privacy page', () => {

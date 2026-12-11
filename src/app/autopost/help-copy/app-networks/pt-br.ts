@@ -357,8 +357,8 @@ export const ptBrAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'O canal foi desconectado', fix: 'O OK não aceita mais o nosso acesso: ele foi retirado em ok.ru/settings/oauth, a senha do OK foi trocada ou o canal ficou 30 dias sem uso. Reconecte o canal e o vídeo será publicado no próximo horário livre.' },
       { problem: 'A descrição tem mais de 5000 caracteres', fix: 'No OK, a descrição de um vídeo pode ter até 5000 caracteres. Encurte o texto.' },
       { problem: 'O vídeo é maior do que o OK aceita', fix: 'O OK aceita arquivos de até 1 GB. Comprima o vídeo ou escolha outro.' },
-      { problem: 'O OK recusou o texto.', fix: 'O filtro do OK não aceitou o título ou a descrição. Mude o texto e tente de novo.' },
-      { problem: 'O OK pede que você confirme a sua conta.', fix: 'O OK só aceita envios depois que você confirma a sua conta lá. Abra o OK, siga as instruções e depois toque em Tentar novamente no post.' },
+      { problem: 'O OK recusou o texto', fix: 'O filtro do OK não aceitou o título ou a descrição. Mude o texto e tente de novo.' },
+      { problem: 'O OK pede que você confirme a sua conta', fix: 'O OK só aceita envios depois que você confirma a sua conta lá. Abra o OK, siga as instruções e depois toque em Tentar novamente no post.' },
     ],
     disconnect: [
       'Abra o perfil na aba Canais e toque em Desconectar canal. Ele sai do app junto com os vídeos e a agenda. O que já foi publicado permanece no OK. Para retirar o nosso acesso também no OK, remova o app em ok.ru/settings/oauth.',

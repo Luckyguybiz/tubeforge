@@ -58,10 +58,10 @@ describe('terms of the networks', () => {
 
   it('carries the new revision of the terms', () => {
     expect(studioLanguages.map(lang => copies[lang].terms.revision)).toEqual(studioLanguages.map(lang => ({
-      en: 'Revised 10 December 2026', ru: 'Редакция от 10 декабря 2026 года', es: 'Revisión del 10 de diciembre de 2026',
-      'pt-br': 'Revisão de 10 de dezembro de 2026', de: 'Stand: 10. Dezember 2026', fr: 'Mise à jour le 10 décembre 2026',
+      en: 'Revised 12 December 2026', ru: 'Редакция от 12 декабря 2026 года', es: 'Revisión del 12 de diciembre de 2026',
+      'pt-br': 'Revisão de 12 de dezembro de 2026', de: 'Stand: 12. Dezember 2026', fr: 'Mise à jour le 12 décembre 2026',
     })[lang]));
-    expect([autopostTerms.en.revision, autopostTerms.ru.revision]).toEqual(['Revised 10 December 2026', 'Редакция от 10 декабря 2026']);
+    expect([autopostTerms.en.revision, autopostTerms.ru.revision]).toEqual(['Revised 12 December 2026', 'Редакция от 12 декабря 2026']);
   });
 
   it('gives the short copy on /terms the same links and rules', () => {

@@ -50,7 +50,8 @@ export function okAuthorizationUrl(clientId: string, state: string) {
   if (!clientId || !/^[A-Za-z0-9_-]{32,}$/.test(state)) throw new Error('Missing OK connection context');
   const url = new URL(OK_AUTHORIZE);
   url.search = new URLSearchParams({ client_id: clientId, scope: OK_SCOPES.join(';'), response_type: 'code',
-    redirect_uri: OK_CALLBACK, layout: 'w', state }).toString();
+    // The sign-in opens from the phone app, so OK's mobile window (layout m) rather than the desktop one.
+    redirect_uri: OK_CALLBACK, layout: 'm', state }).toString();
   return url.toString();
 }
 

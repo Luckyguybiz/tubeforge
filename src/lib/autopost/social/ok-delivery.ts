@@ -85,10 +85,13 @@ export function okError(error: unknown): SocialApiError {
   if (error instanceof SocialApiError) return error;
   if (error instanceof OkApiError && error.code !== null) {
     const code = error.code;
-    if (code === 102 || code === 103) return new SocialApiError('auth');
+    // 453 SESSION_REQUIRED: the call came without a live session, the same as an expired one.
+    if (code === 102 || code === 103 || code === 453) return new SocialApiError('auth');
     if (code === 10 || code === 200) return new SocialApiError('auth', false, false, 'ok_scope_missing');
-    if (code === 8 || code === 11) return new SocialApiError('quota', true, false, 'ok_rate_limit');
-    if (code === 7 || code === 22 || code === 401 || code === 402 || code === 403 || code === 514) {
+    // 9 IP_BLOCKED: OK stopped calls from our server for a while; like FLOOD_BLOCKED (8), it passes later.
+    if (code === 8 || code === 9 || code === 11) return new SocialApiError('quota', true, false, 'ok_rate_limit');
+    // 511 IDS_BLOCKED: the profile is blocked at OK; only the person can sort it out there.
+    if (code === 7 || code === 22 || code === 401 || code === 402 || code === 403 || code === 511 || code === 514) {
       return new SocialApiError('rejected', false, false, 'ok_user_action');
     }
     if (code === 454) return new SocialApiError('rejected', false, false, 'ok_text_refused');
@@ -103,6 +106,8 @@ export function okError(error: unknown): SocialApiError {
 export function okUploadError(error: unknown): SocialApiError {
   if (error instanceof SocialApiError) return error;
   if (error instanceof OkApiError && error.code === null && error.status === 413) return new SocialApiError('rejected', false, false, 'ok_too_large');
+  // OK's upload guide asks to repeat after 416; the reserved video is removed and the upload starts over.
+  if (error instanceof OkApiError && error.code === null && error.status === 416) return new SocialApiError('network', true);
   if (error instanceof OkApiError && error.code === null && error.status >= 400 && error.status < 500) {
     return new SocialApiError('rejected', false, false, `ok_upload_${error.status}`);
   }

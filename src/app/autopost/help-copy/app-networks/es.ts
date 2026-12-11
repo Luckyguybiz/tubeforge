@@ -357,8 +357,8 @@ export const esAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'El canal se ha desconectado', fix: 'OK ya no acepta nuestro acceso: se retiró en ok.ru/settings/oauth, se cambió la contraseña de OK o el canal no se usó durante 30 días. Vuelve a conectar el canal y el vídeo se publicará en el próximo horario libre.' },
       { problem: 'La descripción supera los 5000 caracteres', fix: 'En OK la descripción de un vídeo puede tener hasta 5000 caracteres. Acórtala.' },
       { problem: 'El vídeo es más grande de lo que acepta OK', fix: 'OK acepta archivos de hasta 1 GB. Comprime el vídeo o elige otro.' },
-      { problem: 'OK rechazó el texto.', fix: 'El filtro de OK no aceptó el título o la descripción. Cambia el texto e inténtalo de nuevo.' },
-      { problem: 'OK te pide que confirmes tu cuenta.', fix: 'OK no acepta subidas hasta que confirmes tu cuenta allí. Abre OK, sigue sus indicaciones y luego toca Reintentar en la publicación.' },
+      { problem: 'OK rechazó el texto', fix: 'El filtro de OK no aceptó el título o la descripción. Cambia el texto e inténtalo de nuevo.' },
+      { problem: 'OK te pide que confirmes tu cuenta', fix: 'OK no acepta subidas hasta que confirmes tu cuenta allí. Abre OK, sigue sus indicaciones y luego toca Reintentar en la publicación.' },
     ],
     disconnect: [
       'Abre el perfil en la pestaña Canales y toca Desconectar el canal. Se quita de la app junto con sus vídeos y su calendario. Lo que ya está publicado se queda en OK. Para retirar nuestro acceso también en OK, quita la app en ok.ru/settings/oauth.',

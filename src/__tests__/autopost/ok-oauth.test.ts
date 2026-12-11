@@ -30,7 +30,7 @@ describe('OK server OAuth', () => {
     const url = new URL(okAuthorizationUrl('512005764106', STATE));
     expect(url.origin + url.pathname).toBe('https://connect.ok.ru/oauth/authorize');
     expect(Object.fromEntries(url.searchParams)).toEqual({ client_id: '512005764106', scope: 'VALUABLE_ACCESS;LONG_ACCESS_TOKEN;VIDEO_CONTENT',
-      response_type: 'code', redirect_uri: 'https://tubeforge.co/api/v1/auth/ok/callback', layout: 'w', state: STATE });
+      response_type: 'code', redirect_uri: 'https://tubeforge.co/api/v1/auth/ok/callback', layout: 'm', state: STATE });
     expect(() => okAuthorizationUrl('512005764106', 'short')).toThrow();
   });
 

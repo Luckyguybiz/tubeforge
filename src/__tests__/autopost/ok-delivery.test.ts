@@ -120,6 +120,13 @@ describe('OK delivery', () => {
     await expect(lost.step()).rejects.toMatchObject({ code: 'network', retryable: true, uncertain: false });
     expect(lost.state).toMatchObject({ stage: 'new', remoteId: null });
     expect(methods()).toContain('video.delete');
+
+    // OK's upload guide asks to repeat after 416, so it is retried, not refused.
+    vi.clearAllMocks();
+    answers.upload = () => new Response('', { status: 416 });
+    const range = run();
+    await expect(range.step()).rejects.toMatchObject({ code: 'network', retryable: true });
+    expect(range.state).toMatchObject({ stage: 'new', remoteId: null });
   });
 
   it('renews a refused token once with the stored refresh token and keeps it', async () => {
@@ -145,10 +152,13 @@ describe('OK delivery', () => {
   it('maps OK error codes to what the person or the queue can do', () => {
     const map = (code: number) => { const e = okError(new OkApiError(200, code, 'video.update')); return [e.code, e.providerCode, e.retryable]; };
     expect(map(102)).toEqual(['auth', '', false]);
+    expect(map(453)).toEqual(['auth', '', false]);
     expect(map(10)).toEqual(['auth', 'ok_scope_missing', false]);
     expect(map(200)).toEqual(['auth', 'ok_scope_missing', false]);
     expect(map(8)).toEqual(['quota', 'ok_rate_limit', true]);
+    expect(map(9)).toEqual(['quota', 'ok_rate_limit', true]);
     expect(map(514)).toEqual(['rejected', 'ok_user_action', false]);
+    expect(map(511)).toEqual(['rejected', 'ok_user_action', false]);
     expect(map(454)).toEqual(['rejected', 'ok_text_refused', false]);
     expect(map(104)).toEqual(['rejected', 'ok_app_refused', false]);
     expect(map(2)).toEqual(['network', '', true]);

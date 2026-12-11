@@ -9,7 +9,7 @@ export default function PrivacyPage() {
         Privacy Policy
       </h1>
       <p className="text-xs text-muted-foreground mb-4">
-        Effective date: March 20, 2026 · Updated December 11, 2026
+        Effective date: March 20, 2026 · Updated December 12, 2026
       </p>
 
       {/* Table of contents */}

@@ -90,7 +90,8 @@ export function vkError(error: unknown): SocialApiError {
   if (error instanceof VkApiError && error.code !== null) {
     const code = error.code;
     if (code === 5) return new SocialApiError('auth');
-    if (code === 6 || code === 9 || code === 29) return new SocialApiError('quota', true, false, 'vk_rate_limit');
+    // 807: the daily video upload limit of the app (5000 per day for video.save); the next day it passes.
+    if (code === 6 || code === 9 || code === 29 || code === 807) return new SocialApiError('quota', true, false, 'vk_rate_limit');
     if (code === 7 || code === 15 || code === 204) return new SocialApiError('auth', false, false, 'vk_scope_missing');
     if (code === 14 || code === 17 || code === 24 || code === 704) return new SocialApiError('rejected', false, false, 'vk_user_action');
     if (code === 13000) return new SocialApiError('rejected', false, false, 'vk_strikes');

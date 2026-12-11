@@ -358,8 +358,8 @@ export const enAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'The channel was disconnected', fix: 'OK no longer accepts our access: it was withdrawn at ok.ru/settings/oauth, the OK password was changed, or the channel was not used for 30 days. Reconnect the channel and the video will go out in the next free slot.' },
       { problem: 'The description is over 5000 characters', fix: 'For OK a video description can be up to 5000 characters. Make it shorter.' },
       { problem: 'The video is larger than OK accepts', fix: 'OK accepts files up to 1 GB. Compress the video or pick another one.' },
-      { problem: 'OK refused the text.', fix: 'The OK filter did not accept the title or description. Change the text and try again.' },
-      { problem: 'OK asks you to confirm your account.', fix: 'OK takes no uploads until you confirm your account there. Open OK, follow its instructions, then tap Retry on the post.' },
+      { problem: 'OK refused the text', fix: 'The OK filter did not accept the title or description. Change the text and try again.' },
+      { problem: 'OK asks you to confirm your account', fix: 'OK takes no uploads until you confirm your account there. Open OK, follow its instructions, then tap Retry on the post.' },
     ],
     disconnect: [
       'Open the profile in the Channels tab and tap Disconnect the channel. It leaves the app together with its videos and schedule. What is already published stays on OK. To withdraw our access at OK as well, remove the app at ok.ru/settings/oauth.',

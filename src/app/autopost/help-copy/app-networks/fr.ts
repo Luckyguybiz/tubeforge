@@ -357,8 +357,8 @@ export const frAppGuides: Record<AppHelpNetwork, HelpGuide> = {
       { problem: 'La chaîne a été déconnectée', fix: 'OK n’accepte plus notre accès : il a été retiré sur ok.ru/settings/oauth, le mot de passe OK a été changé ou la chaîne n’a pas servi pendant 30 jours. Reconnectez la chaîne et la vidéo sera publiée au prochain créneau libre.' },
       { problem: 'La description dépasse 5000 caractères', fix: 'Pour OK, la description d’une vidéo peut compter jusqu’à 5000 caractères. Raccourcissez le texte.' },
       { problem: 'La vidéo dépasse la taille acceptée par OK', fix: 'OK accepte les fichiers jusqu’à 1 Go. Compressez la vidéo ou choisissez-en une autre.' },
-      { problem: 'OK a refusé le texte.', fix: 'Le filtre d’OK n’a pas accepté le titre ou la description. Modifiez le texte et réessayez.' },
-      { problem: 'OK vous demande de confirmer votre compte.', fix: 'OK n’accepte aucun import tant que votre compte n’y est pas confirmé. Ouvrez OK, suivez ses instructions, puis touchez Réessayer sur la publication.' },
+      { problem: 'OK a refusé le texte', fix: 'Le filtre d’OK n’a pas accepté le titre ou la description. Modifiez le texte et réessayez.' },
+      { problem: 'OK vous demande de confirmer votre compte', fix: 'OK n’accepte aucun import tant que votre compte n’y est pas confirmé. Ouvrez OK, suivez ses instructions, puis touchez Réessayer sur la publication.' },
     ],
     disconnect: [
       'Ouvrez le profil dans l’onglet Chaînes et touchez Dissocier la chaîne. Il est retiré de l’application avec ses vidéos et son calendrier. Ce qui est déjà publié reste sur OK. Pour retirer aussi notre accès chez OK, supprimez l’application sur ok.ru/settings/oauth.',
