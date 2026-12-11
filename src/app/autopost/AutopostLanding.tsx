@@ -186,7 +186,7 @@ export function AutopostLanding({ page, androidDownload = false, restoreLanguage
             <p className="inline-flex items-center gap-2 rounded-full bg-[#F4F5F8] py-1.5 pl-1.5 pr-3.5 text-[13px] font-medium text-[#3D4352]">
               <Image src="/autopost/app-192.png" alt="" width={22} height={22} className="rounded-[6px]" />{c.hero.platforms}
             </p>
-            <h1 id="hero-title" className="mx-auto mt-6 max-w-[17ch] !text-[2.375rem] font-semibold leading-[1.04] tracking-[-0.04em] text-balance sm:!text-[3.5rem] lg:mx-0 lg:max-w-none lg:!text-[3.25rem] xl:!text-[4.25rem]">{c.hero.title}</h1>
+            <h1 id="hero-title" className="mx-auto mt-6 max-w-[17ch] !text-[2.375rem] font-semibold leading-[1.04] tracking-[-0.04em] text-balance sm:!text-[3.5rem] lg:mx-0 lg:max-w-none lg:!text-[3.25rem] xl:!text-[4rem]">{c.hero.title}</h1>
             <p className="mx-auto mt-5 max-w-[36rem] text-[17px] leading-relaxed text-[#4A5161] md:text-xl md:leading-relaxed lg:mx-0 lg:max-w-[30rem]">{c.hero.subtitle}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">{badges}</div>
             <p className="mt-5 text-sm text-[#5F6675]">{c.hero.risk}</p>

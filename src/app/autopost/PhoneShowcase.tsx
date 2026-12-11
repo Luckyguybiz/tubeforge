@@ -18,11 +18,12 @@ export type ShowcaseCard = {
  * five on a wider screen.
  */
 const spots = [
-  'block -left-[58px] top-[19%] sm:-left-[150px] lg:-left-[108px] lg:top-[13%] xl:-left-[176px]',
-  'block -right-[58px] top-[49%] sm:-right-[150px] lg:-right-[96px] lg:top-[5%] xl:-right-[164px]',
-  'hidden xl:block xl:-left-[164px] xl:top-[55%]',
-  'hidden xl:block xl:-right-[150px] xl:top-[33%]',
-  'hidden xl:block xl:-right-[184px] xl:top-[70%]',
+  // The left cards stay clear of the text column; the right ones end at most 150 px past the phone, inside a 1280 px window.
+  'block -left-[58px] top-[19%] sm:-left-[150px] lg:-left-[92px] lg:top-[13%] xl:-left-[128px]',
+  'block -right-[58px] top-[49%] sm:-right-[150px] lg:-right-[96px] lg:top-[5%] xl:-right-[140px]',
+  'hidden xl:block xl:-left-[150px] xl:top-[55%]',
+  'hidden xl:block xl:-right-[124px] xl:top-[33%]',
+  'hidden xl:block xl:-right-[150px] xl:top-[70%]',
 ];
 
 /**
@@ -47,7 +48,7 @@ export function PhoneShowcase({ screen, alt, cards }: { screen: string; alt: str
       <div aria-hidden>
         {cards.slice(0, spots.length).map((card, index) => <div key={card.network}
           className={`ap-card absolute z-10 ${spots[index]}`} style={{ '--ap-delay': `${0.25 + index * 0.35}s`, '--ap-float': `${index * -1.3}s` } as CSSProperties}>
-          <div className="ap-float flex w-max max-w-[208px] items-center gap-2.5 rounded-2xl bg-white/95 px-3 py-2.5 shadow-[0_1px_2px_rgba(14,22,48,0.06),0_14px_32px_-14px_rgba(14,22,48,0.3)] ring-1 ring-[#E8EAF0] backdrop-blur sm:max-w-[260px] sm:gap-3 sm:px-3.5 sm:py-3">
+          <div className="ap-float flex w-max max-w-[208px] items-center gap-2.5 rounded-2xl bg-white/95 px-3 py-2.5 shadow-[0_1px_2px_rgba(14,22,48,0.06),0_14px_32px_-14px_rgba(14,22,48,0.3)] ring-1 ring-[#E8EAF0] backdrop-blur sm:max-w-[240px] sm:gap-3 sm:px-3.5 sm:py-3">
             <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[#F4F5F8] sm:size-9 sm:rounded-xl">
               {nameOnlyNetworks.has(card.network) ? <span className="text-xs font-bold text-[#3D4352]">{card.name.slice(0, 1)}</span> : <NetworkMark network={card.network} size={18} />}
             </span>

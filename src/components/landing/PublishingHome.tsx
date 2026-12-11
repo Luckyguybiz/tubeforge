@@ -56,7 +56,7 @@ export function PublishingHome() {
       <div className={`${wrap} lg:grid lg:grid-cols-2 lg:items-center lg:gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]`}>
         <div className="text-center lg:text-left">
           <p className="tf-product-name inline-flex items-center rounded-full bg-[#F4F5F8] px-3.5 py-1.5 text-[13px] font-medium text-[#3D4352]">{t('publishing.publisher')}</p>
-          <h1 className="mx-auto mt-6 max-w-[17ch] !text-[2.375rem] font-semibold leading-[1.04] tracking-[-0.04em] text-balance sm:!text-[3.5rem] lg:mx-0 lg:max-w-none lg:!text-[3.25rem] xl:!text-[4.25rem]">{t('publishing.headline')}</h1>
+          <h1 className="mx-auto mt-6 max-w-[17ch] !text-[2.375rem] font-semibold leading-[1.04] tracking-[-0.04em] text-balance sm:!text-[3.5rem] lg:mx-0 lg:max-w-none lg:!text-[3.25rem] xl:!text-[4rem]">{t('publishing.headline')}</h1>
           <p className="mx-auto mt-5 max-w-[38rem] text-[17px] leading-relaxed text-[#4A5161] md:text-xl md:leading-relaxed lg:mx-0 lg:max-w-[30rem]">{t('publishing.description')}</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
             <AppStoreBadge href={appStoreUrl} copy={{ top: t('publishing.appStoreTop'), bottom: 'App Store', label: t('publishing.appStoreLabel') }}/>
