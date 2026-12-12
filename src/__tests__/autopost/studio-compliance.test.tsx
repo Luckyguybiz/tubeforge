@@ -299,34 +299,35 @@ describe('what the studio receives before connecting', () => {
 });
 
 describe('network marks', () => {
-  const markOf = (li: Element) => li.querySelector('svg')!;
-
-  it('draws every network in its own colours or plain black, never greyed, whether connected, locked or not', () => {
+  it('shows the first letter of each network, and only the YouTube icon, in its official red, connected or not', () => {
     const connected = { ...base, platform: 'linkedin' as const, id: 'urn:li:person:1' };
     for (const networks of [allNetworks, { ...allNetworks, facebook: false, linkedin: false, youtube: false }]) {
       const html = renderToStaticMarkup(<ChannelsPanel lang="en" data={{ networks, channels: [connected], posts: [] }}
         connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
       const doc = new DOMParser().parseFromString(html, 'text/html');
-      expect(html).not.toMatch(/#eff1f5|#647084|grayscale/i);
       const rows = Array.from(doc.querySelectorAll('section[aria-labelledby="studio-add-channels"] li'));
-      const colours = (name: string) => markOf(rows.find(li => li.querySelector('h3')?.textContent === name)!).outerHTML;
-      expect(colours('YouTube')).toContain('#FF0000');
-      expect(colours('Facebook')).toContain('#0866FF');
-      expect(colours('LinkedIn')).toContain('#0A66C2');
-      expect(colours('Pinterest')).toContain('#E60023');
-      expect(colours('Bluesky')).toContain('#1185FE');
-      expect(colours('TikTok')).toContain('#000000');
-      expect(colours('Threads')).toContain('#000000');
-      expect(colours('Instagram')).toContain('#000000');
+      expect(rows.length).toBeGreaterThan(5);
+      for (const li of rows) {
+        const name = li.querySelector('h3')!.textContent!;
+        const tile = li.querySelector(':scope > span[aria-hidden="true"]')!;
+        if (name === 'YouTube') {
+          expect(tile.querySelector('svg')!.outerHTML).toContain('#FF0033');
+        } else {
+          expect(tile.querySelector('svg')).toBeNull();
+          expect(tile.textContent).toBe(name.slice(0, 1));
+        }
+      }
+      expect(html).not.toMatch(/#0866FF|#0A66C2|#E60023|#1185FE|#E4405F|#25F4EE/i);
     }
   });
 
-  it('draws the Vimeo mark in its colour before and after connecting', () => {
+  it('names Vimeo by its letter before and after connecting', () => {
     for (const accountIds of [[], ['vimeo:5']]) {
       const html = renderToStaticMarkup(<ChannelsPanel lang="en" data={{ networks: allNetworks, vimeo: { canConnect: true, accountIds }, channels: [], posts: [] }}
         connect={() => {}} opening={null} create={() => {}} refresh={() => {}} onRulesSaved={() => {}} />);
       const section = new DOMParser().parseFromString(html, 'text/html').getElementById('studio-vimeo')!.closest('section')!;
-      expect(section.querySelector('svg')!.outerHTML).toContain('#1AB7EA');
+      expect(section.querySelector('span[aria-hidden="true"]')!.textContent).toBe('V');
+      expect(html).not.toContain('#1AB7EA');
     }
   });
 });

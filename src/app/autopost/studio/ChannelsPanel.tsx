@@ -2,8 +2,7 @@
 import { productDocumentPath, productName, type StudioLanguage } from '../market-locales';
 
 import { useState } from 'react';
-import { SocialPlatformIcon } from '@/components/SocialPlatformIcon';
-import { NetworkMark } from '../NetworkMark';
+import { FacebookButtonMark, SocialPlatformIcon } from '@/components/SocialPlatformIcon';
 import { MastodonComposer } from './MastodonComposer';
 import { forgetScheduled } from './mastodon-scheduled';
 import { useMastodonNames } from './useMastodonNames';
@@ -187,14 +186,7 @@ function ConnectData({ lang, network }: { lang: Language; network: StudioNetwork
       className={'relative z-10 rounded text-[#214bbb] underline underline-offset-2 ' + focus}>{d.policy}</a></p>;
 }
 
-/**
- * Network marks in their owners' colours (NetworkMark), never tinted or greyed; Instagram as the plain black glyph.
- * Whether a network is connected or available is said in text next to the mark.
- */
-function StudioMark({ network, size = 22 }: { network: StudioNetwork | 'vimeo'; size?: number }) {
-  return network === 'instagram' ? <SocialPlatformIcon platform="Instagram" size={size} color="#000000" /> : <NetworkMark network={network} size={size} />;
-}
-const markTile = 'grid size-10 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-[#e3e8f0]';
+const markTile = 'grid size-10 shrink-0 place-items-center rounded-xl bg-[#f2f4f8] text-[#3D4352]';
 const instagramUserId = (channel: StudioChannel) => channel.platform === 'instagram' ? /^ig:(\d+)$/.exec(channel.id)?.[1] ?? null : null;
 /** Bluesky accounts outside bsky.social sign in on their own server, found from the handle. */
 const blueskyServerCopy: Record<Language, { summary: string; label: string; hint: string }> = {
@@ -390,7 +382,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
           const instagramHintId = enabled && platform === 'instagram' ? 'studio-instagram-requirement' : undefined;
           return <li key={platform} className={'group relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:px-5 ' + (enabled ? 'hover:bg-[#f6f8fe] focus-within:bg-[#f6f8fe]' : '')}>
             <span aria-hidden="true" className={markTile + (enabled ? ' motion-safe:transition-transform motion-safe:group-hover:scale-105' : '')}>
-              <StudioMark network={platform} />
+              <SocialPlatformIcon platform={name} size={22} />
             </span>
             <div className="min-w-0"><h3 className="!text-base font-semibold">{name}</h3>
               <p id={count ? undefined : instagramHintId} className="mt-0.5 text-xs leading-5 text-[#526078]">{status}</p>
@@ -402,7 +394,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
               className={'inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 ' + focus}>{pending.link}</a>
             : enabled && platform === 'facebook' && !count ? <button type="button" disabled={!!opening} onClick={() => connect(platform)}
               className={'inline-flex min-h-10 items-center gap-2 rounded-md bg-[#1877F2] px-3 text-sm font-semibold text-white after:absolute after:inset-0 hover:bg-[#166fe5] disabled:opacity-60 ' + focus}>
-              <SocialPlatformIcon platform="Facebook" size={18} color="#ffffff" />{opening === platform ? c.opening : continueWithFacebook[lang]}</button>
+              <FacebookButtonMark />{opening === platform ? c.opening : continueWithFacebook[lang]}</button>
             : enabled ? <button type="button" aria-describedby={instagramHintId} aria-label={count && !opening ? name + ', ' + action : action + ' ' + name} disabled={!!opening} onClick={() => connect(platform)}
               className={'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-[#214bbb] after:absolute after:inset-0 disabled:opacity-50 ' + focus}>
               {action}<Plus size={16} aria-hidden /></button> : <LockKeyhole size={16} aria-hidden className="mx-2 text-[#758095]" />}
@@ -448,7 +440,7 @@ export function ChannelsPanel({ lang, data, connect, opening, create, refresh, o
     {data.vimeo && (data.vimeo.canConnect || data.vimeo.accountIds.length > 0) && <section aria-labelledby="studio-vimeo" className="rounded-2xl bg-white p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className={markTile}><StudioMark network="vimeo" /></span>
+          <span aria-hidden="true" className={markTile}><SocialPlatformIcon platform="Vimeo" size={22} /></span>
           <h2 id="studio-vimeo" className="!text-xl font-semibold">Vimeo</h2>
         </div>
         {data.vimeo.canConnect && <button type="button" disabled={!!opening} onClick={() => connect('vimeo')}
