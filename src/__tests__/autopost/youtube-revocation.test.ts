@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { RuDataUnavailableError } from '@/lib/ru-data/store';
 import {
   REVOCATION_AUDIT_ACTION,
   REVOKED_CHANNEL_TITLE,
@@ -84,7 +85,7 @@ describe('checkGoogleGrants', () => {
 
     const summary = await checkGoogleGrants(db, client, { fetcher, now });
 
-    expect(summary).toEqual({ checked: 2, active: 1, revoked: 1, unknown: 0, channelsCleaned: 1 });
+    expect(summary).toEqual({ checked: 2, active: 1, revoked: 1, unknown: 0, channelsCleaned: 1, waiting: 0 });
     expect(writes.account).toEqual([{ where: { id: 'a1' }, data: { access_token: null, refresh_token: null, id_token: null, expires_at: null, scope: null } }]);
     expect(writes.channel).toEqual([{ where: { id: 'UCrevokedAAAAAAAAAAAAAAA' }, data: { title: REVOKED_CHANNEL_TITLE, thumbnail: null, subscribers: 0 } }]);
     expect(writes.autopost).toEqual([{ where: { channelId: 'UCrevokedAAAAAAAAAAAAAAA', connectionLostAt: null }, data: { connectionLostAt: now } }]);
@@ -117,13 +118,34 @@ describe('checkGoogleGrants', () => {
     expect(writes.account).toHaveLength(1);
   });
 
+  it('when ru_data does not answer for one person, the other revoked grants are still cleaned', async () => {
+    const { db, writes } = fakeDb(
+      [
+        { id: 'a1', userId: 'u1', provider: 'google', providerAccountId: 'UCrussiaAAAAAAAAAAAAAAAA', refresh_token: 'rt-1' },
+        { id: 'a2', userId: 'u2', provider: 'google', providerAccountId: 'UCelsewhereBBBBBBBBBBBBB', refresh_token: 'rt-2' },
+      ],
+      [
+        { id: 'UCrussiaAAAAAAAAAAAAAAAA', userId: 'u1', platform: 'YOUTUBE' },
+        { id: 'UCelsewhereBBBBBBBBBBBBB', userId: 'u2', platform: 'YOUTUBE' },
+      ],
+    );
+    const transaction = (db as unknown as { $transaction: ReturnType<typeof vi.fn> }).$transaction;
+    transaction.mockRejectedValueOnce(new RuDataUnavailableError('channel'));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 }));
+    const summary = await checkGoogleGrants(db, client, { fetcher, now });
+    expect(summary).toMatchObject({ checked: 2, revoked: 2, channelsCleaned: 1, waiting: 1 });
+    expect(writes.channel).toEqual([expect.objectContaining({ where: { id: 'UCelsewhereBBBBBBBBBBBBB' } })]);
+    transaction.mockRejectedValueOnce(new Error('main database is down'));
+    await expect(checkGoogleGrants(db, client, { fetcher, now })).rejects.toThrow('main database is down');
+  });
+
   it('writes nothing on a dry run or when Google is down', async () => {
     const rows: Row[] = [{ id: 'a1', userId: 'u1', provider: 'google', providerAccountId: 'UCxEEEEEEEEEEEEEEEEEEEEE', refresh_token: 'rt' }];
     const channels = [{ id: 'UCxEEEEEEEEEEEEEEEEEEEEE', userId: 'u1', platform: 'YOUTUBE' }];
 
     const dry = fakeDb(rows, channels);
     expect(await checkGoogleGrants(dry.db, client, { dryRun: true, fetcher: reply(400, { error: 'invalid_grant' }) }))
-      .toEqual({ checked: 1, active: 0, revoked: 1, unknown: 0, channelsCleaned: 1 });
+      .toEqual({ checked: 1, active: 0, revoked: 1, unknown: 0, channelsCleaned: 1, waiting: 0 });
     expect(dry.writes).toEqual({ account: [], channel: [], autopost: [], audit: [] });
 
     const down = fakeDb(rows, channels);

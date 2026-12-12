@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
+import { isRuDataUnavailable } from '@/lib/ru-data/store';
 
 /**
  * YouTube API Services Developer Policies: after a person removes access on Google's
@@ -161,6 +162,8 @@ export interface RevocationSummary {
   revoked: number;
   unknown: number;
   channelsCleaned: number;
+  /** Revoked, but not cleaned because ru_data did not answer: tried again the next night. */
+  waiting: number;
 }
 
 /** Checks every stored Google grant once. With dryRun nothing is written. */
@@ -174,16 +177,22 @@ export async function checkGoogleGrants(
     select: { id: true, userId: true, providerAccountId: true, refresh_token: true },
     orderBy: { id: 'asc' },
   });
-  const summary: RevocationSummary = { checked: 0, active: 0, revoked: 0, unknown: 0, channelsCleaned: 0 };
+  const summary: RevocationSummary = { checked: 0, active: 0, revoked: 0, unknown: 0, channelsCleaned: 0, waiting: 0 };
   for (const grant of grants) {
     if (!grant.refresh_token) continue;
     summary.checked += 1;
     const probe = await probeGoogleGrant(grant.refresh_token, client, options.fetcher);
     summary[probe.state] += 1;
     if (probe.state === 'revoked') {
-      summary.channelsCleaned += options.dryRun
-        ? (await channelsOfGrant(db, grant)).length
-        : await removeRevokedGrantData(db, grant, options.now);
+      try {
+        summary.channelsCleaned += options.dryRun
+          ? (await channelsOfGrant(db, grant)).length
+          : await removeRevokedGrantData(db, grant, options.now);
+      } catch (error) {
+        // One person from Russia waits for ru_data; the other revoked grants are cleaned tonight.
+        if (!isRuDataUnavailable(error)) throw error;
+        summary.waiting += 1;
+      }
     }
     if (options.pauseMs) await new Promise(resolve => setTimeout(resolve, options.pauseMs));
   }

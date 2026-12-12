@@ -25,6 +25,10 @@ async function main() {
     const verb = dryRun ? 'would clean' : 'cleaned';
     console.log(`[youtube-revocation] ${new Date().toISOString()} checked ${s.checked}, active ${s.active}, `
       + `revoked ${s.revoked} (${verb} ${s.channelsCleaned} channels), unknown ${s.unknown}${dryRun ? ', dry run' : ''}`);
+    if (s.waiting > 0) {
+      console.error(`[youtube-revocation] failed: ${s.waiting} revoked grants not cleaned, ru_data did not answer, retrying next night`);
+      process.exitCode = 1;
+    }
   } finally {
     await closeMainDatabase(prisma);
   }

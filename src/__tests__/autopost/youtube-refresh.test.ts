@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
+import { RuDataUnavailableError } from '@/lib/ru-data/store';
 import { REVOCATION_AUDIT_ACTION, REVOKED_CHANNEL_TITLE } from '@/lib/autopost/youtube-revocation';
 import { EXPIRED_AUDIT_ACTION, refreshStaleYouTubeChannels } from '@/lib/autopost/youtube-refresh';
 
@@ -136,6 +137,17 @@ describe('refreshStaleYouTubeChannels', () => {
       expect(summary).toMatchObject({ left: 1, refreshed: 0, scrubbed: 0, deleted: 0, overdue: 0 });
       expect(Object.values(writes).flat()).toEqual([]);
     }
+  });
+
+  it('when ru_data does not answer for one person, that row waits and the others are still done', async () => {
+    const { db, writes } = fakeDb([stale(OWN, { updatedAt: new Date(now.getTime() - 31 * day) }), stale(OTHER)], [account('a1', OWN), account('a2', OTHER)]);
+    const channel = (db as unknown as { channel: { update: ReturnType<typeof vi.fn> } }).channel;
+    channel.update.mockRejectedValueOnce(new RuDataUnavailableError('channel'));
+    const summary = await refreshStaleYouTubeChannels(db, client, { fetcher: google(active), now });
+    expect(summary).toMatchObject({ stale: 2, refreshed: 1, left: 1, overdue: 1 });
+    expect(writes.channelUpdate).toEqual([expect.objectContaining({ where: { id: OTHER } })]);
+    channel.update.mockRejectedValueOnce(new Error('main database is down'));
+    await expect(refreshStaleYouTubeChannels(db, client, { fetcher: google(active), now })).rejects.toThrow('main database is down');
   });
 
   it('counts rows past 30 days that could not be refreshed', async () => {

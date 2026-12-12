@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
+import { isRuDataUnavailable } from '@/lib/ru-data/store';
 import {
   REVOKED_CHANNEL_TITLE,
   grantOfChannel,
@@ -36,7 +37,7 @@ export interface RetentionSummary {
   scrubbed: number;
   deleted: number;
   alreadyClean: number;
-  /** Not refreshed because of a network, quota or server error: tried again the next night. */
+  /** Not refreshed because of a network, quota or server error, or ru_data not answering: tried again the next night. */
   left: number;
   /** Rows of `left` already past the 30-day limit. */
   overdue: number;
@@ -138,7 +139,7 @@ export async function refreshStaleYouTubeChannels(
     });
   };
 
-  for (const channel of channels) {
+  const handle = async (channel: StaleChannel) => {
     const { own, grant } = await grantOfChannel(db, channel);
     let revoked = false;
     if (grant?.refresh_token) {
@@ -151,7 +152,7 @@ export async function refreshStaleYouTubeChannels(
       if (probe.state === 'unknown' || (probe.state === 'active' && !probe.accessToken)) {
         summary.left += 1;
         if (channel.updatedAt < overdueBefore) summary.overdue += 1;
-        continue;
+        return;
       }
       if (probe.state === 'revoked') {
         revoked = true;
@@ -162,7 +163,7 @@ export async function refreshStaleYouTubeChannels(
         if (read.kind === 'error') {
           summary.left += 1;
           if (channel.updatedAt < overdueBefore) summary.overdue += 1;
-          continue;
+          return;
         }
         if (read.kind === 'ok') {
           summary.refreshed += 1;
@@ -172,10 +173,10 @@ export async function refreshStaleYouTubeChannels(
               data: { title: read.title, thumbnail: read.thumbnail, subscribers: read.subscribers },
             });
           }
-          continue;
+          return;
         }
         await scrub(channel, read.kind === 'gone' ? 'youtube_channel_not_found' : 'youtube_read_scope_missing');
-        continue;
+        return;
       }
     }
 
@@ -189,18 +190,31 @@ export async function refreshStaleYouTubeChannels(
           if (own) await tx.account.delete({ where: { id: own.id } });
         });
       }
-      continue;
+      return;
     }
     if (revoked) {
       // removeRevokedGrantData already replaced the data and wrote the audit row.
       summary.scrubbed += 1;
-      continue;
+      return;
     }
     if (isScrubbed(channel)) {
       summary.alreadyClean += 1;
-      continue;
+      return;
     }
     await scrub(channel, 'no_google_grant');
+  };
+
+  for (const channel of channels) {
+    const before = { ...summary };
+    try {
+      await handle(channel);
+    } catch (error) {
+      // ru_data did not answer for a person from Russia: their row waits for the next night, everybody else goes on.
+      if (!isRuDataUnavailable(error)) throw error;
+      Object.assign(summary, before);
+      summary.left += 1;
+      if (channel.updatedAt < overdueBefore) summary.overdue += 1;
+    }
   }
   return summary;
 }
