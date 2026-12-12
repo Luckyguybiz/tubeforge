@@ -3,7 +3,7 @@ import { landingCopy, type Plural } from './landing-copy';
 import { landingNetworks, type LandingNetwork, type NetworkItem, type NetworkState } from './landing-networks';
 import { isStudioLanguage, marketDemoPath, marketLang, productName, type MarketLocale } from './market-locales';
 
-export const appStoreUrl = 'https://apps.apple.com/app/apple-store/id6835879670?pt=127948612&ct=autopost_launch_website&mt=8';
+export { appStoreUrl } from './store-links';
 
 /** Fills {name} placeholders; an unknown name stays visible so a broken line is easy to spot. */
 export function fill(text: string, values: Record<string, string | number>) {

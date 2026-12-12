@@ -72,7 +72,7 @@ export const NEW_BLOG_POSTS: BlogPost[] = [
 <p>CapCut has become the default editor for short-form content. It offers an intuitive drag-and-drop interface, automatic captions, trendy effects, and seamless export for YouTube Shorts, TikTok, and Reels. The desktop version now supports longer projects as well, making it a viable option for creators who want simplicity.</p>
 
 <h3>TubeForge AI Tools for Post-Production</h3>
-<p>While TubeForge is not a traditional timeline editor, its AI tools handle several post-production tasks that would otherwise require manual editing. The <a href="/tools/subtitle-editor" style="color: #3a7bfd">Subtitle Editor</a> generates accurate captions in over 50 languages. The <a href="/tools/auto-clip" style="color: #3a7bfd">Auto Clip</a> feature identifies the most engaging segments of a long video and clips them into Shorts-ready format. And the <a href="/tools/speech-enhancer" style="color: #3a7bfd">Speech Enhancer</a> cleans up audio by removing background noise and normalizing volume levels, all without leaving the browser.</p>
+<p>While TubeForge is not a traditional timeline editor, its AI tools handle several post-production tasks that would otherwise require manual editing. The <a href="/tools/subtitle-editor" style="color: #3a7bfd">Subtitle Editor</a> generates accurate captions in over 50 languages. The <a href="/tools/autoclip" style="color: #3a7bfd">Auto Clip</a> feature identifies the most engaging segments of a long video and clips them into Shorts-ready format. And the <a href="/tools/speech-enhancer" style="color: #3a7bfd">Speech Enhancer</a> cleans up audio by removing background noise and normalizing volume levels, all without leaving the browser.</p>
 
 <h2>Scheduling and Content Planning</h2>
 <p>Consistency is one of the strongest predictors of YouTube success. Scheduling tools help you maintain a regular upload cadence and plan your content calendar ahead of time.</p>
@@ -81,7 +81,7 @@ export const NEW_BLOG_POSTS: BlogPost[] = [
 <p>YouTube Studio itself supports scheduled publishing. When uploading a video, select "Schedule" instead of "Publish" and choose your date and time. This is the simplest option and it is completely free. However, it lacks the broader planning view that dedicated tools offer.</p>
 
 <h3>TubeForge Content Planner</h3>
-<p>The <a href="/content-planner" style="color: #3a7bfd">TubeForge Content Planner</a> combines an editorial calendar with AI-powered topic suggestions based on trending searches in your niche. You can map out weeks of content in advance, assign production status to each video, and track progress from ideation through publishing. The AI can also identify content gaps, topics your competitors cover that you have not addressed yet.</p>
+<p>The <a href="/tools/content-planner" style="color: #3a7bfd">TubeForge Content Planner</a> combines an editorial calendar with AI-powered topic suggestions based on trending searches in your niche. You can map out weeks of content in advance, assign production status to each video, and track progress from ideation through publishing. The AI can also identify content gaps, topics your competitors cover that you have not addressed yet.</p>
 
 <h3>Notion and Trello</h3>
 <p>For creators who prefer a general-purpose project management approach, Notion and Trello both offer generous free plans. Many YouTubers use Kanban boards with columns like "Ideas," "Scripting," "Filming," "Editing," and "Published" to visualize their pipeline. These tools are flexible but require manual setup and do not offer YouTube-specific intelligence.</p>
@@ -561,7 +561,7 @@ export const NEW_BLOG_POSTS: BlogPost[] = [
 </ul>
 
 <h3>Plan Your First 20 Videos</h3>
-<p>Do not start filming until you have at least 20 video ideas mapped out. This prevents the common pattern of running out of ideas after five uploads and abandoning the channel. Use the <a href="/content-planner" style="color: #3a7bfd">TubeForge Content Planner</a> to organize your ideas, research keywords for each topic, and establish a publishing calendar. A strong first batch of content should include:</p>
+<p>Do not start filming until you have at least 20 video ideas mapped out. This prevents the common pattern of running out of ideas after five uploads and abandoning the channel. Use the <a href="/tools/content-planner" style="color: #3a7bfd">TubeForge Content Planner</a> to organize your ideas, research keywords for each topic, and establish a publishing calendar. A strong first batch of content should include:</p>
 <ul>
 <li><strong>5-7 "search" videos:</strong> Content targeting specific keywords people are actively searching for (how-to, tutorials, reviews)</li>
 <li><strong>3-5 "browse" videos:</strong> Content designed to be recommended to viewers browsing their home page (opinion pieces, stories, commentary)</li>
@@ -599,7 +599,7 @@ export const NEW_BLOG_POSTS: BlogPost[] = [
 <h3>Leverage YouTube Shorts</h3>
 <p>YouTube Shorts is the fastest way to gain subscribers in 2026, as we explain in our <a href="/blog/youtube-shorts-algorithm-explained" style="color: #3a7bfd">Shorts algorithm breakdown</a>. A single viral Short can bring thousands of new subscribers overnight. The strategy is simple:</p>
 <ul>
-<li><strong>Repurpose highlights:</strong> Take the most interesting 30-45 seconds from your long-form videos and reformat them as Shorts. Use <a href="/tools/auto-clip" style="color: #3a7bfd">TubeForge Auto Clip</a> to identify the best segments automatically.</li>
+<li><strong>Repurpose highlights:</strong> Take the most interesting 30-45 seconds from your long-form videos and reformat them as Shorts. Use <a href="/tools/autoclip" style="color: #3a7bfd">TubeForge Auto Clip</a> to identify the best segments automatically.</li>
 <li><strong>Hook immediately:</strong> The first second of a Short determines whether viewers keep watching or swipe away</li>
 <li><strong>Publish frequently:</strong> Shorts have a lower production cost. Aim for 3-5 Shorts per week in addition to your regular uploads</li>
 <li><strong>Cross-promote:</strong> End each Short with a verbal or visual prompt to watch the full video on your channel</li>
@@ -665,7 +665,7 @@ export const NEW_BLOG_POSTS: BlogPost[] = [
 <h3>Your Action Plan</h3>
 <p>Here is a summary of the key actions, organized by priority:</p>
 <ul>
-<li><strong>This week:</strong> Define your niche, set up your channel branding, and plan your first 20 videos using the <a href="/content-planner" style="color: #3a7bfd">TubeForge Content Planner</a></li>
+<li><strong>This week:</strong> Define your niche, set up your channel branding, and plan your first 20 videos using the <a href="/tools/content-planner" style="color: #3a7bfd">TubeForge Content Planner</a></li>
 <li><strong>This month:</strong> Publish your first 4 videos with optimized titles, descriptions, and thumbnails. Start publishing Shorts.</li>
 <li><strong>Months 2-5:</strong> Maintain a consistent 1-2 video per week schedule. Optimize every upload with the <a href="/metadata" style="color: #3a7bfd">TubeForge Metadata Optimizer</a>. Publish 3-5 Shorts weekly.</li>
 <li><strong>Months 5-8:</strong> Analyze top performers and create more of what works. Begin collaborating. Build your community.</li>

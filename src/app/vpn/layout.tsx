@@ -10,7 +10,7 @@ export const metadata: Metadata = {
       'Personal WireGuard VPN. Fast YouTube access. European servers, WireGuard encryption, works on all devices.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge VPN' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge VPN' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/vpn',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'VPN for YouTube — TubeForge',
     description: 'Personal WireGuard VPN. Fast and secure YouTube access.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
   keywords: [
     'VPN',

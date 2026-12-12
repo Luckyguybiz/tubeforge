@@ -141,7 +141,7 @@ const ORIGINAL_POSTS: BlogPost[] = [
 <p>The Shorts title is mini-SEO. Include your keyword in the first 40 characters. Add 3-5 relevant hashtags: #Shorts is mandatory, plus topic-specific hashtags for your niche. Use the <a href="/free-tools/title-generator" style="color: #3a7bfd">TubeForge Title Generator</a> to brainstorm click-worthy titles.</p>
 
 <h2>7. Repurpose Long-Form Content</h2>
-<p>Already have long videos? Turn the best moments into Shorts! Use <a href="/tools/auto-clip" style="color: #3a7bfd">TubeForge Auto Clip</a> — AI automatically finds the most engaging segments and clips them into Shorts format.</p>
+<p>Already have long videos? Turn the best moments into Shorts! Use <a href="/tools/autoclip" style="color: #3a7bfd">TubeForge Auto Clip</a> — AI automatically finds the most engaging segments and clips them into Shorts format.</p>
 
 <h2>8. Publish at Peak Times</h2>
 <p>Best times to publish Shorts:</p>

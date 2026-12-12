@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     siteName: 'TubeForge',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge Community Gallery' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge Community Gallery' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/gallery',
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Community Gallery — TubeForge',
     description: 'Explore YouTube content created with TubeForge AI tools. Filter by category and get inspired.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
   robots: {
     index: true,

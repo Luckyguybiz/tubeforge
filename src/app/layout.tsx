@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     locale: 'en_US',
     images: [
       {
-        url: '/api/og',
+        url: '/autopost/og.png',
         width: 1200,
         height: 630,
         alt: 'Auto Post Scheduler',
@@ -49,17 +49,18 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Auto Post Scheduler',
     description: 'Plan video releases and prepare publishing materials in TubeForge.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
   manifest: '/manifest.json',
   appleWebApp: { capable: true, title: 'TubeForge', statusBarStyle: 'black-translucent' },
   icons: {
     icon: [
-      { url: '/favicon.ico?v=4', sizes: '32x32' },
-      { url: '/favicon.svg?v=4', type: 'image/svg+xml' },
+      { url: '/favicon.ico?v=5', sizes: '16x16 32x32 48x48' },
+      { url: '/favicon-32x32.png?v=5', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-192x192.png?v=5', type: 'image/png', sizes: '192x192' },
     ],
-    shortcut: '/favicon.svg?v=4',
-    apple: '/apple-touch-icon.png?v=4',
+    shortcut: '/favicon.ico?v=5',
+    apple: { url: '/apple-touch-icon.png?v=5', sizes: '180x180' },
   },
 };
 

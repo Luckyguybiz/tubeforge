@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/tools/revenue-calculator",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "Creator Revenue Calculator" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "Creator Revenue Calculator" }],
   },
   alternates: { canonical: "https://tubeforge.co/tools/revenue-calculator" },
   twitter: {
     card: "summary_large_image",
     title: "Creator Revenue Calculator",
     description: "Estimate creator ad earnings. Calculate daily, monthly, and yearly revenue based on views and CPM. Free tool.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

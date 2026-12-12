@@ -7,6 +7,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { RATE_LIMIT_ERROR, getPlanLimits } from '@/lib/constants';
 import { stripTags } from '@/lib/sanitize';
 import { removePeerFromServer } from '@/lib/wireguard';
+import { aiUsageThisMonth } from '@/lib/ai-usage';
 
 function getStripe() {
   return new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: '2026-02-25.clover' as Stripe.LatestApiVersion });
@@ -31,6 +32,7 @@ export const userRouter = router({
           plan: true,
           role: true,
           aiUsage: true,
+          aiResetAt: true,
           onboardingDone: true,
           createdAt: true,
           channels: {
@@ -50,7 +52,8 @@ export const userRouter = router({
     // ChannelsTab in /settings uses this to decide between refetch (already
     // consented) vs re-signIn (needs full consent flow).
     const hasYouTubeScopes = !!googleAccount?.scope?.includes("youtube.upload");
-    return { ...user, hasYouTubeScopes };
+    const { aiResetAt, ...profile } = user;
+    return { ...profile, aiUsage: aiUsageThisMonth(user.aiUsage, aiResetAt), hasYouTubeScopes };
   }),
 
 

@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/tools/thumbnail-size-guide",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "Video Thumbnail Size Guide 2026" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "Video Thumbnail Size Guide 2026" }],
   },
   alternates: { canonical: "https://tubeforge.co/tools/thumbnail-size-guide" },
   twitter: {
     card: "summary_large_image",
     title: "Video Thumbnail Size Guide 2026",
     description: "video thumbnail: 1280x720px, 16:9, max 2MB. Free checker tool to preview your thumbnail in YouTube layouts.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

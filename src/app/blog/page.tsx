@@ -12,14 +12,14 @@ export const metadata: Metadata = {
       "Articles and guides for YouTube creators: channel growth, viral Shorts, AI tools, monetization, and reviews.",
     type: "website",
     locale: "en_US",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "TubeForge Blog" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "TubeForge Blog" }],
   },
   alternates: { canonical: "https://tubeforge.co/blog" },
   twitter: {
     card: "summary_large_image",
     title: "TubeForge Blog — YouTube Tips & Video Marketing",
     description: "Guides, tips, and tools for YouTube creators.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
   keywords: [
     "YouTube blog",

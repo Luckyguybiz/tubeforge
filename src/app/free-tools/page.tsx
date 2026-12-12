@@ -17,14 +17,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/free-tools",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "Free YouTube Tools by TubeForge" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "Free YouTube Tools by TubeForge" }],
   },
   alternates: { canonical: "https://tubeforge.co/free-tools" },
   twitter: {
     card: "summary_large_image",
     title: "Free YouTube Tools — Title Generator, SEO, Analytics",
     description: "9 free AI tools for YouTube creators. Generate titles, descriptions, tags, scripts, channel names, video ideas, and more.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

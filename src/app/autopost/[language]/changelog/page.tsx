@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ChangelogPage({ params }: Props) {
   const lang = language((await params).language);
   const [c, labels] = [statusCopy[lang], await landingMessages(lang)];
-  return <HelpShell lang={lang} languageLabel={labels.language} supportLabel={labels.support} pathFor={code => changelogPath(code)}>
+  return <HelpShell lang={lang} languageLabel={labels.language} supportLabel={labels.support} deleteLabel={labels.delete} pathFor={code => changelogPath(code)}>
     <article className="mx-auto my-8 max-w-4xl rounded-3xl bg-white px-5 py-8 sm:px-12 sm:py-12">
       <h1 className="break-words !text-4xl font-semibold tracking-tight sm:!text-5xl">{c.changelogTitle}</h1>
       <p className="mt-4 max-w-[62ch] text-lg leading-relaxed text-[#334866]">{c.changelogLead}</p>

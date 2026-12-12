@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: 'Read the TubeForge Terms of Service before using the platform.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge Terms of Service' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge Terms of Service' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/terms',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Terms of Service — TubeForge',
     description: 'Read the TubeForge Terms of Service.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

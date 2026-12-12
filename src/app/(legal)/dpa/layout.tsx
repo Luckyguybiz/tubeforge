@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: 'TubeForge DPA: data processing terms, GDPR compliance, and data protection measures.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge DPA' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge DPA' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/dpa',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Data Processing Agreement — TubeForge',
     description: 'TubeForge DPA: data processing terms and GDPR compliance.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 
