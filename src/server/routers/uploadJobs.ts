@@ -30,6 +30,8 @@ export const uploadJobsRouter = router({
         thumbnailUrl: z.string().url().max(2048).optional(),
         privacyStatus: z.enum(['public', 'unlisted', 'private']).default('private'),
         scheduledAt: z.string().datetime().optional(),
+        /** YouTube API Services Terms 9.1(iv): the person's "made for kids" choice, sent as selfDeclaredMadeForKids. */
+        madeForKids: z.boolean().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -61,6 +63,7 @@ export const uploadJobsRouter = router({
           scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null,
           source: 'WEB_UI',
           status: 'QUEUED',
+          ...(typeof input.madeForKids === 'boolean' ? { metadata: { madeForKids: input.madeForKids } } : {}),
         },
         select: { id: true, status: true, scheduledAt: true, createdAt: true },
       });

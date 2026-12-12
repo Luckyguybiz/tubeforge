@@ -207,7 +207,8 @@ export async function advanceMastodonInstanceDelivery(state: Delivery, job: Inst
   let status: z.infer<typeof Status>;
   try {
     const answer = await withRenewal(token => mastodonCall(access.host, '/api/v1/statuses', '/api/v1/statuses', token, {
-      body: JSON.stringify({ status: text, media_ids: [state.providerId], visibility: 'public' }),
+      // status is optional with media: a post without a title and description is the video alone.
+      body: JSON.stringify({ ...(text ? { status: text } : {}), media_ids: [state.providerId], visibility: 'public' }),
       type: 'application/json', key: 'autopost-' + job.id,
     }));
     status = Status.parse(answer.body);

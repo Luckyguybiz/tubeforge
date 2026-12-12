@@ -16,7 +16,7 @@ export class ThreadsVideo {
   }
 
   async prepare(videoUrl:string,caption:string) {
-    return receipt.parse(await this.request('me/threads',{media_type:'VIDEO',video_url:videoUrl,text:caption},'POST')).id;
+    return receipt.parse(await this.request('me/threads',{media_type:'VIDEO',video_url:videoUrl,...(caption ? {text:caption} : {})},'POST')).id;
   }
 
   async permalink(postId:string) {

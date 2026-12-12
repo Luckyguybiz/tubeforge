@@ -10,7 +10,7 @@ export const metadata: Metadata = {
       'Stay up to date with TubeForge releases: AI video generation, tools, analytics, and more.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge Changelog' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge Changelog' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/changelog',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Changelog — TubeForge',
     description: 'Latest TubeForge updates: new features, bug fixes, and improvements.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

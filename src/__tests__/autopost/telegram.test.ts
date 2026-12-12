@@ -33,6 +33,9 @@ describe('Telegram login', () => {
     expect(url.origin).toBe('https://oauth.telegram.org');
     expect(url.searchParams.get('bot_id')).toBe('123456');
     expect(url.searchParams.get('origin')).toBe('https://tubeforge.co');
+    // Telegram Bot Developer ToS 4.3: the bot never writes to the person, so the sign-in does not ask for that right.
+    expect(url.searchParams.has('request_access')).toBe(false);
+    expect([...url.searchParams.keys()].sort()).toEqual(['bot_id', 'origin', 'return_to']);
   });
 });
 

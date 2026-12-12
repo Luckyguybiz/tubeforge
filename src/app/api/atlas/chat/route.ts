@@ -54,7 +54,16 @@ const MAX_ITERATIONS = 8;
 const HISTORY_LIMIT = 20;
 const MAX_TOKENS_PER_TURN = 1500;
 
+/**
+ * Atlas has no screen yet, and its tool answers (YouTube channel data) would go to Anthropic and stay in
+ * AtlasMessage. The route stays closed unless ATLAS_CHAT_ENABLED=1 is set on the server.
+ */
+function atlasChatEnabled(): boolean {
+  return process.env.ATLAS_CHAT_ENABLED === '1';
+}
+
 export async function POST(req: Request) {
+  if (!atlasChatEnabled()) return new NextResponse('Not found', { status: 404 });
   const session = await auth();
   if (!session?.user?.id) {
     return jsonError(401, 'UNAUTHORIZED', 'Sign in to chat with Atlas.');

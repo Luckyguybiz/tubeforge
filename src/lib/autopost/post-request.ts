@@ -14,7 +14,7 @@ const log = createLogger('autopost-posts');
 const PostFields = {
   madeForKids: z.boolean().optional(),
   tikTokOptions: TikTokSettings.optional(),
-  /** Pinterest: the board the Pin goes to; without it the first public board. */
+  /** Pinterest: the board the Pin goes to, chosen by the person; a Pinterest post without it is refused (pinterest_board_required). */
   pinterestBoardId: z.string().regex(/^\d{1,30}$/).optional(),
   channelId: z.string().min(1).max(100),
   description: z.string().max(6000).optional(),
@@ -38,7 +38,7 @@ const Batch = z.object({
   fileId: FileId,
   posts: z.array(z.object({
     ...PostFields,
-    // An empty title is refused per post (title_empty), as on the single route.
+    // An empty title is refused per post for YouTube (title_empty), as on the single route; other networks take posts without one.
     title: z.string().max(200).default(''),
     publishAt: PublishAt.default('auto'),
   })).min(1, 'Add at least one post').max(MAX_BATCH_POSTS, `At most ${MAX_BATCH_POSTS} posts in one call`),

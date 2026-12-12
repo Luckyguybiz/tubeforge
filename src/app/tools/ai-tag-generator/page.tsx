@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/tools/ai-tag-generator",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "AI Tag & Hashtag Generator" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "AI Tag & Hashtag Generator" }],
   },
   alternates: { canonical: "https://tubeforge.co/tools/ai-tag-generator" },
   twitter: {
     card: "summary_large_image",
     title: "AI Tag & Hashtag Generator",
     description: "Generate 25+ relevant YouTube tags and hashtags for any video topic. Free AI tool, no signup required.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

@@ -292,6 +292,7 @@ export function PublishPage() {
         thumbnailUrl: thumbnailUrl.trim() || undefined,
         privacyStatus: privacy,
         scheduledAt: publishAt,
+        madeForKids,
       });
 
       // Job is queued; worker will fetch + PUT to YouTube within ~60s.
@@ -337,6 +338,7 @@ export function PublishPage() {
     videoUrl,
     thumbnailUrl,
     privacy,
+    madeForKids,
     t,
   ]);
 
@@ -786,19 +788,24 @@ export function PublishPage() {
             </label>
           </SectionCard>
 
-          {/* ToS §9.1 — user-attested compliance certification */}
+          {/* YouTube API Services Terms 9.1(i): the upload notice, confirmed for every video */}
           <label className="flex items-start gap-2 text-[13px] text-muted-foreground leading-relaxed mb-3 px-1">
             <input
               type="checkbox"
               checked={agreedToTerms}
               onChange={(e) => setAgreedToTerms(e.target.checked)}
               className="mt-0.5 h-4 w-4 shrink-0 rounded border-border bg-muted accent-brand-500"
-              aria-label="Certify content complies with YouTube Terms of Service"
             />
             <span>
-              By clicking Publish, I certify that this video complies with the{" "}
-              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-brand-500 underline">YouTube Terms of Service</a>
-              {" "}and Community Guidelines.
+              {tx(t, "publish.terms.lead", "By publishing, I agree to the")}{" "}
+              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="text-brand-500 underline">
+                {tx(t, "publish.terms.tos", "YouTube Terms of Service")}
+              </a>
+              {tx(t, "publish.terms.including", ", including the")}{" "}
+              <a href="https://www.youtube.com/howyoutubeworks/policies/community-guidelines/" target="_blank" rel="noopener noreferrer" className="text-brand-500 underline">
+                {tx(t, "publish.terms.guidelines", "YouTube Community Guidelines")}
+              </a>
+              {tx(t, "publish.terms.rest", ", and confirm that this video does not violate other people's copyright or privacy rights.")}
             </span>
           </label>
 

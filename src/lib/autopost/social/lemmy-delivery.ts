@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { db } from '@/server/db';
 import { SocialApiError } from './api';
+import { postHeadline } from './caption';
 import { openNetworkEnabled } from './config';
 import type { Delivery } from './delivery';
 import { InstanceHttpError, withInstanceBudget } from './instance-net';
@@ -86,7 +87,9 @@ export async function advanceLemmyDelivery(state: Delivery, job: InstanceJob, sa
   if (!parts || Number(parts[1]) !== grant.personId || parts[2] !== grant.host || Number(parts[3]) !== grant.communityId) {
     throw new SocialApiError('auth');
   }
-  const text = lemmyText(job.title, job.description);
+  // Without a title, the first line of the description is the post title.
+  const headline = postHeadline(job.title, job.description);
+  const text = lemmyText(headline.title, headline.description);
   if (Array.from(text.name).length < 3) throw new SocialApiError('rejected', false, false, 'title_short');
   const assertCurrent = async () => {
     if (!openNetworkEnabled('lemmy', job.userId) || !await db.account.findFirst({ where, select: { id: true } })) throw new SocialApiError('auth');

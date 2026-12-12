@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/free-tools/script-generator",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "Free AI Script Generator" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "Free AI Script Generator" }],
   },
   alternates: { canonical: "https://tubeforge.co/free-tools/script-generator" },
   twitter: {
     card: "summary_large_image",
     title: "Free AI Script Generator",
     description: "Generate full YouTube video scripts with AI. Hook, body, CTA, and outro in seconds. Free tool, no signup.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

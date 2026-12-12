@@ -13,14 +13,14 @@ export const metadata: Metadata = {
     description: "Learn about TubeForge, the AI-powered platform helping YouTube creators produce professional content.",
     type: "website",
     locale: "en_US",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "About TubeForge" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "About TubeForge" }],
   },
   alternates: { canonical: "https://tubeforge.co/about" },
   twitter: {
     card: "summary_large_image",
     title: "About — TubeForge",
     description: "Learn about TubeForge, the AI-powered platform for YouTube creators.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

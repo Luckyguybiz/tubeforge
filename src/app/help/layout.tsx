@@ -10,7 +10,7 @@ export const metadata: Metadata = {
       'Find answers about TubeForge: subscriptions, editor, AI tools, and troubleshooting.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge Help Center' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge Help Center' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/help',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Help Center — TubeForge',
     description: 'Find answers about TubeForge: subscriptions, editor, AI tools, and troubleshooting.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

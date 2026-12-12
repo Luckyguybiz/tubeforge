@@ -1,9 +1,10 @@
 import { db } from '@/server/db';
 
-/** Audit actions written by the Instagram and Threads data deletion callbacks (read only here). */
+/** Audit actions written by the Instagram, Threads and Facebook data deletion callbacks (read only here). */
 const DELETION_ACTIONS = {
   'autopost.instagram.data_deletion': 'instagram',
   'autopost.threads.data_deletion': 'threads',
+  'autopost.facebook.data_deletion': 'facebook',
 } as const;
 type DeletionAction = keyof typeof DELETION_ACTIONS;
 
@@ -21,8 +22,8 @@ const isDeletionAction = (action: string): action is DeletionAction => Object.ha
 
 /**
  * Finds the data deletion request that a confirmation code belongs to. The callbacks finish the deletion
- * in the same transaction that records the code, so a found code is a completed request. Each owner of the
- * connection gets one row with the same code and the same counts of removed grants and cleaned channels.
+ * in the same transaction that records the code, so a found code is a completed request. Each owner and channel
+ * of the request gets one row with the same code and the same counts of removed grants and cleaned channels.
  */
 export async function metaDeletionStatus(code: string): Promise<MetaDeletionStatus> {
   if (!CONFIRMATION_CODE.test(code)) return { state: 'not_found' };

@@ -53,3 +53,29 @@ it('excludes secret boards and stops before dispatch when secret posting was not
  await expect(limited.createPin('12',selected,'Demo','')).rejects.toThrow('access');
  expect(req).toHaveBeenCalledTimes(1);
 });
+
+// Apps created after 14 September 2026 get 403 PINNER_DATA_ACCESS_DENIED when they read a board of an account that is
+// not a business account. The board the person chose is used as is; the pin request itself is the final answer.
+it('pins to the chosen board when Pinterest refuses to read boards of a personal account',async()=>{
+  const req=vi.fn().mockResolvedValueOnce(Response.json({media_id:'12',media_type:'video',status:'succeeded'}))
+    .mockResolvedValueOnce(Response.json({code:2,message:'PINNER_DATA_ACCESS_DENIED'},{status:403}))
+    .mockResolvedValueOnce(Response.json({id:'44',board_id:'21'}));
+  vi.stubGlobal('fetch',req);
+  const before=vi.fn(async()=>undefined);
+  expect(await api.createPinWhenReady('12',selected,'Clip','Caption',before)).toBe('44');
+  expect(before).toHaveBeenCalledTimes(1);
+  expect(req.mock.calls[1][0]).toBe('https://api.pinterest.com/v5/boards/21');
+  expect(JSON.parse(req.mock.calls[2][1].body)).toMatchObject({board_id:'21',title:'Clip',description:'Caption'});
+});
+it('treats only a refused board read as unreadable: a missing board still stops the pin',async()=>{
+  const req=vi.fn().mockResolvedValueOnce(new Response(null,{status:403}));
+  vi.stubGlobal('fetch',req);
+  await expect(api.checkBoard(selected)).resolves.toBe('unreadable');
+  req.mockResolvedValueOnce(Response.json(selected));
+  await expect(api.checkBoard(selected)).resolves.toBe('confirmed');
+  req.mockResolvedValueOnce(new Response(null,{status:404}));
+  await expect(api.checkBoard(selected)).rejects.toMatchObject({status:404});
+  req.mockResolvedValueOnce(Response.json({media_id:'12',media_type:'video',status:'succeeded'})).mockResolvedValueOnce(new Response(null,{status:404}));
+  await expect(api.createPinWhenReady('12',selected,'Clip','')).rejects.toMatchObject({status:404});
+  expect(req.mock.calls.every(([,options])=>options.method==='GET')).toBe(true);
+});

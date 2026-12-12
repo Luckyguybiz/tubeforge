@@ -362,14 +362,14 @@ export const youtubeRouter = router({
         ctx.db.channel.delete({ where: { id: input.channelId } }),
       ]);
 
-      // 5. BUG #4 fix: AuditLog entry for compliance trail (III.E.4.7 + general security hygiene)
+      // 5. BUG #4 fix: AuditLog entry for compliance trail (III.E.4.7 + general security hygiene).
+      // Audit rows are kept a year: only the channel id, never the channel name from YouTube (III.E.4).
       await ctx.db.auditLog.create({
         data: {
           userId: ctx.session.user.id,
           action: 'channel.disconnected',
           target: input.channelId,
           metadata: {
-            channelTitle: channel.title,
             revokedAtGoogle,
             wasOnlyChannel: channelCount === 1,
           },

@@ -8,11 +8,12 @@ import { stat } from 'node:fs/promises';
 import { db } from '@/server/db';
 import { localPathFromUrl } from '../media';
 import { SocialApiError } from './api';
+import { postHeadline } from './caption';
 import { vkConfig } from './config';
 import type { Delivery } from './delivery';
 import { openToken, sealToken } from './security';
 import { refreshVkToken, revokeVkToken, VkIdError } from './vk-oauth';
-import { VK_VIDEO_TYPES, VkApiError, vkDeleteVideo, vkSaveVideo, vkTextProblem, vkUploadUrlAllowed, vkUploadVideo,
+import { VK_TITLE_LIMIT, VK_VIDEO_TYPES, VkApiError, vkDeleteVideo, vkSaveVideo, vkTextProblem, vkUploadUrlAllowed, vkUploadVideo,
   vkVideoUrl } from './vk-video';
 
 export const VK_PROVIDER = 'autopost_vk';
@@ -123,6 +124,11 @@ async function localVideo(videoUrl: string) {
   return { filename: 'video.' + (VK_VIDEO_TYPES[ext] ? ext : 'mp4'), blob: await openAsBlob(path, { type }) };
 }
 
+/** The video name and description: without a title, the first line of the description (at most 128 characters) names it. */
+export function vkVideoText(job: { title: string; description: string | null }) {
+  return postHeadline(job.title, job.description, VK_TITLE_LIMIT);
+}
+
 export async function advanceVkDelivery(state: Delivery, job: VkJob, save: (state: Delivery) => Promise<void>): Promise<Delivery> {
   const persist = async (patch: Partial<Delivery>) => { state = { ...state, ...patch }; await save(state); return state; };
   if (state.stage === 'published') return state;
@@ -137,7 +143,7 @@ export async function advanceVkDelivery(state: Delivery, job: VkJob, save: (stat
   let saved: Awaited<ReturnType<typeof vkSaveVideo>>;
   for (let attempt = 0; ; attempt++) {
     try {
-      saved = await vkSaveVideo(access.token, { title: job.title.trim(), description: job.description?.trim() || null });
+      saved = await vkSaveVideo(access.token, vkVideoText(job));
       break;
     } catch (error) {
       const known = vkError(error);

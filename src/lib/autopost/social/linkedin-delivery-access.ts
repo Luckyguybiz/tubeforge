@@ -1,10 +1,13 @@
 import { db } from '@/server/db';
 import { SocialApiError } from './api';
 import { studioGrantConfig } from './config';
-import { linkedInMemberProfile } from './linkedin-oauth';
 import { LinkedInMemberVideo } from './linkedin-video';
 import { openToken } from './security';
 
+/**
+ * LinkedIn API Terms 4.3: delivery runs in the background, so it uses only the stored grant and never asks LinkedIn for the
+ * member profile; the member name shown in the studio is the one saved when the account was connected.
+ */
 export async function linkedInDeliveryAccess(userId: string, accountId: string) {
   const config = studioGrantConfig('linkedin',userId);
   if (!config) throw new SocialApiError('auth');
@@ -16,11 +19,6 @@ export async function linkedInDeliveryAccess(userId: string, accountId: string) 
   const token = openToken(row.access_token,userId+':linkedin:'+accountId+':access');
   return {
     grantId:row.id,
-    async memberName() {
-      const profile = await linkedInMemberProfile(token);
-      if ('urn:li:person:' + profile.sub !== accountId) throw new SocialApiError('auth');
-      return profile.name;
-    },
     client:new LinkedInMemberVideo(token,accountId),
     async assertCurrent() {
       if (!studioGrantConfig('linkedin',userId) || !await db.account.findFirst({

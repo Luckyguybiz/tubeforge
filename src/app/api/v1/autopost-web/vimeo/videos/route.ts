@@ -7,6 +7,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { requireBrowserUser } from '@/lib/autopost/browser-auth';
 import { fail, ok, readBody } from '@/lib/autopost/http';
 import { findVideo, isFileId, localPathFromUrl, mediaUrl } from '@/lib/autopost/media';
+import { postHeadline } from '@/lib/autopost/social/caption';
 import { studioGrantConfig } from '@/lib/autopost/social/config';
 import { vimeoCanUpload } from '@/lib/autopost/social/vimeo-oauth';
 import {
@@ -16,7 +17,8 @@ import { openToken, sealToken } from '@/lib/autopost/social/security';
 
 const accountId = z.string().regex(/^vimeo:\d{1,90}$/);
 const settings = z.object({
-  title: z.string().trim().min(1).max(VIMEO_TITLE_MAX),
+  // The studio does not prefill a title: without one, the first line of the description names the video.
+  title: z.string().trim().max(VIMEO_TITLE_MAX),
   description: z.string().max(VIMEO_DESCRIPTION_MAX),
   privacy: z.enum(vimeoPrivacies),
 });
@@ -71,7 +73,8 @@ export async function POST(req: Request) {
   const client = new VimeoVideo(openToken(grant.access_token, context + ':access'));
   let draft;
   try {
-    draft = await client.create({ size: data.size, name: data.title, description: data.description, privacy: data.privacy });
+    const text = postHeadline(data.title, data.description, VIMEO_TITLE_MAX);
+    draft = await client.create({ size: data.size, name: text.title, description: text.description ?? '', privacy: data.privacy });
   } catch (error) {
     // Vimeo refused the request, so no video exists: hand the ticket back for a later retry.
     if (error instanceof VimeoApiError) {

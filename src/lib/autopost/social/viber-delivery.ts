@@ -125,8 +125,12 @@ export async function advanceViberDelivery(state: Delivery, job: ViberJob, save:
     }
   }
 
-  // The video is out; only the caption remains.
+  // The video is out; only the caption remains. Without a title and description there is no text message to send.
   const from = state.target || stored.from;
+  if (!caption) {
+    const videoToken = state.providerId && state.providerId !== 'sent' ? state.providerId : null;
+    return persist({ stage: 'published', remoteId: videoToken, externalUrl: null });
+  }
   await persist({ stage: 'publishing' });
   try {
     const sent = await postToViber(stored.token, from, { type: 'text', text: caption }, fetcher);

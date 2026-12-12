@@ -5,6 +5,11 @@ import { securityHeaders } from './src/lib/security-headers';
 const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
   reactStrictMode: true,
+  // Pages rebuilt every 300 s (the Auto Post landings and help guides) used to send
+  // `stale-while-revalidate=31535700`. Browsers honour that window, so a returning visitor saw the copy from their
+  // previous visit (weeks-old APK links and network texts) before a background refresh. Since there is no CDN in
+  // front of the site, the window only has to cover a refresh: 60 s.
+  expireTime: 360,
   // One-off release workers do not reuse the on-disk webpack cache.
   ...(process.env.TUBEFORGE_WEBPACK_NO_CACHE === '1' && {
     webpack(config) {

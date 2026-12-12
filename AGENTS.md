@@ -23,7 +23,7 @@ TubeForge (https://tubeforge.co/) - PRODUCTION платформа для YouTube
 
 ## SAFETY RULES (ОБЯЗАТЕЛЬНО)
 
-1. **Деплой ОБЯЗАТЕЛЕН после мержа:** `cd /home/ubuntu/tubeforge-next && npm run build && pm2 restart tubeforge`. Без этого изменения не появятся на сайте. Git hook post-merge делает это автоматически, но проверь что билд прошёл без ошибок.
+1. **Не собирай сайт в папке живого сайта.** `npm run build` в `/home/ubuntu/tubeforge-next` стирает работающую сборку, и сайт отвечает ошибкой 500 (так было 12 декабря 2026). Выкладка идёт из отдельной папки скриптами `build.sh` и `run-publish.sh`: порядок в `docs/RUNBOOK.md` репозитория autopost-app, раздел 2. Git hook post-merge убран, мерж сам ничего не выкладывает.
 2. **НИКОГДА не меняй `prisma/schema.prisma` без явного указания CEO** - это база данных прода
 3. **НИКОГДА не меняй `.env`, `.env.local`, `.env.production`** - там ключи и секреты
 4. **НИКОГДА не удаляй существующие файлы** - только добавляй или модифицируй

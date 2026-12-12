@@ -10,13 +10,13 @@ export const metadata: Metadata = {
       'Browse public projects by this TubeForge creator. Explore their AI-generated videos, thumbnails, and more.',
     type: 'profile',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge Creator Profile' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge Creator Profile' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Creator Profile — TubeForge',
     description: 'Browse public projects by this TubeForge creator.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
   robots: {
     index: true,

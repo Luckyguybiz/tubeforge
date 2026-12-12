@@ -11,6 +11,7 @@ import build22 from '@/app/autopost/android-build-22.json';
 import build25 from '@/app/autopost/android-build-25.json';
 import build26 from '@/app/autopost/android-build-26.json';
 import build27 from '@/app/autopost/android-build-27.json';
+import build28 from '@/app/autopost/android-build-28.json';
 import current from '@/app/autopost/android-build.json';
 
 export const runtime = 'nodejs';
@@ -20,7 +21,7 @@ type Context = { params: Promise<{ file: string }> };
 
 async function download(request: Request, context: Context, head: boolean) {
   const { file: name } = await context.params;
-  const release = [current, build27, build26, build25, build22, build21, build17, build16, build15, build13, build12].find(build => build.fileName === name);
+  const release = [current, build28, build27, build26, build25, build22, build21, build17, build16, build15, build13, build12].find(build => build.fileName === name);
   if (!release) return new Response(null, { status: 404 });
   const verified = await openAndroidFile(join(process.cwd(), 'release-files', 'autopost', release.fileName), release);
   if (!verified) return new Response(null, { status: 404 });

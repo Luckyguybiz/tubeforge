@@ -613,6 +613,10 @@
           },
           {
             "kind": "text",
+            "text": "Algumas dessas regras são verificadas antes de agendar uma publicação: o app não agenda o mesmo texto em mais de uma das suas contas do X, e cada Pin vai para a pasta que você escolhe."
+          },
+          {
+            "kind": "text",
             "text": "Você concorda em seguir as regras de cada plataforma, incluindo as diretrizes da comunidade e os requisitos de direitos autorais."
           },
           {

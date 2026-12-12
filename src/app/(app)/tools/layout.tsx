@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: 'Free and premium AI-powered tools for YouTube creators. Generate thumbnails, optimize metadata, edit your own videos, and more.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge AI Tools' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge AI Tools' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/tools',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Free AI Tools for YouTube Creators — TubeForge',
     description: 'Free and premium AI-powered tools for YouTube creators.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

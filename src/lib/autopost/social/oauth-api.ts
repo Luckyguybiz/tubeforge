@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SocialApiError } from './api';
-import { socialConfig, type SocialPlatform } from './config';
+import { channelId, socialConfig, type SocialPlatform } from './config';
+import { metaId, rememberMetaAppUser, type MetaLoginApp } from './meta-app-users';
 
 export interface SocialIdentity {
   remoteId: string;
@@ -52,6 +53,23 @@ async function json(url: string, init: RequestInit = {}): Promise<Record<string,
     throw new SocialApiError(res.status === 401 || code === '190' || /invalid_grant|invalid_token|invalid_client|access_denied/.test(code) ? 'auth' : 'rejected');
   }
   return body;
+}
+
+/**
+ * Records the app-scoped id that Meta's deauthorize and deletion callbacks name the person by (meta-app-users.ts).
+ * Never fails the connection: a missing id is filled later by scripts/autopost-meta-app-users.ts.
+ */
+async function keepAppUser(app: MetaLoginApp, appUserId: unknown, platform: SocialPlatform, identities: SocialIdentity[]) {
+  try {
+    if (identities.length && metaId(appUserId)) await rememberMetaAppUser(app, appUserId, identities.map(identity => channelId(platform, identity.remoteId)));
+  } catch { /* left to the backfill */ }
+}
+
+/** The app-scoped Facebook user id when the token inspection did not give it; undefined on any failure. */
+async function facebookUserId(graph: string, headers: Record<string, string>): Promise<unknown> {
+  const url = new URL(`${graph}/me`);
+  url.searchParams.set('fields', 'id');
+  return (await json(url.toString(), { headers }).catch(() => null))?.id;
 }
 
 export function socialAuthorizationUrl(platform: SocialPlatform, state: string): string {
@@ -111,7 +129,7 @@ function facebookIdentity(page: z.infer<typeof FacebookPage>): SocialIdentity | 
     accessToken: page.access_token, refreshToken: null, expiresAt: null, scope: FACEBOOK_SCOPES.join(',') };
 }
 
-async function facebookPages(graph: string, userToken: string, appId: string): Promise<SocialIdentity[]> {
+async function facebookPages(graph: string, userToken: string, appId: string): Promise<{ identities: SocialIdentity[]; appUserId: unknown }> {
   const headers = { Authorization: `Bearer ${userToken}` };
   const fields = 'id,name,access_token,tasks,picture{url}';
   const identities = new Map<string, SocialIdentity>();
@@ -136,12 +154,14 @@ async function facebookPages(graph: string, userToken: string, appId: string): P
   const debugUrl = new URL(`${graph}/debug_token`);
   debugUrl.searchParams.set('input_token', userToken);
   const inspection = await json(debugUrl.toString(), { headers }).catch(() => null);
+  let appUserId: unknown;
   if (inspection) {
     const { data: token } = z.object({ data: z.object({
-      app_id: z.string(), is_valid: z.boolean(),
+      app_id: z.string(), is_valid: z.boolean(), user_id: z.unknown().optional(),
       granular_scopes: z.array(z.object({ scope: z.string(), target_ids: z.array(z.string()).optional() })).default([]),
     }) }).parse(inspection);
     if (!token.is_valid || token.app_id !== appId) throw new SocialApiError('auth');
+    appUserId = token.user_id;
     const targets = token.granular_scopes.find(grant => grant.scope === 'pages_manage_posts')?.target_ids ?? [];
     for (const pageId of targets.slice(0, 50)) {
       if (identities.has(pageId) || !/^\d{1,40}$/.test(pageId)) continue;
@@ -153,7 +173,7 @@ async function facebookPages(graph: string, userToken: string, appId: string): P
       if (identity) identities.set(identity.remoteId, identity);
     }
   }
-  return [...identities.values()];
+  return { identities: [...identities.values()], appUserId };
 }
 
 export async function exchangeSocialCode(platform: SocialPlatform, code: string): Promise<SocialIdentity[]> {
@@ -182,14 +202,16 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
       access_token: short.access_token }).toString();
     const token = expiringInstagramToken.parse(await json(exchange.toString()));
     const me = new URL(`https://graph.instagram.com/${cfg.graphVersion}/me`);
-    me.searchParams.set('fields', 'user_id,username,profile_picture_url');
+    // `id` is the app-scoped id that Instagram's deauthorize and deletion requests carry; `user_id` names the channel.
+    me.searchParams.set('fields', 'id,user_id,username,profile_picture_url');
+    const profileBody = await json(me.toString(), { headers: { Authorization: `Bearer ${token.access_token}` } });
     const profile = z.object({ user_id: z.string().regex(/^\d+$/), username: z.string().min(1),
-      profile_picture_url: z.string().url().nullish() }).parse(await json(me.toString(), {
-      headers: { Authorization: `Bearer ${token.access_token}` },
-    }));
-    return [{ remoteId: profile.user_id, title: profile.username, thumbnail: profile.profile_picture_url ?? null,
+      profile_picture_url: z.string().url().nullish() }).parse(profileBody);
+    const identities = [{ remoteId: profile.user_id, title: profile.username, thumbnail: profile.profile_picture_url ?? null,
       accessToken: token.access_token, refreshToken: null, expiresAt: Math.floor(Date.now() / 1000) + token.expires_in,
       scope: directScopes.join(',') }];
+    await keepAppUser('instagram', profileBody.id, 'instagram', identities);
+    return identities;
   }
   const graph = `https://graph.facebook.com/${cfg.graphVersion}`;
   const metaToken = async (params: Record<string, string>) => z.object({ access_token: z.string().min(1) }).parse(
@@ -204,7 +226,10 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
   const granted = new Set(permissions.data.filter(p => p.status === 'granted').map(p => p.permission));
   if (platform === 'facebook') {
     if (!FACEBOOK_SCOPES.every(p => granted.has(p))) throw new SocialApiError('auth', false, false, 'scope_missing');
-    return facebookPages(graph, long.access_token, cfg.clientId);
+    const pages = await facebookPages(graph, long.access_token, cfg.clientId);
+    const appUserId = metaId(pages.appUserId) || !pages.identities.length ? pages.appUserId : await facebookUserId(graph, headers);
+    await keepAppUser('facebook', appUserId, 'facebook', pages.identities);
+    return pages.identities;
   }
   if (!['instagram_basic', 'instagram_content_publish', 'pages_show_list', 'pages_read_engagement'].every(p => granted.has(p))) {
     throw new SocialApiError('auth', false, false, 'scope_missing');
@@ -246,12 +271,14 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
   const debugUrl = new URL(`${graph}/debug_token`);
   debugUrl.searchParams.set('input_token', long.access_token);
   const inspection = await readSupplement(debugUrl);
+  let appUserId: unknown;
   if (inspection) {
     const { data: token } = z.object({ data: z.object({
-      app_id: z.string(), is_valid: z.boolean(),
+      app_id: z.string(), is_valid: z.boolean(), user_id: z.unknown().optional(),
       granular_scopes: z.array(z.object({ scope: z.string(), target_ids: z.array(z.string()).optional() })).default([]),
     }) }).parse(inspection);
     if (!token.is_valid || token.app_id !== cfg.clientId) throw new SocialApiError('auth');
+    appUserId = token.user_id;
 
     const targets = new Map(token.granular_scopes.map(grant => [grant.scope, new Set(grant.target_ids)]));
     for (const pageId of targets.get('pages_show_list') ?? []) {
@@ -274,5 +301,8 @@ export async function exchangeSocialCode(platform: SocialPlatform, code: string)
   // An unavailable supplemental Page does not discard other confirmed accounts.
   // If nothing was discovered, keep provider failure distinct from an empty grant.
   if (!identities.size && lookupFailure) throw lookupFailure;
-  return [...identities.values()];
+  const accounts = [...identities.values()];
+  if (!metaId(appUserId) && accounts.length) appUserId = await facebookUserId(graph, headers);
+  await keepAppUser('facebook', appUserId, 'instagram', accounts);
+  return accounts;
 }

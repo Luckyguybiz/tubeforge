@@ -88,16 +88,23 @@ describe('scheduled delivery to Threads, LinkedIn and Pinterest', () => {
     expect(d.state).toMatchObject({ stage: 'published', externalUrl: 'https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A5/' });
   });
 
-  it('Pinterest: needs a public board and pins to the board it chose first', async () => {
-    m.boards.mockResolvedValueOnce({ boards: [{ id: '9', name: 'Private', privacy: 'SECRET' }] });
-    const empty = run('pinterest');
-    await expect(empty.step(job('pinterest:1'))).rejects.toMatchObject({ providerCode: 'pinterest_no_board' });
+  it('Pinterest: a post without a board the person chose fails and no board is picked for them', async () => {
+    // Pinterest Developer Guidelines: the end user must choose each Pin to be published.
+    m.boards.mockResolvedValue({ boards: [{ id: '12', name: 'Shorts', privacy: 'PUBLIC' }] });
+    const d = run('pinterest');
+    await expect(d.step(job('pinterest:1'))).rejects.toMatchObject({ code: 'rejected', retryable: false, uncertain: false,
+      providerCode: 'pinterest_board_required' });
+    expect(m.boards).not.toHaveBeenCalled();
+    expect(m.checkBoard).not.toHaveBeenCalled();
     expect(m.pinUpload).not.toHaveBeenCalled();
+    expect(d.save).not.toHaveBeenCalled();
+  });
 
-    m.boards.mockResolvedValueOnce({ boards: [{ id: '9', name: 'Private', privacy: 'SECRET' }, { id: '12', name: 'Shorts', privacy: 'PUBLIC' }] });
+  it('Pinterest: checks again later while the video is processing, on the chosen board', async () => {
+    m.checkBoard.mockResolvedValue(undefined);
     m.pinUpload.mockResolvedValue('555');
     m.createPin.mockResolvedValue(null);
-    const d = run('pinterest');
+    const d = run('pinterest', { target: '12' });
     await d.step(job('pinterest:1'));
     expect(d.state).toMatchObject({ stage: 'processing', providerId: '555', target: '12' });
     // Still processing at Pinterest: check again later without a new upload.
@@ -119,6 +126,13 @@ describe('scheduled delivery to Threads, LinkedIn and Pinterest', () => {
     expect(m.checkBoard).toHaveBeenLastCalledWith({ id: '31', privacy: 'PUBLIC' });
     expect(m.boards).not.toHaveBeenCalled();
     expect(d.state).toMatchObject({ stage: 'processing', providerId: '556', target: '31' });
+
+    // A personal account: Pinterest refuses to read the board (403), the chosen board is still used.
+    m.checkBoard.mockResolvedValueOnce('unreadable');
+    m.pinUpload.mockResolvedValue('557');
+    const personal = run('pinterest', { target: '32' });
+    await personal.step(job('pinterest:1'));
+    expect(personal.state).toMatchObject({ stage: 'processing', providerId: '557', target: '32' });
   });
 
   it('reports a lost connection when the grant or its publish permission is gone', async () => {

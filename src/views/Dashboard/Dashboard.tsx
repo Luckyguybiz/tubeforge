@@ -486,7 +486,7 @@ export function Dashboard() {
             )}
           </p>
           {isConnected && (
-            <div className="mt-2"><YouTubeAttribution /></div>
+            <div className="mt-2"><YouTubeAttribution channelId={channel?.id} /></div>
           )}
         </div>
         {!profile.isLoading && (

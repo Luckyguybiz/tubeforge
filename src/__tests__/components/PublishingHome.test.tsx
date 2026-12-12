@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PublishingHome, googleAccessUrl, googleUserDataPolicyUrl } from '@/components/landing/PublishingHome';
 import { independenceNote } from '@/app/autopost/market-locales';
+import { appStoreUrl, googlePlayUrl } from '@/app/autopost/store-links';
 import { metadata } from '@/app/page';
 import en from '@/locales/en.json';
 import ru from '@/locales/ru.json';
@@ -53,6 +54,9 @@ describe('home page for the Google OAuth review', () => {
     }
     expect(googleAccessUrl).toBe('https://myaccount.google.com/permissions');
     for (const a of doc.querySelectorAll('a[target="_blank"]')) expect(a.getAttribute('rel')).toContain('noopener');
+    expect(hrefs).toContain(appStoreUrl);
+    expect(hrefs).toContain(googlePlayUrl);
+    expect(doc.querySelector('figure img')?.getAttribute('alt')).toBe(en['publishing.scheduleImage']);
   });
 
   it('carries the independence line and no long dashes', () => {

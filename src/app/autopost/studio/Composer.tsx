@@ -10,7 +10,7 @@ import { fitsLinkedInFile } from '@/lib/autopost/social/linkedin-media-limits';
 import { PinterestBoardField } from './PinterestBoardField';
 import type { TikTokCreator } from '@/lib/autopost/social/api';
 import type { MobilePost } from '@/lib/autopost/present';
-import { BLUESKY_UPLOAD_BYTES, BLUESKY_UPLOAD_SECONDS, isStudioVideo, LINKEDIN_UPLOAD_SECONDS, PINTEREST_UPLOAD_SECONDS, THREADS_UPLOAD_BYTES, THREADS_UPLOAD_SECONDS, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
+import { BLUESKY_UPLOAD_BYTES, BLUESKY_UPLOAD_SECONDS, FACEBOOK_REEL_SECONDS, fitsFacebookReelFrame, INSTAGRAM_UPLOAD_BYTES, INSTAGRAM_UPLOAD_SECONDS, isStudioVideo, LINKEDIN_UPLOAD_SECONDS, PINTEREST_UPLOAD_SECONDS, THREADS_UPLOAD_BYTES, THREADS_UPLOAD_SECONDS, platformLabel, StudioError, studioRequest, type StudioChannel, type ComposerStart } from './studio-api';
 import { storageFullMessage, useStudioUpload } from './useStudioUpload';
 
 const copy = {
@@ -71,7 +71,11 @@ const copy = {
     youtubeTerms: 'Условия использования YouTube',
     youtubeGuidelines: 'Правила сообщества YouTube',
     instagramConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе.',
-    facebookConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе на выбранной странице Facebook.',
+    facebookConsent: 'Подтверждаю, что этот Reel будет опубликован в открытом доступе на выбранной странице Facebook и может показываться в разделе Reels на Facebook.',
+    facebookTerms: 'Условия использования Facebook',
+    facebookVideo: 'Facebook принимает Reels от 3 до 90 секунд, вертикальные 9:16, не меньше 540×960.',
+    instagramVideo: 'Instagram принимает Reels в MP4 и MOV от 3 секунд до 15 минут и до 300 МБ.',
+    titleNeeded: 'Добавьте название.',
     blueskyConsent: 'Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в выбранном аккаунте Bluesky.',
     blueskyVideo: 'Bluesky принимает видео до 300 МБ и до 10 минут.',
     threadsConsent: "Подтверждаю, что пост с этим видео будет опубликован в открытом доступе в выбранном профиле Threads.",
@@ -150,7 +154,11 @@ const copy = {
     youtubeTerms: 'YouTube Terms of Service',
     youtubeGuidelines: 'YouTube Community Guidelines',
     instagramConsent: 'I confirm this Reel will be published publicly.',
-    facebookConsent: 'I confirm this Reel will be published publicly on the selected Facebook Page.',
+    facebookConsent: 'I confirm this Reel will be published publicly on the selected Facebook Page and can be shown in Facebook Reels.',
+    facebookTerms: 'Facebook Terms of Service',
+    facebookVideo: 'Facebook accepts Reels from 3 to 90 seconds long in vertical 9:16, at least 540×960.',
+    instagramVideo: 'Instagram accepts Reels in MP4 and MOV from 3 seconds to 15 minutes long, up to 300 MB.',
+    titleNeeded: 'Add a title.',
     blueskyConsent: 'I confirm a public post with this video will be published on the selected Bluesky account.',
     blueskyVideo: 'Bluesky accepts videos up to 300 MB and 10 minutes long.',
     threadsConsent: "I confirm a public post with this video will be published on the selected Threads profile.",
@@ -229,7 +237,11 @@ const copy = {
     youtubeTerms: "Condiciones del servicio de YouTube",
     youtubeGuidelines: "Normas de la comunidad de YouTube",
     instagramConsent: "Confirmo que este Reel se publicará de forma pública.",
-    facebookConsent: "Confirmo que este reel se publicará de forma pública en la página de Facebook seleccionada.",
+    facebookConsent: "Confirmo que este reel se publicará de forma pública en la página de Facebook seleccionada y podrá mostrarse en Reels de Facebook.",
+    facebookTerms: "Condiciones del servicio de Facebook",
+    facebookVideo: "Facebook acepta reels de 3 a 90 segundos, en vertical 9:16 y de al menos 540×960.",
+    instagramVideo: "Instagram acepta reels MP4 y MOV de 3 segundos a 15 minutos y de hasta 300 MB.",
+    titleNeeded: "Añade un título.",
     blueskyConsent: "Confirmo que se publicará un post público con este vídeo en la cuenta de Bluesky seleccionada.",
     blueskyVideo: "Bluesky acepta vídeos de hasta 300 MB y 10 minutos.",
     threadsConsent: "Confirmo que se publicará un post público con este vídeo en el perfil de Threads seleccionado.",
@@ -308,7 +320,11 @@ const copy = {
     youtubeTerms: "Termos de Serviço do YouTube",
     youtubeGuidelines: "Diretrizes da Comunidade do YouTube",
     instagramConsent: "Confirmo que este Reel será publicado de forma pública.",
-    facebookConsent: "Confirmo que este reel será publicado de forma pública na Página do Facebook selecionada.",
+    facebookConsent: "Confirmo que este reel será publicado de forma pública na Página do Facebook selecionada e poderá aparecer no Reels do Facebook.",
+    facebookTerms: "Termos de Serviço do Facebook",
+    facebookVideo: "O Facebook aceita reels de 3 a 90 segundos, na vertical 9:16 e com pelo menos 540×960.",
+    instagramVideo: "O Instagram aceita reels MP4 e MOV de 3 segundos a 15 minutos e de até 300 MB.",
+    titleNeeded: "Adicione um título.",
     blueskyConsent: "Confirmo que um post público com este vídeo será publicado na conta do Bluesky selecionada.",
     blueskyVideo: "O Bluesky aceita vídeos de até 300 MB e 10 minutos.",
     threadsConsent: "Confirmo que um post público com este vídeo será publicado no perfil do Threads selecionado.",
@@ -387,7 +403,11 @@ const copy = {
     youtubeTerms: "YouTube-Nutzungsbedingungen",
     youtubeGuidelines: "YouTube-Community-Richtlinien",
     instagramConsent: "Ich bestätige, dass dieses Reel öffentlich erscheint.",
-    facebookConsent: "Ich bestätige, dass dieses Reel öffentlich auf der ausgewählten Facebook-Seite erscheint.",
+    facebookConsent: "Ich bestätige, dass dieses Reel öffentlich auf der ausgewählten Facebook-Seite erscheint und in Facebook Reels gezeigt werden kann.",
+    facebookTerms: "Nutzungsbedingungen von Facebook",
+    facebookVideo: "Facebook akzeptiert Reels von 3 bis 90 Sekunden im Hochformat 9:16 mit mindestens 540×960.",
+    instagramVideo: "Instagram akzeptiert Reels als MP4 und MOV von 3 Sekunden bis 15 Minuten und bis 300 MB.",
+    titleNeeded: "Füge einen Titel hinzu.",
     blueskyConsent: "Ich bestätige, dass ein öffentlicher Beitrag mit diesem Video im ausgewählten Bluesky-Konto erscheint.",
     blueskyVideo: "Bluesky akzeptiert Videos bis 300 MB und bis 10 Minuten.",
     threadsConsent: "Ich bestätige, dass ein öffentlicher Beitrag mit diesem Video im ausgewählten Threads-Profil erscheint.",
@@ -466,7 +486,11 @@ const copy = {
     youtubeTerms: "Conditions d’utilisation de YouTube",
     youtubeGuidelines: "Règlement de la communauté YouTube",
     instagramConsent: "Je confirme que ce Reel sera publié en mode public.",
-    facebookConsent: "Je confirme que ce reel sera publié en mode public sur la Page Facebook sélectionnée.",
+    facebookConsent: "Je confirme que ce reel sera publié en mode public sur la Page Facebook sélectionnée et pourra être affiché dans Facebook Reels.",
+    facebookTerms: "Conditions de service de Facebook",
+    facebookVideo: "Facebook accepte les reels de 3 à 90 secondes, au format vertical 9:16 et d’au moins 540×960.",
+    instagramVideo: "Instagram accepte les reels MP4 et MOV de 3 secondes à 15 minutes, jusqu’à 300 Mo.",
+    titleNeeded: "Ajoutez un titre.",
     blueskyConsent: "Je confirme qu’une publication publique avec cette vidéo sera publiée sur le compte Bluesky sélectionné.",
     blueskyVideo: "Bluesky accepte les vidéos jusqu’à 300 Mo et 10 minutes.",
     threadsConsent: "Je confirme qu’une publication publique avec cette vidéo sera publiée sur le profil Threads sélectionné.",
@@ -521,7 +545,8 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
   const [file, setFile] = useState<File | null>(initial.file ?? null);
   const [source, setSource] = useState<{ file: File; url: string } | null>(null);
   const preview = source && source.file === file ? source.url : '';
-  const [title, setTitle] = useState(() => initial.file?.name.replace(/\.[^.]+$/, '').slice(0, 100) ?? '');
+  // The title starts empty: a file name is never put into the post text (Meta, LinkedIn, X and TikTok forbid prefilled captions).
+  const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'unlisted' | 'private' | ''>('');
   const [audience, setAudience] = useState('');
@@ -532,7 +557,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
   const discardDialog = useRef<HTMLDialogElement>(null);
   const [consent, setConsent] = useState(false);
   const [disclosure, setDisclosure] = useState(false);
-  const [measured, setMeasured] = useState<{ file: File; seconds: number } | null>(null);
+  const [measured, setMeasured] = useState<{ file: File; seconds: number; width: number; height: number } | null>(null);
   const [tiktok, setTiktok] = useState(defaultTik);
   const [tikPrivacy, setTikPrivacy] = useState('');
   const [creator, setCreator] = useState<TikTokCreator | null>(null);
@@ -551,6 +576,8 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
   const isThreads = selected?.platform === 'threads';
   const isLinkedIn = selected?.platform === 'linkedin';
   const isPinterest = selected?.platform === 'pinterest';
+  const isFacebook = selected?.platform === 'facebook';
+  const isInstagram = selected?.platform === 'instagram';
   const [pinBoard, setPinBoard] = useState('');
 
   useEffect(() => {
@@ -610,7 +637,6 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
     setDirty(true);
     setFile(candidate);
     storedVideo.clear();
-    if (!title) setTitle(candidate.name.replace(/\.[^.]+$/, '').slice(0, 100));
   }
 
   function chooseChannel(id: string) {
@@ -653,15 +679,24 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
   // Pinterest video Pins: MP4 or MOV (the studio upload takes no M4V) from 4 seconds to 15 minutes.
   const pinterestVideoFits = !isPinterest || !file || (/\.(mp4|mov)$/i.test(file.name)
     && !(measured?.file === file && (measured.seconds < PINTEREST_UPLOAD_SECONDS[0] || measured.seconds > PINTEREST_UPLOAD_SECONDS[1])));
+  // Facebook Page Reels: 3 to 90 seconds, vertical 9:16, at least 540x960, read from the preview's metadata.
+  const facebookVideoFits = !isFacebook || !file || !(measured?.file === file) || (measured.seconds >= FACEBOOK_REEL_SECONDS[0]
+    && measured.seconds <= FACEBOOK_REEL_SECONDS[1] && fitsFacebookReelFrame(measured.width, measured.height));
+  // Instagram Reels: MP4 or MOV, 3 seconds to 15 minutes, up to 300 MB.
+  const instagramVideoFits = !isInstagram || !file || (/\.(mp4|mov)$/i.test(file.name) && file.size <= INSTAGRAM_UPLOAD_BYTES
+    && !(measured?.file === file && (measured.seconds < INSTAGRAM_UPLOAD_SECONDS[0] || measured.seconds > INSTAGRAM_UPLOAD_SECONDS[1])));
   const requirements: Array<[boolean, string, string]> = [
     [Boolean(file), 'video', c.pick],
     [Boolean(selected), 'channel', c.channel],
-    [Boolean(title.trim()), 'title', c.name],
+    // Only YouTube needs a title; elsewhere the post text is the description, with the title as an optional first line.
+    [!isYouTube || Boolean(title.trim()), 'title', c.name],
     [!captionTooLong, 'description', c.shorten],
     [blueskyVideoFits, 'video', c.blueskyVideo],
     [threadsVideoFits, 'video', c.threadsVideo],
     [linkedinVideoFits, 'video', c.linkedinVideo],
     [pinterestVideoFits, 'video', c.pinterestVideo],
+    [facebookVideoFits, 'video', c.facebookVideo],
+    [instagramVideoFits, 'video', c.instagramVideo],
     [!isPinterest || Boolean(pinBoard), 'pinterest-board', c.choose],
     [!isYouTube || Boolean(visibility), 'visibility', c.visibility],
     [!isYouTube || Boolean(audience), 'audience', c.audience],
@@ -675,6 +710,8 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
     [isTikTok || consent, 'consent', c.confirm],
   ];
   const missing = requirements.find(([complete]) => !complete);
+  // Why the chosen file does not fit the selected network, under the picker; TikTok keeps its own duration line.
+  const videoProblem = file && !isTikTok ? requirements.find(([complete, name]) => !complete && name === 'video')?.[2] : undefined;
 
   function focusMissing() {
     if (!missing) return;
@@ -728,6 +765,9 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
       else if (code === 'threads_video_too_large' || (isThreads && code === 'video_duration')) message = c.threadsVideo;
       else if (code === 'linkedin_video_spec' || (isLinkedIn && code === 'video_duration')) message = c.linkedinVideo;
       else if (code === 'pinterest_video_format' || (isPinterest && code === 'video_duration')) message = c.pinterestVideo;
+      else if (isFacebook && code === 'video_duration') message = c.facebookVideo;
+      else if (isInstagram && code === 'video_duration') message = c.instagramVideo;
+      else if (code === 'title_empty') message = c.titleNeeded;
       else if (code === 'description_long') message = c.shorten;
       else if (code === 'caption_too_long') message = c.shorten;
       else if (['cap', 'gap', 'paused', 'past', 'horizon'].includes(code)) message = c.conflict;
@@ -749,16 +789,18 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
         <fieldset disabled={busy} className="grid min-w-0 items-start gap-6 px-5 py-5 sm:px-7 md:grid-cols-[minmax(0,1fr)_minmax(240px,.7fr)]">
           <section aria-label={c.preview} className="min-w-0 space-y-3 md:col-start-2 md:row-start-1">
             <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) pickFile(event.dataTransfer.files[0]); }} className={cn('group flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#abbcd6] bg-[#f4f7fc] p-4 text-[#214bbb] hover:border-[#2854ec] hover:bg-[#edf2ff] focus-within:outline-2 focus-within:outline-[#2854ec]', file ? 'min-h-20' : 'min-h-28 md:min-h-44 md:flex-col md:justify-center md:text-center')}>
-              <input data-field="video" type="file" accept={isLinkedIn ? "video/mp4,.mp4" : isThreads || isPinterest ? "video/mp4,video/quicktime,.mp4,.mov" : "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"} aria-label={file ? c.replace : c.pick} onChange={(event) => { pickFile(event.target.files?.[0]); event.target.value = ''; }} className="sr-only" />
+              <input data-field="video" type="file" accept={isLinkedIn ? "video/mp4,.mp4" : isThreads || isPinterest || isInstagram ? "video/mp4,video/quicktime,.mp4,.mov" : "video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"} aria-label={file ? c.replace : c.pick} onChange={(event) => { pickFile(event.target.files?.[0]); event.target.value = ''; }} className="sr-only" />
               <FileUp size={23} aria-hidden className="shrink-0" />
-              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? (isPinterest ? c.pinterestVideo : isLinkedIn ? c.linkedinVideo : isThreads ? c.threadsVideo : isBluesky ? c.blueskyVideo : c.formats)}</span>{!file && <span className="mt-2 hidden text-xs text-slate-600 [@media(pointer:fine)]:block">{c.drop}</span>}</span>
+              <span className="min-w-0"><span className="block text-sm font-semibold">{file ? c.replace : c.pick}</span><span className="mt-1 block break-all text-xs text-[#465b79]">{file?.name ?? (isPinterest ? c.pinterestVideo : isLinkedIn ? c.linkedinVideo : isThreads ? c.threadsVideo : isBluesky ? c.blueskyVideo : isFacebook ? c.facebookVideo : isInstagram ? c.instagramVideo : c.formats)}</span>{!file && <span className="mt-2 hidden text-xs text-slate-600 [@media(pointer:fine)]:block">{c.drop}</span>}</span>
             </label>
+            {videoProblem && <p aria-live="polite" className="text-sm text-rose-800">{videoProblem}</p>}
             {preview && <figure className="overflow-hidden rounded-xl bg-[#182c49] text-white">
               <figcaption className="flex flex-wrap items-center justify-between gap-1 px-4 py-3 text-xs text-[#d4e0ef]">
                 <span>{c.previewLabel}</span>{selected && <strong>{platformLabel[selected.platform]}</strong>}
               </figcaption>
               <video key={preview} src={preview} onLoadedMetadata={event => {
-                if (file) setMeasured({ file, seconds: event.currentTarget.duration });
+                const { duration, videoWidth, videoHeight } = event.currentTarget;
+                if (file) setMeasured({ file, seconds: duration, width: videoWidth || 0, height: videoHeight || 0 });
               }} controls playsInline preload="metadata" aria-label={c.preview} className="block max-h-52 w-full bg-[#101a2b] md:max-h-72" />
               <div className="space-y-1 px-4 py-3">
                 {selected && <p className="break-words text-xs text-[#d4e0ef]">{selected.title}</p>}
@@ -776,7 +818,7 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
             </label>
             {isPinterest && selected && <PinterestBoardField accountId={selected.id} lang={lang} value={pinBoard} onChange={setPinBoard} className={field} />}
             <label className="grid gap-1.5 text-sm font-semibold">{c.name}
-              <input data-field="title" required maxLength={100} value={title} onChange={(event) => { setTitle(event.target.value); setConsent(false); }} className={field} />
+              <input data-field="title" required={isYouTube} maxLength={100} value={title} onChange={(event) => { setTitle(event.target.value); setConsent(false); }} className={field} />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold">{c.description}
               <textarea data-field="description" rows={3} aria-describedby="studio-caption-count" aria-invalid={captionTooLong} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setConsent(false); }} className={cn(field, 'resize-y py-2')} />
@@ -825,6 +867,9 @@ export function Composer({ lang, channels, initial, onClose, onScheduled, pinter
           {selected && !isTikTok && <div className="rounded-xl bg-[#f4f6fa] p-3 text-sm md:col-span-2">
             <label className="flex items-start gap-2"><input data-field="consent" type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required className="mt-0.5 accent-[#2854ec]" /><span>{isYouTube ? c.contentConsent : selected.platform === 'facebook' ? c.facebookConsent : isBluesky ? c.blueskyConsent : isThreads ? c.threadsConsent : isLinkedIn ? c.linkedinConsent : isPinterest ? c.pinterestConsent : c.instagramConsent}</span></label>
             {isPinterest && pinterestTrial && <p className="ml-6 mt-1 text-[#526078]">{c.pinterestTrial}</p>}
+            {isFacebook && <p className="ml-6 mt-1">
+              <a className="inline-block text-[#214bbb] underline underline-offset-2" href="https://www.facebook.com/terms.php" target="_blank" rel="noreferrer">{c.facebookTerms}</a>
+            </p>}
             {isYouTube && <p className="ml-6 mt-1 flex flex-wrap gap-x-4 gap-y-1">
               <a className="inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{c.youtubeTerms}</a>
               <a className="inline-block text-[#214bbb] underline underline-offset-2" href="https://www.youtube.com/howyoutubeworks/policies/community-guidelines/" target="_blank" rel="noreferrer">{c.youtubeGuidelines}</a>

@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/free-tools/shorts-dimensions",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "YouTube Shorts Dimensions Guide 2026" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "YouTube Shorts Dimensions Guide 2026" }],
   },
   alternates: { canonical: "https://tubeforge.co/free-tools/shorts-dimensions" },
   twitter: {
     card: "summary_large_image",
     title: "YouTube Shorts Dimensions Guide 2026",
     description: "1080x1920, 9:16 aspect ratio, max 60 seconds. Full guide + interactive preview tool.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

@@ -267,12 +267,29 @@ describe('Texts and routes', () => {
         if (statSync(full).isDirectory()) {
           if (name !== '__tests__') walk(full);
         } else if (/\.tsx?$/.test(name)) {
-          const text = readFileSync(full, 'utf8');
+          // One statement is allowed word for word: it only takes YouTube names out of old audit rows. ru_data never
+          // receives audit metadata, so there is nothing to write there first.
+          const text = readFileSync(full, 'utf8')
+            .replace(`UPDATE "AuditLog" SET metadata = metadata - 'channelTitle' - 'title' WHERE`, '');
           if (/(insert\s+into|update|delete\s+from)\s+"(User|Account|Channel|AuditLog)"/i.test(text)) offenders.push(full);
         }
       }
     };
     walk(path.join(process.cwd(), 'src'));
     expect(offenders).toEqual([]);
+  });
+
+  it('gives scheduled commands a client with the extension, never a bare one', () => {
+    const dir = path.join(process.cwd(), 'scripts');
+    const writers = readdirSync(dir).filter(name => /\.(ts|mjs|js)$/.test(name)).map(name => [name, readFileSync(path.join(dir, name), 'utf8')] as const)
+      .filter(([, text]) => /PrismaClient|openMainDatabase/.test(text));
+    const bare = writers.filter(([, text]) => /new PrismaClient/.test(text)).map(([name]) => name).sort();
+    // These two only read.
+    expect(bare).toEqual(['autopost-android-testers.mjs', 'autopost-media-usage.mjs']);
+    for (const name of bare) {
+      expect(readFileSync(path.join(dir, name), 'utf8')).not.toMatch(/\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(|\$executeRaw(?!`SET TRANSACTION READ ONLY`)/);
+    }
+    const names = writers.filter(([, text]) => text.includes('openMainDatabase()')).map(([name]) => name);
+    expect(names).toEqual(expect.arrayContaining(['youtube-data-cleanup.ts', 'youtube-revocation-check.ts']));
   });
 });

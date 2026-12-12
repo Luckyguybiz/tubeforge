@@ -143,7 +143,7 @@ describe('status page', () => {
     expect(doc.body.textContent).not.toMatch(placeholder);
   });
 
-  it.each(studioLanguages)('names the closed networks without a review or approval claim and shows no restricted logo in %s', async lang => {
+  it.each(studioLanguages)('names the closed networks without a review or approval claim and shows no network logo in %s', async lang => {
     const claims = /approv|review|partner|certif|одобр|провер|партн|aprova|aprob|revis|analis|parceir|Freigabe|prüft|genehmig|valid|examin|approuv/i;
     for (const text of [statusCopy[lang].tiktokWeb, statusCopy[lang].tiktokPending, statusCopy[lang].closedGuide, statusCopy[lang].reviewWaiting]) {
       expect(text).not.toMatch(claims);
@@ -154,9 +154,9 @@ describe('status page', () => {
     const doc = await html(StatusPage({ params: Promise.resolve({ language: lang }) }));
     expect(doc.body.textContent).toContain(statusCopy[lang].reviewWaiting.replace('{names}', 'Instagram'));
     expect(doc.body.textContent).toContain(statusCopy[lang].tiktokWeb);
-    // Telegram is named in words only: its tile stays empty.
-    expect(doc.querySelector('[data-network="telegram"] svg')).toBeNull();
-    expect(doc.querySelector('[data-network="youtube"] svg')).not.toBeNull();
+    // Every network is named in words with the first letter on a neutral tile; we never draw a network's logo.
+    expect(doc.querySelectorAll('[data-network] svg')).toHaveLength(0);
+    expect(doc.querySelector('[data-network="youtube"]')?.textContent).toContain('YouTube');
   });
 
   it('explains a network that does not answer and the late queue', async () => {

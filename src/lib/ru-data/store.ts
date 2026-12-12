@@ -43,6 +43,13 @@ function client(): PrismaClient {
   return globalForRu.ruDataClient;
 }
 
+/** For commands that end: the site keeps its connection open. */
+export async function closeRuData(): Promise<void> {
+  const open = globalForRu.ruDataClient;
+  globalForRu.ruDataClient = undefined;
+  await open?.$disconnect();
+}
+
 async function run<T>(operation: string, work: (db: PrismaClient) => Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

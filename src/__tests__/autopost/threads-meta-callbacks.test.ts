@@ -2,14 +2,18 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn(), profileUpdate: vi.fn(), channelUpdate: vi.fn(), outside: vi.fn() }));
+const m = vi.hoisted(() => ({
+  links: vi.fn(), findMany: vi.fn(), deleteMany: vi.fn(), channels: vi.fn(), profileUpdate: vi.fn(), channelUpdate: vi.fn(),
+  createMany: vi.fn(), outside: vi.fn(),
+}));
 vi.mock('@/server/db', () => {
   const tx = {
-    account: { findMany: m.findMany, deleteMany: m.deleteMany }, auditLog: { createMany: m.createMany },
-    channel: { updateMany: m.profileUpdate }, autopostChannel: { updateMany: m.channelUpdate },
+    account: { findMany: m.findMany, deleteMany: m.deleteMany }, auditLog: { findMany: m.links, createMany: m.createMany },
+    channel: { findMany: m.channels, updateMany: m.profileUpdate }, autopostChannel: { updateMany: m.channelUpdate },
   };
-  // Channel rows change only inside the deletion transaction: the client outside it has spies that must stay unused.
-  return { db: { ...tx, channel: { updateMany: m.outside }, autopostChannel: { updateMany: m.outside }, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } };
+  // Grants and channel rows change only inside the callback transaction: the client outside it has spies that must stay unused.
+  return { db: { ...tx, account: { findMany: m.findMany, deleteMany: m.outside }, channel: { findMany: m.channels, updateMany: m.outside },
+    autopostChannel: { updateMany: m.outside }, $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } };
 });
 const { parseThreadsSignedRequest } = await import('@/lib/autopost/social/threads-meta-callbacks');
 const { POST: uninstall } = await import('@/app/api/v1/auth/threads/uninstall/route');
@@ -23,8 +27,16 @@ function sign(data: object, key = secret) {
 }
 const call = (handler: (r: Request) => Promise<Response>, signed: string) =>
   handler(new Request('https://tubeforge.co/api/v1/auth/threads/x', { method: 'POST', body: new URLSearchParams({ signed_request: signed }) }));
+const channel = (id: string, userId = 'u1') => ({ id, userId, platform: 'THREADS' });
 
-beforeEach(() => { process.env.AUTOPOST_THREADS_CLIENT_SECRET = secret; m.profileUpdate.mockResolvedValue({ count: 0 }); });
+beforeEach(() => {
+  process.env.AUTOPOST_THREADS_CLIENT_SECRET = secret;
+  m.links.mockResolvedValue([]);
+  m.findMany.mockResolvedValue([]);
+  m.channels.mockResolvedValue([]);
+  m.profileUpdate.mockResolvedValue({ count: 1 });
+  m.channelUpdate.mockResolvedValue({ count: 1 });
+});
 afterEach(() => { vi.clearAllMocks(); });
 
 it('accepts only requests signed with the Threads app secret', () => {
@@ -37,21 +49,28 @@ it('accepts only requests signed with the Threads app secret', () => {
   expect(parseThreadsSignedRequest(good, '')).toBeNull();
 });
 
-it('records an uninstall without deleting anything', async () => {
-  m.findMany.mockResolvedValue([{ userId: 'u1' }]);
+it('on uninstall deletes the stored grant, clears the profile and marks the channel lost, with an audit row', async () => {
+  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1', providerAccountId: 'threads:42', session_state: 'th-app' }]);
+  m.channels.mockResolvedValue([channel('threads:42')]);
   const res = await call(uninstall, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }));
   expect(res.status).toBe(200);
-  expect(m.deleteMany).not.toHaveBeenCalled();
-  expect(m.createMany.mock.calls[0][0].data[0]).toMatchObject({ userId: 'u1', action: 'autopost.threads.deauthorized', target: 'threads:42' });
+  expect(await res.json()).toEqual({ received: true });
+  expect(m.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { provider: { in: ['autopost_threads'] }, providerAccountId: { in: ['threads:42'] } } }));
+  expect(m.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['a1'] } } });
+  expect(m.profileUpdate).toHaveBeenCalledWith({ where: { id: 'threads:42', platform: 'THREADS' }, data: { title: 'Threads account', thumbnail: null, subscribers: 0 } });
+  expect(m.channelUpdate).toHaveBeenCalledWith({ where: { channelId: 'threads:42', connectionLostAt: null }, data: { connectionLostAt: expect.any(Date) } });
+  expect(m.outside).not.toHaveBeenCalled();
+  expect(m.createMany.mock.calls[0][0].data).toEqual([expect.objectContaining({
+    userId: 'u1', action: 'autopost.threads.deauthorized', target: 'threads:42', metadata: { removed: 1, channels: 1 } })]);
 });
 
 it('rejects a forged uninstall', async () => {
   expect((await call(uninstall, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }, 'other'))).status).toBe(400);
-  expect(m.createMany).not.toHaveBeenCalled();
+  for (const spy of [m.findMany, m.deleteMany, m.createMany, m.outside]) expect(spy).not.toHaveBeenCalled();
 });
 
 it('deletes the stored grant and answers Meta with a status url and code', async () => {
-  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1' }]);
+  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1', providerAccountId: 'threads:42', session_state: 'th-app' }]);
   const res = await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }));
   const body = await res.json();
   expect(body.confirmation_code).toMatch(/^[0-9a-f]{16}$/);
@@ -61,11 +80,10 @@ it('deletes the stored grant and answers Meta with a status url and code', async
 });
 
 it('still confirms a deletion when nothing is stored', async () => {
-  m.findMany.mockResolvedValue([]);
   const res = await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '7' }));
   expect(res.status).toBe(200);
   expect(m.deleteMany).not.toHaveBeenCalled();
-  expect(m.createMany.mock.calls[0][0].data[0]).toMatchObject({ userId: null, target: 'threads:7' });
+  expect(m.createMany.mock.calls[0][0].data).toEqual([expect.objectContaining({ userId: null, target: 'threads:7' })]);
 });
 
 it('rejects a deletion request with a bad signature', async () => {
@@ -74,8 +92,8 @@ it('rejects a deletion request with a bad signature', async () => {
 });
 
 it('deletes the profile name and picture from Meta in the same transaction and keeps the channel, marked for reconnect', async () => {
-  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1' }]);
-  m.profileUpdate.mockResolvedValue({ count: 1 });
+  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1', providerAccountId: 'threads:42', session_state: 'th-app' }]);
+  m.channels.mockResolvedValue([channel('threads:42')]);
   const res = await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }));
   const body = await res.json();
   expect(Object.keys(body).sort()).toEqual(['confirmation_code', 'url']);
@@ -87,7 +105,7 @@ it('deletes the profile name and picture from Meta in the same transaction and k
 });
 
 it('records no cleaned channel when the profile had none', async () => {
-  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1' }]);
+  m.findMany.mockResolvedValue([{ id: 'a1', userId: 'u1', providerAccountId: 'threads:42', session_state: 'th-app' }]);
   await call(remove, sign({ algorithm: 'HMAC-SHA256', user_id: '42' }));
   expect(m.channelUpdate).not.toHaveBeenCalled();
   expect(m.createMany.mock.calls[0][0].data[0].metadata).toMatchObject({ removed: 1, channels: 0 });

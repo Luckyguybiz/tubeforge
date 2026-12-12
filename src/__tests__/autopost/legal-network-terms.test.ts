@@ -40,8 +40,7 @@ describe('terms of the networks', () => {
     const terms = copies[lang].terms;
     for (const url of networkTerms) expect(urls(terms), lang + ' ' + url).toContain(url);
     const rules = terms.sections[3].blocks;
-    // The X and Pinterest check sentence (a text block before the last one) returns with the server checks.
-    expect(rules.map(block => block.kind)).toEqual(['text', 'links', 'text', 'links', 'text', 'text', 'links', 'text', 'text', 'text']);
+    expect(rules.map(block => block.kind)).toEqual(['text', 'links', 'text', 'links', 'text', 'text', 'links', 'text', 'text', 'text', 'text']);
     for (const block of rules.filter(b => b.kind === 'links')) {
       const linked = (block.items ?? []).map(item => (item as { url: string }).url);
       expect(new Set(linked).size, lang).toBe(linked.length);
@@ -72,8 +71,7 @@ describe('terms of the networks', () => {
       const all = JSON.stringify(autopostTerms[lang]);
       expect(all).not.toMatch(/[\u2013\u2014]/);
     }
-    // The X duplicate text and Pinterest board sentence returns with the server checks.
-    expect(JSON.stringify(autopostTerms.en)).not.toContain('the same text for more than one of your X accounts');
+    expect(JSON.stringify(autopostTerms.en)).toContain('the app does not schedule the same text for more than one of your X accounts');
   });
 });
 

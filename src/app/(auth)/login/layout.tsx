@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     description: 'Sign in to TubeForge and start creating YouTube content with AI.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'Log In to TubeForge' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'Log In to TubeForge' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/login',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Log In — TubeForge',
     description: 'Sign in to TubeForge and start creating YouTube content with AI.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
   robots: { index: false, follow: true },
 };

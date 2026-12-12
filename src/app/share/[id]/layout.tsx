@@ -10,13 +10,13 @@ export const metadata: Metadata = {
       'View a public project created with TubeForge AI tools. Watch scenes, like, and share with your friends.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge Shared Project' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge Shared Project' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Shared Project — TubeForge',
     description: 'View a public project created with TubeForge AI tools.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
   robots: {
     index: true,

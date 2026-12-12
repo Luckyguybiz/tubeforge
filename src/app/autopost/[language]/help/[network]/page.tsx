@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { isStudioLanguage, marketLang, productName, studioLanguages } from '../../../market-locales';
 import { landingMessages } from '../../../landing-content';
 import { connectsInStudio, helpCopy, helpNetworks, helpPath, isAppHelpNetwork, isHelpNetwork } from '../../../help-copy';
-import { HelpShell, NetworkIcon, appDownloadHref, helpFocus, studioChannelsHref } from '../../../help-copy/HelpShell';
+import { HelpShell, NetworkIcon, SupportLead, appDownloadHref, helpFocus, studioChannelsHref } from '../../../help-copy/HelpShell';
 import { landingNetworks } from '../../../landing-networks';
 import { statusCopy } from '../../../status-copy';
 import { PUBLIC_VISITOR } from '@/lib/autopost/platform-list';
@@ -51,7 +51,7 @@ export default async function HelpGuidePage({ params }: Props) {
   // who has the network there; the line leaves by itself when the flag opens.
   const appTesters = network === 'mastodon' && !mastodonAppEnabled(PUBLIC_VISITOR) ? c.labels.appTesters.replace('{name}', guide.name) : null;
   const inStudio = connectsInStudio(network);
-  return <HelpShell lang={lang} languageLabel={labels.language} supportLabel={labels.support} pathFor={code => helpPath(code, network)}>
+  return <HelpShell lang={lang} languageLabel={labels.language} supportLabel={labels.support} deleteLabel={labels.delete} pathFor={code => helpPath(code, network)}>
     <article className="mx-auto my-8 max-w-4xl rounded-3xl bg-white px-5 py-8 sm:px-12 sm:py-12">
       <a href={helpPath(lang)} className={'inline-flex min-h-11 items-center text-sm font-semibold text-[#214bbb] underline-offset-2 hover:underline ' + helpFocus}>← {c.labels.allGuides}</a>
       <div className="mt-4 flex items-center gap-4"><NetworkIcon network={network} />
@@ -78,7 +78,7 @@ export default async function HelpGuidePage({ params }: Props) {
         {guide.disconnect.map(item => <p key={item} className="mt-3 leading-relaxed">{item}</p>)}</section>
 
       <section className={section} aria-labelledby="support"><h2 id="support" className="!text-xl font-semibold">{c.labels.support}</h2>
-        <p className="mt-3 leading-relaxed">{c.labels.supportLead}</p>
+        <SupportLead lang={lang} text={c.labels.supportLead} />
         <ul className="mt-5 flex flex-wrap gap-2">{helpNetworks.filter(other => other !== network).map(other => <li key={other}>
           <a href={helpPath(lang, other)} className={'inline-flex min-h-11 items-center rounded-full bg-[#f2f4f8] px-4 text-sm font-semibold hover:bg-[#edf2ff] ' + helpFocus}>{c.networks[other].name}</a></li>)}</ul></section>
     </article>

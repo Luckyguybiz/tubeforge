@@ -19,15 +19,15 @@ import { DAY, MINUTE, localDayStart, safeTimeZone } from './time';
 import { checkManualTime, nextFreeSlots, usedOnDay, rulesKey, type ManualTimeProblem, type Rules, type SlotContext, type SlotReason } from './slots';
 import { TIKTOK_PRIVATE_ONLY, TIKTOK_PRIVATE_ONLY_MESSAGE, TikTokSettings, type TikTokPostSettings } from './social/api';
 import { prepareSocialPost } from './social/new-post';
-import { blueskyTextProblem, characters, graphemes, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, SOCIAL_CAPTION_LIMIT, socialCaption, THREADS_TEXT_LIMIT,
-  TUMBLR_TEXT_BLOCK_LIMIT, tumblrTextProblem } from './social/caption';
+import { blueskyTextProblem, characters, graphemes, LINKEDIN_COMMENTARY_LIMIT, PINTEREST_DESCRIPTION_LIMIT, PINTEREST_TITLE_LIMIT, postHeadline, SOCIAL_CAPTION_LIMIT,
+  socialCaption, THREADS_TEXT_LIMIT, TUMBLR_TEXT_BLOCK_LIMIT, tumblrTextProblem } from './social/caption';
 import { BLUESKY_VIDEO_BYTES, BLUESKY_VIDEO_SECONDS } from './social/bluesky-video';
 import { TUMBLR_VIDEO_BYTES, TUMBLR_VIDEO_SECONDS } from './social/tumblr-post';
 import { VK_DESCRIPTION_LIMIT, VK_TITLE_LIMIT, vkTextProblem } from './social/vk-video';
 import { OK_DESCRIPTION_LIMIT, OK_MAX_BYTES, OK_TITLE_LIMIT, okTextProblem } from './social/ok-video';
 import { DISCORD_CONTENT_LIMIT } from './social/discord-webhook';
 import { discordPlan, DISCORD_TRANSCODE_SECONDS } from './social/discord-video';
-import { X_TEXT_LIMIT, X_VIDEO_MIN_SECONDS, X_VIDEO_SECONDS, xTextProblem } from './social/x-post';
+import { X_TEXT_LIMIT, X_VIDEO_MIN_SECONDS, X_VIDEO_SECONDS, xPostText, xTextProblem } from './social/x-post';
 import { TELEGRAM_CAPTION_LIMIT, TELEGRAM_VIDEO_LIMIT } from './social/telegram';
 import { channelLimits } from './social/instance-limits';
 import { typeAllowed, VIDEO_TYPES } from './social/instance-profile';
@@ -368,9 +368,13 @@ export async function updateSettings(userId: string, channelId: string, patch: S
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 5000;
 
-export function checkTitle(raw: string): string {
+/**
+ * YouTube needs a title of 1 to 100 characters. Posts for other networks may come without one: the studio does not prefill
+ * the title, because Meta, LinkedIn, X and TikTok forbid prefilled captions. Each delivery copes with an empty title.
+ */
+export function checkTitle(raw: string, required = true): string {
   const title = raw.trim();
-  if (!title) throw new AutopostError(400, 'title_empty', 'Add a title');
+  if (!title && required) throw new AutopostError(400, 'title_empty', 'Add a title');
   if (title.length > TITLE_MAX) throw new AutopostError(400, 'title_long', 'The title is over 100 characters');
   if (/[<>]/.test(title)) throw new AutopostError(400, 'title_symbols', 'YouTube does not allow < and > in titles');
   return title;
@@ -460,10 +464,15 @@ function checkNetworkPost(platform: ChannelPlatform, title: string, description:
   // SmugMug takes the description as the caption of the image, in a request header.
   const smugmugText = smugmugTextProblem(platform, description);
   if (smugmugText) throw new AutopostError(400, smugmugText.code, smugmugText.message, smugmugText.extra);
-  // PeerTube video names and Lemmy post titles need at least 3 characters; longer ones are cut when posted.
-  if ((platform === 'PEERTUBE' || platform === 'LEMMY') && characters(title.trim()) < 3) {
+  // PeerTube video names and Lemmy post titles need at least 3 characters; longer ones are cut when posted. Without a
+  // title, the first line of the description is the name (postHeadline, as the deliveries do).
+  if ((platform === 'PEERTUBE' || platform === 'LEMMY') && characters(postHeadline(title, description).title) < 3) {
     throw new AutopostError(400, 'title_short', `${platform === 'PEERTUBE' ? 'PeerTube' : 'Lemmy'} needs a title of at least 3 characters`,
       { platform: platform.toLowerCase(), min: 3 });
+  }
+  // A Ghost post needs a title: the post title or the first line of the description.
+  if (platform === 'GHOST' && !postHeadline(title, description).title) {
+    throw new AutopostError(400, 'title_empty', 'Add a title or a description for Ghost', { platform: 'ghost' });
   }
 }
 
@@ -529,6 +538,40 @@ function checkTelegramPost(title: string, description: string | null, size?: num
   }
   if (typeof size === 'number' && size > TELEGRAM_VIDEO_LIMIT) {
     throw new AutopostError(400, 'telegram_video_too_large', 'Telegram accepts videos up to 50 MB');
+  }
+}
+
+/** Published X posts this recent count as taken text for the person's other X accounts. */
+export const X_DUPLICATE_DAYS = 30;
+
+/** Case, spacing and Unicode width do not make two X texts different. */
+function xTextKey(title: string, description: string | null) {
+  return xPostText(title, description).normalize('NFKC').toLocaleLowerCase('en-US').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * X Developer Policy and X Rules: never post identical or substantially similar content across multiple accounts. A post
+ * for one X account is refused while another of the person's X accounts has the same text waiting, running or published
+ * in the last X_DUPLICATE_DAYS days. Call under the owner's schedule lock, before any write.
+ */
+async function assertXTextUnique(userId: string, post: { id?: string; channelId: string; title: string; description: string | null },
+  client: JobReader, now: Date) {
+  const key = xTextKey(post.title, post.description);
+  // A video post without any text has no text to repeat.
+  if (!key) return;
+  const since = new Date(now.getTime() - X_DUPLICATE_DAYS * DAY);
+  const others = await client.uploadJob.findMany({
+    where: {
+      userId, consumerRef: AUTOPOST_REF, targetPlatform: 'X', channelId: { not: post.channelId },
+      ...(post.id ? { id: { not: post.id } } : {}),
+      OR: [{ status: { in: ['QUEUED', 'UPLOADING'] } }, { status: 'COMPLETED', completedAt: { gte: since } }],
+    },
+    select: { title: true, description: true },
+  });
+  if (others.some(other => xTextKey(other.title, other.description) === key)) {
+    throw new AutopostError(409, 'x_duplicate_text',
+      'Another of your X accounts already has a post with this text. X does not allow the same text on several accounts: change the text for this account.',
+      { platform: 'x' });
   }
 }
 
@@ -624,13 +667,19 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
   if (input.editorClip && channel.platform !== 'YOUTUBE') {
     throw new AutopostError(400, 'wrong_platform', 'Choose a YouTube channel');
   }
-  const title = checkTitle(input.title);
+  const title = checkTitle(input.title, channel.platform === 'YOUTUBE');
   const description = checkDescription(input.description);
   checkNetworkPost(channel.platform, title, description, input.size);
   await checkChannelPost(userId, channel.id, channel.platform, title, description, input.size, input.ext);
   checkNetworkDuration(channel.platform, input.durationSec ?? null);
   checkDiscordFile(channel.platform, input.size, input.durationSec);
   if (input.pinterestBoardId && channel.platform !== 'PINTEREST') throw new AutopostError(400, 'invalid_input', 'A board applies to Pinterest only');
+  // Pinterest Developer Guidelines: the person chooses where each Pin goes. No board is ever picked for them.
+  if (channel.platform === 'PINTEREST' && !input.pinterestBoardId) {
+    throw new AutopostError(400, 'pinterest_board_required',
+      'Choose a Pinterest board for this post. If the app does not offer a board choice yet, schedule Pinterest posts in the web studio.',
+      { platform: 'pinterest' });
+  }
   if (channel.platform === 'PINTEREST' && input.ext !== undefined && !pinterestMediaType(input.ext)) {
     throw new AutopostError(400, 'pinterest_video_format', 'Pinterest accepts MP4, MOV and M4V videos');
   }
@@ -684,8 +733,11 @@ export async function createVideo(userId: string, apiKeyId: string | null, input
       scheduledAt = at;
       slotReason = 'manual';
     }
-    // X is paid per post: the post must fit the plan's X quota for its month (402 plan_limit, limit 'x_posts').
-    if (channel.platform === 'X') await assertXRoom(userId, { title, description: description || null, scheduledAt }, { client: tx, now });
+    if (channel.platform === 'X') {
+      await assertXTextUnique(userId, { channelId: channel.id, title, description: description || null }, tx, now);
+      // X is paid per post: the post must fit the plan's X quota for its month (402 plan_limit, limit 'x_posts').
+      await assertXRoom(userId, { title, description: description || null, scheduledAt }, { client: tx, now });
+    }
 
     const job = await tx.uploadJob.create({
       data: {
@@ -754,6 +806,7 @@ export async function retryVideo(job: UploadJob, now = new Date()): Promise<Uplo
     const settings = await ensureSettings(job.channelId, null, tx);
     if (settings.connectionLostAt) throw new AutopostError(409, 'channel_lost', 'Reconnect the channel first');
     await assertQueueRoom(job, tx, now);
+    if (job.targetPlatform === 'X') await assertXTextUnique(job.userId, job, tx, now);
     const [queued] = await tx.uploadJob.updateManyAndReturn({
       where: { id: job.id, status: 'FAILED', startedAt: job.startedAt, errorMessage: job.errorMessage, youtubeVideoId: job.youtubeVideoId },
       data: { status: 'QUEUED', retryCount: 0, errorMessage: null, startedAt: null, completedAt: null, uploadProgress: 0, scheduledAt: null },
@@ -775,6 +828,7 @@ export async function rescheduleVideo(job: UploadJob, at: string | 'auto', now =
     await lockSchedule(tx, job.userId);
     // Moving a failed post puts it back into the queue; a waiting one already counts.
     if (job.status === 'FAILED') await assertQueueRoom(job, tx, now);
+    if (job.status === 'FAILED' && job.targetPlatform === 'X') await assertXTextUnique(job.userId, job, tx, now);
     const s = await ensureSettings(job.channelId, null, tx);
     const ctx = await slotContext(s, now, [job.id], tx);
     let scheduledAt: Date;
@@ -830,6 +884,7 @@ export async function restoreVideo(job: UploadJob, fileExists: boolean, now = ne
   await db.$transaction(async tx => {
     await lockSchedule(tx, job.userId);
     await assertQueueRoom(job, tx, now);
+    if (job.targetPlatform === 'X') await assertXTextUnique(job.userId, job, tx, now);
     if (job.targetPlatform === 'X') await assertXRoom(job.userId, { ...job, scheduledAt: null }, { client: tx, now, exceptId: job.id });
     const restored = await tx.uploadJob.updateMany({
       where: { id: job.id, status: 'CANCELLED' },
@@ -877,11 +932,12 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
     throw new AutopostError(409, 'invalid_state', 'The video is already on YouTube');
   }
   const data: { title?: string; description?: string | null } = {};
-  if (patch.title != null) data.title = checkTitle(patch.title);
+  if (patch.title != null) data.title = checkTitle(patch.title, !socialTargets.includes(job.targetPlatform));
   if (patch.description != null) data.description = checkDescription(patch.description) || null;
   const where: Prisma.UploadJobWhereInput = { id: job.id, status: job.status };
   const social = socialTargets.includes(job.targetPlatform);
   let xGrowth: { title: string; description: string | null } | null = null;
+  let xText: { title: string; description: string | null } | null = null;
   if (social) {
     const title = data.title ?? job.title;
     const description = data.description === undefined ? job.description : data.description;
@@ -891,16 +947,20 @@ export async function editVideo(job: UploadJob, patch: { title?: string; descrip
     if (job.targetPlatform === 'X' && job.status === 'QUEUED' && xPostUnits(title, description) > xPostUnits(job.title, job.description)) {
       xGrowth = { title, description };
     }
+    // A waiting X post must not take the text of a post of another X account (failed and cancelled ones are checked when they return).
+    if (job.targetPlatform === 'X' && job.status === 'QUEUED') xText = { title, description };
     // A concurrent partial edit must not combine two individually valid changes into an oversized caption.
     where.title = job.title;
     where.description = job.description;
   }
   const growth = xGrowth;
-  // The quota check and the write share the owner's schedule lock, so two growing posts cannot both take the last room.
-  const res = growth
+  const text = xText;
+  // The X checks and the write share the owner's schedule lock, so two posts cannot both take the last room or the same text.
+  const res = growth || text
     ? await db.$transaction(async tx => {
       await lockSchedule(tx, job.userId);
-      await assertXRoom(job.userId, { ...growth, scheduledAt: job.scheduledAt }, { client: tx, exceptId: job.id });
+      if (text) await assertXTextUnique(job.userId, { id: job.id, channelId: job.channelId, ...text }, tx, new Date());
+      if (growth) await assertXRoom(job.userId, { ...growth, scheduledAt: job.scheduledAt }, { client: tx, exceptId: job.id });
       return tx.uploadJob.updateMany({ where: { ...where, scheduledAt: job.scheduledAt }, data });
     })
     : await db.uploadJob.updateMany({ where, data });

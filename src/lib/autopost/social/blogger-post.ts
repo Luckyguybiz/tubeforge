@@ -4,6 +4,7 @@
  * https://developers.google.com/blogger/docs/3.0/reference/posts/insert
  */
 import { SocialApiError } from './api';
+import { postHeadline } from './caption';
 import { BLOGGER_API, BLOGGER_BLOG_ID, BloggerApiError, googleReason } from './blogger-oauth';
 import { tumblrTags } from './tumblr-post';
 
@@ -72,7 +73,9 @@ function videoHtml(input: BloggerPostInput) {
  * The Posts resource: the title as the post title; the content is the video (player, linked frame or frame), then each
  * non-empty description line as a paragraph. Published at once (isDraft is not set).
  */
-export function bloggerPostBody(input: BloggerPostInput) {
+export function bloggerPostBody(post: BloggerPostInput) {
+  // A post without a title takes the first line of the description as its title (postHeadline).
+  const input = { ...post, ...postHeadline(post.title, post.description) };
   const lines = (input.description ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const media = videoHtml(input);
   // Blogger shows the title above the content; a post with nothing else repeats it so the body is not empty.

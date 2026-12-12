@@ -613,6 +613,10 @@
           },
           {
             "kind": "text",
+            "text": "Certaines de ces règles sont vérifiées avant la programmation : l’application ne programme pas le même texte sur plusieurs de vos comptes X, et chaque Épingle va sur le tableau que vous choisissez."
+          },
+          {
+            "kind": "text",
             "text": "Vous acceptez de respecter les règles de chaque plateforme, notamment les règles communautaires et les exigences de droit d’auteur."
           },
           {

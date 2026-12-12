@@ -87,8 +87,9 @@ export async function smugmugUpload(input: UploadInput) {
     'Content-Type': input.file.type, 'Content-MD5': input.file.md5,
     'X-Smug-AlbumUri': input.albumUri, 'X-Smug-FileName': input.file.filename,
     'X-Smug-ResponseType': 'JSON', 'X-Smug-Version': 'v2',
-    'X-Smug-Title': smugmugHeaderText(input.title),
   };
+  // The title is optional in SmugMug: a post without one sends no title header.
+  if (input.title.trim()) headers['X-Smug-Title'] = smugmugHeaderText(input.title);
   if (input.caption?.trim()) headers['X-Smug-Caption'] = smugmugHeaderText(input.caption);
   const response = await fetch(SMUGMUG_UPLOAD, {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30 * 60_000), headers, body: input.file.blob,

@@ -62,6 +62,56 @@ describe.skipIf(mode !== '1')('ru_data live', () => {
     await ru.$executeRaw`DELETE FROM ru_erasure WHERE user_id = ${user.id}`;
     await ru.$disconnect();
   }, 120_000);
+
+  it('keeps both databases the same when the nightly YouTube commands refresh or remove a name', async () => {
+    const { openMainDatabase, closeMainDatabase } = await import('@/lib/ru-data/client');
+    const { withRuRequest } = await import('@/lib/ru-data/context');
+    const { refreshStaleYouTubeChannels } = await import('@/lib/autopost/youtube-refresh');
+    const { checkGoogleGrants, REVOKED_CHANNEL_TITLE } = await import('@/lib/autopost/youtube-revocation');
+    const { db: site } = await import('@/server/db');
+    const { PrismaClient } = await import('@prisma/client');
+    const ru = new PrismaClient({ datasourceUrl: process.env.RU_DATA_URL });
+    const db = openMainDatabase();
+    const stamp = Date.now();
+    const channelId = ('UC' + String(stamp) + 'x'.repeat(22)).slice(0, 24);
+    const token = `live-check-token-${stamp}`;
+    const fromRussia = new Request('https://tubeforge.co/x', { headers: { 'x-forwarded-for': '77.88.55.88' } });
+    const user = await withRuRequest(fromRussia, () => site.user.create({ data: { email: `ru-night-${stamp}@example.invalid` } }));
+    await db.account.create({ data: { userId: user.id, type: 'oauth', provider: 'google', providerAccountId: channelId, refresh_token: token } });
+    await db.channel.create({ data: { id: channelId, userId: user.id, title: 'Старое название', platform: 'YOUTUBE',
+      updatedAt: new Date(stamp - 28 * 86_400_000), autopost: { create: { slotTimes: ['10:15'] } } } });
+    const ruTitle = async () => (await ru.$queryRaw<{ title: string }[]>`SELECT title FROM ru_channel WHERE channel_id = ${channelId}`)[0]?.title;
+    expect(await ruTitle()).toBe('Старое название');
+
+    // A pretend Google: it knows only this grant, so the other rows of the scratch copy stay as they are.
+    let revoked = false;
+    const google = (async (url: string | URL | Request, init?: RequestInit) => {
+      const ours = String(url).includes('oauth2.googleapis.com') ? String(init?.body).includes(token) : String(url).includes(channelId);
+      if (!ours) return new Response('{}', { status: 503 });
+      if (String(url).includes('oauth2.googleapis.com')) {
+        return revoked ? Response.json({ error: 'invalid_grant' }, { status: 400 }) : Response.json({ access_token: 'pretend' });
+      }
+      return Response.json({ items: [{ id: channelId, snippet: { title: 'Новое название', thumbnails: {} }, statistics: { subscriberCount: '7' } }] });
+    }) as typeof fetch;
+    const client = { id: 'live-check', secret: 'live-check' };
+
+    await refreshStaleYouTubeChannels(db, client, { fetcher: google });
+    expect((await db.channel.findUnique({ where: { id: channelId } }))?.title).toBe('Новое название');
+    expect(await ruTitle()).toBe('Новое название');
+
+    revoked = true;
+    await checkGoogleGrants(db, client, { fetcher: google });
+    expect((await db.channel.findUnique({ where: { id: channelId } }))?.title).toBe(REVOKED_CHANNEL_TITLE);
+    expect(await ruTitle()).toBe(REVOKED_CHANNEL_TITLE);
+
+    await db.channel.deleteMany({ where: { userId: user.id } });
+    await db.account.deleteMany({ where: { userId: user.id } });
+    await db.user.delete({ where: { id: user.id } });
+    expect(await ru.$queryRaw`SELECT count(*)::int AS n FROM ru_user WHERE user_id = ${user.id}`).toEqual([{ n: 0 }]);
+    await ru.$executeRaw`DELETE FROM ru_erasure WHERE user_id = ${user.id}`;
+    await ru.$disconnect();
+    await closeMainDatabase(db);
+  }, 120_000);
 });
 
 describe.skipIf(mode !== 'down')('ru_data down', () => {

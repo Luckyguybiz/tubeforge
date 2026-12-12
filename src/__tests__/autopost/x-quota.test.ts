@@ -102,7 +102,7 @@ vi.mock('@/server/db', () => {
 
 const { xMonth, xPostUnits, xUnitsInMonth, assertXRoom, xDeliveryBlock, xConnectRefusal } = await import('@/lib/autopost/billing/x-quota');
 const { assertPlanRoom } = await import('@/lib/autopost/billing/entitlement');
-const { createVideo, editVideo, rescheduleVideo, retryVideo } = await import('@/lib/autopost/service');
+const { createVideo, editVideo, rescheduleVideo, restoreVideo, retryVideo } = await import('@/lib/autopost/service');
 const { processSocialQueue } = await import('@/lib/autopost/social/worker');
 const { POST: start } = await import('@/app/api/v1/auth/x/start/route');
 const { GET: callback } = await import('@/app/api/v1/auth/x/callback/route');
@@ -270,6 +270,64 @@ describe('scheduling X posts', () => {
     // A failed post goes back to the unplaced stock of the current month.
     const failed = job({ status: 'FAILED', completedAt: null, errorMessage: 'Social API quota (x_quota_exhausted)' });
     await expect(retryVideo(failed as unknown as UploadJob, NOW)).rejects.toMatchObject({ code: 'plan_limit' });
+  });
+});
+
+// X Developer Policy: never post identical or substantially similar content across multiple accounts.
+describe('the same text on several X accounts', () => {
+  const OTHER = 'x:2222222222';
+  const waiting = { status: 'QUEUED', completedAt: null, scheduledAt: new Date('2026-12-20T10:00:00Z') };
+  const refusal = { status: 409, code: 'x_duplicate_text', extra: { platform: 'x' } };
+
+  it('refuses a post whose text another X account already has, ignoring case and spacing', async () => {
+    onPlan('SOLO');
+    job({ ...waiting, channelId: OTHER, description: 'Day one' });
+    const twin = createVideo('u1', null, video({ title: 'morning  ROUTINE', description: ' Day one ' }), NOW);
+    await expect(twin).rejects.toMatchObject(refusal);
+    await expect(twin).rejects.toThrow('Another of your X accounts already has a post with this text. X does not allow the same text on several accounts: change the text for this account.');
+    expect(m.jobs).toHaveLength(1);
+    await expect(createVideo('u1', null, video({ description: 'Day two' }), NOW)).resolves.toMatchObject({ created: true });
+  });
+
+  it('lets the first of two accounts take a text and refuses the second, as a multi-channel post does', async () => {
+    onPlan('SOLO');
+    await expect(createVideo('u1', null, video(), NOW)).resolves.toMatchObject({ created: true });
+    await expect(createVideo('u1', null, video({ channelId: OTHER }), NOW)).rejects.toMatchObject(refusal);
+  });
+
+  it('counts waiting, running and recently published posts, not failed, cancelled, old or other people\'s ones', async () => {
+    onPlan('SOLO');
+    const day = 86_400_000;
+    job({ channelId: OTHER, status: 'FAILED', completedAt: null });
+    job({ channelId: OTHER, status: 'CANCELLED', completedAt: new Date(NOW.getTime() - day) });
+    job({ channelId: OTHER, completedAt: new Date(NOW.getTime() - 31 * day) });
+    job({ channelId: OTHER, userId: 'u2', ...waiting });
+    job({ channelId: 'threads:1', targetPlatform: 'THREADS', ...waiting });
+    await expect(createVideo('u1', null, video(), NOW)).resolves.toMatchObject({ created: true });
+    m.jobs = m.jobs.filter(row => row.channelId !== CHANNEL);
+
+    for (const recent of [{ completedAt: new Date(NOW.getTime() - 29 * day) }, { status: 'UPLOADING', completedAt: null }, waiting]) {
+      const row = job({ channelId: OTHER, ...recent });
+      await expect(createVideo('u1', null, video(), NOW)).rejects.toMatchObject(refusal);
+      m.jobs.splice(m.jobs.indexOf(row), 1);
+    }
+  });
+
+  it('checks an edited, retried, restored or moved post the same way', async () => {
+    onPlan('SOLO');
+    job({ ...waiting, channelId: OTHER, title: 'Evening routine' });
+    const queued = job({ ...waiting, scheduledAt: new Date('2026-12-21T10:00:00Z') });
+    await expect(editVideo(queued as unknown as UploadJob, { title: 'Evening routine' })).rejects.toMatchObject(refusal);
+    expect(queued.title).toBe('Morning routine');
+    await expect(editVideo(queued as unknown as UploadJob, { title: 'Evening walk' })).resolves.toMatchObject({ title: 'Evening walk' });
+
+    const failed = job({ status: 'FAILED', completedAt: null, title: 'Evening routine', errorMessage: 'Social API network' });
+    await expect(retryVideo(failed as unknown as UploadJob, NOW)).rejects.toMatchObject(refusal);
+    await expect(rescheduleVideo(failed as unknown as UploadJob, 'auto', NOW)).rejects.toMatchObject(refusal);
+    expect(failed.status).toBe('FAILED');
+    const cancelled = job({ status: 'CANCELLED', title: 'Evening routine' });
+    await expect(restoreVideo(cancelled as unknown as UploadJob, true, NOW)).rejects.toMatchObject(refusal);
+    expect(cancelled.status).toBe('CANCELLED');
   });
 });
 

@@ -11,6 +11,10 @@
  *  displaying YouTube Brand Features in accordance with the
  *  requirements...and the YouTube Branding Guidelines."
  *
+ * The Branding Guidelines also ask that the YouTube logo links back to
+ * YouTube: the mark opens the channel on YouTube when the channel is
+ * known, youtube.com otherwise.
+ *
  * Do NOT use this on surfaces that show metrics TubeForge computes from
  * its own records — attributing our own numbers to YouTube would imply
  * they are YouTube data, which III.E.4.h prohibits.
@@ -20,7 +24,12 @@
  */
 import { YouTubeMark } from "@/components/YouTubeMark";
 
-export function YouTubeAttribution({ label = "Data from YouTube" }: { label?: string }) {
+const CHANNEL_ID = /^UC[\w-]{22}$/;
+
+export function YouTubeAttribution({ label = "Data from YouTube", channelId }: { label?: string; channelId?: string | null }) {
+  const href = channelId && CHANNEL_ID.test(channelId)
+    ? `https://www.youtube.com/channel/${channelId}`
+    : "https://www.youtube.com/";
   return (
     <div
       role="note"
@@ -33,7 +42,9 @@ export function YouTubeAttribution({ label = "Data from YouTube" }: { label?: st
         lineHeight: 1,
       }}
     >
-      <YouTubeMark height={24} />
+      <a href={href} target="_blank" rel="noopener noreferrer" aria-label="YouTube" style={{ display: "inline-flex", lineHeight: 0 }}>
+        <YouTubeMark height={24} />
+      </a>
       <span>{label}</span>
     </div>
   );

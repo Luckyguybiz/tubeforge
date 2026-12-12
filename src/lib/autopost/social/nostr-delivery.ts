@@ -96,7 +96,7 @@ const Descriptor = z.object({
 export function nostrNote(title: string, description: string | null, video: { url: string; sha256: string; type: string; size: number },
   now = Math.floor(Date.now() / 1000)): EventTemplate {
   return {
-    kind: 1, created_at: now, content: `${socialCaption(title, description)}\n\n${video.url}`,
+    kind: 1, created_at: now, content: [socialCaption(title, description), video.url].filter(Boolean).join('\n\n'),
     tags: [['imeta', `url ${video.url}`, `m ${video.type}`, `x ${video.sha256}`, `size ${video.size}`]],
   };
 }

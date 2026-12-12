@@ -58,13 +58,26 @@ export class PinterestVideo {
     return pin;
   }
 
-  async checkBoard(selected:Pick<PinterestBoard, 'id' | 'privacy'>) {
+  /**
+   * Confirms the chosen board is still there with the same visibility. Apps created after 14 September 2026 get 403
+   * (PINNER_DATA_ACCESS_DENIED) when they read a board of an account that is not a business account: the board cannot be
+   * confirmed then ('unreadable'), and the Pin goes to the board the person chose; the pin request itself decides.
+   */
+  async checkBoard(selected:Pick<PinterestBoard, 'id' | 'privacy'>): Promise<'confirmed' | 'unreadable'> {
     const boardId = id.parse(selected.id);
     if (selected.privacy !== 'PUBLIC' && !(selected.privacy === 'SECRET' && pinterestSecretBoards(this.scope))) throw new Error('Pinterest board access unavailable');
-    const current = board.parse(await this.api('boards/' + boardId));
+    let found: unknown;
+    try { found = await this.api('boards/' + boardId); }
+    catch (error) {
+      // Checked by field: instanceof is not reliable in the standalone bundle.
+      if ((error as { status?: unknown } | null)?.status === 403) return 'unreadable';
+      throw error;
+    }
+    const current = board.parse(found);
     if (current.id !== boardId || current.privacy !== selected.privacy) {
       throw new Error('Confirm the Pinterest board and its current visibility');
     }
+    return 'confirmed';
   }
 
   async createPinWhenReady(mediaId:string, selected:Pick<PinterestBoard,'id'|'privacy'>, title:string, description:string, beforePost?:()=>Promise<void>, link?:string) {
@@ -73,8 +86,10 @@ export class PinterestVideo {
     await this.checkBoard(selected);
     const boardId = selected.id;
     await beforePost?.();
+    // The title is optional on a Pin: a post without one sends no title field at all, never an empty string.
     const pin=z.object({id,board_id:id}).parse(await this.api('pins',{
-      board_id:boardId,title,description,...(link ? {link} : {}),media_source:{source_type:'video_id',media_id:mediaId,cover_image_key_frame_time:0},
+      board_id:boardId,...(title.trim() ? {title:title.trim()} : {}),description,...(link ? {link} : {}),
+      media_source:{source_type:'video_id',media_id:mediaId,cover_image_key_frame_time:0},
     }));
     if(pin.board_id!==boardId) throw new Error('Pinterest returned a different destination board');
     return pin.id;

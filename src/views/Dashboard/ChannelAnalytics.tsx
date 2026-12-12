@@ -405,7 +405,7 @@ export function ChannelAnalytics() {
       {/* III.F.2.1 — the channel list and the subscriber / view figures
           above come from the YouTube Data API and YouTube Analytics API,
           so the source is attributed with the YouTube Brand Features. */}
-      <YouTubeAttribution />
+      <YouTubeAttribution channelId={selectedChannel} />
     </div>
   );
 }

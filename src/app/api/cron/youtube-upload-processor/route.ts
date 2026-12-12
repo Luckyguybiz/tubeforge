@@ -12,7 +12,7 @@ import crypto from 'crypto';
 import { releaseCompletedMedia } from '@/lib/autopost/release-media';
 import { openLocalMedia } from '@/lib/autopost/media';
 import { AUTOPOST_REF, classifyError, deferForQuota, isDailyQuotaError, metaOf } from '@/lib/autopost/service';
-import { youtubeUploadStatus } from '@/lib/autopost/youtube-options';
+import { declaredMadeForKids, youtubeUploadStatus } from '@/lib/autopost/youtube-options';
 import { readYouTubePublication } from '@/lib/autopost/youtube-publication';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 import { recordPushEvent, runPushTick } from '@/lib/autopost/push/service';
@@ -179,7 +179,7 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
 
     // Step 1: POST metadata → get YouTube's resumable session URL
     const status = youtubeUploadStatus({ visibility: job.privacyStatus, scheduledAt: job.scheduledAt,
-      fromApp, madeForKids: metaOf(job).madeForKids });
+      fromApp, madeForKids: declaredMadeForKids(job) });
     const metadataRes = await fetchWithTimeout(
       `${API_ENDPOINTS.YOUTUBE_UPLOAD}?uploadType=resumable&part=snippet,status`,
       {

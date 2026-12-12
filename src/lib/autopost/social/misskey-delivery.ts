@@ -101,7 +101,7 @@ export async function advanceMisskeyDelivery(state: Delivery, job: InstanceJob, 
   let noteId: string;
   try {
     noteId = Created.parse(await misskeyApi(access.host, 'notes/create',
-      { text, fileIds: [state.providerId], visibility: 'public' }, access.token, 'notes/create')).createdNote.id;
+      { ...(text ? { text } : {}), fileIds: [state.providerId], visibility: 'public' }, access.token, 'notes/create')).createdNote.id;
   } catch (error) {
     const known = misskeyError(error, true);
     if (known.uncertain) throw known;

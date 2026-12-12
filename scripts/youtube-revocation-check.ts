@@ -8,7 +8,7 @@
  * Read-only preview: npx tsx --env-file=.env scripts/youtube-revocation-check.ts --dry-run
  * Output has counts only: no tokens, emails or channel names.
  */
-import { PrismaClient } from '@prisma/client';
+import { closeMainDatabase, openMainDatabase } from '../src/lib/ru-data/client';
 import { checkGoogleGrants } from '../src/lib/autopost/youtube-revocation';
 
 async function main() {
@@ -19,14 +19,14 @@ async function main() {
   const secret = process.env.AUTH_GOOGLE_SECRET;
   if (!id || !secret) throw new Error('AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET are required');
 
-  const prisma = new PrismaClient();
+  const prisma = openMainDatabase();
   try {
     const s = await checkGoogleGrants(prisma, { id, secret }, { dryRun, pauseMs: 250 });
     const verb = dryRun ? 'would clean' : 'cleaned';
     console.log(`[youtube-revocation] ${new Date().toISOString()} checked ${s.checked}, active ${s.active}, `
       + `revoked ${s.revoked} (${verb} ${s.channelsCleaned} channels), unknown ${s.unknown}${dryRun ? ', dry run' : ''}`);
   } finally {
-    await prisma.$disconnect();
+    await closeMainDatabase(prisma);
   }
 }
 

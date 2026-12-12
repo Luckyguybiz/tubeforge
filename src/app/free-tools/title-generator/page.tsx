@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/free-tools/title-generator",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "AI Title Generator" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "AI Title Generator" }],
   },
   alternates: { canonical: "https://tubeforge.co/free-tools/title-generator" },
   twitter: {
     card: "summary_large_image",
     title: "AI Title Generator — AI-Powered",
     description: "Generate 10 catchy YouTube title ideas for any topic. Free AI tool, no signup required.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/free-tools/character-counter",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "Video Title Character Counter" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "Video Title Character Counter" }],
   },
   alternates: { canonical: "https://tubeforge.co/free-tools/character-counter" },
   twitter: {
     card: "summary_large_image",
     title: "Video Title Character Counter",
     description: "Real-time character counter for YouTube titles (100), descriptions (5000), and tags (500). Free, no signup.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

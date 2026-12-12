@@ -171,7 +171,7 @@ describe('deletion status of a Meta confirmation code', () => {
     m.findFirst.mockResolvedValue({ action: 'autopost.instagram.data_deletion', createdAt: new Date('2026-12-09T08:00:00Z'), metadata: { confirmation: code, removed: 1, channels: 1 } });
     expect(await metaDeletionStatus(code)).toEqual({ state: 'found', network: 'instagram', receivedAt: new Date('2026-12-09T08:00:00Z'), removed: 1, channels: 1 });
     expect(m.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: { action: { in: ['autopost.instagram.data_deletion', 'autopost.threads.data_deletion'] }, metadata: { path: ['confirmation'], equals: code } },
+      where: { action: { in: ['autopost.instagram.data_deletion', 'autopost.threads.data_deletion', 'autopost.facebook.data_deletion'] }, metadata: { path: ['confirmation'], equals: code } },
     }));
     // Requests recorded before channels were cleaned carry no channel count.
     m.findFirst.mockResolvedValue({ action: 'autopost.threads.data_deletion', createdAt: new Date('2026-12-09T08:00:00Z'), metadata: { confirmation: code, removed: 1 } });

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
       'Real-time TubeForge service health monitoring. 99.9% uptime.',
     type: 'website',
     locale: 'en_US',
-    images: [{ url: '/api/og', width: 1200, height: 630, alt: 'TubeForge System Status' }],
+    images: [{ url: '/autopost/og.png', width: 1200, height: 630, alt: 'TubeForge System Status' }],
   },
   alternates: {
     canonical: 'https://tubeforge.co/status',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'System Status — TubeForge',
     description: 'Real-time TubeForge service health monitoring.',
-    images: ['/api/og'],
+    images: ['/autopost/og.png'],
   },
 };
 

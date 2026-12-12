@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://tubeforge.co/free-tools/description-generator",
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "AI Description Generator" }],
+    images: [{ url: "/autopost/og.png", width: 1200, height: 630, alt: "AI Description Generator" }],
   },
   alternates: { canonical: "https://tubeforge.co/free-tools/description-generator" },
   twitter: {
     card: "summary_large_image",
     title: "AI Description Generator — AI-Powered",
     description: "Generate SEO-optimized YouTube descriptions with timestamps and hashtags. Free, no signup required.",
-    images: ["/api/og"],
+    images: ["/autopost/og.png"],
   },
 };
 

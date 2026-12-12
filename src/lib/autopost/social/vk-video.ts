@@ -58,7 +58,8 @@ const Saved = z.object({
 /** Creates the (empty) video in the person's list and returns where to send the file. Nothing is public yet. */
 export async function vkSaveVideo(token: string, input: { title: string; description: string | null }, fetcher: typeof fetch = fetch) {
   const saved = Saved.parse(await vkMethod(token, 'video.save', {
-    name: input.title, description: input.description ?? '',
+    // name is optional in video.save: a post without any text leaves it to VK.
+    ...(input.title.trim() ? { name: input.title.trim() } : {}), description: input.description ?? '',
     // Public in the person's video list, no separate wall post (which would need the wall access).
     privacy_view: 'all', wallpost: '0', is_private: '0',
   }, fetcher));

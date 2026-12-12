@@ -178,13 +178,14 @@ describe('browser publishing workspace', () => {
     const create = vi.spyOn(studioApi, 'studioRequest').mockResolvedValue({ post: { id: 'saved' } });
     const onScheduled = vi.fn();
     render(<Composer lang="en" channels={[channel]} initial={{ file, channelId: channel.id }} onScheduled={onScheduled} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Coast' } });
     fireEvent.change(screen.getByRole('combobox', { name: 'Visibility' }), { target: { value: 'private' } });
     fireEvent.change(screen.getByRole('combobox', { name: /made for kids/ }), { target: { value: 'no' } });
     fireEvent.click(screen.getByRole('checkbox'));
     const submit = screen.getByRole('button', { name: 'Schedule video' });
     fireEvent.click(submit);
     expect(await screen.findByRole('alert')).toHaveTextContent('Not enough space on the server');
-    expect(screen.getByLabelText('Title')).toHaveValue('coast');
+    expect(screen.getByLabelText('Title')).toHaveValue('Coast');
     expect(create).not.toHaveBeenCalled();
     fireEvent.click(submit);
     await waitFor(() => expect(onScheduled).toHaveBeenCalledWith({ id: 'saved' }));
@@ -361,7 +362,8 @@ describe('browser publishing workspace', () => {
     render(<Composer lang="en" channels={[channel]} initial={{ channelId: channel.id, file, day: '2026-12-03' }} onScheduled={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole('combobox', { name: 'Channel' })).toHaveValue(channel.id);
     expect(screen.getByLabelText('Publish date')).toHaveValue('2026-12-03');
-    expect(screen.getByLabelText('Title')).toHaveValue('a short walk');
+    // The file name never becomes the title: what is published is only what the creator typed.
+    expect(screen.getByLabelText('Title')).toHaveValue('');
     expect(screen.getByRole('combobox', { name: 'Visibility' })).toHaveValue('');
     expect(screen.getByRole('checkbox')).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Schedule video' })).toBeDisabled();
@@ -374,6 +376,9 @@ describe('browser publishing workspace', () => {
     render(<Composer lang="en" channels={[channel]} initial={{
       file: new File(['video'], 'short.mp4'), channelId: channel.id, day: '2027-01-04',
     }} onScheduled={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Title' }));
+    expect(screen.getByLabelText('Title')).toHaveFocus();
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Short' } });
     fireEvent.click(screen.getByRole('button', { name: 'Visibility' }));
     expect(screen.getByRole('combobox', { name: 'Visibility' })).toHaveFocus();
     fireEvent.change(screen.getByLabelText('Visibility'), { target: { value: 'private' } });

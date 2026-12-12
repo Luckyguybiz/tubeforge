@@ -32,7 +32,7 @@ export class VimeoVideo {
     const response = await fetch('https://api.vimeo.com/me/videos?fields=uri,link,upload', {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30_000),
       headers: { Authorization: 'Bearer ' + this.token, Accept: VIMEO_ACCEPT, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ upload: { approach: 'tus', size: input.size }, name: input.name, description: input.description, privacy: { view: input.privacy } }),
+      body: JSON.stringify({ upload: { approach: 'tus', size: input.size }, ...(input.name ? { name: input.name } : {}), description: input.description, privacy: { view: input.privacy } }),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => null) as { error_code?: unknown } | null;

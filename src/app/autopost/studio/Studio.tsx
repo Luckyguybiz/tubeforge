@@ -8,7 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { ArrowLeft, ChevronLeft, ChevronRight, CreditCard, ExternalLink, Film, Layers, MessageSquare, Plus, Radio, Search } from 'lucide-react';
+import { signOut } from 'next-auth/react';
+import { ArrowLeft, ChevronLeft, ChevronRight, CreditCard, ExternalLink, Film, Layers, LogOut, MessageSquare, Plus, Radio, Search, UserX } from 'lucide-react';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { cn } from '@/lib/utils';
 import { InstallStudio } from '../InstallStudio';
@@ -17,6 +18,7 @@ import { EmptySchedule } from './EmptySchedule';
 import { Composer } from './Composer';
 import { PostDetails } from './PostDetails';
 import { PlansPanel } from './PlansPanel';
+import { PolicyUpdateDialog } from '@/components/legal/PolicyUpdateDialog';
 import { platformLabel, StudioError, studioRequest, type ComposerStart, type StudioData } from './studio-api';
 import type { MobilePost } from '@/lib/autopost/present';
 
@@ -282,6 +284,15 @@ const vimeoUploadPending: Record<Language, string> = {
   fr: 'Vimeo n’a pas encore autorisé les envois pour cette application. Connectez Vimeo après l’autorisation.',
 };
 const plansTitle: Record<Language, string> = { ru: 'Тарифы', en: 'Plans', es: 'Planes', 'pt-br': 'Planos', de: 'Tarife', fr: 'Forfaits' };
+/** Sign-out and account deletion, always reachable from the studio (Meta and Apple review this). */
+const accountCopy: Record<Language, { signOut: string; deleteAccount: string }> = {
+  ru: { signOut: 'Выйти', deleteAccount: 'Удалить аккаунт' },
+  en: { signOut: 'Sign out', deleteAccount: 'Delete account' },
+  es: { signOut: 'Cerrar sesión', deleteAccount: 'Eliminar cuenta' },
+  'pt-br': { signOut: 'Sair', deleteAccount: 'Excluir conta' },
+  de: { signOut: 'Abmelden', deleteAccount: 'Konto löschen' },
+  fr: { signOut: 'Se déconnecter', deleteAccount: 'Supprimer le compte' },
+};
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2A5BFF]';
 
 function dayKey(date: Date) {
@@ -383,6 +394,16 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
   const [selectedPost, setSelectedPost] = useState<MobilePost | null>(null);
   const [notice, setNotice] = useState('');
   const request = useRef<AbortController | null>(null);
+  const account = accountCopy[lang];
+  const [leaving, setLeaving] = useState(false);
+  // The TubeForge session ends; the sign-in screen opens in the studio language and leads back to the studio.
+  async function leave() {
+    if (leaving) return;
+    setLeaving(true);
+    const back = '/autopost/studio' + (lang === 'en' ? '' : '?lang=' + lang);
+    try { await signOut({ redirectTo: '/autopost/login?callbackUrl=' + encodeURIComponent(back) }); }
+    catch { setLeaving(false); }
+  }
 
   const load = useCallback(async () => {
     request.current?.abort();
@@ -506,6 +527,9 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
             <Link href="/dashboard" aria-label={c.backPlatform} title={c.backPlatform} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm text-[#485a74] hover:bg-white md:justify-start', focus)}><ArrowLeft size={16} aria-hidden /><span className="hidden md:inline">{c.backPlatform}</span></Link>
             <Link href={lang === 'en' ? '/support' : '/support?lang=' + lang} aria-label={(market?.support ?? t('autopost.support'))} title={(market?.support ?? t('autopost.support'))} className={cn('inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold hover:bg-white md:justify-start', focus)}><MessageSquare size={16} aria-hidden /><span className="hidden md:inline">{(market?.support ?? t('autopost.support'))}</span></Link>
             <InstallStudio compactOnMobile messages={market} />
+            {/* On phones these two sit in the page footer, so the top bar keeps room for the product name. */}
+            <button type="button" data-action="sign-out" disabled={leaving} onClick={() => void leave()} className={cn('hidden min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-[#485a74] hover:bg-white disabled:opacity-60 md:inline-flex md:justify-start', focus)}><LogOut size={16} aria-hidden />{account.signOut}</button>
+            <a href={productDocumentPath(lang, 'delete-account')} className={cn('hidden min-h-10 items-center gap-2 rounded-lg px-2 text-sm text-[#485a74] hover:bg-white md:inline-flex md:justify-start', focus)}><UserX size={16} aria-hidden />{account.deleteAccount}</a>
           </div>
         </aside>
         <main lang={marketLang(lang)} className="min-w-0 px-4 pb-12 pt-5 sm:px-8 md:pt-8 xl:px-12">
@@ -603,6 +627,8 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
           <footer className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#dbe1eb] pt-5 text-sm text-[#485a74]">
             <a href={productDocumentPath(lang, 'privacy')} className={cn('rounded underline underline-offset-4 hover:text-[#15203a]', focus)}>{documentLabels[lang].privacy}</a>
             <a href={productDocumentPath(lang, 'terms')} className={cn('rounded underline underline-offset-4 hover:text-[#15203a]', focus)}>{documentLabels[lang].terms}</a>
+            <a href={productDocumentPath(lang, 'delete-account')} className={cn('rounded underline underline-offset-4 hover:text-[#15203a] md:hidden', focus)}>{account.deleteAccount}</a>
+            <button type="button" data-action="sign-out" disabled={leaving} onClick={() => void leave()} className={cn('min-h-6 rounded font-semibold text-[#214bbb] underline underline-offset-4 disabled:opacity-60 md:hidden', focus)}>{account.signOut}</button>
           </footer>
         </main>
       </div>
@@ -615,16 +641,17 @@ export function Studio({ initialLanguage, launchLanguage }: { initialLanguage?: 
           setSelectedPost(null);
           resetFilters();
           setTab(post.status === 'cancelled' ? 'history' : 'schedule');
-          setNotice(post.title + ' · ' + statusText[lang][post.status] + (post.publishAt ? ' · ' + time(post.publishAt) : ''));
+          setNotice((post.title || c.noTitle) + ' · ' + statusText[lang][post.status] + (post.publishAt ? ' · ' + time(post.publishAt) : ''));
           void load();
         }}
       />}
+      <PolicyUpdateDialog lang={lang} privacyHref={productDocumentPath(lang, 'privacy')} paused={surface === 'channels'} onManage={() => setSurface('channels')} />
       {compose && channels && <Composer lang={lang} channels={channels} pinterestTrial={data?.pinterestTrial !== false} initial={compose} onClose={() => setCompose(null)} onScheduled={(post) => {
         setCompose(null);
         setSurface('queue');
         setTab(post.status === 'ready' ? 'stock' : 'schedule');
         resetFilters();
-        setNotice(post.title + ' · ' + statusText[lang][post.status] + (post.publishAt ? ' · ' + time(post.publishAt) : ''));
+        setNotice((post.title || c.noTitle) + ' · ' + statusText[lang][post.status] + (post.publishAt ? ' · ' + time(post.publishAt) : ''));
         void load();
       }} />}
     </div>

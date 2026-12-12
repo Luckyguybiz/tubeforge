@@ -65,10 +65,11 @@ export function verifyTelegramLogin(encoded: string, botToken: string, now = Dat
   return { id: data.id, name: [data.first_name, data.last_name].filter(Boolean).join(' '), username: data.username ?? null };
 }
 
+/** The bot never writes to the person, so the sign-in asks for no request_access right (Bot Developer ToS 4.3). */
 export function telegramLoginUrl(botId: string, returnTo: string) {
   const url = new URL('https://oauth.telegram.org/auth');
   url.search = new URLSearchParams({
-    bot_id: botId, origin: new URL(returnTo).origin, return_to: returnTo, request_access: 'write',
+    bot_id: botId, origin: new URL(returnTo).origin, return_to: returnTo,
   }).toString();
   return url.toString();
 }
