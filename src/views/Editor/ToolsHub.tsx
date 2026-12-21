@@ -807,22 +807,12 @@ export function ToolsHub() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-      {/* ── Hero ─────────────────────────────────────────── */}
-      <section className="pt-8 pb-6 text-center sm:pt-12">
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <Sparkles className="size-3 text-brand-500" />
-          {tx(t, "toolshub.eyebrow", "TubeForge Studio")}
+      <section className="flex flex-wrap items-center justify-between gap-5 py-9">
+        <h1 className="text-3xl font-semibold tracking-tight">{t('academy.tools')}</h1>
+        <div className="flex flex-wrap items-center gap-5">
+          <a className="font-semibold underline underline-offset-4" href="https://academy.tubeforge.co/">{t('academy.name')}</a>
+          <a className="rounded-lg bg-foreground px-5 py-3 font-medium text-background" href="/free-tools#trioma">{t('workshop.trioma')}</a>
         </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          {tx(t, "toolshub.title", "Every tool a creator needs")}
-        </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-[15px] text-muted-foreground sm:text-base">
-          {tx(
-            t,
-            "toolshub.subtitle",
-            "From script to thumbnail to upload — one place for the entire YouTube workflow.",
-          )}
-        </p>
       </section>
 
       {/* ── Search + counters ───────────────────────────── */}

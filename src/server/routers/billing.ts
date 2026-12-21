@@ -1,3 +1,4 @@
+import { SALES_OPEN } from "@/lib/sales-availability";
 import { z } from 'zod';
 import { router, protectedProcedure } from '../trpc';
 import { TRPCError } from '@trpc/server';
@@ -71,6 +72,7 @@ export const billingRouter = router({
   createCheckout: protectedProcedure
     .input(z.object({ plan: z.enum(['PRO', 'STUDIO']), annual: z.boolean().optional() }))
     .mutation(async ({ ctx, input }) => {
+      if (!SALES_OPEN) throw new TRPCError({ code: 'FORBIDDEN', message: 'checkout_unavailable' });
       await checkBillingRate(ctx.session.user.id);
       cache.delete(`billing:sub:${ctx.session.user.id}`);
       const user = await ctx.db.user.findUnique({
@@ -270,7 +272,8 @@ export const billingRouter = router({
   }),
 
   reactivateSubscription: protectedProcedure.mutation(async ({ ctx }) => {
-    await checkBillingRate(ctx.session.user.id);
+    if (!SALES_OPEN) throw new TRPCError({ code: 'FORBIDDEN', message: 'checkout_unavailable' });
+      await checkBillingRate(ctx.session.user.id);
     cache.delete(`billing:sub:${ctx.session.user.id}`);
     const user = await ctx.db.user.findUnique({
       where: { id: ctx.session.user.id },

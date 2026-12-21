@@ -1,5 +1,6 @@
 'use client';
 
+import { SALES_OPEN } from "@/lib/sales-availability";
 import { useState, useEffect, useCallback } from 'react';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { trpc } from '@/lib/trpc';
@@ -49,7 +50,10 @@ function formatTime(ms: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export function UpgradePopupModal({ userPlan }: { userPlan: string }) {
+export function UpgradePopupModal(props: { userPlan: string }) {
+  return SALES_OPEN ? <PurchaseDialog {...props} /> : null;
+}
+function PurchaseDialog({ userPlan }: { userPlan: string }) {
   const [open, setOpen] = useState(false);
   const [annual, setAnnual] = useState(false);
   const [timeLeft, setTimeLeft] = useState('');

@@ -1,4 +1,5 @@
 'use client';
+import { SALES_OPEN } from "@/lib/sales-availability";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -313,7 +314,7 @@ export function PlansPanel({ lang, status }: { lang: StudioLanguage; status?: st
       {usageNote && <p className="mt-4 text-sm text-[#526078]">{usageNote}</p>}
     </section>
 
-    <section aria-labelledby="studio-plan-all">
+    {!SALES_OPEN ? <p className="text-sm text-[#526078]">{c.soon}</p> : <section aria-labelledby="studio-plan-all">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="studio-plan-all" className="text-xl font-semibold tracking-tight">{c.all}</h2>
         <div role="group" aria-label={c.period} className="inline-flex rounded-lg bg-white p-1">
@@ -365,6 +366,6 @@ export function PlansPanel({ lang, status }: { lang: StudioLanguage; status?: st
         {!sub && <p className="text-sm">{billing.webCheckout ? c.stripe : c.soon}</p>}
         <p className="text-xs">{c.fairUse}</p>
       </div>
-    </section>
+    </section>}
   </div>;
 }

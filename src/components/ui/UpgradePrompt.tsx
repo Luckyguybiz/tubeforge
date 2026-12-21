@@ -1,5 +1,6 @@
 'use client';
 
+import { SALES_OPEN } from "@/lib/sales-availability";
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useLocaleStore } from '@/stores/useLocaleStore';
 import { trpc } from '@/lib/trpc';
@@ -18,7 +19,12 @@ function getContextMessage(feature: string, t: (key: string) => string, projectC
   }
 }
 
-export function UpgradePrompt({ feature, projectCount }: { feature: string; projectCount?: number }) {
+export function UpgradePrompt(props: { feature: string; projectCount?: number }) {
+  const t = useLocaleStore(s=>s.t);
+  if (!SALES_OPEN) return <a className="font-medium underline" href="/free-tools">{t('academy.tools')}</a>;
+  return <PurchasePrompt {...props} />;
+}
+function PurchasePrompt({ feature, projectCount }: { feature: string; projectCount?: number }) {
   const C = useThemeStore((s) => s.theme);
   const isDark = useThemeStore((s) => s.isDark);
   const t = useLocaleStore((s) => s.t);

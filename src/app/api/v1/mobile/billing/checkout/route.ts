@@ -1,3 +1,4 @@
+import { SALES_OPEN } from "@/lib/sales-availability";
 /**
  * POST /api/v1/mobile/billing/checkout { plan, interval }: Stripe Checkout
  * link for buying on the website. Store purchases go through RevenueCat.
@@ -17,6 +18,7 @@ export const dynamic = 'force-dynamic';
 const CheckoutBody = z.object({ plan: z.enum(['SOLO', 'STUDIO']), interval: z.enum(['month', 'year']) }).strict();
 
 export async function POST(req: Request) {
+  if (!SALES_OPEN) return fail(403, 'checkout_unavailable', 'New purchases are paused');
   // Google Play Payments policy: the Play build never gets a website checkout link.
   if (isPlayDistribution(req)) return playCheckoutRefusal();
   const auth = await requireUser(req);

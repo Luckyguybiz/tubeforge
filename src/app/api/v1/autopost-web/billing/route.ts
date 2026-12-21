@@ -1,3 +1,4 @@
+import { SALES_OPEN } from "@/lib/sales-availability";
 /**
  * Studio billing. GET: plan, limits and prices.
  * POST { action: 'checkout', plan, interval } or { action: 'portal' }: Stripe link.
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
   const limit = await rateLimit({ identifier: `autopost:web-billing:${user.userId}`, limit: 10, window: 600 });
   if (!limit.success) return fail(429, 'rate_limited', 'Too many attempts');
   try {
+    if (!SALES_OPEN && body.data.action === 'checkout') return fail(403, 'checkout_unavailable', 'New purchases are paused');
     const url = body.data.action === 'checkout'
       ? await createCheckout(user.userId, body.data.plan, body.data.interval, 'web')
       : await createPortal(user.userId, 'web');

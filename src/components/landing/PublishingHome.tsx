@@ -41,6 +41,8 @@ export function PublishingHome() {
           <Image src="/autopost/app-192.png" width={32} height={32} alt="" className="rounded-[9px]"/><span className="truncate">{t('publishing.name')}</span>
         </Link>
         <nav className="flex items-center gap-1.5">
+          <Link className="hidden px-3 py-3 text-sm font-medium hover:underline lg:inline-flex" href="/free-tools">{t('academy.tools')}</Link>
+          <a className="hidden px-3 py-3 text-sm font-medium hover:underline lg:inline-flex" href="https://academy.tubeforge.co/">{t('academy.name')}</a>
           <select aria-label={t('publishing.language')} value={locale} onChange={e=>setLocale(e.target.value as Locale)}
             className={`min-h-11 cursor-pointer rounded-full bg-transparent px-2 text-sm font-medium text-[#3D4352] hover:bg-[#F1F2F5] ${focus}`}>
             <option value="en">EN</option><option value="ru">RU</option><option value="es">ES</option><option value="kk">ҚАЗ</option>
@@ -49,6 +51,9 @@ export function PublishingHome() {
           <Link href={marketPath(locale) + '#download'} className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-[#0B0D12] px-4 text-sm font-semibold text-white hover:bg-[#262A33] ${focus}`}>{t('publishing.download')}</Link>
         </nav>
       </div>
+      <nav className="flex items-center justify-center gap-6 border-t border-[#EEF0F3] text-sm font-medium lg:hidden">
+        <Link className="py-3" href="/free-tools">{t('academy.tools')}</Link><a className="py-3" href="https://academy.tubeforge.co/">{t('academy.name')}</a>
+      </nav>
     </header>
 
     <section className="pb-6 pt-12 md:pt-16 lg:pt-14" id="features">

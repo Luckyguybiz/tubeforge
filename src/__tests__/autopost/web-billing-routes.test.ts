@@ -175,3 +175,25 @@ describe('studio billing state', () => {
       x: { used: 11, allowed: 600 }, limits: { xUnitsPerMonth: 600 } });
   });
 });
+
+
+// Existing purchase-flow specs exercise the enabled product. Verify the
+// paused release separately with the same components and provider mocks.
+const availability = vi.hoisted(() => ({ SALES_OPEN: true }));
+vi.mock('@/lib/sales-availability', () => availability);
+
+it('respects the paused storefront', async () => {
+  availability.SALES_OPEN = false;
+  try {
+    const { POST: combined } = await import('@/app/api/v1/autopost-web/billing/route');
+    const { POST: mobile } = await import('@/app/api/v1/mobile/billing/checkout/route');
+    const { createCheckout, webBillingAvailable } = await import('@/lib/autopost/billing/stripe');
+    expect(webBillingAvailable()).toBe(false);
+    expect((await checkout(post('/checkout', { plan: 'solo', period: 'year' }))).status).toBe(403);
+    expect((await combined(post('', { action: 'checkout', plan: 'SOLO', interval: 'month' }))).status).toBe(403);
+    expect((await mobile(post('/checkout', { plan: 'SOLO', interval: 'month' }))).status).toBe(403);
+    await expect(createCheckout('u1','SOLO','month','web')).rejects.toMatchObject({status:403});
+    expect(m.checkout).not.toHaveBeenCalled();
+    expect(m.customer).not.toHaveBeenCalled();
+  } finally { availability.SALES_OPEN = true; }
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { SALES_OPEN } from "@/lib/sales-availability";
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { trpc } from '@/lib/trpc';
@@ -73,7 +74,10 @@ interface DashboardUpgradeModalProps {
   userPlan: string;
 }
 
-export function DashboardUpgradeModal({ userPlan }: DashboardUpgradeModalProps) {
+export function DashboardUpgradeModal(props: DashboardUpgradeModalProps) {
+  return SALES_OPEN ? <PurchaseDialog {...props} /> : null;
+}
+function PurchaseDialog({ userPlan }: DashboardUpgradeModalProps) {
   const [visible, setVisible] = useState(false);
   const [interval, setInterval] = useState<Interval>('monthly');
   const modalRef = useRef<HTMLDivElement>(null);

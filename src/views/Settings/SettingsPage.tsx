@@ -1,5 +1,6 @@
 "use client";
 
+import { SALES_OPEN } from "@/lib/sales-availability";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -437,11 +438,11 @@ function PlanTab({ t }: { t: (k: string) => string }) {
         <div className="flex gap-2 flex-wrap mt-4">
           {plan === "FREE" ? (
             <Link
-              href="/billing"
+              href={SALES_OPEN?"/billing":"/free-tools"}
               className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-lg bg-gradient-to-r from-brand-500 via-violet-500 to-fuchsia-500 hover:shadow-lg text-white text-sm font-semibold transition-all"
             >
               <Sparkles className="size-4" />
-              {tx(t, "settings.subscription.upgrade", "Upgrade plan")}
+              {SALES_OPEN ? tx(t, "settings.subscription.upgrade", "Upgrade plan") : t("academy.tools")}
             </Link>
           ) : (
             <button

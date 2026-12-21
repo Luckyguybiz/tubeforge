@@ -501,3 +501,17 @@ describe('DashboardUpgradeModal test infrastructure', () => {
     expect(typeof componentAvailable).toBe('boolean');
   });
 });
+
+
+// Existing purchase-flow specs exercise the enabled product. Verify the
+// paused release separately with the same components and provider mocks.
+const availability = vi.hoisted(() => ({ SALES_OPEN: true }));
+vi.mock('@/lib/sales-availability', () => availability);
+
+it('respects the paused storefront', async () => {
+  availability.SALES_OPEN = false;
+  try {
+    const view = render(<DashboardUpgradeModal userPlan="FREE" />);
+    expect(view.container.childElementCount).toBe(0);
+  } finally { availability.SALES_OPEN = true; }
+});

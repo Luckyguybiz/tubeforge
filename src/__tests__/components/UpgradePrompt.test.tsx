@@ -149,3 +149,18 @@ describe('UpgradePrompt', () => {
     expect(lockText).toContain('\uD83D\uDD12'); // lock emoji
   });
 });
+
+
+// Existing purchase-flow specs exercise the enabled product. Verify the
+// paused release separately with the same components and provider mocks.
+const availability = vi.hoisted(() => ({ SALES_OPEN: true }));
+vi.mock('@/lib/sales-availability', () => availability);
+
+it('respects the paused storefront', async () => {
+  availability.SALES_OPEN = false;
+  try {
+    const view = render(<UpgradePrompt feature="projects" />);
+    expect(view.container.querySelector('a')?.getAttribute('href')).toBe('/free-tools');
+    expect(view.container.querySelector('button')).toBeNull();
+  } finally { availability.SALES_OPEN = true; }
+});

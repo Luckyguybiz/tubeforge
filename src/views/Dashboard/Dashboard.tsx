@@ -404,23 +404,6 @@ export function Dashboard() {
     signIn("google", { callbackUrl: "/dashboard" });
   }, []);
 
-  const initCheckout = trpc.billing.createCheckout.useMutation({
-    onSuccess: (data) => {
-      if (data.url) window.location.href = data.url;
-    },
-    onError: (err) => toast.error(err.message),
-  });
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const plan = params.get("initCheckout");
-    if (plan === "PRO" || plan === "STUDIO") {
-      window.history.replaceState({}, "", "/dashboard");
-      initCheckout.mutate({ plan });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("upgraded") === "true") {

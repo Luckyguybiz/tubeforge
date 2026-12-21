@@ -1,3 +1,4 @@
+import { SALES_OPEN } from "@/lib/sales-availability";
 /**
  * Web purchase of Auto Post plans through Stripe Checkout, and the webhook
  * that turns Stripe subscriptions into AutopostSubscription rows.
@@ -27,7 +28,7 @@ export function stripePriceId(plan: PaidPlan, interval: BillingInterval) {
 }
 
 export function webBillingAvailable() {
-  return Boolean(process.env.STRIPE_SECRET_KEY && process.env.AUTOPOST_STRIPE_WEBHOOK_SECRET && stripePriceId('SOLO', 'month'));
+  return SALES_OPEN && Boolean(process.env.STRIPE_SECRET_KEY && process.env.AUTOPOST_STRIPE_WEBHOOK_SECRET && stripePriceId('SOLO', 'month'));
 }
 
 const appUrl = () => new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://tubeforge.co').origin;
@@ -69,6 +70,7 @@ async function customerFor(stripe: Stripe, userId: string) {
 }
 
 export async function createCheckout(userId: string, plan: PaidPlan, interval: BillingInterval, target: 'app' | 'web', now = new Date()) {
+  if (!SALES_OPEN) throw new AutopostError(403, 'checkout_unavailable', 'New purchases are paused');
   const price = stripePriceId(plan, interval);
   if (!price || !webBillingAvailable()) throw new AutopostError(503, 'billing_unavailable', 'Payments are not available right now');
   const active = await activeSubscriptions(userId, now);

@@ -1,3 +1,4 @@
+import { SALES_OPEN } from "@/lib/sales-availability";
 /**
  * POST /api/v1/autopost-web/billing/checkout { plan, period }: Stripe Checkout
  * link for the studio. Stripe sends the person back to the Plans view.
@@ -18,6 +19,7 @@ export const dynamic = 'force-dynamic';
 const CheckoutBody = z.object({ plan: z.enum(['solo', 'studio']), period: z.enum(['month', 'year']) }).strict();
 
 export async function POST(req: Request) {
+  if (!SALES_OPEN) return fail(403, 'checkout_unavailable', 'New purchases are paused');
   // Google Play Payments policy: no website checkout for the Play build.
   if (isPlayDistribution(req)) return playCheckoutRefusal();
   // Same-origin check and browser session; a foreign page cannot start a purchase.

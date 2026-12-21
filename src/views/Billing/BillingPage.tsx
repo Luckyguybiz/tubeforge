@@ -1,5 +1,6 @@
 "use client";
 
+import { SALES_OPEN } from "@/lib/sales-availability";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -260,7 +261,7 @@ export function BillingPage() {
           {tx(t, "billing.title", "Plans & Billing")}
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground mt-2 max-w-xl mx-auto">
-          {tx(t, "billing.subtitle", "Start free, scale when you're ready. No hidden fees, cancel anytime.")}
+          {SALES_OPEN ? tx(t, "billing.subtitle", "Start free, scale when you're ready. No hidden fees, cancel anytime.") : t("academy.paused")}
         </p>
       </header>
 
@@ -279,6 +280,7 @@ export function BillingPage() {
         />
       )}
 
+      {SALES_OPEN ? <>
       {/* Monthly/Annual toggle */}
       <div className="flex justify-center mb-8">
         <div className="inline-flex items-center gap-1 p-1 rounded-full bg-card border border-border">
@@ -376,6 +378,7 @@ export function BillingPage() {
         )}
       </section>
 
+      </> : <a className="block my-8 text-center font-medium underline" href="/free-tools">{t("academy.tools")}</a>}
       {/* Payment history (paid plans only) */}
       {userPlan !== "FREE" && (
         <section className="mb-10">
@@ -595,7 +598,7 @@ function CurrentPlanCard({
             {managePending ? <Loader2 className="size-3.5 animate-spin" /> : <ExternalLink className="size-3.5" />}
             {tx(t, "billing.manageSubscription", "Manage in Stripe")}
           </button>
-          {isCancelled ? (
+          {isCancelled && !SALES_OPEN ? null : isCancelled ? (
             <button
               type="button"
               onClick={onReactivate}
