@@ -52,11 +52,11 @@ export function Workshop(){
  const w=(key:string)=>t('workshop.'+key);
  const n=(v:number)=>v.toLocaleString(locale,{maximumFractionDigits:2});
  return <main className="min-h-screen bg-[#f7f8fa] text-[#16191f] [color-scheme:light]">
-  <header className="border-b border-[#e1e4e9] bg-white">
-   <nav className="mx-auto flex max-w-[1210px] flex-wrap items-center justify-between gap-3 px-5 py-5">
+  <header className="sticky top-0 z-30 border-b border-[#e1e4e9] bg-white">
+   <nav className="mx-auto flex max-w-[1210px] flex-wrap items-center justify-between gap-3 px-5 py-3">
     <a className="text-xl font-bold tracking-tight" href="/">TubeForge</a>
-    <div className="flex items-center gap-4 text-sm font-medium">
-     <a href="https://academy.tubeforge.co/" className="hover:underline">{t('academy.name')}</a>
+    <div className="flex items-center gap-2 text-sm font-medium">
+     <a href="https://academy.tubeforge.co/#signup" className="rounded-lg bg-[#f4c45f] px-3 py-2.5 text-center font-semibold text-[#171716]">{w("course")}</a>
      <a className="hidden sm:inline-flex" href="/autopost">Auto Post</a>
      <select aria-label={t('publishing.language')} className="min-h-10 rounded-md border border-[#dde1e6] px-2" value={locale} onChange={e=>setLocale(e.target.value as Locale)}>
       <option value="ru">RU</option><option value="en">EN</option><option value="es">ES</option><option value="kk">ҚАЗ</option>
@@ -118,8 +118,9 @@ export function Workshop(){
    <section className="mt-12 border-t border-[#d8dce2] pt-8">
     <h2 className="text-2xl font-semibold tracking-tight">{w('more')}</h2>
     <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-    {['character-counter','shorts-dimensions','thumbnail-checker'].map(id=><a key={id} href={"/free-tools/"+id} className="inline-flex items-center gap-2 py-1 font-medium hover:underline">{w(id)}<ArrowUpRight size={17}/></a>)}
+    {['character-counter','shorts-dimensions','thumbnail-checker'].map(id=><a key={id} href={"/free-tools/"+id} className="inline-flex items-center gap-2 py-1 font-medium hover:text-[#204ef0]">{w(id)}<ArrowUpRight size={17}/></a>)}
     </div>
+    <a className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#bec5cd] px-4 py-3 font-semibold" href="https://academy.tubeforge.co/#niches">{w("examples")}<ArrowUpRight size={17}/></a>
     <p className="mt-5 text-[#596273]">{w('soon')}</p>
     <a className="mt-7 inline-flex items-center gap-2 rounded-lg bg-[#f4c45f] px-5 py-3 font-semibold" href="https://academy.tubeforge.co/#signup">{w('course')}<ArrowUpRight size={18}/></a>
    </section>
