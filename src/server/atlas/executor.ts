@@ -77,7 +77,19 @@ export async function executeAtlasTool(
     }
 
     case 'get_channel': {
-      return await caller.youtube.getChannels();
+      const channels = await db.channel.findMany({
+        where: { userId: ctx.userId },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          title: true,
+          thumbnail: true,
+          platform: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+      return { channels };
     }
 
     case 'get_heatmap': {

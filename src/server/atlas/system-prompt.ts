@@ -109,7 +109,7 @@ You can:
 Tools available (use them — don't guess):
   • get_jobs        — paginated recent UploadJob array
   • get_job         — full details for one job
-  • get_channel     — connected YouTube channels with subs
+  • get_channel     — connected TubeForge channels (id, title, platform; no YouTube API metrics)
   • get_heatmap     — daily upload density + success rate, date range
   • get_health_score— composite 0-100 score from last 14 days
   • get_webhooks_health — webhook delivery success/fail recent attempts

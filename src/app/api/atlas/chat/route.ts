@@ -107,19 +107,26 @@ export async function POST(req: Request) {
     throw e;
   }
 
-  // Conversation + user message persistence
-  const conversation = await db.atlasConversation.upsert({
+  // Conversation + user message persistence (verify ownership before mutating)
+  const existingConversation = await db.atlasConversation.findUnique({
     where: { id: parsed.conversationId },
-    update: { updatedAt: new Date() },
-    create: {
-      id: parsed.conversationId,
-      userId,
-      title: parsed.message.slice(0, 60),
-    },
+    select: { id: true, userId: true },
   });
-  if (conversation.userId !== userId) {
+  if (existingConversation && existingConversation.userId !== userId) {
     return jsonError(403, 'FORBIDDEN', 'Conversation belongs to another user.');
   }
+  const conversation = existingConversation
+    ? await db.atlasConversation.update({
+        where: { id: existingConversation.id },
+        data: { updatedAt: new Date() },
+      })
+    : await db.atlasConversation.create({
+        data: {
+          id: parsed.conversationId,
+          userId,
+          title: parsed.message.slice(0, 60),
+        },
+      });
 
   const userMessage = await db.atlasMessage.create({
     data: {

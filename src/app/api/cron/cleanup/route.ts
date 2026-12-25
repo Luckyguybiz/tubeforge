@@ -13,7 +13,7 @@ const log = createLogger('cron-cleanup');
  *   - ProcessedEvent rows older than 90 days (Stripe idempotency keys)
  *   - AuditLog rows older than 365 days
  *   - WebhookDelivery rows older than 30 days (per-attempt activity log)
- *   - AtlasMessage rows older than 30 days (Atlas AI chat history retention)
+ *   - AtlasMessage rows older than 30 days and empty AtlasConversation rows older than 30 days
  *
  * Usage with cron (run daily at 3 AM):
  *   0 3 * * * curl -sH "Authorization: Bearer $CRON_SECRET" https://tubeforge.co/api/cron/cleanup > /dev/null
@@ -73,6 +73,20 @@ export async function POST(request: Request) {
     } catch {
       // AtlasMessage table may not exist yet (pre-migration deploys)
       results.atlasMessages = 0;
+    }
+
+    // Purge empty AtlasConversation shells older than 30 days.
+    try {
+      const deletedAtlasConversations = await db.atlasConversation.deleteMany({
+        where: {
+          updatedAt: { lt: thirtyDaysAgo },
+          messages: { none: {} },
+        },
+      });
+      results.atlasConversations = deletedAtlasConversations.count;
+    } catch {
+      // AtlasConversation table may not exist yet (pre-migration deploys)
+      results.atlasConversations = 0;
     }
   } catch (err) {
     log.error('Cleanup cron failed', {

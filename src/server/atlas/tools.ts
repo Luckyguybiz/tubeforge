@@ -60,7 +60,7 @@ export const ATLAS_TOOLS: ToolDef[] = [
   {
     name: 'get_channel',
     description:
-      "Return all YouTube channels the user has connected to TubeForge, with title, thumbnail, and subscriber count. No parameters — channels are auto-scoped to the user. Use to confirm which channels exist before recommending where to publish.",
+      "Return all channels the user has connected in TubeForge (id, title, thumbnail, platform). No parameters — channels are auto-scoped to the user. Does not return YouTube API metrics. Use to confirm which channels exist before recommending where to publish.",
     input_schema: {
       type: 'object',
       properties: {},

@@ -7,11 +7,13 @@ const {
   mockAuditDelete,
   mockWebhookDelete,
   mockAtlasMessageDelete,
+  mockAtlasConversationDelete,
 } = vi.hoisted(() => ({
   mockProcessedDelete: vi.fn(),
   mockAuditDelete: vi.fn(),
   mockWebhookDelete: vi.fn(),
   mockAtlasMessageDelete: vi.fn(),
+  mockAtlasConversationDelete: vi.fn(),
 }));
 
 vi.mock("@/server/db", () => ({
@@ -20,6 +22,7 @@ vi.mock("@/server/db", () => ({
     auditLog: { deleteMany: mockAuditDelete },
     webhookDelivery: { deleteMany: mockWebhookDelete },
     atlasMessage: { deleteMany: mockAtlasMessageDelete },
+    atlasConversation: { deleteMany: mockAtlasConversationDelete },
   },
 }));
 
@@ -33,6 +36,7 @@ describe("POST /api/cron/cleanup", () => {
     mockAuditDelete.mockResolvedValue({ count: 3 });
     mockWebhookDelete.mockResolvedValue({ count: 4 });
     mockAtlasMessageDelete.mockResolvedValue({ count: 7 });
+    mockAtlasConversationDelete.mockResolvedValue({ count: 2 });
   });
 
   afterEach(() => {
@@ -48,7 +52,7 @@ describe("POST /api/cron/cleanup", () => {
     expect(res.status).toBe(401);
   });
 
-  it("purges stale records including AtlasMessage older than 30 days", async () => {
+  it("purges stale records including AtlasMessage and empty AtlasConversation older than 30 days", async () => {
     const now = Date.now();
     const req = new Request("https://tubeforge.co/api/cron/cleanup", {
       method: "POST",
@@ -63,12 +67,20 @@ describe("POST /api/cron/cleanup", () => {
       auditLogs: 3,
       webhookDeliveries: 4,
       atlasMessages: 7,
+      atlasConversations: 2,
     });
 
     expect(mockAtlasMessageDelete).toHaveBeenCalledTimes(1);
-    const cutoff: Date = mockAtlasMessageDelete.mock.calls[0][0].where.createdAt.lt;
-    const ageDays = (now - cutoff.getTime()) / (24 * 60 * 60 * 1000);
-    expect(ageDays).toBeGreaterThan(29.9);
-    expect(ageDays).toBeLessThan(30.1);
+    const msgCutoff: Date = mockAtlasMessageDelete.mock.calls[0][0].where.createdAt.lt;
+    const msgAgeDays = (now - msgCutoff.getTime()) / (24 * 60 * 60 * 1000);
+    expect(msgAgeDays).toBeGreaterThan(29.9);
+    expect(msgAgeDays).toBeLessThan(30.1);
+
+    expect(mockAtlasConversationDelete).toHaveBeenCalledTimes(1);
+    const convWhere = mockAtlasConversationDelete.mock.calls[0][0].where;
+    expect(convWhere.messages).toEqual({ none: {} });
+    const convAgeDays = (now - convWhere.updatedAt.lt.getTime()) / (24 * 60 * 60 * 1000);
+    expect(convAgeDays).toBeGreaterThan(29.9);
+    expect(convAgeDays).toBeLessThan(30.1);
   });
 });
