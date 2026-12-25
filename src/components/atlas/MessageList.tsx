@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { Loader2 } from "lucide-react";
+import { useLocaleStore } from "@/stores/useLocaleStore";
+import { MessageBubble } from "./MessageBubble";
+import { SuggestedPrompts } from "./SuggestedPrompts";
+import type { AtlasMessageItem } from "@/lib/atlas/types";
+
+function tx(t: (k: string) => string, key: string, fallback: string): string {
+  const v = t(key);
+  return v === key ? fallback : v;
+}
+
+export interface MessageListProps {
+  messages: AtlasMessageItem[];
+  isLoading?: boolean;
+  isStreaming?: boolean;
+  onSelectPrompt: (prompt: string) => void;
+}
+
+export function MessageList({
+  messages,
+  isLoading,
+  isStreaming,
+  onSelectPrompt,
+}: MessageListProps) {
+  const t = useLocaleStore((s) => s.t);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = bottomRef.current;
+    if (!el || typeof el.scrollIntoView !== "function") return;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "end" });
+  }, [messages]);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-6 text-muted-foreground">
+        <Loader2 className="mr-2 size-4 animate-spin motion-reduce:animate-none" />
+        <span className="text-[13px]">{tx(t, "atlas.loadingHistory", "Loading conversation...")}</span>
+      </div>
+    );
+  }
+
+  if (messages.length === 0) {
+    return (
+      <div className="flex-1 overflow-y-auto px-4 py-2">
+        <SuggestedPrompts onSelect={onSelectPrompt} disabled={isStreaming} />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="log"
+      aria-live="polite"
+      aria-label={tx(t, "atlas.messagesAria", "Atlas conversation messages")}
+      className="flex-1 space-y-4 overflow-y-auto px-4 py-4"
+    >
+      {messages.map((msg) => (
+        <MessageBubble key={msg.id} message={msg} />
+      ))}
+      <div ref={bottomRef} />
+    </div>
+  );
+}

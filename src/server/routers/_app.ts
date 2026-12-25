@@ -25,6 +25,7 @@ import { toolHistoryRouter } from './toolHistory';
 import { contentPlannerRouter } from './contentPlanner';
 import { notificationRouter } from './notification';
 import { uploadJobsRouter } from './uploadJobs';
+import { atlasRouter } from './atlas';
 export const appRouter = router({
   user: userRouter,
   project: projectRouter,
@@ -52,6 +53,7 @@ export const appRouter = router({
   contentPlanner: contentPlannerRouter,
   notification: notificationRouter,
   uploadJobs: uploadJobsRouter,
+  atlas: atlasRouter,
 });
 
 export type AppRouter = typeof appRouter;

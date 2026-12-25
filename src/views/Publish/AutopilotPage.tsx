@@ -42,6 +42,8 @@ import { useLocaleStore } from "@/stores/useLocaleStore";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/stores/useNotificationStore";
 import { cn } from "@/lib/utils";
+import { AtlasChat } from "@/components/atlas/AtlasChat";
+import { AtlasChatTrigger } from "@/components/atlas/AtlasChatTrigger";
 import {
   Zap,
   Activity,
@@ -104,6 +106,7 @@ export function AutopilotPage() {
   const t = useLocaleStore((s) => s.t);
 
   const [config, setConfig] = useState<AutopilotConfig>(() => loadConfig());
+  const [atlasOpen, setAtlasOpen] = useState(false);
   useEffect(() => saveConfig(config), [config]);
 
   // Fetch jobs from the last 30 days for stats. byMonth would work for
@@ -293,6 +296,7 @@ export function AutopilotPage() {
             </div>
           </div>
           <div className="flex items-center gap-2 self-start">
+            <AtlasChatTrigger variant="header" onClick={() => setAtlasOpen(true)} />
             <button
               type="button"
               onClick={toggleEnabled}
@@ -574,6 +578,9 @@ export function AutopilotPage() {
       </div>
 
       <div className="h-12" />
+
+      <AtlasChatTrigger variant="floating" onClick={() => setAtlasOpen(true)} />
+      <AtlasChat open={atlasOpen} onOpenChange={setAtlasOpen} route="/publish/autopilot" />
     </div>
   );
 }
