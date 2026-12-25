@@ -40,6 +40,10 @@ const eslintConfig = [
     ignores: [
       'node_modules/**',
       '.next/**',
+      '.next-*/**',
+      '.claude/**',
+      '.climpire-worktrees/**',
+      '**/._*',
       'out/**',
       'coverage/**',
       'prisma/generated/**',
