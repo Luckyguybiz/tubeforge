@@ -34,6 +34,7 @@ export function encodeEvent(type: AtlasStreamEventType, data: unknown): Uint8Arr
  */
 export function createSSEStream(
   generator: AsyncGenerator<AtlasStreamEvent, void, unknown>,
+  opts?: { onCancel?: () => void },
 ): ReadableStream<Uint8Array> {
   let closed = false;
   const safeEnqueue = (
@@ -65,6 +66,11 @@ export function createSSEStream(
         for await (const evt of generator) {
           if (closed) break;
           if (!safeEnqueue(controller, encodeEvent(evt.type, evt.data))) {
+            try {
+              opts?.onCancel?.();
+            } catch {
+              // Ignore cancel callback errors
+            }
             await generator.return().catch(() => {});
             break;
           }
@@ -85,6 +91,11 @@ export function createSSEStream(
     },
     cancel() {
       closed = true;
+      try {
+        opts?.onCancel?.();
+      } catch {
+        // Ignore cancel callback errors
+      }
       void generator.return().catch(() => {});
     },
   });

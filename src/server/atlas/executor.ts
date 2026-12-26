@@ -199,23 +199,23 @@ function expectIsoDate(v: unknown, field: string): string {
   if (typeof v !== 'string') {
     throw new ToolError(`\`${field}\` must be a YYYY-MM-DD string.`);
   }
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  if (dateOnly) {
-    const year = Number(dateOnly[1]);
-    const month = Number(dateOnly[2]);
-    const day = Number(dateOnly[3]);
-    const d = new Date(Date.UTC(year, month - 1, day));
-    if (
-      d.getUTCFullYear() !== year ||
-      d.getUTCMonth() !== month - 1 ||
-      d.getUTCDate() !== day
-    ) {
-      throw new ToolError(`\`${field}\` is not a valid calendar date.`);
-    }
-    return v;
-  }
-  if (!/^\d{4}-\d{2}-\d{2}T/.test(v) || Number.isNaN(Date.parse(v))) {
+  const datePrefix = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(v);
+  if (!datePrefix) {
     throw new ToolError(`\`${field}\` must be a valid YYYY-MM-DD or ISO-8601 date string.`);
+  }
+  const year = Number(datePrefix[1]);
+  const month = Number(datePrefix[2]);
+  const day = Number(datePrefix[3]);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (
+    d.getUTCFullYear() !== year ||
+    d.getUTCMonth() !== month - 1 ||
+    d.getUTCDate() !== day
+  ) {
+    throw new ToolError(`\`${field}\` is not a valid calendar date.`);
+  }
+  if (v.includes('T') && Number.isNaN(Date.parse(v))) {
+    throw new ToolError(`\`${field}\` is not a valid ISO-8601 timestamp.`);
   }
   return v;
 }

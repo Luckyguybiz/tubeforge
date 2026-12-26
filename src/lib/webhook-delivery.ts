@@ -11,7 +11,7 @@
 import { db } from '@/server/db';
 import { signPayload, type WebhookEvent } from '@/server/routers/webhook';
 import { randomUUID } from 'crypto';
-import { assertPublicUrl } from '@/lib/ssrf';
+import { safeFetch } from '@/lib/ssrf';
 
 interface WebhookPayload {
   event: WebhookEvent;
@@ -63,20 +63,21 @@ async function deliverToEndpoint(
   const signature = signPayload(endpoint.secret, body);
 
   try {
-    const safeTarget = await assertPublicUrl(endpoint.url);
-    const res = await fetch(safeTarget.toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Webhook-Signature': signature,
-        'X-Webhook-Event': event,
-        'X-Webhook-Id': deliveryId,
-        'User-Agent': 'TubeForge-Webhooks/1.0',
+    const res = await safeFetch(
+      endpoint.url,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Webhook-Signature': signature,
+          'X-Webhook-Event': event,
+          'X-Webhook-Id': deliveryId,
+          'User-Agent': 'TubeForge-Webhooks/1.0',
+        },
+        body,
       },
-      body,
-      redirect: 'error',
-      signal: AbortSignal.timeout(10_000),
-    });
+      10_000,
+    );
 
     if (!res.ok) {
       console.warn(

@@ -169,6 +169,17 @@ export async function POST(req: Request) {
 
   const anthropicMessages = buildAnthropicHistory(historyAsc);
 
+  // Combine request abort signal and SSE reader cancellation into a single
+  // AbortController so either client disconnect OR ReadableStream.cancel()
+  // immediately aborts any in-flight Anthropic stream even between yields.
+  const turnAbort = new AbortController();
+  const onReqAbort = () => turnAbort.abort();
+  if (req.signal.aborted) {
+    turnAbort.abort();
+  } else {
+    req.signal.addEventListener('abort', onReqAbort, { once: true });
+  }
+
   // Run the streaming tool loop
   const stream = createSSEStream(
     runAtlasTurn({
@@ -178,8 +189,10 @@ export async function POST(req: Request) {
       conversationId: conversation.id,
       userMessageId: userMessage.id,
       messages: anthropicMessages,
-      signal: req.signal,
+      signal: turnAbort.signal,
+      onDone: () => req.signal.removeEventListener('abort', onReqAbort),
     }),
+    { onCancel: () => turnAbort.abort() },
   );
 
   return new Response(stream, { headers: SSE_HEADERS });
@@ -197,6 +210,7 @@ async function* runAtlasTurn(opts: {
   userMessageId: string;
   messages: Anthropic.MessageParam[];
   signal?: AbortSignal;
+  onDone?: () => void;
 }): AsyncGenerator<AtlasStreamEvent, void, unknown> {
   const assistantMessageId = generatedId();
   yield {
@@ -213,6 +227,7 @@ async function* runAtlasTurn(opts: {
   const usageAccum = { input: 0, output: 0, cache_read: 0, cache_write: 0 };
   let stopReason: string | null = null;
   let usagePersisted = false;
+  let activeStream: ReturnType<typeof opts.client.messages.stream> | null = null;
 
   const persistUsage = async () => {
     if (usagePersisted) return;
@@ -251,15 +266,22 @@ async function* runAtlasTurn(opts: {
         },
         opts.signal ? { signal: opts.signal } : undefined,
       );
+      activeStream = stream;
 
-      // Buffer deltas as they arrive; the outer generator drains them
-      // periodically between awaits.
+      // Register 'abort' listener and synchronously attach a rejection handler
+      // to `stream.done()` so MessageStream._emit('abort'|'error') never
+      // executes bare Promise.reject(error) (which crashes Node 22).
       const deltaQueue: string[] = [];
       let streamFinished = false;
+      let streamAborted = false;
       let streamError: unknown = null;
 
       stream.on('text', (delta: string) => {
         deltaQueue.push(delta);
+      });
+      stream.on('abort', () => {
+        streamAborted = true;
+        streamFinished = true;
       });
       stream.on('error', (err: unknown) => {
         streamError = err;
@@ -267,12 +289,13 @@ async function* runAtlasTurn(opts: {
       stream.on('end', () => {
         streamFinished = true;
       });
+      void (stream as { done?: () => Promise<void> }).done?.().catch(() => undefined);
 
       // Pump deltas to client until the stream ends or client disconnects.
       while (!streamFinished && !streamError) {
         if (opts.signal?.aborted) {
           stream.abort?.();
-          void stream.finalMessage().catch(() => undefined);
+          activeStream = null;
           return;
         }
         if (deltaQueue.length > 0) {
@@ -284,18 +307,17 @@ async function* runAtlasTurn(opts: {
         }
       }
       // Drain any remaining deltas
-      while (deltaQueue.length > 0 && !opts.signal?.aborted) {
+      while (deltaQueue.length > 0 && !opts.signal?.aborted && !streamAborted) {
         yield { type: 'text_delta', data: { delta: deltaQueue.shift()! } };
       }
 
-      if (opts.signal?.aborted) {
-        void stream.finalMessage().catch(() => undefined);
+      if (opts.signal?.aborted || streamAborted) {
+        activeStream = null;
         return;
       }
 
       if (streamError) {
-        // Silence internal MessageStream rejection to prevent UnhandledPromiseRejection.
-        void stream.finalMessage().catch(() => undefined);
+        activeStream = null;
         const message = streamError instanceof Error ? streamError.message : String(streamError);
         yield {
           type: 'error',
@@ -305,6 +327,7 @@ async function* runAtlasTurn(opts: {
       }
 
       const finalMessage = await stream.finalMessage();
+      activeStream = null;
 
       // Track usage
       if (finalMessage.usage) {
@@ -408,6 +431,16 @@ async function* runAtlasTurn(opts: {
       data: { stopReason, totalUsage: usageAccum },
     };
   } finally {
+    opts.onDone?.();
+    // Abort any still-active Anthropic stream if the SSE reader cancelled mid-turn.
+    if (activeStream) {
+      try {
+        activeStream.abort?.();
+      } catch {
+        // Already aborted or ended
+      }
+      activeStream = null;
+    }
     // Always record accumulated token usage even if a later iteration errored or aborted.
     try {
       await persistUsage();

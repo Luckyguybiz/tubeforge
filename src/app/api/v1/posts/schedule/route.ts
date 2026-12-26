@@ -3,6 +3,7 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import { db } from '@/server/db';
 import { authenticateApiRequest } from '@/lib/api-auth';
+import { isSafeExternalHttpsUrl } from '@/lib/ssrf';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,6 +96,7 @@ export async function POST(req: Request) {
     );
   }
 
+  const sanitizedUrls: Array<{ videoUrl: string; thumbnailUrl: string | null }> = [];
   for (const item of items) {
     if (!item.channelId && !item.externalUserId) {
       return jsonError(
@@ -110,6 +112,23 @@ export async function POST(req: Request) {
         400,
       );
     }
+    const safeVideoUrl = isSafeExternalHttpsUrl(item.videoUrl);
+    if (!safeVideoUrl) {
+      return jsonError(
+        'invalid_url',
+        'Each item videoUrl must be a public https:// URL',
+        400,
+      );
+    }
+    const safeThumbnailUrl = item.thumbnailUrl ? isSafeExternalHttpsUrl(item.thumbnailUrl) : null;
+    if (item.thumbnailUrl && !safeThumbnailUrl) {
+      return jsonError(
+        'invalid_url',
+        'Each item thumbnailUrl must be a public https:// URL',
+        400,
+      );
+    }
+    sanitizedUrls.push({ videoUrl: safeVideoUrl, thumbnailUrl: safeThumbnailUrl });
   }
 
   const payloadHash = hashPayload(items);
@@ -234,8 +253,8 @@ export async function POST(req: Request) {
             externalUserId: r.externalUserDbId,
             source: 'API',
             channelId: r.channelId,
-            videoUrl: item.videoUrl,
-            thumbnailUrl: item.thumbnailUrl ?? null,
+            videoUrl: sanitizedUrls[idx].videoUrl,
+            thumbnailUrl: sanitizedUrls[idx].thumbnailUrl,
             title: item.title,
             description: item.description ?? null,
             tags: item.tags ?? [],

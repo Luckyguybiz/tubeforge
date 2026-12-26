@@ -29,7 +29,7 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   const [lastUsage, setLastUsage] = useState<AtlasUsage | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
-  const hydratedConvIdRef = useRef<string | null>(null);
+  const lastHydratedDataRef = useRef<unknown>(null);
   const utils = trpc.useUtils();
 
   const conversationsQuery = trpc.atlas.listConversations.useQuery(
@@ -51,17 +51,18 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   );
 
   useEffect(() => {
+    const data = messagesQuery.data;
     if (
       !hasServerConversation ||
-      !messagesQuery.data?.items ||
-      messagesQuery.data.conversation?.id !== conversationId ||
-      hydratedConvIdRef.current === conversationId ||
+      !data?.items ||
+      data.conversation?.id !== conversationId ||
+      lastHydratedDataRef.current === data ||
       isStreaming
     ) {
       return;
     }
-    hydratedConvIdRef.current = conversationId;
-    const hydrated: AtlasMessageItem[] = messagesQuery.data.items.map((m) => {
+    lastHydratedDataRef.current = data;
+    const hydrated: AtlasMessageItem[] = data.items.map((m) => {
       const extracted = extractTextFromContentBlocks(m.content);
       return {
         id: m.id,
@@ -84,7 +85,7 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
       if (vars.conversationId === conversationId) {
         abortRef.current?.abort();
         abortRef.current = null;
-        hydratedConvIdRef.current = null;
+        lastHydratedDataRef.current = null;
         setIsStreaming(false);
         setHasServerConversation(false);
         setConversationId(createConversationId());
@@ -116,7 +117,7 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   const startNewConversation = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
-    hydratedConvIdRef.current = null;
+    lastHydratedDataRef.current = null;
     setIsStreaming(false);
     setHasServerConversation(false);
     setConversationId(createConversationId());
@@ -128,7 +129,7 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   const selectConversation = useCallback((id: string) => {
     abortRef.current?.abort();
     abortRef.current = null;
-    hydratedConvIdRef.current = null;
+    lastHydratedDataRef.current = null;
     setIsStreaming(false);
     setMessages([]);
     setError(null);
@@ -290,7 +291,6 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
         });
 
         if (controller.signal.aborted) return;
-        hydratedConvIdRef.current = conversationId;
         const finalTargetId = activeAssistantId;
         setMessages((prev) =>
           prev.map((m) =>

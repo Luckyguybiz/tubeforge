@@ -195,4 +195,66 @@ describe("useAtlasStream concurrency & hydration regressions", () => {
 
     expect(result.current.error).toBe("Network error");
   });
+
+  it("hydrates fresh server messages when switching conv A -> conv B -> conv A and refetch updates cached data", async () => {
+    const dataAStale = {
+      conversation: { id: "conv_A", title: "Conv A", createdAt: "2026-12-01T00:00:00Z" },
+      items: [
+        { id: "a_u1", role: "user", content: [{ type: "text", text: "First A" }], usage: null, createdAt: "2026-12-01T00:00:00Z" },
+        { id: "a_a1", role: "assistant", content: [{ type: "text", text: "Reply A1" }], usage: null, createdAt: "2026-12-01T00:00:01Z" },
+      ],
+    };
+    const dataB = {
+      conversation: { id: "conv_B", title: "Conv B", createdAt: "2026-12-02T00:00:00Z" },
+      items: [
+        { id: "b_u1", role: "user", content: [{ type: "text", text: "Hello B" }], usage: null, createdAt: "2026-12-02T00:00:00Z" },
+      ],
+    };
+    const dataAFresh = {
+      conversation: { id: "conv_A", title: "Conv A", createdAt: "2026-12-01T00:00:00Z" },
+      items: [
+        ...dataAStale.items,
+        { id: "a_u2", role: "user", content: [{ type: "text", text: "Second A" }], usage: null, createdAt: "2026-12-01T00:01:00Z" },
+        { id: "a_a2", role: "assistant", content: [{ type: "text", text: "Reply A2" }], usage: null, createdAt: "2026-12-01T00:01:01Z" },
+      ],
+    };
+
+    mockMessagesQueryData.current = dataAStale;
+    const { result, rerender } = renderHook(() => useAtlasStream({ enabled: true }));
+
+    act(() => {
+      result.current.selectConversation("conv_A");
+    });
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(2);
+    });
+
+    // Switch to conv B
+    mockMessagesQueryData.current = dataB;
+    act(() => {
+      result.current.selectConversation("conv_B");
+    });
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(1);
+      expect(result.current.messages[0].text).toBe("Hello B");
+    });
+
+    // Switch back to conv A while TanStack Query first serves stale cached data
+    mockMessagesQueryData.current = dataAStale;
+    act(() => {
+      result.current.selectConversation("conv_A");
+    });
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(2);
+    });
+
+    // Now the background refetch resolves with a new data object reference containing 4 messages
+    mockMessagesQueryData.current = dataAFresh;
+    rerender();
+
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(4);
+      expect(result.current.messages[3].text).toBe("Reply A2");
+    });
+  });
 });

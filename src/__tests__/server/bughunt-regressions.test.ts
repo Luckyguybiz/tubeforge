@@ -7,14 +7,25 @@ const {
   mockApiKeyUpdate,
   mockRateLimit,
   mockLookup,
+  mockAuthenticateApiRequest,
+  mockUploadJobFindFirst,
+  mockUploadJobUpdateMany,
+  mockUploadJobCreate,
 } = vi.hoisted(() => ({
   mockApiKeyFindUnique: vi.fn(),
   mockApiKeyUpdate: vi.fn(),
   mockRateLimit: vi.fn(),
   mockLookup: vi.fn(),
+  mockAuthenticateApiRequest: vi.fn(),
+  mockUploadJobFindFirst: vi.fn(),
+  mockUploadJobUpdateMany: vi.fn(),
+  mockUploadJobCreate: vi.fn(),
 }));
 
 vi.mock("@/server/auth", () => ({ auth: vi.fn() }));
+vi.mock("@/lib/api-auth", () => ({
+  authenticateApiRequest: (...args: unknown[]) => mockAuthenticateApiRequest(...args),
+}));
 vi.mock("node:dns/promises", () => ({
   lookup: (...args: unknown[]) => mockLookup(...args),
 }));
@@ -29,18 +40,30 @@ vi.mock("@/server/db", () => ({
   db: {
     apiKey: { findUnique: mockApiKeyFindUnique, update: mockApiKeyUpdate },
     webhookDelivery: { create: vi.fn().mockResolvedValue({}) },
+    uploadJob: {
+      findFirst: mockUploadJobFindFirst,
+      findMany: vi.fn().mockResolvedValue([]),
+      updateMany: mockUploadJobUpdateMany,
+      create: mockUploadJobCreate,
+    },
+    channel: { findFirst: vi.fn() },
+    externalUser: { findFirst: vi.fn() },
+    $transaction: vi.fn(),
   },
 }));
 
 import { lookupApiKey } from "@/lib/api-keys";
 import { webhookRouter } from "@/server/routers/webhook";
 import { uploadJobsRouter } from "@/server/routers/uploadJobs";
+import { POST as schedulePosts } from "@/app/api/v1/posts/schedule/route";
+import { POST as cancelRestJob } from "@/app/api/v1/youtube/jobs/[id]/route";
 
 describe("Security & concurrency regressions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRateLimit.mockResolvedValue({ success: true, remaining: 9, reset: Date.now() + 60_000 });
     mockApiKeyUpdate.mockResolvedValue({});
+    mockAuthenticateApiRequest.mockResolvedValue({ userId: "u1", apiKeyId: "ak_1" });
   });
 
   it("lookupApiKey rejects soft-revoked API keys", async () => {
@@ -64,7 +87,7 @@ describe("Security & concurrency regressions", () => {
     expect(userId).toBe("user_2");
   });
 
-  it("webhook.register rejects http:// and private/internal URLs", async () => {
+  it("webhook.register rejects http://, private/internal, and trailing-dot URLs", async () => {
     const dbMock = {
       user: { findUnique: vi.fn().mockResolvedValue({ plan: "STUDIO" }) },
       webhookEndpoint: { count: vi.fn().mockResolvedValue(0), create: vi.fn() },
@@ -79,6 +102,9 @@ describe("Security & concurrency regressions", () => {
     ).rejects.toThrow(TRPCError);
     await expect(
       caller.register({ url: "https://169.254.169.254/latest/meta-data/", events: ["job.completed"] }),
+    ).rejects.toThrow(TRPCError);
+    await expect(
+      caller.register({ url: "https://localhost./admin", events: ["job.completed"] }),
     ).rejects.toThrow(TRPCError);
     expect(dbMock.webhookEndpoint.create).not.toHaveBeenCalled();
   });
@@ -134,6 +160,59 @@ describe("Security & concurrency regressions", () => {
     expect(dbMock.uploadJob.create).not.toHaveBeenCalled();
   });
 
+  it("POST /api/v1/posts/schedule rejects unsafe videoUrl and thumbnailUrl (SSRF)", async () => {
+    for (const payload of [
+      {
+        items: [
+          {
+            channelId: "ch_1",
+            videoUrl: "http://127.0.0.1:3000/internal.mp4",
+            title: "Bad video URL",
+          },
+        ],
+      },
+      {
+        items: [
+          {
+            channelId: "ch_1",
+            videoUrl: "https://169.254.169.254/latest/meta-data/",
+            title: "Metadata video URL",
+          },
+        ],
+      },
+      {
+        items: [
+          {
+            channelId: "ch_1",
+            videoUrl: "https://localhost./video.mp4",
+            title: "Trailing-dot FQDN video URL",
+          },
+        ],
+      },
+      {
+        items: [
+          {
+            channelId: "ch_1",
+            videoUrl: "https://cdn.example.org/valid.mp4",
+            thumbnailUrl: "https://169.254.169.254/thumb.jpg",
+            title: "Bad thumbnail URL",
+          },
+        ],
+      },
+    ]) {
+      const req = new Request("https://tubeforge.co/api/v1/posts/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res = await schedulePosts(req);
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.error.code).toBe("invalid_url");
+    }
+    expect(mockUploadJobCreate).not.toHaveBeenCalled();
+  });
+
   it("uploadJobs.cancel returns CONFLICT when worker races and claims job first", async () => {
     const dbMock = {
       uploadJob: {
@@ -149,5 +228,35 @@ describe("Security & concurrency regressions", () => {
     await expect(caller.cancel({ jobId: "job_1" })).rejects.toMatchObject({
       code: "CONFLICT",
     });
+  });
+
+  it("uploadJobs.retry returns CONFLICT when concurrent retry or status transition wins the atomic update", async () => {
+    const dbMock = {
+      uploadJob: {
+        findFirst: vi.fn().mockResolvedValue({ id: "job_2", status: "FAILED", retryCount: 1 }),
+        updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      },
+    };
+    const caller = uploadJobsRouter.createCaller({
+      db: dbMock as never,
+      session: { user: { id: "u1" }, expires: "2099-01-01" } as never,
+    });
+
+    await expect(caller.retry({ jobId: "job_2" })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+  });
+
+  it("POST /api/v1/youtube/jobs/[id] returns 409 when worker claims job before atomic cancel updateMany", async () => {
+    mockUploadJobFindFirst.mockResolvedValueOnce({ id: "job_3", status: "QUEUED" });
+    mockUploadJobUpdateMany.mockResolvedValueOnce({ count: 0 });
+
+    const req = new Request("https://tubeforge.co/api/v1/youtube/jobs/job_3", {
+      method: "POST",
+    });
+    const res = await cancelRestJob(req, { params: Promise.resolve({ id: "job_3" }) });
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error.code).toBe("invalid_state");
   });
 });

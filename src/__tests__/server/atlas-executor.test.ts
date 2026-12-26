@@ -93,9 +93,15 @@ describe("executeAtlasTool III.E.4.h compliance & validation", () => {
     ).rejects.toBeInstanceOf(ToolError);
   });
 
-  it("rejects rolled-over invalid calendar dates like 2026-02-31 in get_heatmap", async () => {
+  it("rejects rolled-over invalid calendar dates (both YYYY-MM-DD and T-timestamp) in get_heatmap", async () => {
     await expect(
       executeAtlasTool("get_heatmap", { from: "2026-02-31", to: "2026-03-05" }, ctx),
+    ).rejects.toBeInstanceOf(ToolError);
+    await expect(
+      executeAtlasTool("get_heatmap", { from: "2026-02-31T00:00:00Z", to: "2026-03-05T00:00:00Z" }, ctx),
+    ).rejects.toBeInstanceOf(ToolError);
+    await expect(
+      executeAtlasTool("get_heatmap", { from: "2026-04-31T12:00:00.000Z", to: "2026-05-01T00:00:00Z" }, ctx),
     ).rejects.toBeInstanceOf(ToolError);
     expect(mockUploadJobsByMonth).not.toHaveBeenCalled();
   });

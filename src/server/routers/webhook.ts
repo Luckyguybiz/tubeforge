@@ -4,7 +4,7 @@ import { TRPCError } from '@trpc/server';
 import { rateLimit } from '@/lib/rate-limit';
 import { RATE_LIMIT_ERROR } from '@/lib/constants';
 import { stripTags } from '@/lib/sanitize';
-import { assertPublicUrl, isSafeExternalHttpsUrl } from '@/lib/ssrf';
+import { isSafeExternalHttpsUrl, safeFetch } from '@/lib/ssrf';
 import { randomBytes, createHmac } from 'crypto';
 import { createLogger } from '@/lib/logger';
 import { db } from '@/server/db';
@@ -64,14 +64,15 @@ async function deliverToEndpoint(
     let success = false;
 
     try {
-      const safeTarget = await assertPublicUrl(url);
-      const res = await fetch(safeTarget.toString(), {
-        method: 'POST',
-        headers,
-        body,
-        redirect: 'error',
-        signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
-      });
+      const res = await safeFetch(
+        url,
+        {
+          method: 'POST',
+          headers,
+          body,
+        },
+        DELIVERY_TIMEOUT_MS,
+      );
       statusCode = res.status;
       // Read first 2 KB of response body for debugging
       try {

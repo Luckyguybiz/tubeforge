@@ -13,6 +13,7 @@ const {
   mockMsgCreate,
   mockMsgFindMany,
   mockGetAnthropicClient,
+  mockExecuteAtlasTool,
 } = vi.hoisted(() => ({
   mockAuth: vi.fn(),
   mockRateLimit: vi.fn(),
@@ -25,6 +26,7 @@ const {
   mockMsgCreate: vi.fn(),
   mockMsgFindMany: vi.fn(),
   mockGetAnthropicClient: vi.fn(),
+  mockExecuteAtlasTool: vi.fn(),
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -64,6 +66,7 @@ vi.mock("@/lib/env", () => ({
   },
 }));
 vi.mock("@/server/auth", () => ({ auth: mockAuth }));
+vi.mock("@/server/atlas/executor", () => ({ executeAtlasTool: mockExecuteAtlasTool }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: mockRateLimit }));
 vi.mock("@/server/atlas/anthropic-client", () => ({
   ATLAS_MODEL: "claude-sonnet-4-5-20250929",
@@ -84,13 +87,17 @@ vi.mock("@/server/db", () => ({
   },
 }));
 
+import { APIUserAbortError } from "@anthropic-ai/sdk/error";
+import { MessageStream } from "@anthropic-ai/sdk/lib/MessageStream";
 import { POST } from "@/app/api/atlas/chat/route";
 import { buildAnthropicHistory } from "@/server/atlas/history";
 import { createSSEStream, type AtlasStreamEvent } from "@/server/atlas/sse";
 
 function makeFakeAnthropicStream(opts: {
   text?: string;
-  usage?: { input_tokens: number; output_tokens: number };
+  content?: Array<Record<string, unknown>>;
+  stopReason?: string;
+  usage?: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number };
   error?: Error;
 }) {
   const handlers: Record<string, Array<(...args: unknown[]) => void>> = {};
@@ -101,11 +108,12 @@ function makeFakeAnthropicStream(opts: {
       return stream;
     },
     abort: vi.fn(),
+    done: vi.fn().mockResolvedValue(undefined),
     finalMessage: vi.fn().mockImplementation(async () => {
       if (opts.error) throw opts.error;
       return {
-        content: opts.text ? [{ type: "text", text: opts.text }] : [],
-        stop_reason: "end_turn",
+        content: opts.content ?? (opts.text ? [{ type: "text", text: opts.text }] : []),
+        stop_reason: opts.stopReason ?? "end_turn",
         usage: opts.usage ?? { input_tokens: 100, output_tokens: 20 },
       };
     }),
@@ -274,5 +282,181 @@ describe("POST /api/atlas/chat ownership, auth & history", () => {
     await reader.cancel();
     await new Promise((r) => setTimeout(r, 50));
     expect(returned).toBe(true);
+  });
+
+  it("aborts an in-flight real Anthropic MessageStream on request signal abort without unhandledRejection", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "user_1", plan: "PRO" } });
+    mockConvFindUnique.mockResolvedValue({ id: "conv_abort", userId: "user_1" });
+    mockConvUpdate.mockResolvedValue({ id: "conv_abort", userId: "user_1" });
+    mockMsgCreate.mockResolvedValue({ id: "u_abort" });
+    mockMsgFindMany.mockResolvedValue([
+      { role: "user", content: [{ type: "text", text: "Stream forever" }] },
+    ]);
+
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", onUnhandled);
+
+    const captured: { stream: MessageStream | null } = { stream: null };
+    const streamSpy = vi.fn().mockImplementation((params: Record<string, unknown>, reqOpts?: { signal?: AbortSignal }) => {
+      const fakeMessages = {
+        create: (_p: unknown, opts?: { signal?: AbortSignal }) => ({
+          withResponse: () =>
+            new Promise((_resolve, reject) => {
+              const onAbort = () => reject(new APIUserAbortError());
+              if (opts?.signal?.aborted) onAbort();
+              else opts?.signal?.addEventListener("abort", onAbort, { once: true });
+            }),
+        }),
+      };
+      captured.stream = MessageStream.createMessage(
+        fakeMessages as never,
+        params as never,
+        reqOpts,
+      );
+      return captured.stream;
+    });
+    mockGetAnthropicClient.mockReturnValue({ messages: { stream: streamSpy } });
+
+    try {
+      const ac = new AbortController();
+      const req = new Request("https://tubeforge.co/api/atlas/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId: "conv_abort", message: "Stream forever" }),
+        signal: ac.signal,
+      });
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+      const reader = res.body!.getReader();
+      const first = await reader.read();
+      expect(first.done).toBe(false);
+
+      // Abort while the 25ms poll loop is waiting on the live MessageStream
+      ac.abort();
+      while (!(await reader.read()).done) {
+        // drain until stream closes
+      }
+      await new Promise((r) => setTimeout(r, 60));
+
+      expect(captured.stream?.aborted).toBe(true);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+
+  it("aborts an in-flight real Anthropic MessageStream in finally when SSE reader cancels early", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "user_1", plan: "PRO" } });
+    mockConvFindUnique.mockResolvedValue({ id: "conv_cancel", userId: "user_1" });
+    mockConvUpdate.mockResolvedValue({ id: "conv_cancel", userId: "user_1" });
+    mockMsgCreate.mockResolvedValue({ id: "u_cancel" });
+    mockMsgFindMany.mockResolvedValue([
+      { role: "user", content: [{ type: "text", text: "Cancel me" }] },
+    ]);
+
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", onUnhandled);
+
+    const captured: { stream: MessageStream | null } = { stream: null };
+    const streamSpy = vi.fn().mockImplementation((params: Record<string, unknown>, reqOpts?: { signal?: AbortSignal }) => {
+      const fakeMessages = {
+        create: (_p: unknown, opts?: { signal?: AbortSignal }) => ({
+          withResponse: () =>
+            new Promise((_resolve, reject) => {
+              const onAbort = () => reject(new APIUserAbortError());
+              if (opts?.signal?.aborted) onAbort();
+              else opts?.signal?.addEventListener("abort", onAbort, { once: true });
+            }),
+        }),
+      };
+      captured.stream = MessageStream.createMessage(
+        fakeMessages as never,
+        params as never,
+        reqOpts,
+      );
+      return captured.stream;
+    });
+    mockGetAnthropicClient.mockReturnValue({ messages: { stream: streamSpy } });
+
+    try {
+      const req = new Request("https://tubeforge.co/api/atlas/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId: "conv_cancel", message: "Cancel me" }),
+      });
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+      const reader = res.body!.getReader();
+      await reader.read(); // meta event
+      // Give generator one tick to enter messages.stream()
+      await new Promise((r) => setTimeout(r, 15));
+      await reader.cancel();
+      await new Promise((r) => setTimeout(r, 60));
+
+      expect(captured.stream?.aborted).toBe(true);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+
+  it("persists iteration 0 token usage via atlasUsageDaily.upsert when iteration 1 errors mid-turn", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "user_1", plan: "PRO" } });
+    mockConvFindUnique.mockResolvedValue({ id: "conv_usage", userId: "user_1" });
+    mockConvUpdate.mockResolvedValue({ id: "conv_usage", userId: "user_1" });
+    mockMsgCreate.mockResolvedValue({ id: "u_usage" });
+    mockMsgFindMany.mockResolvedValue([
+      { role: "user", content: [{ type: "text", text: "Check my health score" }] },
+    ]);
+    mockExecuteAtlasTool.mockResolvedValueOnce({ score: 88 });
+
+    const streamSpy = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        makeFakeAnthropicStream({
+          stopReason: "tool_use",
+          content: [{ type: "tool_use", id: "toolu_1", name: "get_health_score", input: {} }],
+          usage: { input_tokens: 120, output_tokens: 30, cache_read_input_tokens: 15 },
+        }),
+      )
+      .mockImplementationOnce(() =>
+        makeFakeAnthropicStream({
+          error: new Error("Anthropic 529 overloaded"),
+        }),
+      );
+    mockGetAnthropicClient.mockReturnValue({ messages: { stream: streamSpy } });
+
+    const req = new Request("https://tubeforge.co/api/atlas/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId: "conv_usage", message: "Check my health score" }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const sseText = await res.text();
+    expect(sseText).toContain("STREAM_ERROR");
+
+    expect(mockUsageUpsert).toHaveBeenCalledTimes(1);
+    expect(mockUsageUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: {
+          inputTokens: { increment: 120 },
+          outputTokens: { increment: 30 },
+          cacheReads: { increment: 15 },
+        },
+        create: expect.objectContaining({
+          userId: "user_1",
+          inputTokens: 120,
+          outputTokens: 30,
+          cacheReads: 15,
+        }),
+      }),
+    );
   });
 });
