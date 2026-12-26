@@ -4,8 +4,11 @@ import { uid } from './utils';
 
 const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 
-/** Only allow safe alphanumeric extensions (2-5 chars) */
+/** Only allow safe alphanumeric extensions (2-5 chars), excluding active web content */
 const SAFE_EXT_RE = /^[a-zA-Z0-9]{2,5}$/;
+const DANGEROUS_EXTS = new Set([
+  'html', 'htm', 'xhtml', 'shtml', 'svg', 'svgz', 'xml', 'js', 'mjs', 'cjs', 'swf',
+]);
 
 /** Maximum download size for remote files (50 MB) */
 const MAX_DOWNLOAD_SIZE = 50 * 1024 * 1024;
@@ -97,8 +100,9 @@ export async function uploadFile(
 ): Promise<string> {
   await mkdir(UPLOAD_DIR, { recursive: true });
   const rawExt = filename.split('.').pop() || 'bin';
-  // Sanitize extension: strip non-alphanumeric chars, fallback to 'bin'
-  const ext = SAFE_EXT_RE.test(rawExt) ? rawExt.toLowerCase() : 'bin';
+  // Sanitize extension: strip non-alphanumeric chars and block active web extensions (XSS), fallback to 'bin'
+  const normalizedExt = rawExt.toLowerCase();
+  const ext = SAFE_EXT_RE.test(rawExt) && !DANGEROUS_EXTS.has(normalizedExt) ? normalizedExt : 'bin';
   const name = `${uid()}.${ext}`;
   const destPath = join(UPLOAD_DIR, name);
   // Guard against path traversal: resolved path must stay inside UPLOAD_DIR

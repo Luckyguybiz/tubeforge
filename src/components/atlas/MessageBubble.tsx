@@ -10,6 +10,9 @@ import type { AtlasMessageItem } from "@/lib/atlas/types";
 
 const MarkdownContent = dynamic(() => import("./MarkdownContent"), {
   ssr: false,
+  loading: () => (
+    <span className="inline-block h-3.5 w-24 animate-pulse rounded bg-muted motion-reduce:animate-none" aria-hidden="true" />
+  ),
 });
 
 function tx(t: (k: string) => string, key: string, fallback: string): string {

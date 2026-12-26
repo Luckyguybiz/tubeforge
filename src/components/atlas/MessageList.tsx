@@ -27,17 +27,24 @@ export const MessageList = memo(function MessageList({
 }: MessageListProps) {
   const t = useLocaleStore((s) => s.t);
   const bottomRef = useRef<HTMLDivElement | null>(null);
-  const reducedMotionRef = useRef<boolean | null>(null);
+  const reducedMotionRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotionRef.current = mq.matches;
+    const onChange = (e: MediaQueryListEvent) => {
+      reducedMotionRef.current = e.matches;
+    };
+    mq.addEventListener?.("change", onChange);
+    return () => {
+      mq.removeEventListener?.("change", onChange);
+    };
+  }, []);
 
   useEffect(() => {
     const el = bottomRef.current;
     if (!el || typeof el.scrollIntoView !== "function") return;
-    if (reducedMotionRef.current === null) {
-      reducedMotionRef.current =
-        typeof window !== "undefined" &&
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    }
     // Use instant scroll during active token streaming so overlapping smooth
     // animations do not fight each other at 60fps; smooth-scroll for discrete turns.
     el.scrollIntoView({

@@ -22,18 +22,26 @@ export const commentRouter = router({
     .mutation(async ({ ctx, input }) => {
       await checkCommentRate(ctx.session.user.id);
 
-      // Verify access to project
+      // Verify access to project (accepted team members only)
       const project = await ctx.db.project.findFirst({
         where: {
           id: input.projectId,
           OR: [
             { userId: ctx.session.user.id },
-            { team: { members: { some: { userId: ctx.session.user.id } } } },
+            { team: { members: { some: { userId: ctx.session.user.id, pending: false } } } },
           ],
         },
         select: { id: true },
       });
       if (!project) throw new TRPCError({ code: 'NOT_FOUND' });
+
+      if (input.sceneId) {
+        const scene = await ctx.db.scene.findFirst({
+          where: { id: input.sceneId, projectId: input.projectId },
+          select: { id: true },
+        });
+        if (!scene) throw new TRPCError({ code: 'NOT_FOUND', message: 'Scene not found in project' });
+      }
 
       const comment = await ctx.db.comment.create({
         data: {
@@ -67,13 +75,13 @@ export const commentRouter = router({
       sceneId: z.string().min(1).max(100).nullish(),
     }))
     .query(async ({ ctx, input }) => {
-      // Verify access
+      // Verify access (accepted team members only)
       const project = await ctx.db.project.findFirst({
         where: {
           id: input.projectId,
           OR: [
             { userId: ctx.session.user.id },
-            { team: { members: { some: { userId: ctx.session.user.id } } } },
+            { team: { members: { some: { userId: ctx.session.user.id, pending: false } } } },
           ],
         },
         select: { id: true },
@@ -117,13 +125,13 @@ export const commentRouter = router({
     .mutation(async ({ ctx, input }) => {
       await checkCommentRate(ctx.session.user.id);
 
-      // Verify access to project
+      // Verify access to project (accepted team members only)
       const project = await ctx.db.project.findFirst({
         where: {
           id: input.projectId,
           OR: [
             { userId: ctx.session.user.id },
-            { team: { members: { some: { userId: ctx.session.user.id } } } },
+            { team: { members: { some: { userId: ctx.session.user.id, pending: false } } } },
           ],
         },
         select: { id: true },
@@ -170,7 +178,7 @@ export const commentRouter = router({
           id: input.projectId,
           OR: [
             { userId: ctx.session.user.id },
-            { team: { members: { some: { userId: ctx.session.user.id } } } },
+            { team: { members: { some: { userId: ctx.session.user.id, pending: false } } } },
           ],
         },
         select: { id: true, userId: true },

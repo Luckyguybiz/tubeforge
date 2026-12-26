@@ -384,6 +384,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'File too large. Maximum size is 500 MB.' }, { status: 400 });
     }
 
+    if (sourceLang !== 'auto' && !LANGUAGES[sourceLang]) {
+      return NextResponse.json({ error: 'Unsupported source language' }, { status: 400 });
+    }
+
     if (!LANGUAGES[targetLang]) {
       return NextResponse.json({ error: 'Unsupported target language' }, { status: 400 });
     }

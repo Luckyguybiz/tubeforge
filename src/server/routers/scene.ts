@@ -155,6 +155,9 @@ export const sceneRouter = router({
       if (totalCount !== input.sceneIds.length) {
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'All project scenes must be included' });
       }
+      if (input.sceneIds.length === 0) {
+        return { success: true };
+      }
 
       // Single raw SQL batch update using CASE statement instead of N individual updates
       const cases = input.sceneIds.map((id, idx) =>

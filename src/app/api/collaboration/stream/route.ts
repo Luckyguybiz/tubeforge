@@ -92,19 +92,63 @@ function encodeSSEEvent(event: CollaborationEvent): Uint8Array {
   return textEncoder.encode(`data: ${JSON.stringify(event)}\n\n`);
 }
 
+function cleanupDisconnectedClient(projectId: string, client: Client) {
+  const clients = projectClients.get(projectId);
+  if (!clients || !clients.delete(client)) return;
+
+  // Only release locks and broadcast user_left if this user has no other active tabs on this project.
+  let hasOtherConnection = false;
+  for (const remaining of clients) {
+    if (remaining.userId === client.userId) {
+      hasOtherConnection = true;
+      break;
+    }
+  }
+
+  if (!hasOtherConnection) {
+    const locks = sceneLocks.get(projectId);
+    if (locks) {
+      for (const [sceneId, lock] of locks) {
+        if (lock.userId === client.userId) {
+          locks.delete(sceneId);
+          broadcastToProject(projectId, {
+            type: 'scene_unlocked',
+            user: client.user,
+            data: { sceneId },
+            timestamp: Date.now(),
+          });
+        }
+      }
+    }
+
+    if (clients.size > 0) {
+      broadcastToProject(projectId, {
+        type: 'user_left',
+        user: client.user,
+        timestamp: Date.now(),
+      });
+    }
+  }
+
+  if (clients.size === 0) {
+    projectClients.delete(projectId);
+    sceneLocks.delete(projectId);
+  }
+}
+
 function broadcastToProject(projectId: string, event: CollaborationEvent, excludeUserId?: string) {
   const clients = projectClients.get(projectId);
   if (!clients || clients.size === 0) return;
   const encoded = encodeSSEEvent(event);
+  const deadClients: Client[] = [];
   for (const client of clients) {
     if (excludeUserId && client.userId === excludeUserId) continue;
     if (!sendSSE(client.controller, encoded)) {
-      clients.delete(client);
+      deadClients.push(client);
     }
   }
-  if (clients.size === 0) {
-    projectClients.delete(projectId);
-    sceneLocks.delete(projectId);
+  for (const dead of deadClients) {
+    cleanupDisconnectedClient(projectId, dead);
   }
 }
 
@@ -140,7 +184,10 @@ const collaborationEventSchema = z.object({
  * Verify that the user owns the project or is a member of the project's team.
  * Returns true if authorized, false otherwise.
  */
-async function verifyProjectAccess(projectId: string, userId: string): Promise<boolean> {
+async function verifyProjectAccess(
+  projectId: string,
+  userId: string,
+): Promise<{ allowed: boolean; canEdit: boolean }> {
   const project = await db.project.findUnique({
     where: { id: projectId },
     select: {
@@ -149,8 +196,8 @@ async function verifyProjectAccess(projectId: string, userId: string): Promise<b
         select: {
           ownerId: true,
           members: {
-            where: { userId },
-            select: { id: true },
+            where: { userId, pending: false },
+            select: { id: true, role: true },
             take: 1,
           },
         },
@@ -158,12 +205,19 @@ async function verifyProjectAccess(projectId: string, userId: string): Promise<b
     },
   });
 
-  if (!project) return false;
-  if (project.userId === userId) return true;
-  if (project.team && (project.team.ownerId === userId || project.team.members.length > 0)) {
-    return true;
+  if (!project) return { allowed: false, canEdit: false };
+  if (project.userId === userId) return { allowed: true, canEdit: true };
+  if (project.team) {
+    if (project.team.ownerId === userId) return { allowed: true, canEdit: true };
+    const member = project.team.members[0];
+    if (member) {
+      return {
+        allowed: true,
+        canEdit: member.role === 'OWNER' || member.role === 'ADMIN' || member.role === 'EDITOR',
+      };
+    }
   }
-  return false;
+  return { allowed: false, canEdit: false };
 }
 
 // ─── GET: SSE stream ───────────────────────────────────────────
@@ -184,8 +238,8 @@ export async function GET(req: NextRequest) {
   }
 
   // Verify user has access to this project
-  const hasAccess = await verifyProjectAccess(projectId, session.user.id);
-  if (!hasAccess) {
+  const access = await verifyProjectAccess(projectId, session.user.id);
+  if (!access.allowed) {
     return NextResponse.json({ error: 'No access to this project' }, { status: 403 });
   }
 
@@ -230,8 +284,8 @@ export async function GET(req: NextRequest) {
         activeLocks[sceneId] = lock.user;
       }
 
-      // Send initial state as a special event
-      sendSSE(
+      // Send initial state as a special event; prune immediately if controller already closed.
+      const sentInitial = sendSSE(
         controller,
         encodeSSEEvent({
           type: 'user_joined',
@@ -244,6 +298,10 @@ export async function GET(req: NextRequest) {
           timestamp: Date.now(),
         }),
       );
+      if (!sentInitial) {
+        cleanupDisconnectedClient(projectId, client);
+        return;
+      }
 
       // Broadcast join to others
       broadcastToProject(projectId, {
@@ -254,35 +312,9 @@ export async function GET(req: NextRequest) {
     },
     cancel() {
       if (clientRef) {
-        const clients = getClientsForProject(projectId);
-        clients.delete(clientRef);
-
-        // Release any locks held by this user
-        const locks = getLocksForProject(projectId);
-        for (const [sceneId, lock] of locks) {
-          if (lock.userId === userId) {
-            locks.delete(sceneId);
-            broadcastToProject(projectId, {
-              type: 'scene_unlocked',
-              user: collaborationUser,
-              data: { sceneId },
-              timestamp: Date.now(),
-            });
-          }
-        }
-
-        // Broadcast leave
-        broadcastToProject(projectId, {
-          type: 'user_left',
-          user: collaborationUser,
-          timestamp: Date.now(),
-        });
-
-        // Cleanup empty project entries
-        if (clients.size === 0) {
-          projectClients.delete(projectId);
-          sceneLocks.delete(projectId);
-        }
+        const client = clientRef;
+        clientRef = null;
+        cleanupDisconnectedClient(projectId, client);
       }
     },
   });
@@ -339,19 +371,27 @@ export async function POST(req: NextRequest) {
   const { projectId, type, data } = parsed.data;
 
   // Project authorization
-  const hasAccess = await verifyProjectAccess(projectId, userId);
-  if (!hasAccess) {
+  const access = await verifyProjectAccess(projectId, userId);
+  if (!access.allowed) {
     return NextResponse.json({ error: 'Forbidden: no access to this project' }, { status: 403 });
   }
-  const clients = getClientsForProject(projectId);
+  if (type !== 'cursor_move' && !access.canEdit) {
+    return NextResponse.json({ error: 'Forbidden: read-only collaborators cannot modify scenes' }, { status: 403 });
+  }
+  if (data && JSON.stringify(data).length > 16_384) {
+    return NextResponse.json({ error: 'Event payload too large' }, { status: 413 });
+  }
+  const clients = projectClients.get(projectId);
 
   // Find the sender's user info
   let senderUser: CollaborationUser | null = null;
-  for (const c of clients) {
-    if (c.userId === userId) {
-      senderUser = c.user;
-      c.lastActivity = Date.now();
-      break;
+  if (clients) {
+    for (const c of clients) {
+      if (c.userId === userId) {
+        senderUser = c.user;
+        c.lastActivity = Date.now();
+        break;
+      }
     }
   }
 
@@ -360,10 +400,13 @@ export async function POST(req: NextRequest) {
   }
 
   // Handle lock/unlock events
-  if (type === 'scene_locked' && data?.sceneId) {
+  if (type === 'scene_locked') {
+    if (typeof data?.sceneId !== 'string' || data.sceneId.length === 0 || data.sceneId.length > 100) {
+      return NextResponse.json({ error: 'Invalid sceneId' }, { status: 400 });
+    }
     const locks = getLocksForProject(projectId);
     cleanupExpiredLocks(projectId);
-    const sceneId = data.sceneId as string;
+    const sceneId = data.sceneId;
     const existing = locks.get(sceneId);
     if (existing && existing.userId !== userId) {
       return NextResponse.json({ error: 'Scene already locked', lockedBy: existing.user }, { status: 409 });
@@ -371,12 +414,15 @@ export async function POST(req: NextRequest) {
     locks.set(sceneId, { userId, user: senderUser, lockedAt: Date.now() });
   }
 
-  if (type === 'scene_unlocked' && data?.sceneId) {
-    const locks = getLocksForProject(projectId);
-    const sceneId = data.sceneId as string;
-    const existing = locks.get(sceneId);
+  if (type === 'scene_unlocked') {
+    if (typeof data?.sceneId !== 'string' || data.sceneId.length === 0 || data.sceneId.length > 100) {
+      return NextResponse.json({ error: 'Invalid sceneId' }, { status: 400 });
+    }
+    const locks = sceneLocks.get(projectId);
+    const sceneId = data.sceneId;
+    const existing = locks?.get(sceneId);
     if (existing && existing.userId === userId) {
-      locks.delete(sceneId);
+      locks!.delete(sceneId);
     }
   }
 

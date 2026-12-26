@@ -115,10 +115,12 @@ export const referralRouter = router({
       });
       if (!referrer) return { invalidCode: true };
 
-      await ctx.db.user.update({
-        where: { id: userId },
+      // Atomic CAS: only set referredBy if still null (prevents concurrent overwrite)
+      const updated = await ctx.db.user.updateMany({
+        where: { id: userId, referredBy: null },
         data: { referredBy: code },
       });
+      if (updated.count === 0) return { alreadyClaimed: true };
       return { success: true };
     }),
 
@@ -252,30 +254,21 @@ export const referralRouter = router({
         throw new TRPCError({ code: 'BAD_REQUEST', message: 'Milestone not yet reached' });
       }
 
-      // Grant the reward
+      // Grant the reward atomically: guard against concurrent double-claim race using
+      // a single conditional UPDATE checking that the milestone is not yet in claimedMilestones.
       const credits = MILESTONE_CREDITS[milestone] ?? 0;
-      const updatedClaimed = [...(user.claimedMilestones ?? []), milestone];
 
-      // Use a transaction to atomically update claimedMilestones and grant credits
-      await ctx.db.$transaction(async (tx: any) => {
-        // Mark milestone as claimed
-        await tx.user.update({
-          where: { id: userId },
-          data: { claimedMilestones: updatedClaimed },
-        });
-
-        // Grant AI credits by decrementing aiUsage (lower usage = more credits remaining)
-        // and increment referralEarnings to track total rewards earned
-        if (credits > 0) {
-          await tx.user.update({
-            where: { id: userId },
-            data: {
-              aiUsage: { decrement: credits },
-              referralEarnings: { increment: credits },
-            },
-          });
-        }
-      });
+      const rowsUpdated = await ctx.db.$executeRaw`
+        UPDATE "User"
+        SET "claimedMilestones" = array_append("claimedMilestones", ${milestone}),
+            "aiUsage" = "aiUsage" - ${credits},
+            "referralEarnings" = "referralEarnings" + ${credits}
+        WHERE id = ${userId}
+          AND NOT (${milestone} = ANY("claimedMilestones"))
+      `;
+      if (rowsUpdated === 0) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Milestone already claimed' });
+      }
 
       log.info('Referral milestone claimed', { userId, milestone, credits });
 

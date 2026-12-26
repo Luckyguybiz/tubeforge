@@ -103,17 +103,28 @@ function saveConfig(cfg: AutopilotConfig) {
    MAIN
    ════════════════════════════════════════════════════════════════════ */
 
+const DEFAULT_AUTOPILOT_CONFIG: AutopilotConfig = { enabled: false, level: 0, slots: [] };
+
 export function AutopilotPage() {
   const t = useLocaleStore((s) => s.t);
 
-  const [config, setConfig] = useState<AutopilotConfig>(() => loadConfig());
+  // Initialize with SSR-safe defaults, then hydrate from localStorage on mount
+  // to avoid React SSR/client hydration mismatches when saved config exists.
+  const [config, setConfig] = useState<AutopilotConfig>(DEFAULT_AUTOPILOT_CONFIG);
+  const [configHydrated, setConfigHydrated] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const [atlasMounted, setAtlasMounted] = useState(false);
   const openAtlas = useCallback(() => {
     setAtlasMounted(true);
     setAtlasOpen(true);
   }, []);
-  useEffect(() => saveConfig(config), [config]);
+  useEffect(() => {
+    setConfig(loadConfig());
+    setConfigHydrated(true);
+  }, []);
+  useEffect(() => {
+    if (configHydrated) saveConfig(config);
+  }, [config, configHydrated]);
 
   // Fetch jobs from the last 30 days for stats. byMonth would work for
   // a single month — but autopilot needs a rolling window, so we use

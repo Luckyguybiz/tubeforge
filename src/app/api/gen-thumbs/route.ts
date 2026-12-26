@@ -6,10 +6,14 @@ const THUMBS_DIR = path.join(process.cwd(), '.gen-thumbs');
 
 export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id');
-  if (!id || !/^[\w.-]+$/.test(id)) {
+  if (!id || id.includes('..') || !/^[\w.-]+$/.test(id)) {
     return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
   }
-  const filePath = path.join(THUMBS_DIR, id);
+  const resolvedRoot = path.resolve(THUMBS_DIR);
+  const filePath = path.resolve(resolvedRoot, id);
+  if (!filePath.startsWith(resolvedRoot + path.sep)) {
+    return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
+  }
   try {
     const buf = await fs.readFile(filePath);
     return new NextResponse(buf, {

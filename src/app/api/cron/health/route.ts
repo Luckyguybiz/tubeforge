@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { db } from '@/server/db';
 import { createLogger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -7,31 +8,22 @@ const log = createLogger('cron-health');
 
 /**
  * Cron-compatible health endpoint.
- * Calls the main /api/health internally and logs the result.
- * Can be pinged by external monitoring services (UptimeRobot, BetterStack, etc.).
+ * Verifies DB connectivity directly in-process (avoids Host-header SSRF / self-HTTP loop)
+ * and logs the result. Can be pinged by external monitoring services.
  *
  * Usage with cron:
  *   * / 5 * * * * curl -s https://tubeforge.co/api/cron/health > /dev/null
  */
-export async function GET(request: Request) {
+export async function GET() {
   const start = Date.now();
 
-  let healthStatus: string = 'unknown';
+  let healthStatus: string = 'degraded';
   let dbOk = false;
 
   try {
-    // Build the origin from the request URL so it works in any environment
-    const url = new URL(request.url);
-    const origin = url.origin;
-
-    const res = await fetch(`${origin}/api/health`, {
-      method: 'GET',
-      signal: AbortSignal.timeout(15_000),
-    });
-
-    const data = (await res.json()) as { status?: string; db?: string };
-    healthStatus = data.status ?? 'unknown';
-    dbOk = data.db === 'connected';
+    await db.$queryRaw`SELECT 1 as ok`;
+    dbOk = true;
+    healthStatus = 'ok';
   } catch (err) {
     healthStatus = 'error';
     log.error('Health check failed', {

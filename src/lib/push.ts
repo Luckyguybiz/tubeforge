@@ -9,6 +9,7 @@
 
 import webPush from 'web-push';
 import { db } from '@/server/db';
+import { isSafeExternalHttpsUrl } from '@/lib/ssrf';
 
 let configured = false;
 
@@ -57,6 +58,9 @@ export async function sendPushToUser(
 
     const results = await Promise.allSettled(
       subs.map(async (sub: { id: string; endpoint: string; p256dh: string; auth: string }) => {
+        if (!isSafeExternalHttpsUrl(sub.endpoint)) {
+          return;
+        }
         try {
           await webPush.sendNotification(
             {

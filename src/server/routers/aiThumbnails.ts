@@ -14,15 +14,20 @@ import { fal } from '@fal-ai/client';
 import sharp from 'sharp';
 import fsPromises from 'node:fs/promises';
 import pathModule from 'node:path';
+import { fetchPublicUrl, isSafeExternalHttpsUrl } from '@/lib/ssrf';
+
+const MAX_REF_IMAGE_BYTES = 10 * 1024 * 1024;
 
 /* ────────────────────────────────────────────────────────
    Text overlay helper — renders text on image via Sharp
    ──────────────────────────────────────────────────────── */
 
 async function overlayTextOnImage(imageUrl: string, text: string, format: '16:9' | '9:16'): Promise<Buffer> {
-  // Download image
-  const imgRes = await fetch(imageUrl);
+  // Download image via SSRF-safe public URL fetcher
+  const imgRes = await fetchPublicUrl(imageUrl, { method: 'GET' }, 15_000);
+  if (!imgRes.ok) throw new Error(`Failed to fetch image (${imgRes.status})`);
   const imgBuf = Buffer.from(await imgRes.arrayBuffer());
+  if (imgBuf.length > MAX_REF_IMAGE_BYTES) throw new Error('Image exceeds size limit');
 
   const meta = await sharp(imgBuf).metadata();
   const w = meta.width || (format === '16:9' ? 1792 : 1024);
@@ -375,12 +380,19 @@ export const aiThumbnailsRouter = router({
           .default('realistic'),
         format: z.enum(['16:9', '9:16']).default('16:9'),
         count: z.number().min(1).max(3).default(1),
-        photoUrl: z.string().optional(),
+        photoUrl: z.string().max(2048).optional(),
         youtubeUrl: z.string().url().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
+
+      if (input.photoUrl && !isSafeExternalHttpsUrl(input.photoUrl)) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Invalid photoUrl. Only public https:// URLs are allowed.',
+        });
+      }
 
       // DALL-E 3 is primary — best text rendering + prompt adherence for YouTube thumbnails
       const useDallE = !!env.OPENAI_API_KEY;
@@ -498,9 +510,12 @@ RULES:
             if (input.photoUrl) {
               try {
                 console.log('[aiThumbnails] Fetching user photo for Gemini multimodal input...');
-                const photoRes = await fetch(input.photoUrl);
+                const photoRes = await fetchPublicUrl(input.photoUrl, { method: 'GET' }, 15_000);
                 if (photoRes.ok) {
                   const photoBuf = Buffer.from(await photoRes.arrayBuffer());
+                  if (photoBuf.length > MAX_REF_IMAGE_BYTES) {
+                    throw new Error('Reference photo exceeds 10 MB limit');
+                  }
                   const photoMime = photoRes.headers.get('content-type') || 'image/jpeg';
                   contentParts.unshift({
                     inlineData: {

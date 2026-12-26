@@ -750,7 +750,8 @@ export const adminRouter = router({
         email: true,
         referralCode: true,
         referralEarnings: true,
-        payouts: { select: { amount: true } },
+        // Only count disbursed payouts, not Stripe commission accrual ledger rows (stripeEventId != null).
+        payouts: { where: { stripeEventId: null }, select: { amount: true } },
       },
       orderBy: { referralEarnings: 'desc' },
       take: 50,
@@ -782,10 +783,10 @@ export const adminRouter = router({
           throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
         }
 
-        // 2. Fetch sum of existing payouts for this user
+        // 2. Fetch sum of existing disbursed payouts (exclude Stripe commission accrual rows)
         const existingPayouts = await tx.payout.aggregate({
           _sum: { amount: true },
-          where: { userId: input.userId },
+          where: { userId: input.userId, stripeEventId: null },
         });
         const totalPaidOut = existingPayouts._sum.amount ?? 0;
 

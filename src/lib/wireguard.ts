@@ -16,14 +16,25 @@ export function generateWireGuardKeys(): { privateKey: string; publicKey: string
 }
 
 export async function allocateIp(): Promise<string> {
-  const lastPeer = await db.vpnPeer.findFirst({
-    orderBy: { assignedIp: 'desc' },
+  // Scan all assigned IPs numerically rather than sorting strings lexicographically
+  // ("10.8.0.9" > "10.8.0.10" as text would collide permanently after the 9th peer)
+  // and reuse gaps left by deleted peers.
+  const peers = await db.vpnPeer.findMany({
     select: { assignedIp: true },
   });
-  if (!lastPeer) return '10.8.0.2';
-  const lastOctet = parseInt(lastPeer.assignedIp.split('.')[3], 10);
-  if (lastOctet >= 254) throw new Error('VPN IP pool exhausted');
-  return `10.8.0.${lastOctet + 1}`;
+  const usedOctets = new Set<number>();
+  for (const peer of peers) {
+    const match = /^10\.8\.0\.(\d{1,3})$/.exec(peer.assignedIp);
+    if (match) {
+      usedOctets.add(Number(match[1]));
+    }
+  }
+  for (let octet = 2; octet <= 254; octet++) {
+    if (!usedOctets.has(octet)) {
+      return `10.8.0.${octet}`;
+    }
+  }
+  throw new Error('VPN IP pool exhausted');
 }
 
 export function generateConfig(privateKey: string, assignedIp: string): string {

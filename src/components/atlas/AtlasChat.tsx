@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Sparkles, Plus, History, Trash2, ChevronLeft } from "lucide-react";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import {
@@ -44,6 +44,12 @@ export function AtlasChat({ open, onOpenChange, route = "/publish/autopilot" }: 
     selectConversation,
     deleteConversation,
   } = useAtlasStream({ route, enabled: open });
+
+  // Preload MarkdownContent chunk once the drawer mounts so the first assistant
+  // reply renders immediately without a blank-bubble loading flash.
+  useEffect(() => {
+    void import("./MarkdownContent");
+  }, []);
 
   const handleSend = useCallback(
     (text: string) => {

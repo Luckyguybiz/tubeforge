@@ -75,7 +75,7 @@ export const projectRouter = router({
       const where: Record<string, unknown> = {
         OR: [
           { userId: ctx.session.user.id },
-          { team: { members: { some: { userId: ctx.session.user.id } } } },
+          { team: { members: { some: { userId: ctx.session.user.id, pending: false } } } },
         ],
         // Exclude internal sentinel projects (e.g. content planner state)
         NOT: { title: { startsWith: '__tf_' } },
@@ -320,7 +320,7 @@ export const projectRouter = router({
           id: input.id,
           OR: [
             { userId: ctx.session.user.id },
-            { team: { members: { some: { userId: ctx.session.user.id } } } },
+            { team: { members: { some: { userId: ctx.session.user.id, pending: false } } } },
           ],
         },
         select: {
@@ -414,13 +414,24 @@ export const projectRouter = router({
       const data: Prisma.ProjectUpdateInput = { ...rest };
       if (characters !== undefined) data.characters = characters as unknown as Prisma.InputJsonValue;
       if (thumbnailData !== undefined) data.thumbnailData = thumbnailData as unknown as Prisma.InputJsonValue;
-      // Verify ownership or team membership before updating
+      // Verify ownership or accepted editor/admin/owner team membership before updating
+      // (blocks pending invitees and read-only VIEWERs from mutating team projects).
       const existing = await ctx.db.project.findFirst({
         where: {
           id,
           OR: [
             { userId: ctx.session.user.id },
-            { team: { members: { some: { userId: ctx.session.user.id } } } },
+            {
+              team: {
+                members: {
+                  some: {
+                    userId: ctx.session.user.id,
+                    pending: false,
+                    role: { in: ['OWNER', 'ADMIN', 'EDITOR'] },
+                  },
+                },
+              },
+            },
           ],
         },
         select: { id: true },

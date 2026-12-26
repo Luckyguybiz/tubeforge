@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/server/auth';
 import { db } from '@/server/db';
+import { isSafeExternalHttpsUrl } from '@/lib/ssrf';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,16 +24,31 @@ export async function POST(req: NextRequest) {
   }
 
   const { endpoint, keys } = body;
-  if (!endpoint || !keys?.p256dh || !keys?.auth) {
+  if (
+    typeof endpoint !== 'string' ||
+    typeof keys?.p256dh !== 'string' ||
+    typeof keys?.auth !== 'string' ||
+    !endpoint ||
+    !keys.p256dh ||
+    !keys.auth ||
+    keys.p256dh.length > 512 ||
+    keys.auth.length > 512
+  ) {
     return NextResponse.json({ error: 'Missing endpoint or keys' }, { status: 400 });
+  }
+
+  // SSRF protection: Web Push endpoints must be public https:// URLs.
+  const safeEndpoint = isSafeExternalHttpsUrl(endpoint);
+  if (!safeEndpoint) {
+    return NextResponse.json({ error: 'Invalid push endpoint URL' }, { status: 400 });
   }
 
   // Upsert: if endpoint already exists, update it
   await db.pushSubscription.upsert({
-    where: { endpoint },
+    where: { endpoint: safeEndpoint },
     create: {
       userId: session.user.id,
-      endpoint,
+      endpoint: safeEndpoint,
       p256dh: keys.p256dh,
       auth: keys.auth,
     },

@@ -362,17 +362,25 @@ export async function checkPushReceipts(now = new Date(), deps: PushDeps = defau
       warn('Expo receipt error', { error: receipt.details?.error ?? 'unknown' });
     }
   }
-  const disableCounts = await Promise.all(
-    Array.from(dead, async ([tokenId, sentAt]) => {
-      // A phone that registered again after this notification was sent is alive: keep it.
-      const changed = await db.autopostPushToken.updateMany({
-        where: { id: tokenId, disabledAt: null, lastSeenAt: { lte: sentAt } },
-        data: { disabledAt: now, disabledReason: 'DeviceNotRegistered' },
-      });
-      return changed.count;
-    }),
-  );
-  const disabled = disableCounts.reduce((sum, n) => sum + n, 0);
+  // Bound concurrent DB updates so large receipt batches (up to 3,000 tickets)
+  // never exhaust Prisma's connection pool.
+  const RECEIPT_DISABLE_CONCURRENCY = 10;
+  const deadEntries = Array.from(dead);
+  let disabled = 0;
+  for (let i = 0; i < deadEntries.length; i += RECEIPT_DISABLE_CONCURRENCY) {
+    const batch = deadEntries.slice(i, i + RECEIPT_DISABLE_CONCURRENCY);
+    const counts = await Promise.all(
+      batch.map(async ([tokenId, sentAt]) => {
+        // A phone that registered again after this notification was sent is alive: keep it.
+        const changed = await db.autopostPushToken.updateMany({
+          where: { id: tokenId, disabledAt: null, lastSeenAt: { lte: sentAt } },
+          data: { disabledAt: now, disabledReason: 'DeviceNotRegistered' },
+        });
+        return changed.count;
+      }),
+    );
+    for (const c of counts) disabled += c;
+  }
   if (done.length) await db.autopostPushTicket.deleteMany({ where: { id: { in: done } } });
   return { checked: done.length, disabled };
 }

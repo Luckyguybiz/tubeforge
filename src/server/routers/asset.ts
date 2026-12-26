@@ -53,7 +53,10 @@ export const assetRouter = router({
 
   create: protectedProcedure
     .input(z.object({
-      url: z.string().url(),
+      url: z.string().min(1).max(2048).refine(
+        (u) => /^https?:\/\//i.test(u) || u.startsWith('/uploads/'),
+        'URL must be an http(s) URL or /uploads/ path',
+      ),
       filename: z.string().min(1).max(255),
       type: z.string().min(1).max(50).default('image'),
       size: z.number().min(0).default(0),
@@ -61,6 +64,16 @@ export const assetRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       await checkAssetRate(ctx.session.user.id);
+
+      if (input.folderId) {
+        const folder = await ctx.db.designFolder.findFirst({
+          where: { id: input.folderId, userId: ctx.session.user.id },
+          select: { id: true },
+        });
+        if (!folder) {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Destination folder not found' });
+        }
+      }
 
       // Use interactive transaction to atomically check limit and create
       return ctx.db.$transaction(async (tx) => {

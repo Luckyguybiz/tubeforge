@@ -57,20 +57,35 @@ export async function POST(req: NextRequest) {
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
 
-    // Magic byte validation: verify the file header matches claimed MIME type
-    const header = buffer.subarray(0, 8);
-    const isJpeg = header[0] === 0xFF && header[1] === 0xD8;
+    // Magic byte validation: verify the file header is a real image and derive the
+    // stored extension strictly from detected bytes (never trust user-supplied filename
+    // extensions such as .html/.svg which would cause same-origin stored XSS).
+    if (buffer.length < 12) {
+      return NextResponse.json({ error: 'File is not a valid image' }, { status: 400 });
+    }
+    const header = buffer.subarray(0, 12);
+    const isJpeg = header[0] === 0xFF && header[1] === 0xD8 && header[2] === 0xFF;
     const isPng = header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4E && header[3] === 0x47;
-    const isGif = header[0] === 0x47 && header[1] === 0x49 && header[2] === 0x46;
-    const isWebp = header[0] === 0x52 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x46;
-    // AVIF starts with ftyp box
+    const isGif = header[0] === 0x47 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x38;
+    const isWebp =
+      header[0] === 0x52 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x46 &&
+      header[8] === 0x57 && header[9] === 0x45 && header[10] === 0x42 && header[11] === 0x50;
+    // AVIF starts with ISO BMFF ftyp box
     const isAvif = header[4] === 0x66 && header[5] === 0x74 && header[6] === 0x79 && header[7] === 0x70;
 
-    if (!isJpeg && !isPng && !isGif && !isWebp && !isAvif) {
+    let detectedExt: string | null = null;
+    let detectedMime: string | null = null;
+    if (isJpeg) { detectedExt = 'jpg'; detectedMime = 'image/jpeg'; }
+    else if (isPng) { detectedExt = 'png'; detectedMime = 'image/png'; }
+    else if (isGif) { detectedExt = 'gif'; detectedMime = 'image/gif'; }
+    else if (isWebp) { detectedExt = 'webp'; detectedMime = 'image/webp'; }
+    else if (isAvif) { detectedExt = 'avif'; detectedMime = 'image/avif'; }
+
+    if (!detectedExt || !detectedMime) {
       return NextResponse.json({ error: 'File is not a valid image' }, { status: 400 });
     }
 
-    const url = await uploadFile(buffer, file.name, file.type);
+    const url = await uploadFile(buffer, `upload.${detectedExt}`, detectedMime);
     if (!url) {
       return NextResponse.json({ error: 'Failed to upload file' }, { status: 500 });
     }

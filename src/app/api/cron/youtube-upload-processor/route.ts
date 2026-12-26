@@ -395,6 +395,8 @@ async function uploadChunked(opts: {
       written += take;
       pendingOffset += take;
       if (pendingOffset === cur.length) {
+        // Release reference to consumed chunk immediately for prompt GC.
+        (pending as Array<Uint8Array | undefined>)[pendingHead] = undefined;
         pendingHead++;
         pendingOffset = 0;
       }
@@ -410,6 +412,7 @@ async function uploadChunked(opts: {
     return { chunk, eof: receivedEof && pendingBytes === 0 };
   }
 
+  try {
   while (true) {
     const { chunk, eof } = await readChunk();
 
@@ -508,6 +511,9 @@ async function uploadChunked(opts: {
       return parseFinalResponse(chunkRes, offset);
     }
     // Otherwise loop — next iteration reads next 8MB
+  }
+  } finally {
+    await reader.cancel().catch(() => undefined);
   }
 }
 
@@ -756,6 +762,7 @@ async function handleRequest(request: Request) {
     }),
   );
 
+  const crashCleanups: Array<Promise<unknown>> = [];
   const summary = results.reduce(
     (acc, r, i) => {
       if (r.status === 'fulfilled') {
@@ -777,34 +784,45 @@ async function handleRequest(request: Request) {
             operation: 'worker-tick-crash',
           },
         );
-        // Best-effort: release the lock + flip to FAILED so it does not
-        // hang in UPLOADING forever
+        // Release the lock + flip to FAILED and await completion before returning
+        // so the job never hangs in UPLOADING forever.
         if (failedJob) {
-          db.uploadJob
-            .updateMany({
-              where: { id: failedJob.id, status: 'UPLOADING', lockedBy: workerId },
-              data: {
-                status: 'FAILED',
-                errorMessage: failedJob.consumerRef === AUTOPOST_REF
-                  ? 'unknown_delivery: Worker stopped before confirming the upload result'
-                  : 'Worker crashed during job processing',
-                completedAt: new Date(),
-                lockedBy: null,
-                lockedAt: null,
-              },
-            })
-            .then((changed) => {
-              if (changed.count) void recordPushEvent(failedJob, 'failed', 'unknown_delivery: Worker stopped before confirming the upload result');
-            })
-            .catch(() => {
-              /* lock release best-effort */
-            });
+          crashCleanups.push(
+            db.uploadJob
+              .updateMany({
+                where: { id: failedJob.id, status: 'UPLOADING', lockedBy: workerId },
+                data: {
+                  status: 'FAILED',
+                  errorMessage: failedJob.consumerRef === AUTOPOST_REF
+                    ? 'unknown_delivery: Worker stopped before confirming the upload result'
+                    : 'Worker crashed during job processing',
+                  completedAt: new Date(),
+                  lockedBy: null,
+                  lockedAt: null,
+                },
+              })
+              .then((changed) => {
+                if (changed.count) {
+                  return recordPushEvent(
+                    failedJob,
+                    'failed',
+                    'unknown_delivery: Worker stopped before confirming the upload result',
+                  );
+                }
+              })
+              .catch(() => {
+                /* lock release best-effort */
+              }),
+          );
         }
       }
       return acc;
     },
     { completed: 0, failed: 0, requeued: 0, crashed: 0, verifying: 0 },
   );
+  if (crashCleanups.length > 0) {
+    await Promise.allSettled(crashCleanups);
+  }
 
   return NextResponse.json({
     processed: claimed.length,

@@ -159,6 +159,15 @@ describe('uploadFile', () => {
     expect(url).toBe('/uploads/test-uid-123.png');
   });
 
+  // --- Active web extension blocking (same-origin XSS prevention) ---
+
+  it('should fall back to bin for dangerous active web extensions (html, svg, js, xml)', async () => {
+    for (const bad of ['exploit.html', 'page.htm', 'icon.svg', 'script.js', 'feed.xml', 'x.xhtml']) {
+      const url = await uploadFile(Buffer.from('x'), bad, 'image/gif');
+      expect(url).toBe('/uploads/test-uid-123.bin');
+    }
+  });
+
   // --- Path traversal protection ---
 
   it('should not allow path traversal in the uid-generated name', async () => {
