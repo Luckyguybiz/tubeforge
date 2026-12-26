@@ -137,7 +137,7 @@ import { assetRouter } from '@/server/routers/asset';
 import { sceneRouter } from '@/server/routers/scene';
 import { adminRouter } from '@/server/routers/admin';
 import { POST as videoTranslatePOST } from '@/app/api/tools/video-translate/route';
-import { aiThumbnailsRouter } from '@/server/routers/aiThumbnails';
+import { aiThumbnailsRouter, parseReferencePhotoDataUri, loadReferencePhotoInlineData } from '@/server/routers/aiThumbnails';
 import { db } from '@/server/db';
 
 const makeSession = (id = 'u_1', role: 'USER' | 'ADMIN' = 'USER') => ({
@@ -532,7 +532,7 @@ describe('Post-Optimization Bug Hunt Regressions', () => {
     });
   });
 
-  describe('13. aiThumbnails.generate rejects internal/SSRF photoUrl', () => {
+  describe('13. aiThumbnails.generate accepts safe base64 photo data URIs and rejects SSRF/unsafe photoUrl', () => {
     it('throws BAD_REQUEST for loopback or metadata photoUrl', async () => {
       const caller = aiThumbnailsRouter.createCaller({ db, session: makeSession('u_thumb') as never });
       await expect(
@@ -541,6 +541,136 @@ describe('Post-Optimization Bug Hunt Regressions', () => {
           photoUrl: 'http://169.254.169.254/latest/meta-data/iam/security-credentials/',
         }),
       ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+      await expect(
+        caller.generate({
+          prompt: 'Epic gaming reaction thumbnail',
+          photoUrl: 'https://127.0.0.1/internal.png',
+        }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    });
+
+    it('throws BAD_REQUEST for non-image or SVG data URIs and oversized base64 payloads', async () => {
+      const caller = aiThumbnailsRouter.createCaller({ db, session: makeSession('u_thumb') as never });
+      const svgUri = `data:image/svg+xml;base64,${Buffer.from('<svg onload="alert(1)"/>').toString('base64')}`;
+      await expect(
+        caller.generate({ prompt: 'Epic gaming reaction thumbnail', photoUrl: svgUri }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+      // Valid base64 decoding to > 10 MB (10 * 1024 * 1024 + 5 bytes)
+      const over10MbB64 = 'A'.repeat(Math.ceil((10 * 1024 * 1024 + 3) / 3) * 4);
+      expect(parseReferencePhotoDataUri(`data:image/png;base64,${over10MbB64}`)).toBeNull();
+      await expect(
+        caller.generate({
+          prompt: 'Epic gaming reaction thumbnail',
+          photoUrl: `data:image/png;base64,${over10MbB64}`,
+        }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+
+      // All 4 allowlisted image MIME types are accepted; HTML/SVG rejected
+      const tinyB64 = Buffer.from('tiny-img').toString('base64');
+      for (const mime of ['image/jpeg', 'image/png', 'image/webp', 'image/gif']) {
+        expect(parseReferencePhotoDataUri(`data:${mime};base64,${tinyB64}`)).toEqual({
+          mimeType: mime,
+          base64: tinyB64,
+          bytes: 8,
+        });
+      }
+      expect(parseReferencePhotoDataUri(`data:text/html;base64,${tinyB64}`)).toBeNull();
+
+      // Overlong remote https URL (> 2048 chars)
+      await expect(
+        caller.generate({
+          prompt: 'Epic gaming reaction thumbnail',
+          photoUrl: `https://cdn.example.com/${'a'.repeat(2100)}.png`,
+        }),
+      ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    });
+
+    it('accepts realistic (>2048-char) base64 data:image/*;base64,... URI in generate() and parses in-process without network fetch', async () => {
+      // Realistic ~4 KB PNG payload -> ~5.5 KB base64 string (exceeds old 2048-char limit)
+      const rawBytes = Buffer.alloc(4096, 0x42);
+      const dataUri = `data:image/png;base64,${rawBytes.toString('base64')}`;
+      expect(dataUri.length).toBeGreaterThan(2048);
+
+      const parsed = parseReferencePhotoDataUri(dataUri);
+      expect(parsed).toEqual({
+        mimeType: 'image/png',
+        base64: rawBytes.toString('base64'),
+        bytes: 4096,
+      });
+
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response(
+          JSON.stringify({ data: [{ url: 'https://cdn.openai.com/thumb.png', revised_prompt: 'ok' }] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+      try {
+        // In-process data URI loader must NEVER perform any network fetch
+        const inline = await loadReferencePhotoInlineData(dataUri);
+        expect(inline).toEqual({ mimeType: 'image/png', data: rawBytes.toString('base64') });
+        expect(fetchSpy).not.toHaveBeenCalled();
+
+        // Full generate() flow with base64 data URI photoUrl
+        const mockThumbCreate = vi.fn().mockResolvedValue({
+          id: 'gen_1',
+          imageUrl: 'https://cdn.openai.com/thumb.png',
+        });
+        const mockThumbCount = vi.fn().mockResolvedValue(0);
+        const mockNotifCreate = vi.fn().mockResolvedValue({});
+        const mockUserUpdate = vi.fn().mockResolvedValue({ id: 'u_thumb' });
+        const thumbDb = {
+          ...db,
+          user: {
+            ...db.user,
+            findUnique: vi
+              .fn()
+              .mockResolvedValueOnce({ plan: 'PRO' })
+              .mockResolvedValueOnce({ plan: 'PRO', aiUsage: 0, aiResetAt: new Date() }),
+            update: mockUserUpdate,
+          },
+          thumbnailGeneration: {
+            count: mockThumbCount,
+            create: mockThumbCreate,
+          },
+          notification: {
+            create: mockNotifCreate,
+          },
+          $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) =>
+            fn({
+              user: {
+                findUnique: vi.fn().mockResolvedValue({ plan: 'PRO', aiUsage: 0, aiResetAt: new Date() }),
+                update: mockUserUpdate,
+              },
+              notification: { create: mockNotifCreate },
+            }),
+          ),
+        };
+
+        const caller = aiThumbnailsRouter.createCaller({
+          db: thumbDb as never,
+          session: makeSession('u_thumb') as never,
+        });
+        const res = await caller.generate({
+          prompt: 'Epic gaming reaction thumbnail',
+          photoUrl: dataUri,
+        });
+
+        expect(res.images).toHaveLength(1);
+        expect(res.images[0]?.url).toBe('https://cdn.openai.com/thumb.png');
+        // Only the OpenAI DALL-E endpoint should be fetched, never the data URI
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('openai.com');
+        expect(mockThumbCreate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ photoUrl: dataUri }),
+          }),
+        );
+      } finally {
+        fetchSpy.mockRestore();
+      }
     });
   });
 });

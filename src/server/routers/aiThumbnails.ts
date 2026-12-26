@@ -17,6 +17,54 @@ import pathModule from 'node:path';
 import { fetchPublicUrl, isSafeExternalHttpsUrl } from '@/lib/ssrf';
 
 const MAX_REF_IMAGE_BYTES = 10 * 1024 * 1024;
+// Base64 encoding inflates 3 bytes to 4 chars (~4/3) plus the data:image/...;base64, prefix.
+const MAX_REF_DATA_URI_LENGTH = Math.ceil((MAX_REF_IMAGE_BYTES * 4) / 3) + 64;
+const MAX_REMOTE_PHOTO_URL_LENGTH = 2048;
+const DATA_IMAGE_URI_RE = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i;
+
+export interface ParsedImageDataUri {
+  mimeType: string;
+  base64: string;
+  bytes: number;
+}
+
+export function parseReferencePhotoDataUri(uri: string): ParsedImageDataUri | null {
+  if (uri.length > MAX_REF_DATA_URI_LENGTH) return null;
+  const match = DATA_IMAGE_URI_RE.exec(uri);
+  if (!match) return null;
+  const mimeType = match[1].toLowerCase();
+  const rawB64 = match[2].replace(/\s+/g, '');
+  if (!rawB64 || rawB64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(rawB64)) {
+    return null;
+  }
+  const padding = rawB64.endsWith('==') ? 2 : rawB64.endsWith('=') ? 1 : 0;
+  const estimatedBytes = Math.floor((rawB64.length * 3) / 4) - padding;
+  if (estimatedBytes <= 0 || estimatedBytes > MAX_REF_IMAGE_BYTES) return null;
+  const buf = Buffer.from(rawB64, 'base64');
+  if (buf.length === 0 || buf.length > MAX_REF_IMAGE_BYTES) return null;
+  return { mimeType, base64: rawB64, bytes: buf.length };
+}
+
+export async function loadReferencePhotoInlineData(
+  photoUrl: string,
+): Promise<{ mimeType: string; data: string } | null> {
+  if (/^data:/i.test(photoUrl)) {
+    const parsed = parseReferencePhotoDataUri(photoUrl);
+    if (!parsed) return null;
+    return { mimeType: parsed.mimeType, data: parsed.base64 };
+  }
+  if (photoUrl.length > MAX_REMOTE_PHOTO_URL_LENGTH || !isSafeExternalHttpsUrl(photoUrl)) {
+    throw new Error('Invalid photoUrl');
+  }
+  const photoRes = await fetchPublicUrl(photoUrl, { method: 'GET' }, 15_000);
+  if (!photoRes.ok) return null;
+  const photoBuf = Buffer.from(await photoRes.arrayBuffer());
+  if (photoBuf.length > MAX_REF_IMAGE_BYTES) {
+    throw new Error('Reference photo exceeds 10 MB limit');
+  }
+  const photoMime = photoRes.headers.get('content-type') || 'image/jpeg';
+  return { mimeType: photoMime, data: photoBuf.toString('base64') };
+}
 
 /* ────────────────────────────────────────────────────────
    Text overlay helper — renders text on image via Sharp
@@ -380,18 +428,32 @@ export const aiThumbnailsRouter = router({
           .default('realistic'),
         format: z.enum(['16:9', '9:16']).default('16:9'),
         count: z.number().min(1).max(3).default(1),
-        photoUrl: z.string().max(2048).optional(),
+        photoUrl: z.string().max(MAX_REF_DATA_URI_LENGTH).optional(),
         youtubeUrl: z.string().url().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
 
-      if (input.photoUrl && !isSafeExternalHttpsUrl(input.photoUrl)) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'Invalid photoUrl. Only public https:// URLs are allowed.',
-        });
+      if (input.photoUrl) {
+        if (/^data:/i.test(input.photoUrl)) {
+          if (!parseReferencePhotoDataUri(input.photoUrl)) {
+            throw new TRPCError({
+              code: 'BAD_REQUEST',
+              message:
+                'Invalid photoUrl data URI. Only base64 jpeg, png, webp, or gif images up to 10 MB are allowed.',
+            });
+          }
+        } else if (
+          input.photoUrl.length > MAX_REMOTE_PHOTO_URL_LENGTH ||
+          !isSafeExternalHttpsUrl(input.photoUrl)
+        ) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message:
+              'Invalid photoUrl. Only public https:// URLs or base64 image data URIs are allowed.',
+          });
+        }
       }
 
       // DALL-E 3 is primary — best text rendering + prompt adherence for YouTube thumbnails
@@ -509,26 +571,15 @@ RULES:
             // If user uploaded a photo for face/style reference — include it
             if (input.photoUrl) {
               try {
-                console.log('[aiThumbnails] Fetching user photo for Gemini multimodal input...');
-                const photoRes = await fetchPublicUrl(input.photoUrl, { method: 'GET' }, 15_000);
-                if (photoRes.ok) {
-                  const photoBuf = Buffer.from(await photoRes.arrayBuffer());
-                  if (photoBuf.length > MAX_REF_IMAGE_BYTES) {
-                    throw new Error('Reference photo exceeds 10 MB limit');
-                  }
-                  const photoMime = photoRes.headers.get('content-type') || 'image/jpeg';
-                  contentParts.unshift({
-                    inlineData: {
-                      mimeType: photoMime,
-                      data: photoBuf.toString('base64'),
-                    },
-                  });
+                const inlineData = await loadReferencePhotoInlineData(input.photoUrl);
+                if (inlineData) {
+                  contentParts.unshift({ inlineData });
                   contentParts.push({
                     text: 'Use the face and style from the uploaded photo above. The generated person should have THIS EXACT face. If the photo is in 2D/cartoon style, generate the thumbnail in the SAME 2D/cartoon style.',
                   });
                 }
               } catch (photoErr) {
-                console.error('[aiThumbnails] Failed to fetch user photo:', photoErr);
+                console.error('[aiThumbnails] Failed to load user photo:', photoErr);
               }
             }
 
