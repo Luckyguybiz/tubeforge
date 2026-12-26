@@ -60,7 +60,7 @@ export const atlasRouter = router({
       }
       const messages = await ctx.db.atlasMessage.findMany({
         where: { conversationId: input.conversationId },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: 'desc' },
         take: input.limit,
         select: {
           id: true,
@@ -70,7 +70,7 @@ export const atlasRouter = router({
           createdAt: true,
         },
       });
-      return { conversation: conv, items: messages };
+      return { conversation: conv, items: messages.reverse() };
     }),
 
   /** Soft-archive a conversation. */

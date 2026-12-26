@@ -3,7 +3,8 @@ import { router, protectedProcedure } from '../trpc';
 import { TRPCError } from '@trpc/server';
 import { rateLimit } from '@/lib/rate-limit';
 import { RATE_LIMIT_ERROR } from '@/lib/constants';
-import { sanitizeUrl, stripTags } from '@/lib/sanitize';
+import { stripTags } from '@/lib/sanitize';
+import { assertPublicUrl, isSafeExternalHttpsUrl } from '@/lib/ssrf';
 import { randomBytes, createHmac } from 'crypto';
 import { createLogger } from '@/lib/logger';
 import { db } from '@/server/db';
@@ -63,10 +64,12 @@ async function deliverToEndpoint(
     let success = false;
 
     try {
-      const res = await fetch(url, {
+      const safeTarget = await assertPublicUrl(url);
+      const res = await fetch(safeTarget.toString(), {
         method: 'POST',
         headers,
         body,
+        redirect: 'error',
         signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
       });
       statusCode = res.status;
@@ -222,10 +225,10 @@ export const webhookRouter = router({
         });
       }
 
-      // Validate URL
-      const url = sanitizeUrl(input.url);
+      // Validate URL (SSRF-safe public https:// only)
+      const url = isSafeExternalHttpsUrl(input.url);
       if (!url) {
-        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid URL. Only https:// URLs are allowed.' });
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'Invalid URL. Only public https:// URLs are allowed.' });
       }
 
       // Limit: max 10 webhooks per user
@@ -317,20 +320,31 @@ export const webhookRouter = router({
 
       const endpoint = await ctx.db.webhookEndpoint.findFirst({
         where: { id: input.id, userId: ctx.session.user.id },
-        select: { id: true },
+        select: { id: true, url: true, secret: true, active: true },
       });
       if (!endpoint) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Webhook not found." });
       }
+      if (!endpoint.active) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Webhook is inactive — re-activate it before testing.",
+        });
+      }
 
-      // Fire-and-forget delivery with a synthetic payload
-      deliverWebhooks(ctx.session.user.id, "job.completed", {
-        jobId: "test-job-" + Math.random().toString(36).slice(2, 10),
-        youtubeVideoId: "dQw4w9WgXcQ",
-        channelId: "UC_test_channel",
-        title: "TubeForge webhook test",
-        test: true,
+      // Deliver synthetic test payload strictly to this selected endpoint
+      const testBody = JSON.stringify({
+        event: "job.completed",
+        timestamp: new Date().toISOString(),
+        data: {
+          jobId: "test-job-" + randomBytes(4).toString("hex"),
+          youtubeVideoId: "dQw4w9WgXcQ",
+          channelId: "UC_test_channel",
+          title: "TubeForge webhook test",
+          test: true,
+        },
       });
+      void deliverToEndpoint(endpoint.id, endpoint.url, endpoint.secret, "job.completed", testBody);
       return { sent: true };
     }),
 

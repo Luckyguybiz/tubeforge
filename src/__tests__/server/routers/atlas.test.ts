@@ -130,6 +130,29 @@ describe("atlasRouter & appRouter registration", () => {
     ).rejects.toBeInstanceOf(TRPCError);
   });
 
+  it("fetches most recent messages (desc) and returns them in ascending chronological order", async () => {
+    const db = createMockDb();
+    db.atlasConversation.findFirst.mockResolvedValue({
+      id: "conv_1",
+      title: "Long chat",
+      createdAt: new Date("2026-12-01T00:00:00Z"),
+    });
+    // Mock Prisma returning newest-first
+    db.atlasMessage.findMany.mockResolvedValue([
+      { id: "m52", role: "assistant", content: [{ type: "text", text: "Latest reply" }], usage: null, createdAt: new Date("2026-12-01T01:02:00Z") },
+      { id: "m51", role: "user", content: [{ type: "text", text: "Latest question" }], usage: null, createdAt: new Date("2026-12-01T01:01:00Z") },
+    ]);
+    const caller = createCaller(db, "user_1");
+    const res = await caller.atlas.listMessages({ conversationId: "conv_1", limit: 2 });
+    expect(db.atlasMessage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: { createdAt: "desc" },
+        take: 2,
+      }),
+    );
+    expect(res.items.map((m) => m.id)).toEqual(["m51", "m52"]);
+  });
+
   it("archives, deletes, and reads todayUsage", async () => {
     const db = createMockDb();
     db.atlasConversation.findFirst.mockResolvedValue({ id: "conv_1", userId: "user_1" });

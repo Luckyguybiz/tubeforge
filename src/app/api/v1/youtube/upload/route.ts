@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/server/db';
 import { authenticateApiRequest } from '@/lib/api-auth';
+import { isSafeExternalHttpsUrl } from '@/lib/ssrf';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,6 +63,21 @@ export async function POST(req: Request) {
     );
   }
   const input = parsed.data;
+
+  const safeVideoUrl = isSafeExternalHttpsUrl(input.videoUrl);
+  if (!safeVideoUrl) {
+    return NextResponse.json(
+      { error: { code: 'invalid_url', message: 'videoUrl must be a public https:// URL' } },
+      { status: 400 },
+    );
+  }
+  const safeThumbnailUrl = input.thumbnailUrl ? isSafeExternalHttpsUrl(input.thumbnailUrl) : undefined;
+  if (input.thumbnailUrl && !safeThumbnailUrl) {
+    return NextResponse.json(
+      { error: { code: 'invalid_url', message: 'thumbnailUrl must be a public https:// URL' } },
+      { status: 400 },
+    );
+  }
 
   // Either channelId (Phase 3a) or externalUserId (Phase 3b) must be set.
   if (!input.channelId && !input.externalUserId) {
@@ -146,8 +162,8 @@ export async function POST(req: Request) {
       externalUserId: externalUserDbId,
       source: 'API',
       channelId,
-      videoUrl: input.videoUrl,
-      thumbnailUrl: input.thumbnailUrl,
+      videoUrl: safeVideoUrl,
+      thumbnailUrl: safeThumbnailUrl,
       title: input.title,
       description: input.description,
       tags: input.tags ?? [],

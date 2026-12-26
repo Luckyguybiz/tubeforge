@@ -33,6 +33,7 @@ import { getSystemPromptBlocks } from '@/server/atlas/system-prompt';
 import { ATLAS_TOOLS } from '@/server/atlas/tools';
 import { executeAtlasTool } from '@/server/atlas/executor';
 import { ToolError } from '@/server/atlas/tool-error';
+import { buildAnthropicHistory } from '@/server/atlas/history';
 import {
   createSSEStream,
   SSE_HEADERS,
@@ -45,8 +46,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
 const BodySchema = z.object({
-  conversationId: z.string().min(1).max(60),
-  message: z.string().min(1).max(4000),
+  conversationId: z.string().trim().min(1).max(60),
+  message: z.string().trim().min(1).max(4000),
   context: z.object({ route: z.string().max(200).optional() }).partial().optional(),
 });
 
@@ -115,18 +116,38 @@ export async function POST(req: Request) {
   if (existingConversation && existingConversation.userId !== userId) {
     return jsonError(403, 'FORBIDDEN', 'Conversation belongs to another user.');
   }
-  const conversation = existingConversation
-    ? await db.atlasConversation.update({
-        where: { id: existingConversation.id },
-        data: { updatedAt: new Date() },
-      })
-    : await db.atlasConversation.create({
+  let conversation;
+  if (existingConversation) {
+    conversation = await db.atlasConversation.update({
+      where: { id: existingConversation.id },
+      data: { updatedAt: new Date() },
+    });
+  } else {
+    try {
+      conversation = await db.atlasConversation.create({
         data: {
           id: parsed.conversationId,
           userId,
           title: parsed.message.slice(0, 60),
         },
       });
+    } catch (e) {
+      const isUnique =
+        e && typeof e === 'object' && 'code' in e && (e as { code: string }).code === 'P2002';
+      if (!isUnique) throw e;
+      const raced = await db.atlasConversation.findUnique({
+        where: { id: parsed.conversationId },
+        select: { id: true, userId: true },
+      });
+      if (!raced || raced.userId !== userId) {
+        return jsonError(403, 'FORBIDDEN', 'Conversation belongs to another user.');
+      }
+      conversation = await db.atlasConversation.update({
+        where: { id: raced.id },
+        data: { updatedAt: new Date() },
+      });
+    }
+  }
 
   const userMessage = await db.atlasMessage.create({
     data: {
@@ -146,10 +167,7 @@ export async function POST(req: Request) {
   });
   const historyAsc = history.reverse();
 
-  const anthropicMessages: Anthropic.MessageParam[] = historyAsc.map((m) => ({
-    role: m.role === 'user' ? 'user' : 'assistant',
-    content: m.content as Anthropic.MessageParam['content'],
-  }));
+  const anthropicMessages = buildAnthropicHistory(historyAsc);
 
   // Run the streaming tool loop
   const stream = createSSEStream(
@@ -160,6 +178,7 @@ export async function POST(req: Request) {
       conversationId: conversation.id,
       userMessageId: userMessage.id,
       messages: anthropicMessages,
+      signal: req.signal,
     }),
   );
 
@@ -177,6 +196,7 @@ async function* runAtlasTurn(opts: {
   conversationId: string;
   userMessageId: string;
   messages: Anthropic.MessageParam[];
+  signal?: AbortSignal;
 }): AsyncGenerator<AtlasStreamEvent, void, unknown> {
   const assistantMessageId = generatedId();
   yield {
@@ -192,149 +212,12 @@ async function* runAtlasTurn(opts: {
   const finalAssistantContent: Anthropic.ContentBlock[] = [];
   const usageAccum = { input: 0, output: 0, cache_read: 0, cache_write: 0 };
   let stopReason: string | null = null;
+  let usagePersisted = false;
 
-  for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
-    // Use streaming API to emit text deltas live. The stream helper
-    // exposes `.on('text', cb)` and a final `.finalMessage()`.
-    const stream = opts.client.messages.stream({
-      model: ATLAS_MODEL,
-      max_tokens: MAX_TOKENS_PER_TURN,
-      system: getSystemPromptBlocks(),
-      tools: ATLAS_TOOLS,
-      messages,
-    });
-
-    // Buffer deltas as they arrive; the outer generator drains them
-    // periodically between awaits.
-    const deltaQueue: string[] = [];
-    let streamFinished = false;
-    let streamError: unknown = null;
-
-    stream.on('text', (delta: string) => {
-      deltaQueue.push(delta);
-    });
-    stream.on('error', (err: unknown) => {
-      streamError = err;
-    });
-    stream.on('end', () => {
-      streamFinished = true;
-    });
-
-    // Pump deltas to client until the stream ends.
-    while (!streamFinished && !streamError) {
-      if (deltaQueue.length > 0) {
-        const delta = deltaQueue.shift()!;
-        yield { type: 'text_delta', data: { delta } };
-      } else {
-        // Yield to event loop so the stream's text events fire.
-        await new Promise((r) => setTimeout(r, 25));
-      }
-    }
-    // Drain any remaining deltas
-    while (deltaQueue.length > 0) {
-      yield { type: 'text_delta', data: { delta: deltaQueue.shift()! } };
-    }
-
-    if (streamError) {
-      const message = streamError instanceof Error ? streamError.message : String(streamError);
-      yield {
-        type: 'error',
-        data: { code: 'STREAM_ERROR', message, retriable: true },
-      };
-      return;
-    }
-
-    const finalMessage = await stream.finalMessage();
-
-    // Track usage
-    if (finalMessage.usage) {
-      usageAccum.input += finalMessage.usage.input_tokens || 0;
-      usageAccum.output += finalMessage.usage.output_tokens || 0;
-      usageAccum.cache_read +=
-        (finalMessage.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens || 0;
-      usageAccum.cache_write +=
-        (finalMessage.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens || 0;
-      yield { type: 'usage', data: { ...usageAccum } };
-    }
-
-    // Capture content for persistence
-    for (const block of finalMessage.content) {
-      finalAssistantContent.push(block as Anthropic.ContentBlock);
-    }
-
-    stopReason = finalMessage.stop_reason;
-    if (stopReason !== 'tool_use') break;
-
-    // Run tool_use blocks
-    const toolUseBlocks = finalMessage.content.filter(
-      (b): b is Anthropic.ToolUseBlock => b.type === 'tool_use',
-    );
-
-    const toolResults: Anthropic.ToolResultBlockParam[] = [];
-    for (const tu of toolUseBlocks) {
-      yield {
-        type: 'tool_use_start',
-        data: { id: tu.id, name: tu.name, args: tu.input },
-      };
-      const t0 = Date.now();
-      try {
-        const result = await executeAtlasTool(tu.name, tu.input, {
-          userId: opts.userId,
-          session: opts.session,
-        });
-        toolResults.push({
-          type: 'tool_result',
-          tool_use_id: tu.id,
-          content: [{ type: 'text', text: JSON.stringify(result) }],
-        });
-        yield {
-          type: 'tool_use_end',
-          data: { id: tu.id, ok: true, durationMs: Date.now() - t0 },
-        };
-      } catch (e) {
-        const isExpected = e instanceof ToolError;
-        const message = e instanceof Error ? e.message : String(e);
-        toolResults.push({
-          type: 'tool_result',
-          tool_use_id: tu.id,
-          is_error: true,
-          content: [{ type: 'text', text: message }],
-        });
-        yield {
-          type: 'tool_use_end',
-          data: { id: tu.id, ok: false, durationMs: Date.now() - t0, error: message },
-        };
-        if (!isExpected) {
-          // Unexpected — still feed back to Claude but log + signal
-          // a retriable failure to the client.
-          yield {
-            type: 'error',
-            data: { code: 'TOOL_ERROR', message, retriable: false },
-          };
-        }
-      }
-    }
-
-    // Feed assistant turn + tool results into next iteration
-    messages = [
-      ...messages,
-      { role: 'assistant', content: finalMessage.content as never },
-      { role: 'user', content: toolResults },
-    ];
-  }
-
-  // Persist assistant turn + usage
-  try {
-    await db.atlasMessage.create({
-      data: {
-        id: assistantMessageId,
-        conversationId: opts.conversationId,
-        userId: opts.userId,
-        role: 'assistant',
-        content: finalAssistantContent as never,
-        usage: usageAccum,
-      },
-    });
+  const persistUsage = async () => {
+    if (usagePersisted) return;
+    if (usageAccum.input === 0 && usageAccum.output === 0 && usageAccum.cache_read === 0) return;
+    usagePersisted = true;
     await db.atlasUsageDaily.upsert({
       where: { userId_date: { userId: opts.userId, date: todayUtcDate() } },
       update: {
@@ -350,14 +233,188 @@ async function* runAtlasTurn(opts: {
         cacheReads: usageAccum.cache_read,
       },
     });
-  } catch {
-    // Persistence failure shouldn't block the stream's `done` event.
-  }
-
-  yield {
-    type: 'done',
-    data: { stopReason, totalUsage: usageAccum },
   };
+
+  try {
+    for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
+      if (opts.signal?.aborted) return;
+
+      // Use streaming API to emit text deltas live. The stream helper
+      // exposes `.on('text', cb)` and a final `.finalMessage()`.
+      const stream = opts.client.messages.stream(
+        {
+          model: ATLAS_MODEL,
+          max_tokens: MAX_TOKENS_PER_TURN,
+          system: getSystemPromptBlocks(),
+          tools: ATLAS_TOOLS,
+          messages,
+        },
+        opts.signal ? { signal: opts.signal } : undefined,
+      );
+
+      // Buffer deltas as they arrive; the outer generator drains them
+      // periodically between awaits.
+      const deltaQueue: string[] = [];
+      let streamFinished = false;
+      let streamError: unknown = null;
+
+      stream.on('text', (delta: string) => {
+        deltaQueue.push(delta);
+      });
+      stream.on('error', (err: unknown) => {
+        streamError = err;
+      });
+      stream.on('end', () => {
+        streamFinished = true;
+      });
+
+      // Pump deltas to client until the stream ends or client disconnects.
+      while (!streamFinished && !streamError) {
+        if (opts.signal?.aborted) {
+          stream.abort?.();
+          void stream.finalMessage().catch(() => undefined);
+          return;
+        }
+        if (deltaQueue.length > 0) {
+          const delta = deltaQueue.shift()!;
+          yield { type: 'text_delta', data: { delta } };
+        } else {
+          // Yield to event loop so the stream's text events fire.
+          await new Promise((r) => setTimeout(r, 25));
+        }
+      }
+      // Drain any remaining deltas
+      while (deltaQueue.length > 0 && !opts.signal?.aborted) {
+        yield { type: 'text_delta', data: { delta: deltaQueue.shift()! } };
+      }
+
+      if (opts.signal?.aborted) {
+        void stream.finalMessage().catch(() => undefined);
+        return;
+      }
+
+      if (streamError) {
+        // Silence internal MessageStream rejection to prevent UnhandledPromiseRejection.
+        void stream.finalMessage().catch(() => undefined);
+        const message = streamError instanceof Error ? streamError.message : String(streamError);
+        yield {
+          type: 'error',
+          data: { code: 'STREAM_ERROR', message, retriable: true },
+        };
+        return;
+      }
+
+      const finalMessage = await stream.finalMessage();
+
+      // Track usage
+      if (finalMessage.usage) {
+        usageAccum.input += finalMessage.usage.input_tokens || 0;
+        usageAccum.output += finalMessage.usage.output_tokens || 0;
+        usageAccum.cache_read +=
+          (finalMessage.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens || 0;
+        usageAccum.cache_write +=
+          (finalMessage.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens || 0;
+        yield { type: 'usage', data: { ...usageAccum } };
+      }
+
+      // Capture content for persistence
+      for (const block of finalMessage.content) {
+        finalAssistantContent.push(block as Anthropic.ContentBlock);
+      }
+
+      stopReason = finalMessage.stop_reason;
+      if (stopReason !== 'tool_use') break;
+
+      // Run tool_use blocks
+      const toolUseBlocks = finalMessage.content.filter(
+        (b): b is Anthropic.ToolUseBlock => b.type === 'tool_use',
+      );
+
+      const toolResults: Anthropic.ToolResultBlockParam[] = [];
+      for (const tu of toolUseBlocks) {
+        if (opts.signal?.aborted) return;
+        yield {
+          type: 'tool_use_start',
+          data: { id: tu.id, name: tu.name, args: tu.input },
+        };
+        const t0 = Date.now();
+        try {
+          const result = await executeAtlasTool(tu.name, tu.input, {
+            userId: opts.userId,
+            session: opts.session,
+          });
+          toolResults.push({
+            type: 'tool_result',
+            tool_use_id: tu.id,
+            content: [{ type: 'text', text: JSON.stringify(result) }],
+          });
+          yield {
+            type: 'tool_use_end',
+            data: { id: tu.id, ok: true, durationMs: Date.now() - t0 },
+          };
+        } catch (e) {
+          const isExpected = e instanceof ToolError;
+          const message = e instanceof Error ? e.message : String(e);
+          toolResults.push({
+            type: 'tool_result',
+            tool_use_id: tu.id,
+            is_error: true,
+            content: [{ type: 'text', text: message }],
+          });
+          yield {
+            type: 'tool_use_end',
+            data: { id: tu.id, ok: false, durationMs: Date.now() - t0, error: message },
+          };
+          if (!isExpected) {
+            // Unexpected — still feed back to Claude but log + signal
+            // a retriable failure to the client.
+            yield {
+              type: 'error',
+              data: { code: 'TOOL_ERROR', message, retriable: false },
+            };
+          }
+        }
+      }
+
+      // Feed assistant turn + tool results into next iteration
+      messages = [
+        ...messages,
+        { role: 'assistant', content: finalMessage.content as never },
+        { role: 'user', content: toolResults },
+      ];
+    }
+
+    // Persist assistant turn + usage
+    try {
+      if (finalAssistantContent.length > 0) {
+        await db.atlasMessage.create({
+          data: {
+            id: assistantMessageId,
+            conversationId: opts.conversationId,
+            userId: opts.userId,
+            role: 'assistant',
+            content: finalAssistantContent as never,
+            usage: usageAccum,
+          },
+        });
+      }
+      await persistUsage();
+    } catch {
+      // Persistence failure shouldn't block the stream's `done` event.
+    }
+
+    yield {
+      type: 'done',
+      data: { stopReason, totalUsage: usageAccum },
+    };
+  } finally {
+    // Always record accumulated token usage even if a later iteration errored or aborted.
+    try {
+      await persistUsage();
+    } catch {
+      // Best-effort usage accounting
+    }
+  }
 }
 
 /* ── helpers ──────────────────────────────────────────────────── */

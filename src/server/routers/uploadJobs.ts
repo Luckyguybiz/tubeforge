@@ -3,6 +3,7 @@ import { router, protectedProcedure } from '../trpc';
 import { TRPCError } from '@trpc/server';
 import type { UploadJobStatus } from '@prisma/client';
 import { statusOf } from '@/lib/autopost/present';
+import { isSafeExternalHttpsUrl } from '@/lib/ssrf';
 
 /**
  * uploadJobs router — async video upload queue + lifecycle.
@@ -33,6 +34,22 @@ export const uploadJobsRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      // SSRF protection: require public https:// URLs for remote video/thumbnail fetch
+      const safeVideoUrl = isSafeExternalHttpsUrl(input.videoUrl);
+      if (!safeVideoUrl) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Invalid videoUrl. Only public https:// URLs are allowed.',
+        });
+      }
+      const safeThumbnailUrl = input.thumbnailUrl ? isSafeExternalHttpsUrl(input.thumbnailUrl) : undefined;
+      if (input.thumbnailUrl && !safeThumbnailUrl) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Invalid thumbnailUrl. Only public https:// URLs are allowed.',
+        });
+      }
+
       // Validate user owns the channel
       const channel = await ctx.db.channel.findFirst({
         where: { id: input.channelId, userId: ctx.session.user.id },
@@ -52,8 +69,8 @@ export const uploadJobsRouter = router({
         data: {
           userId: ctx.session.user.id,
           channelId: input.channelId,
-          videoUrl: input.videoUrl,
-          thumbnailUrl: input.thumbnailUrl,
+          videoUrl: safeVideoUrl,
+          thumbnailUrl: safeThumbnailUrl,
           title: input.title,
           description: input.description,
           tags: input.tags ?? [],
@@ -161,10 +178,16 @@ export const uploadJobsRouter = router({
           message: `Cannot cancel a job in ${job.status} state`,
         });
       }
-      await ctx.db.uploadJob.update({
-        where: { id: input.jobId },
+      const updated = await ctx.db.uploadJob.updateMany({
+        where: { id: input.jobId, userId: ctx.session.user.id, status: 'QUEUED' },
         data: { status: 'CANCELLED', completedAt: new Date() },
       });
+      if (updated.count === 0) {
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: 'Job state changed before cancel could complete',
+        });
+      }
       return { cancelled: true };
     }),
 
@@ -191,8 +214,13 @@ export const uploadJobsRouter = router({
           message: 'Maximum retries exceeded. Create a new job instead.',
         });
       }
-      await ctx.db.uploadJob.update({
-        where: { id: input.jobId },
+      const updated = await ctx.db.uploadJob.updateMany({
+        where: {
+          id: input.jobId,
+          userId: ctx.session.user.id,
+          status: 'FAILED',
+          retryCount: { lt: 3 },
+        },
         data: {
           status: 'QUEUED',
           errorMessage: null,
@@ -202,6 +230,12 @@ export const uploadJobsRouter = router({
           lockedAt: null,
         },
       });
+      if (updated.count === 0) {
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: 'Job can no longer be retried',
+        });
+      }
       return { requeued: true, retryCount: job.retryCount + 1 };
     }),
 

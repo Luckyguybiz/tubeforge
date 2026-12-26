@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/server/db';
 import { rateLimit } from '@/lib/rate-limit';
 import { lookupApiKey } from '@/lib/api-keys';
-import { sanitizeUrl } from '@/lib/sanitize';
+import { isSafeExternalHttpsUrl } from '@/lib/ssrf';
 import { randomBytes } from 'crypto';
 import { WEBHOOK_EVENTS } from '@/server/routers/webhook';
 
@@ -81,8 +81,8 @@ export async function POST(req: NextRequest) {
     return jsonError(`Invalid events. Valid: ${WEBHOOK_EVENTS.join(', ')}`, 400);
   }
 
-  const sanitized = sanitizeUrl(url);
-  if (!sanitized) return jsonError('Invalid URL. Only https:// URLs are allowed', 400);
+  const sanitized = isSafeExternalHttpsUrl(url);
+  if (!sanitized) return jsonError('Invalid URL. Only public https:// URLs are allowed', 400);
 
   // Limit: max 10 webhooks
   const count = await db.webhookEndpoint.count({ where: { userId } });

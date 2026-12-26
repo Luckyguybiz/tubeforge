@@ -117,6 +117,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
           return null;
         }
         const email = normalizeEmail(rawEmail);
+        const limit = await rateLimit({
+          identifier: `auth:password:email:${email}`,
+          limit: 10,
+          window: 15 * 60,
+        });
+        if (!limit.success) {
+          authLog.warn('email-password authorize rate limited', { email });
+          return null;
+        }
         const user = await db.user.findUnique({
           where: { email },
           select: { id: true, email: true, name: true, image: true, passwordHash: true },
@@ -218,7 +227,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth(req => {
             },
             select: { id: true },
           });
-        } catch (err) {
+        } catch {
           authLog.warn('Failed to update account tokens in jwt callback');
         }
       }

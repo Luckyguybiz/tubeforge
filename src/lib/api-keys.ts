@@ -55,9 +55,9 @@ export async function lookupApiKey(rawKey: string): Promise<string | null> {
   const h = hashKey(rawKey);
   const entry = await db.apiKey.findUnique({
     where: { keyHash: h },
-    select: { userId: true, id: true },
+    select: { userId: true, id: true, revokedAt: true },
   });
-  if (!entry) return null;
+  if (!entry || entry.revokedAt) return null;
 
   // Fire-and-forget: update lastUsed and usageCount
   db.apiKey

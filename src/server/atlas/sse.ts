@@ -35,22 +35,57 @@ export function encodeEvent(type: AtlasStreamEventType, data: unknown): Uint8Arr
 export function createSSEStream(
   generator: AsyncGenerator<AtlasStreamEvent, void, unknown>,
 ): ReadableStream<Uint8Array> {
+  let closed = false;
+  const safeEnqueue = (
+    controller: ReadableStreamDefaultController<Uint8Array>,
+    chunk: Uint8Array,
+  ) => {
+    if (closed) return false;
+    try {
+      controller.enqueue(chunk);
+      return true;
+    } catch {
+      closed = true;
+      return false;
+    }
+  };
+  const safeClose = (controller: ReadableStreamDefaultController<Uint8Array>) => {
+    if (closed) return;
+    closed = true;
+    try {
+      controller.close();
+    } catch {
+      // Stream already closed or cancelled by client
+    }
+  };
+
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
         for await (const evt of generator) {
-          controller.enqueue(encodeEvent(evt.type, evt.data));
+          if (closed) break;
+          if (!safeEnqueue(controller, encodeEvent(evt.type, evt.data))) {
+            await generator.return().catch(() => {});
+            break;
+          }
         }
       } catch (err) {
         // Surface unhandled errors as a final 'error' event so the
         // client knows the stream died with a reason.
-        const message = err instanceof Error ? err.message : String(err);
-        controller.enqueue(
-          encodeEvent('error', { code: 'STREAM_ERROR', message, retriable: false }),
-        );
+        if (!closed) {
+          const message = err instanceof Error ? err.message : String(err);
+          safeEnqueue(
+            controller,
+            encodeEvent('error', { code: 'STREAM_ERROR', message, retriable: false }),
+          );
+        }
       } finally {
-        controller.close();
+        safeClose(controller);
       }
+    },
+    cancel() {
+      closed = true;
+      void generator.return().catch(() => {});
     },
   });
 }

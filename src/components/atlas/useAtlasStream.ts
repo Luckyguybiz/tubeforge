@@ -29,6 +29,7 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   const [lastUsage, setLastUsage] = useState<AtlasUsage | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const hydratedConvIdRef = useRef<string | null>(null);
   const utils = trpc.useUtils();
 
   const conversationsQuery = trpc.atlas.listConversations.useQuery(
@@ -50,9 +51,16 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   );
 
   useEffect(() => {
-    if (!hasServerConversation || !messagesQuery.data?.items || isStreaming) {
+    if (
+      !hasServerConversation ||
+      !messagesQuery.data?.items ||
+      messagesQuery.data.conversation?.id !== conversationId ||
+      hydratedConvIdRef.current === conversationId ||
+      isStreaming
+    ) {
       return;
     }
+    hydratedConvIdRef.current = conversationId;
     const hydrated: AtlasMessageItem[] = messagesQuery.data.items.map((m) => {
       const extracted = extractTextFromContentBlocks(m.content);
       return {
@@ -68,12 +76,16 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
       };
     });
     setMessages(hydrated);
-  }, [hasServerConversation, messagesQuery.data, isStreaming]);
+  }, [hasServerConversation, messagesQuery.data, conversationId, isStreaming]);
 
   const deleteMutation = trpc.atlas.deleteConversation.useMutation({
     onSuccess: (_data, vars) => {
       void utils.atlas.listConversations.invalidate();
       if (vars.conversationId === conversationId) {
+        abortRef.current?.abort();
+        abortRef.current = null;
+        hydratedConvIdRef.current = null;
+        setIsStreaming(false);
         setHasServerConversation(false);
         setConversationId(createConversationId());
         setMessages([]);
@@ -104,6 +116,7 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   const startNewConversation = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    hydratedConvIdRef.current = null;
     setIsStreaming(false);
     setHasServerConversation(false);
     setConversationId(createConversationId());
@@ -115,7 +128,9 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   const selectConversation = useCallback((id: string) => {
     abortRef.current?.abort();
     abortRef.current = null;
+    hydratedConvIdRef.current = null;
     setIsStreaming(false);
+    setMessages([]);
     setError(null);
     setConversationId(id);
     setHasServerConversation(true);
@@ -123,7 +138,12 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
 
   const deleteConversation = useCallback(
     async (id: string) => {
-      await deleteMutation.mutateAsync({ conversationId: id });
+      try {
+        await deleteMutation.mutateAsync({ conversationId: id });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to delete conversation.";
+        setError(msg);
+      }
     },
     [deleteMutation],
   );
@@ -131,7 +151,7 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
   const sendMessage = useCallback(
     async (rawText: string) => {
       const text = rawText.trim();
-      if (!text || isStreaming) return;
+      if (!text || isStreaming || abortRef.current) return;
 
       setError(null);
       const userTempId = `user_${Date.now().toString(36)}`;
@@ -168,29 +188,37 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
           context: { route },
           signal: controller.signal,
           onEvent: (evt) => {
+            if (controller.signal.aborted) return;
             if (evt.type === "meta") {
+              // Snapshot prevAssistantId before mutating so React 19 batched
+              // updaters match the right bubble when meta + text_delta arrive together.
+              const prevAssistantId = activeAssistantId;
               const newAssistantId = evt.data.assistantMessageId;
+              const newUserId = evt.data.userMessageId;
+              activeAssistantId = newAssistantId;
               setMessages((prev) =>
                 prev.map((m) => {
                   if (m.id === userTempId) {
-                    return { ...m, id: evt.data.userMessageId };
+                    return { ...m, id: newUserId };
                   }
-                  if (m.id === activeAssistantId) {
+                  if (m.id === prevAssistantId) {
                     return { ...m, id: newAssistantId };
                   }
                   return m;
                 }),
               );
-              activeAssistantId = newAssistantId;
             } else if (evt.type === "text_delta") {
+              const targetId = activeAssistantId;
+              const delta = evt.data.delta;
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === activeAssistantId
-                    ? { ...m, text: m.text + evt.data.delta }
+                  m.id === targetId
+                    ? { ...m, text: m.text + delta }
                     : m,
                 ),
               );
             } else if (evt.type === "tool_use_start") {
+              const targetId = activeAssistantId;
               const nextTool: AtlasToolCallState = {
                 id: evt.data.id,
                 name: evt.data.name,
@@ -199,24 +227,26 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
               };
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === activeAssistantId
+                  m.id === targetId
                     ? { ...m, toolCalls: [...(m.toolCalls ?? []), nextTool] }
                     : m,
                 ),
               );
             } else if (evt.type === "tool_use_end") {
+              const targetId = activeAssistantId;
+              const toolEnd = evt.data;
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === activeAssistantId
+                  m.id === targetId
                     ? {
                         ...m,
                         toolCalls: (m.toolCalls ?? []).map((tc) =>
-                          tc.id === evt.data.id
+                          tc.id === toolEnd.id
                             ? {
                                 ...tc,
-                                status: evt.data.ok ? "done" : "error",
-                                durationMs: evt.data.durationMs,
-                                error: evt.data.error,
+                                status: toolEnd.ok ? "done" : "error",
+                                durationMs: toolEnd.durationMs,
+                                error: toolEnd.error,
                               }
                             : tc,
                         ),
@@ -225,27 +255,33 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
                 ),
               );
             } else if (evt.type === "usage") {
-              setLastUsage(evt.data);
+              const targetId = activeAssistantId;
+              const usage = evt.data;
+              setLastUsage(usage);
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === activeAssistantId ? { ...m, usage: evt.data } : m,
+                  m.id === targetId ? { ...m, usage } : m,
                 ),
               );
             } else if (evt.type === "error") {
-              setError(evt.data.message);
+              const targetId = activeAssistantId;
+              const errMsg = evt.data.message;
+              setError(errMsg);
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === activeAssistantId
-                    ? { ...m, error: evt.data.message, streaming: false }
+                  m.id === targetId
+                    ? { ...m, error: errMsg, streaming: false }
                     : m,
                 ),
               );
             } else if (evt.type === "done") {
-              setLastUsage(evt.data.totalUsage);
+              const targetId = activeAssistantId;
+              const totalUsage = evt.data.totalUsage;
+              setLastUsage(totalUsage);
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === activeAssistantId
-                    ? { ...m, usage: evt.data.totalUsage, streaming: false }
+                  m.id === targetId
+                    ? { ...m, usage: totalUsage, streaming: false }
                     : m,
                 ),
               );
@@ -253,15 +289,19 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
           },
         });
 
+        if (controller.signal.aborted) return;
+        hydratedConvIdRef.current = conversationId;
+        const finalTargetId = activeAssistantId;
         setMessages((prev) =>
           prev.map((m) =>
-            m.id === activeAssistantId ? { ...m, streaming: false } : m,
+            m.id === finalTargetId ? { ...m, streaming: false } : m,
           ),
         );
         void utils.atlas.listConversations.invalidate();
         void utils.atlas.todayUsage.invalidate();
+        void utils.atlas.listMessages?.invalidate({ conversationId });
       } catch (err) {
-        if ((err as { name?: string })?.name === "AbortError") {
+        if (controller.signal.aborted || (err as { name?: string })?.name === "AbortError") {
           return;
         }
         const msg =
@@ -279,8 +319,10 @@ export function useAtlasStream(opts: UseAtlasStreamOptions = {}) {
           ),
         );
       } finally {
-        abortRef.current = null;
-        setIsStreaming(false);
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+          setIsStreaming(false);
+        }
       }
     },
     [conversationId, isStreaming, route, utils],

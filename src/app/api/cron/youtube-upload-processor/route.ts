@@ -16,6 +16,7 @@ import { youtubeUploadStatus } from '@/lib/autopost/youtube-options';
 import { readYouTubePublication } from '@/lib/autopost/youtube-publication';
 import { processSocialQueue } from '@/lib/autopost/social/worker';
 import { recordPushEvent, runPushTick } from '@/lib/autopost/push/service';
+import { fetchPublicUrl } from '@/lib/ssrf';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // 5 minutes — chunked upload may take a while
@@ -230,24 +231,29 @@ async function processJob(job: UploadJob): Promise<{ ok: true; videoId: string }
       contentType = render.contentType;
       sourceBody = render.stream;
     } else {
-      const headRes = await fetchWithTimeout(job.videoUrl, { method: 'HEAD' }, FETCH_TIMEOUT_MS).catch(() => null);
+      const parsePositiveLength = (raw: string | null): number | null => {
+        if (!raw || !/^\d+$/.test(raw.trim())) return null;
+        const n = Number(raw.trim());
+        return Number.isSafeInteger(n) && n > 0 ? n : null;
+      };
+
+      const headRes = await fetchPublicUrl(job.videoUrl, { method: 'HEAD' }, FETCH_TIMEOUT_MS).catch(() => null);
       if (headRes && headRes.ok) {
-        const cl = headRes.headers.get('content-length');
-        knownSize = cl ? parseInt(cl, 10) : null;
+        knownSize = parsePositiveLength(headRes.headers.get('content-length'));
         contentType = headRes.headers.get('content-type') ?? contentType;
       }
 
-      const videoRes = await fetchWithTimeout(job.videoUrl, { method: 'GET' }, UPLOAD_TIMEOUT_MS);
+      const videoRes = await fetchPublicUrl(job.videoUrl, { method: 'GET' }, UPLOAD_TIMEOUT_MS);
       if (!videoRes.ok) {
         return { ok: false, error: `Source video fetch failed: HTTP ${videoRes.status}`, retriable: videoRes.status >= 500 };
       }
       // If HEAD didn't yield size, try Content-Length from GET response
       if (knownSize === null) {
-        const cl = videoRes.headers.get('content-length');
-        if (cl) knownSize = parseInt(cl, 10);
+        knownSize = parsePositiveLength(videoRes.headers.get('content-length'));
       }
-      if (!videoRes.headers.get('content-type') && contentType === 'video/*') {
-        contentType = videoRes.headers.get('content-type') ?? contentType;
+      const getContentType = videoRes.headers.get('content-type');
+      if (getContentType && contentType === 'video/*') {
+        contentType = getContentType;
       }
       sourceBody = videoRes.body;
     }

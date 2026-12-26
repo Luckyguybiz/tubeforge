@@ -99,9 +99,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       { status: 409 },
     );
   }
-  await db.uploadJob.update({
-    where: { id },
+  const updated = await db.uploadJob.updateMany({
+    where: { id, apiKeyId: auth.apiKeyId, status: 'QUEUED' },
     data: { status: 'CANCELLED', completedAt: new Date() },
   });
+  if (updated.count === 0) {
+    return NextResponse.json(
+      { error: { code: 'invalid_state', message: 'Job state changed before cancel could complete' } },
+      { status: 409 },
+    );
+  }
   return NextResponse.json({ cancelled: true, jobId: id });
 }

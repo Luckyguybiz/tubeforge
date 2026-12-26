@@ -44,6 +44,7 @@ import { toast } from "@/stores/useNotificationStore";
 import { cn } from "@/lib/utils";
 import { AtlasChat } from "@/components/atlas/AtlasChat";
 import { AtlasChatTrigger } from "@/components/atlas/AtlasChatTrigger";
+import { computeHealthScore } from "@/server/atlas/health-score";
 import {
   Zap,
   Activity,
@@ -128,29 +129,8 @@ export function AutopilotPage() {
   const jobs = useMemo<RawJob[]>(() => jobsQuery.data?.items ?? [], [jobsQuery.data]);
 
   // ── Health score (0-100) ────────────────────────────────────────
-  // Composite of 3 signals: completion rate, coverage, reliability.
-  // Each capped at a target; weighted average. Zero jobs = 50 (neutral).
-  const health = useMemo(() => {
-    if (jobs.length === 0) return { score: 50, breakdown: { success: 0, coverage: 0, reliability: 0 } };
-    const total = jobs.length;
-    const completed = jobs.filter((j) => j.status === "COMPLETED").length;
-    const failed = jobs.filter((j) => j.status === "FAILED" || j.status === "CANCELLED").length;
-    const success = total > 0 ? (completed / total) * 100 : 0;
-    const reliability = total > 0 ? Math.max(0, 100 - (failed / total) * 100) : 100;
-
-    // Coverage: % of last 14 days with at least 1 job.
-    const fourteenDaysAgo = Date.now() - 14 * 24 * 3600_000;
-    const recentDays = new Set<string>();
-    for (const j of jobs) {
-      const ts = new Date(j.scheduledAt ?? j.createdAt).getTime();
-      if (ts < fourteenDaysAgo) continue;
-      recentDays.add(new Date(ts).toISOString().slice(0, 10));
-    }
-    const coverage = (recentDays.size / 14) * 100;
-
-    const score = Math.round(success * 0.45 + coverage * 0.35 + reliability * 0.20);
-    return { score, breakdown: { success: Math.round(success), coverage: Math.round(coverage), reliability: Math.round(reliability) } };
-  }, [jobs]);
+  // Shared source of truth with Atlas AI (bounded to last 14 days, 0-100).
+  const health = useMemo(() => computeHealthScore(jobs), [jobs]);
 
   // ── Heatmap (24h × 7d, normalized) ──────────────────────────────
   const heatmap = useMemo(() => {
@@ -158,6 +138,7 @@ export function AutopilotPage() {
     let max = 0;
     for (const j of jobs) {
       const d = new Date(j.scheduledAt ?? j.createdAt);
+      if (Number.isNaN(d.getTime())) continue;
       const day = (d.getDay() + 6) % 7; // Monday=0
       const hour = d.getHours();
       grid[day][hour]++;
@@ -249,16 +230,14 @@ export function AutopilotPage() {
   }, [jobs]);
 
   const toggleEnabled = useCallback(() => {
-    setConfig((c) => {
-      const next = { ...c, enabled: !c.enabled };
-      toast.success(
-        next.enabled
-          ? tx(t, "autopilot.enabledToast", "Autopilot enabled — monitoring active")
-          : tx(t, "autopilot.disabledToast", "Autopilot paused"),
-      );
-      return next;
-    });
-  }, [t]);
+    const nextEnabled = !config.enabled;
+    setConfig((c) => ({ ...c, enabled: nextEnabled }));
+    toast.success(
+      nextEnabled
+        ? tx(t, "autopilot.enabledToast", "Autopilot enabled — monitoring active")
+        : tx(t, "autopilot.disabledToast", "Autopilot paused"),
+    );
+  }, [config.enabled, t]);
 
   const setLevel = useCallback((lvl: 0 | 1 | 2 | 3) => {
     setConfig((c) => ({ ...c, level: lvl }));

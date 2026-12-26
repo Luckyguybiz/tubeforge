@@ -29,16 +29,17 @@ export function computeHealthScore(jobs: RawJob[]): HealthScore {
   const success = total > 0 ? (completed / total) * 100 : 0;
   const reliability = total > 0 ? Math.max(0, 100 - (failed / total) * 100) : 100;
 
-  const fourteenDaysAgo = Date.now() - 14 * 24 * 3600_000;
+  const now = Date.now();
+  const fourteenDaysAgo = now - 14 * 24 * 3600_000;
   const recentDays = new Set<string>();
   for (const j of jobs) {
     const ts = new Date(j.scheduledAt ?? j.createdAt).getTime();
-    if (ts < fourteenDaysAgo) continue;
+    if (!Number.isFinite(ts) || ts < fourteenDaysAgo || ts > now) continue;
     recentDays.add(new Date(ts).toISOString().slice(0, 10));
   }
-  const coverage = (recentDays.size / 14) * 100;
+  const coverage = Math.min(100, (recentDays.size / 14) * 100);
 
-  const score = Math.round(success * 0.45 + coverage * 0.35 + reliability * 0.2);
+  const score = Math.min(100, Math.max(0, Math.round(success * 0.45 + coverage * 0.35 + reliability * 0.2)));
   return {
     score,
     breakdown: {
@@ -64,7 +65,9 @@ export interface HeatmapEntry {
 export function aggregateHeatmap(jobs: RawJob[]): HeatmapEntry[] {
   const map = new Map<string, HeatmapEntry>();
   for (const j of jobs) {
-    const day = new Date(j.scheduledAt ?? j.createdAt).toISOString().slice(0, 10);
+    const ts = new Date(j.scheduledAt ?? j.createdAt).getTime();
+    if (!Number.isFinite(ts)) continue;
+    const day = new Date(ts).toISOString().slice(0, 10);
     let entry = map.get(day);
     if (!entry) {
       entry = { date: day, count: 0, succeeded: 0, failed: 0 };

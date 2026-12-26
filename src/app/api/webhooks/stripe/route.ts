@@ -7,6 +7,7 @@ import { createLogger } from '@/lib/logger';
 import { removePeerFromServer } from '@/lib/wireguard';
 import { sendEmail } from '@/lib/email';
 import { isAutopostStripeEvent } from '@/lib/autopost/billing/stripe';
+import { cache } from '@/lib/cache';
 
 const log = createLogger('stripe');
 
@@ -61,27 +62,30 @@ export async function POST(req: NextRequest) {
       ? item.price.product
       : (item.price?.product as Stripe.Product)?.id ?? '';
 
-    // Match by price ID or product ID
-    const studioRef = env.STRIPE_PRICE_STUDIO;
-    if (priceId === studioRef || productId === studioRef) return 'STUDIO';
+    // Match by monthly or annual price ID or product ID
+    const studioRefs = [env.STRIPE_PRICE_STUDIO, env.STRIPE_PRICE_STUDIO_ANNUAL].filter(Boolean);
+    if ((priceId && studioRefs.includes(priceId)) || (productId && studioRefs.includes(productId))) {
+      return 'STUDIO';
+    }
 
-    const proRef = env.STRIPE_PRICE_PRO;
-    if (priceId === proRef || productId === proRef) return 'PRO';
+    const proRefs = [env.STRIPE_PRICE_PRO, env.STRIPE_PRICE_PRO_ANNUAL].filter(Boolean);
+    if ((priceId && proRefs.includes(priceId)) || (productId && proRefs.includes(productId))) {
+      return 'PRO';
+    }
 
     // Unknown subscription — refuse to map to any plan
     log.error('Unknown price/product, cannot determine plan', { priceId, productId, subId: sub.id });
     return null;
   }
 
-  /** Update user plan by stripeId — uses updateMany to avoid throwing if user not found */
-  async function updatePlan(stripeId: string, plan: 'FREE' | 'PRO' | 'STUDIO') {
-    const result = await db.user.updateMany({
-      where: { stripeId },
-      data: { plan },
-    });
-    if (result.count === 0) {
-      log.warn('No user found for stripeId', { stripeId });
+  /** Invalidate cached billing summary so UI immediately sees plan changes */
+  async function invalidateBillingCacheByStripeId(stripeId: string, knownUserId?: string) {
+    if (knownUserId) {
+      cache.delete(`billing:sub:${knownUserId}`);
+      return;
     }
+    const u = await db.user.findFirst({ where: { stripeId }, select: { id: true } }).catch(() => null);
+    if (u?.id) cache.delete(`billing:sub:${u.id}`);
   }
 
   /** Look up user email + name by Stripe customer ID (for sending emails) */
@@ -142,9 +146,10 @@ export async function POST(req: NextRequest) {
                 data: { plan },
               }),
             ]);
-            // Notify user about plan upgrade
+            // Notify user about plan upgrade & bust billing cache
             const user = await db.user.findFirst({ where: { stripeId: session.customer as string }, select: { id: true } });
             if (user) {
+              cache.delete(`billing:sub:${user.id}`);
               await db.notification.create({
                 data: { userId: user.id, type: 'success', title: 'Plan upgraded', message: `Your plan has been upgraded to ${plan}` },
               }).catch(() => {});
@@ -183,6 +188,7 @@ export async function POST(req: NextRequest) {
           ]);
           const user = await db.user.findFirst({ where: { stripeId: sub.customer as string }, select: { id: true } });
           if (user) {
+            cache.delete(`billing:sub:${user.id}`);
             await db.notification.create({
               data: { userId: user.id, type: 'warning', title: 'Subscription cancelled', message: 'Your subscription has been cancelled. You are now on the Free plan.' },
             }).catch(() => {});
@@ -222,6 +228,7 @@ export async function POST(req: NextRequest) {
                 data: { plan: 'FREE' },
               }),
             ]);
+            await invalidateBillingCacheByStripeId(sub.customer as string);
           } catch (err) {
             const isPrismaUnique = err && typeof err === 'object' && 'code' in err && (err as { code: string }).code === 'P2002';
             if (isPrismaUnique) {
@@ -257,6 +264,7 @@ export async function POST(req: NextRequest) {
                 data: { plan: updatedPlan },
               }),
             ]);
+            await invalidateBillingCacheByStripeId(sub.customer as string);
 
             // Send plan change email (non-blocking)
             if (preUpdateUser?.email && oldPlan !== updatedPlan) {
@@ -319,6 +327,7 @@ export async function POST(req: NextRequest) {
                 data: { plan: createdPlan },
               }),
             ]);
+            await invalidateBillingCacheByStripeId(sub.customer as string);
             log.info('subscription.created — plan set', { plan: createdPlan, customerId: sub.customer as string });
           } catch (err) {
             const isPrismaUnique = err && typeof err === 'object' && 'code' in err && (err as { code: string }).code === 'P2002';
@@ -352,6 +361,7 @@ export async function POST(req: NextRequest) {
               data: { plan: 'FREE' },
             }),
           ]);
+          await invalidateBillingCacheByStripeId(sub.customer as string);
           log.info('subscription.paused — downgraded to FREE', { customerId: sub.customer as string });
         } catch (err) {
           const isPrismaUnique = err && typeof err === 'object' && 'code' in err && (err as { code: string }).code === 'P2002';
@@ -387,6 +397,7 @@ export async function POST(req: NextRequest) {
                 data: { plan: resumedPlan },
               }),
             ]);
+            await invalidateBillingCacheByStripeId(sub.customer as string);
             log.info('subscription.resumed — plan restored', { plan: resumedPlan, customerId: sub.customer as string });
           } catch (err) {
             const isPrismaUnique = err && typeof err === 'object' && 'code' in err && (err as { code: string }).code === 'P2002';
@@ -409,15 +420,22 @@ export async function POST(req: NextRequest) {
 
         if (!invoiceCustomerId) break;
 
-        // --- Payment recovery: restore plan if user was downgraded to FREE ---
-        // When a previously-failed payment succeeds, the user may be on FREE
-        // despite having an active subscription. Detect and restore.
+        // Idempotency: skip duplicate invoice.paid deliveries (prevents duplicate emails/credits)
+        const existingInvoicePaid = await db.processedEvent.findUnique({
+          where: { stripeEventId: event.id },
+        });
+        if (existingInvoicePaid) {
+          log.warn('Duplicate invoice.paid event, skipping', { eventId: event.id });
+          break;
+        }
+
+        // --- Payment recovery: check if user was downgraded to FREE ---
         const paidUser = await db.user.findFirst({
           where: { stripeId: invoiceCustomerId },
           select: { id: true, plan: true, referredBy: true },
         });
 
-        // In Stripe v20+, subscription lives under parent.subscription_details
+        let restoredPlan: 'PRO' | 'STUDIO' | null = null;
         const invoiceSubRef = invoice.parent?.subscription_details?.subscription;
         if (paidUser?.plan === 'FREE' && invoiceSubRef) {
           const paidSub = await stripe.subscriptions.retrieve(
@@ -426,15 +444,64 @@ export async function POST(req: NextRequest) {
               : invoiceSubRef.id,
           );
           if (paidSub.status === 'active' || paidSub.status === 'trialing') {
-            const restoredPlan = getPlanFromSub(paidSub);
-            if (restoredPlan) {
-              await updatePlan(invoiceCustomerId, restoredPlan);
-              log.info('invoice.paid — restored plan (was FREE due to prior payment failure)', {
-                plan: restoredPlan,
-                customerId: invoiceCustomerId,
-              });
-            }
+            restoredPlan = getPlanFromSub(paidSub);
           }
+        }
+
+        // Prepare optional referral commission
+        const commission = Math.round((invoice.amount_paid * 20) / 100);
+        const referrer = paidUser?.referredBy
+          ? await db.user.findFirst({
+              where: { referralCode: paidUser.referredBy },
+              select: { id: true },
+            })
+          : null;
+
+        // Atomically record idempotency key + restore plan + credit referral commission.
+        // Duplicate racing webhooks fail with P2002 and skip emails & credits cleanly.
+        try {
+          const ops: Array<ReturnType<typeof db.processedEvent.create> | ReturnType<typeof db.user.updateMany> | ReturnType<typeof db.user.update> | ReturnType<typeof db.payout.create>> = [
+            db.processedEvent.create({ data: { stripeEventId: event.id } }),
+          ];
+          if (restoredPlan) {
+            ops.push(
+              db.user.updateMany({
+                where: { stripeId: invoiceCustomerId },
+                data: { plan: restoredPlan },
+              }),
+            );
+          }
+          if (referrer) {
+            ops.push(
+              db.user.update({
+                where: { id: referrer.id },
+                data: { referralEarnings: { increment: commission } },
+              }),
+              db.payout.create({
+                data: {
+                  userId: referrer.id,
+                  amount: commission,
+                  stripeEventId: event.id,
+                },
+              }),
+            );
+          }
+          await db.$transaction(ops);
+        } catch (err) {
+          const isPrismaUnique = err && typeof err === 'object' && 'code' in err && (err as { code: string }).code === 'P2002';
+          if (isPrismaUnique) {
+            log.warn('Duplicate invoice.paid event (unique constraint), skipping', { eventId: event.id });
+            break;
+          }
+          throw err;
+        }
+
+        if (restoredPlan) {
+          await invalidateBillingCacheByStripeId(invoiceCustomerId, paidUser?.id);
+          log.info('invoice.paid — restored plan (was FREE due to prior payment failure)', {
+            plan: restoredPlan,
+            customerId: invoiceCustomerId,
+          });
         }
 
         // --- Send payment receipt email (non-blocking) ---
@@ -460,38 +527,8 @@ export async function POST(req: NextRequest) {
           // Never block webhook due to email
         }
 
-        // --- Referral commission ---
-        if (!paidUser?.referredBy) break;
-
-        // Credit 20% commission to the referrer
-        const commission = Math.round((invoice.amount_paid * 20) / 100);
-
-        // Find the referrer so we can link the payout record
-        const referrer = await db.user.findFirst({
-          where: { referralCode: paidUser.referredBy },
-          select: { id: true },
-        });
-        if (!referrer) break;
-
-        // Idempotency: rely on the UNIQUE constraint on stripeEventId.
-        // If two webhooks race, the second insert will fail with P2002.
-        // This is safer than check-then-insert which has a TOCTOU window.
-        try {
-          await db.$transaction([
-            db.user.update({
-              where: { id: referrer.id },
-              data: { referralEarnings: { increment: commission } },
-            }),
-            db.payout.create({
-              data: {
-                userId: referrer.id,
-                amount: commission,
-                stripeEventId: event.id,
-              },
-            }),
-          ]);
-
-          // Send referral commission email to the referrer (non-blocking)
+        // --- Send referral commission email to the referrer (non-blocking) ---
+        if (referrer) {
           try {
             const referrerUser = await db.user.findUnique({
               where: { id: referrer.id },
@@ -512,14 +549,6 @@ export async function POST(req: NextRequest) {
             }
           } catch {
             // Never block webhook due to email
-          }
-        } catch (err) {
-          // P2002 = unique constraint violation → duplicate webhook, safe to ignore
-          const isPrismaUnique = err && typeof err === 'object' && 'code' in err && (err as { code: string }).code === 'P2002';
-          if (isPrismaUnique) {
-            log.warn('Duplicate invoice.paid event (unique constraint), skipping', { eventId: event.id });
-          } else {
-            throw err; // Re-throw real errors
           }
         }
         break;
@@ -579,6 +608,7 @@ export async function POST(req: NextRequest) {
                   data: { plan: 'FREE' },
                 }),
               ]);
+              await invalidateBillingCacheByStripeId(failedCustomerId);
               log.warn('Downgraded user to FREE after failed payment attempts', {
                 attempts: attemptCount,
                 customerId: failedCustomerId,
