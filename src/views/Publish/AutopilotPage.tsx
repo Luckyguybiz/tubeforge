@@ -108,6 +108,11 @@ export function AutopilotPage() {
 
   const [config, setConfig] = useState<AutopilotConfig>(() => loadConfig());
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const [atlasMounted, setAtlasMounted] = useState(false);
+  const openAtlas = useCallback(() => {
+    setAtlasMounted(true);
+    setAtlasOpen(true);
+  }, []);
   useEffect(() => saveConfig(config), [config]);
 
   // Fetch jobs from the last 30 days for stats. byMonth would work for
@@ -275,7 +280,7 @@ export function AutopilotPage() {
             </div>
           </div>
           <div className="flex items-center gap-2 self-start">
-            <AtlasChatTrigger variant="header" onClick={() => setAtlasOpen(true)} />
+            <AtlasChatTrigger variant="header" onClick={openAtlas} />
             <button
               type="button"
               onClick={toggleEnabled}
@@ -558,8 +563,10 @@ export function AutopilotPage() {
 
       <div className="h-12" />
 
-      <AtlasChatTrigger variant="floating" onClick={() => setAtlasOpen(true)} />
-      <AtlasChat open={atlasOpen} onOpenChange={setAtlasOpen} route="/publish/autopilot" />
+      <AtlasChatTrigger variant="floating" onClick={openAtlas} />
+      {atlasMounted && (
+        <AtlasChat open={atlasOpen} onOpenChange={setAtlasOpen} route="/publish/autopilot" />
+      )}
     </div>
   );
 }

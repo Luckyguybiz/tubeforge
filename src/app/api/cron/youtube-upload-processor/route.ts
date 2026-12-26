@@ -363,30 +363,51 @@ async function uploadChunked(opts: {
   onProgress?: (offset: number) => void | Promise<void>;
 }): Promise<{ ok: true; videoId: string } | { ok: false; error: string; retriable: boolean }> {
   const reader = opts.sourceStream.getReader();
-  let buffer = new Uint8Array(0);
+  const pending: Uint8Array[] = [];
+  let pendingHead = 0;
+  let pendingOffset = 0;
+  let pendingBytes = 0;
   let offset = 0;
   let receivedEof = false;
 
-  // Fill `buffer` until it contains at least CHUNK_SIZE bytes or stream
-  // ends. Returns the chunk and whether stream is exhausted.
+  // Fill `pending` until it contains at least CHUNK_SIZE bytes or stream
+  // ends, then assemble once in O(N) time/memory (eliminates O(N^2) copies).
   async function readChunk(): Promise<{ chunk: Uint8Array; eof: boolean }> {
-    while (buffer.length < CHUNK_SIZE && !receivedEof) {
+    while (pendingBytes < CHUNK_SIZE && !receivedEof) {
       const { value, done } = await reader.read();
       if (done) {
         receivedEof = true;
         break;
       }
       if (value && value.length > 0) {
-        const next = new Uint8Array(buffer.length + value.length);
-        next.set(buffer, 0);
-        next.set(value, buffer.length);
-        buffer = next;
+        pending.push(value);
+        pendingBytes += value.length;
       }
     }
-    const chunkSize = Math.min(CHUNK_SIZE, buffer.length);
-    const chunk = buffer.slice(0, chunkSize);
-    buffer = buffer.slice(chunkSize);
-    return { chunk, eof: receivedEof && buffer.length === 0 };
+    const chunkSize = Math.min(CHUNK_SIZE, pendingBytes);
+    const chunk = new Uint8Array(chunkSize);
+    let written = 0;
+    while (written < chunkSize) {
+      const cur = pending[pendingHead]!;
+      const avail = cur.length - pendingOffset;
+      const take = Math.min(avail, chunkSize - written);
+      chunk.set(cur.subarray(pendingOffset, pendingOffset + take), written);
+      written += take;
+      pendingOffset += take;
+      if (pendingOffset === cur.length) {
+        pendingHead++;
+        pendingOffset = 0;
+      }
+    }
+    pendingBytes -= chunkSize;
+    if (pendingHead === pending.length) {
+      pending.length = 0;
+      pendingHead = 0;
+    } else if (pendingHead > 32) {
+      pending.splice(0, pendingHead);
+      pendingHead = 0;
+    }
+    return { chunk, eof: receivedEof && pendingBytes === 0 };
   }
 
   while (true) {
@@ -444,7 +465,7 @@ async function uploadChunked(opts: {
             // Cast to ArrayBuffer view — fetch accepts BufferSource, of
             // which Uint8Array<ArrayBuffer> is a member. TS lib types
             // generic'd this on ArrayBufferLike which fetch refuses.
-            body: chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer,
+            body: (chunk.byteOffset === 0 && chunk.byteLength === chunk.buffer.byteLength ? chunk.buffer : chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength)) as ArrayBuffer,
           },
           CHUNK_TIMEOUT_MS,
         );
@@ -642,22 +663,23 @@ async function handleRequest(request: Request) {
     orderBy: { createdAt: 'asc' },
   });
 
-  const claimed: UploadJob[] = [];
-  for (const c of candidates) {
-    const claim = await db.uploadJob.updateMany({
-      where: { ...eligible, id: c.id },
-      data: {
-        status: 'UPLOADING',
-        startedAt: new Date(),
-        lockedBy: workerId,
-        lockedAt: new Date(),
-      },
-    });
-    if (claim.count === 1) {
-      const job = await db.uploadJob.findUnique({ where: { id: c.id } });
-      if (job) claimed.push(job);
-    }
-  }
+  const claimNow = new Date();
+  const claimedMaybe = await Promise.all(
+    candidates.map(async (c) => {
+      const claim = await db.uploadJob.updateMany({
+        where: { ...eligible, id: c.id },
+        data: {
+          status: 'UPLOADING',
+          startedAt: claimNow,
+          lockedBy: workerId,
+          lockedAt: claimNow,
+        },
+      });
+      if (claim.count !== 1) return null;
+      return db.uploadJob.findUnique({ where: { id: c.id } });
+    }),
+  );
+  const claimed = claimedMaybe.filter((j): j is UploadJob => j !== null);
 
   if (claimed.length === 0) {
     return NextResponse.json({

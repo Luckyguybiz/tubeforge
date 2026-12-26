@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { CheckCircle2, AlertCircle, Loader2, Wrench } from "lucide-react";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,7 @@ const TOOL_LABELS: Record<string, { key: string; fallback: string }> = {
   search_user_video_titles: { key: "atlas.tool.search_user_video_titles", fallback: "Searching job titles" },
 };
 
-export function ToolCallIndicator({ toolCalls }: { toolCalls: AtlasToolCallState[] }) {
+export const ToolCallIndicator = memo(function ToolCallIndicator({ toolCalls }: { toolCalls: AtlasToolCallState[] }) {
   const t = useLocaleStore((s) => s.t);
   if (!toolCalls || toolCalls.length === 0) return null;
 
@@ -62,4 +63,4 @@ export function ToolCallIndicator({ toolCalls }: { toolCalls: AtlasToolCallState
       })}
     </div>
   );
-}
+});

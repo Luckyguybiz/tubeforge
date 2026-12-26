@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, type KeyboardEvent } from "react";
+import { memo, useState, useRef, type KeyboardEvent } from "react";
 import { Send, Square } from "lucide-react";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export interface ComposerProps {
   disabled?: boolean;
 }
 
-export function Composer({ onSend, onStop, isStreaming, disabled }: ComposerProps) {
+export const Composer = memo(function Composer({ onSend, onStop, isStreaming, disabled }: ComposerProps) {
   const t = useLocaleStore((s) => s.t);
   const [value, setValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -95,4 +95,4 @@ export function Composer({ onSend, onStop, isStreaming, disabled }: ComposerProp
       </div>
     </div>
   );
-}
+});

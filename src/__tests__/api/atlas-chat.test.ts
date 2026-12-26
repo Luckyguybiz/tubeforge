@@ -459,4 +459,116 @@ describe("POST /api/atlas/chat ownership, auth & history", () => {
       }),
     );
   });
+
+  it("streams async text deltas reactively without 25ms busy-polling delay", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "user_1", plan: "PRO" } });
+    mockConvFindUnique.mockResolvedValue({ id: "conv_reactive", userId: "user_1" });
+    mockConvUpdate.mockResolvedValue({ id: "conv_reactive", userId: "user_1" });
+    mockMsgCreate.mockResolvedValue({ id: "u_reactive" });
+    mockMsgFindMany.mockResolvedValue([
+      { role: "user", content: [{ type: "text", text: "Stream fast" }] },
+    ]);
+
+    const streamSpy = vi.fn().mockImplementation(() => {
+      const handlers: Record<string, Array<(...args: unknown[]) => void>> = {};
+      const stream = {
+        on(event: string, cb: (...args: unknown[]) => void) {
+          handlers[event] = handlers[event] ?? [];
+          handlers[event].push(cb);
+          return stream;
+        },
+        abort: vi.fn(),
+        done: vi.fn().mockResolvedValue(undefined),
+        finalMessage: vi.fn().mockResolvedValue({
+          content: [{ type: "text", text: "0123456789" }],
+          stop_reason: "end_turn",
+          usage: { input_tokens: 10, output_tokens: 10 },
+        }),
+      };
+      // Emit 10 deltas spaced 2ms apart — 25ms polling would take >=250ms,
+      // reactive wakeup completes in ~20-60ms.
+      void (async () => {
+        for (let i = 0; i < 10; i++) {
+          await new Promise((r) => setTimeout(r, 2));
+          for (const cb of handlers.text ?? []) cb(String(i));
+        }
+        for (const cb of handlers.end ?? []) cb();
+      })();
+      return stream;
+    });
+    mockGetAnthropicClient.mockReturnValue({ messages: { stream: streamSpy } });
+
+    const t0 = Date.now();
+    const req = new Request("https://tubeforge.co/api/atlas/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId: "conv_reactive", message: "Stream fast" }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const sseText = await res.text();
+    const elapsed = Date.now() - t0;
+
+    expect(sseText).toContain('"delta":"0"');
+    expect(sseText).toContain('"delta":"9"');
+    expect(elapsed).toBeLessThan(180);
+  });
+
+  it("executes multiple tool_use blocks concurrently while preserving tool_result order", async () => {
+    mockAuth.mockResolvedValue({ user: { id: "user_1", plan: "PRO" } });
+    mockConvFindUnique.mockResolvedValue({ id: "conv_parallel", userId: "user_1" });
+    mockConvUpdate.mockResolvedValue({ id: "conv_parallel", userId: "user_1" });
+    mockMsgCreate.mockResolvedValue({ id: "u_parallel" });
+    mockMsgFindMany.mockResolvedValue([
+      { role: "user", content: [{ type: "text", text: "Check jobs and health" }] },
+    ]);
+
+    let activeCount = 0;
+    let maxConcurrent = 0;
+    mockExecuteAtlasTool.mockImplementation(async (name: string) => {
+      activeCount++;
+      maxConcurrent = Math.max(maxConcurrent, activeCount);
+      await new Promise((r) => setTimeout(r, name === "get_jobs" ? 35 : 10));
+      activeCount--;
+      return { tool: name };
+    });
+
+    const streamSpy = vi
+      .fn()
+      .mockImplementationOnce(() =>
+        makeFakeAnthropicStream({
+          stopReason: "tool_use",
+          content: [
+            { type: "tool_use", id: "tu_1", name: "get_jobs", input: {} },
+            { type: "tool_use", id: "tu_2", name: "get_health_score", input: {} },
+          ],
+          usage: { input_tokens: 50, output_tokens: 20 },
+        }),
+      )
+      .mockImplementationOnce(() =>
+        makeFakeAnthropicStream({
+          text: "Both checked.",
+          usage: { input_tokens: 80, output_tokens: 10 },
+        }),
+      );
+    mockGetAnthropicClient.mockReturnValue({ messages: { stream: streamSpy } });
+
+    const req = new Request("https://tubeforge.co/api/atlas/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId: "conv_parallel", message: "Check jobs and health" }),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    await res.text();
+
+    expect(maxConcurrent).toBe(2);
+    const secondCallMessages = streamSpy.mock.calls[1][0].messages;
+    const toolResultMsg = secondCallMessages[secondCallMessages.length - 1];
+    expect(toolResultMsg.content.map((b: { tool_use_id: string }) => b.tool_use_id)).toEqual([
+      "tu_1",
+      "tu_2",
+    ]);
+  });
 });
+

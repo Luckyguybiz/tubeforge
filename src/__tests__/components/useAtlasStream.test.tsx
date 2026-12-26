@@ -257,4 +257,77 @@ describe("useAtlasStream concurrency & hydration regressions", () => {
       expect(result.current.messages[3].text).toBe("Reply A2");
     });
   });
+
+  it("coalesces bursty text_delta events into minimal React re-renders without losing text", async () => {
+    let flushRaf: FrameRequestCallback | null = null;
+    const rafSpy = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((cb: FrameRequestCallback) => {
+        flushRaf = cb;
+        return 1;
+      });
+    const cafSpy = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {
+      flushRaf = null;
+    });
+
+    try {
+      let emit!: (e: AtlasSseEvent) => void;
+      let finishStream!: () => void;
+      mockStreamAtlasChat.mockImplementation(
+        (opts: { onEvent: (e: AtlasSseEvent) => void }) => {
+          emit = opts.onEvent;
+          return new Promise<void>((resolve) => {
+            finishStream = resolve;
+          });
+        },
+      );
+
+      let renderCount = 0;
+      const { result } = renderHook(() => {
+        renderCount++;
+        return useAtlasStream({ enabled: true });
+      });
+
+      act(() => {
+        void result.current.sendMessage("Burst test");
+      });
+      const rendersBeforeBurst = renderCount;
+
+      // Emit 25 tokens within a single animation frame
+      act(() => {
+        for (let i = 0; i < 25; i++) {
+          emit({ type: "text_delta", data: { delta: `t${i} ` } });
+        }
+      });
+
+      // Only 1 rAF scheduled; 0 extra React commits until frame fires
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+      expect(renderCount - rendersBeforeBurst).toBe(0);
+
+      // Frame fires -> exactly 1 React commit with all 25 concatenated tokens
+      act(() => {
+        flushRaf?.(16);
+      });
+      expect(renderCount - rendersBeforeBurst).toBe(1);
+      expect(result.current.messages[1].text).toBe(
+        Array.from({ length: 25 }, (_, i) => `t${i} `).join(""),
+      );
+
+      // Trailing tokens followed by done flush synchronously without waiting for another rAF
+      await act(async () => {
+        emit({ type: "text_delta", data: { delta: "FINAL" } });
+        emit({
+          type: "done",
+          data: { stopReason: "end_turn", totalUsage: { input: 5, output: 5, cache_read: 0, cache_write: 0 } },
+        });
+        finishStream();
+      });
+      expect(result.current.messages[1].text.endsWith("FINAL")).toBe(true);
+      expect(result.current.isStreaming).toBe(false);
+    } finally {
+      rafSpy.mockRestore();
+      cafSpy.mockRestore();
+    }
+  });
 });
+

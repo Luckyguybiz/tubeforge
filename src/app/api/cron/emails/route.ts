@@ -93,17 +93,29 @@ export async function POST(request: Request) {
       });
       const sentSet = new Set(alreadySent.map((a) => a.userId));
 
+      const candidates = users.filter((u) => u.email && !sentSet.has(u.id));
+      if (candidates.length === 0) continue;
+
+      // Batch-fetch active sessions in one query instead of N per-user findFirst calls.
+      let activeSessionUsers: Set<string> | null = null;
+      if (step.requireInactive) {
+        const activeSessions = await db.session.findMany({
+          where: {
+            userId: { in: candidates.map((u) => u.id) },
+            expires: { gt: new Date() },
+          },
+          select: { userId: true },
+          distinct: ['userId'],
+        });
+        activeSessionUsers = new Set(activeSessions.map((s) => s.userId));
+      }
+
       // Send to users who haven't received this email yet
-      for (const user of users) {
-        if (!user.email || sentSet.has(user.id)) continue;
+      for (const user of candidates) {
+        if (!user.email) continue;
 
         // Skip active users for re-engagement emails
-        if (step.requireInactive) {
-          const hasRecentSession = await db.session.findFirst({
-            where: { userId: user.id, expires: { gt: new Date() } },
-          });
-          if (hasRecentSession) continue;
-        }
+        if (activeSessionUsers?.has(user.id)) continue;
 
         await sendEmail({
           to: user.email,

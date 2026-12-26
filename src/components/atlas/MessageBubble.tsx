@@ -1,19 +1,27 @@
 "use client";
 
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { memo } from "react";
+import dynamic from "next/dynamic";
 import { Sparkles, User, AlertCircle } from "lucide-react";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { cn } from "@/lib/utils";
 import { ToolCallIndicator } from "./ToolCallIndicator";
 import type { AtlasMessageItem } from "@/lib/atlas/types";
 
+const MarkdownContent = dynamic(() => import("./MarkdownContent"), {
+  ssr: false,
+});
+
 function tx(t: (k: string) => string, key: string, fallback: string): string {
   const v = t(key);
   return v === key ? fallback : v;
 }
 
-export function MessageBubble({ message }: { message: AtlasMessageItem }) {
+export const MessageBubble = memo(function MessageBubble({
+  message,
+}: {
+  message: AtlasMessageItem;
+}) {
   const t = useLocaleStore((s) => s.t);
   const isUser = message.role === "user";
 
@@ -53,9 +61,7 @@ export function MessageBubble({ message }: { message: AtlasMessageItem }) {
         ) : (
           <div className="space-y-2 break-words [&_a]:text-brand-500 [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[12px] [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-muted [&_pre]:p-2.5 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-border [&_th]:bg-muted/60 [&_th]:px-2 [&_th]:py-1 [&_ul]:list-disc [&_ul]:pl-5">
             {message.text ? (
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                {message.text}
-              </ReactMarkdown>
+              <MarkdownContent text={message.text} />
             ) : message.streaming ? (
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-brand-500 animate-pulse motion-reduce:animate-none" />
@@ -74,4 +80,4 @@ export function MessageBubble({ message }: { message: AtlasMessageItem }) {
       </div>
     </div>
   );
-}
+});

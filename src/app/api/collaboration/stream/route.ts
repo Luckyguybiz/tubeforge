@@ -76,20 +76,35 @@ function assignColor(projectId: string, userId: string): string {
   return CURSOR_COLORS[Math.floor(Math.random() * CURSOR_COLORS.length)];
 }
 
-function sendSSE(controller: ReadableStreamDefaultController, event: CollaborationEvent) {
+const textEncoder = new TextEncoder();
+
+function sendSSE(controller: ReadableStreamDefaultController, payload: Uint8Array): boolean {
   try {
-    const data = JSON.stringify(event);
-    controller.enqueue(new TextEncoder().encode(`data: ${data}\n\n`));
+    controller.enqueue(payload);
+    return true;
   } catch {
-    // Client disconnected — ignore
+    // Client disconnected — signal caller to prune dead controller
+    return false;
   }
 }
 
+function encodeSSEEvent(event: CollaborationEvent): Uint8Array {
+  return textEncoder.encode(`data: ${JSON.stringify(event)}\n\n`);
+}
+
 function broadcastToProject(projectId: string, event: CollaborationEvent, excludeUserId?: string) {
-  const clients = getClientsForProject(projectId);
+  const clients = projectClients.get(projectId);
+  if (!clients || clients.size === 0) return;
+  const encoded = encodeSSEEvent(event);
   for (const client of clients) {
     if (excludeUserId && client.userId === excludeUserId) continue;
-    sendSSE(client.controller, event);
+    if (!sendSSE(client.controller, encoded)) {
+      clients.delete(client);
+    }
+  }
+  if (clients.size === 0) {
+    projectClients.delete(projectId);
+    sceneLocks.delete(projectId);
   }
 }
 
@@ -128,29 +143,26 @@ const collaborationEventSchema = z.object({
 async function verifyProjectAccess(projectId: string, userId: string): Promise<boolean> {
   const project = await db.project.findUnique({
     where: { id: projectId },
-    select: { userId: true, teamId: true },
+    select: {
+      userId: true,
+      team: {
+        select: {
+          ownerId: true,
+          members: {
+            where: { userId },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      },
+    },
   });
 
   if (!project) return false;
-
-  // Owner has access
   if (project.userId === userId) return true;
-
-  // Team member has access
-  if (project.teamId) {
-    const membership = await db.teamMember.findUnique({
-      where: { teamId_userId: { teamId: project.teamId, userId } },
-    });
-    if (membership) return true;
-
-    // Team owner also has access (they may not be in TeamMember table)
-    const team = await db.team.findUnique({
-      where: { id: project.teamId },
-      select: { ownerId: true },
-    });
-    if (team?.ownerId === userId) return true;
+  if (project.team && (project.team.ownerId === userId || project.team.members.length > 0)) {
+    return true;
   }
-
   return false;
 }
 
@@ -219,16 +231,19 @@ export async function GET(req: NextRequest) {
       }
 
       // Send initial state as a special event
-      sendSSE(controller, {
-        type: 'user_joined',
-        user: collaborationUser,
-        data: {
-          onlineUsers,
-          activeLocks,
-          isInitial: true,
-        },
-        timestamp: Date.now(),
-      });
+      sendSSE(
+        controller,
+        encodeSSEEvent({
+          type: 'user_joined',
+          user: collaborationUser,
+          data: {
+            onlineUsers,
+            activeLocks,
+            isInitial: true,
+          },
+          timestamp: Date.now(),
+        }),
+      );
 
       // Broadcast join to others
       broadcastToProject(projectId, {

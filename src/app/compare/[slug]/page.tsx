@@ -341,6 +341,8 @@ const VALID_SLUGS = Object.keys(COMPARISONS);
 
 /* ── generateStaticParams ─────────────────────────────── */
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return VALID_SLUGS.map((slug) => ({ slug }));
 }

@@ -30,50 +30,34 @@ export async function POST(request: Request) {
   const results: Record<string, number> = {};
 
   try {
-    // Purge ProcessedEvent rows older than 90 days
-    const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-    const deletedEvents = await db.processedEvent.deleteMany({
-      where: { createdAt: { lt: ninetyDaysAgo } },
-    });
+    const nowMs = Date.now();
+    const ninetyDaysAgo = new Date(nowMs - 90 * 24 * 60 * 60 * 1000);
+    const oneYearAgo = new Date(nowMs - 365 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(nowMs - 30 * 24 * 60 * 60 * 1000);
+
+    // Run independent table purges concurrently; AtlasConversation runs after
+    // AtlasMessage so newly emptied conversation shells are pruned in the same pass.
+    const [deletedEvents, auditLogs, webhookDeliveries, atlasMessages] = await Promise.all([
+      db.processedEvent.deleteMany({
+        where: { createdAt: { lt: ninetyDaysAgo } },
+      }),
+      db.auditLog
+        .deleteMany({ where: { createdAt: { lt: oneYearAgo } } })
+        .then((r) => r.count)
+        .catch(() => 0),
+      db.webhookDelivery
+        .deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } })
+        .then((r) => r.count)
+        .catch(() => 0),
+      db.atlasMessage
+        .deleteMany({ where: { createdAt: { lt: thirtyDaysAgo } } })
+        .then((r) => r.count)
+        .catch(() => 0),
+    ]);
     results.processedEvents = deletedEvents.count;
-
-    // Purge AuditLog rows older than 365 days
-    const oneYearAgo = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
-    try {
-      const deletedLogs = await db.auditLog.deleteMany({
-        where: { createdAt: { lt: oneYearAgo } },
-      });
-      results.auditLogs = deletedLogs.count;
-    } catch {
-      // AuditLog table may not exist yet
-      results.auditLogs = 0;
-    }
-
-    // Purge WebhookDelivery rows older than 30 days.
-    // Each attempt creates a row with the full payload + response body,
-    // so a high-volume customer can balloon this table quickly.
-    // 30 days is the standard observability window for delivery debugging.
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    try {
-      const deletedDeliveries = await db.webhookDelivery.deleteMany({
-        where: { createdAt: { lt: thirtyDaysAgo } },
-      });
-      results.webhookDeliveries = deletedDeliveries.count;
-    } catch {
-      // WebhookDelivery table may not exist yet (pre-migration deploys)
-      results.webhookDeliveries = 0;
-    }
-
-    // Purge AtlasMessage rows older than 30 days (chat retention window).
-    try {
-      const deletedAtlasMessages = await db.atlasMessage.deleteMany({
-        where: { createdAt: { lt: thirtyDaysAgo } },
-      });
-      results.atlasMessages = deletedAtlasMessages.count;
-    } catch {
-      // AtlasMessage table may not exist yet (pre-migration deploys)
-      results.atlasMessages = 0;
-    }
+    results.auditLogs = auditLogs;
+    results.webhookDeliveries = webhookDeliveries;
+    results.atlasMessages = atlasMessages;
 
     // Purge empty AtlasConversation shells older than 30 days.
     try {

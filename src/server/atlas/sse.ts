@@ -22,10 +22,12 @@ export interface AtlasStreamEvent<T = unknown> {
   data: T;
 }
 
+const textEncoder = new TextEncoder();
+
 /** Encode a single SSE frame to a UTF-8 Uint8Array. */
 export function encodeEvent(type: AtlasStreamEventType, data: unknown): Uint8Array {
   const payload = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
-  return new TextEncoder().encode(payload);
+  return textEncoder.encode(payload);
 }
 
 /**

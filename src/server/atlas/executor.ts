@@ -142,26 +142,52 @@ export async function executeAtlasTool(
           throw e;
         }
       }
-      // Aggregate path: fetch user's webhooks, sample recent deliveries each.
-      const hooks = await caller.webhook.list();
-      if (!hooks || hooks.length === 0) {
+      // Aggregate path: fetch user's webhooks + top-5 recent deliveries per webhook
+      // in 2 total queries (eliminates 2N+1 webhookEndpoint + webhookDelivery fan-out).
+      const hooks = await db.webhookEndpoint.findMany({
+        where: { userId: ctx.userId },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, url: true, active: true },
+      });
+      if (hooks.length === 0) {
         return { webhooks: [], note: 'No webhooks registered.' };
       }
-      const summaries = await Promise.all(
-        hooks.map(async (h) => {
-          const deliveries = await caller.webhook.deliveries({
-            webhookId: h.id,
-            limit: 5,
-          });
-          return {
-            id: h.id,
-            url: h.url,
-            active: h.active,
-            successRate: deliveries.stats?.successRate ?? null,
-            recentFailures: deliveries.stats?.failed ?? 0,
-          };
-        }),
+      const hookIds = hooks.map((h) => h.id);
+      const statsRows = await db.$queryRaw<
+        Array<{ webhookId: string; total: bigint; succeeded: bigint }>
+      >`
+        SELECT "webhookId",
+               COUNT(*)::bigint AS total,
+               COUNT(*) FILTER (WHERE success = true)::bigint AS succeeded
+        FROM (
+          SELECT "webhookId", success,
+                 ROW_NUMBER() OVER (PARTITION BY "webhookId" ORDER BY "createdAt" DESC) AS rn
+          FROM "WebhookDelivery"
+          WHERE "webhookId" = ANY(${hookIds}::text[])
+        ) ranked
+        WHERE rn <= 5
+        GROUP BY "webhookId"
+      `;
+      const statsByHook = new Map(
+        statsRows.map((r) => [
+          r.webhookId,
+          { total: Number(r.total), succeeded: Number(r.succeeded) },
+        ]),
       );
+      const summaries = hooks.map((h) => {
+        const st = statsByHook.get(h.id);
+        const total = st?.total ?? 0;
+        const succeeded = st?.succeeded ?? 0;
+        const successRate =
+          total > 0 ? Math.round((succeeded / total) * 1000) / 10 : null;
+        return {
+          id: h.id,
+          url: h.url,
+          active: h.active,
+          successRate,
+          recentFailures: total - succeeded,
+        };
+      });
       return { webhooks: summaries };
     }
 

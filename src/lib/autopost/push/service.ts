@@ -362,15 +362,17 @@ export async function checkPushReceipts(now = new Date(), deps: PushDeps = defau
       warn('Expo receipt error', { error: receipt.details?.error ?? 'unknown' });
     }
   }
-  let disabled = 0;
-  for (const [tokenId, sentAt] of dead) {
-    // A phone that registered again after this notification was sent is alive: keep it.
-    const changed = await db.autopostPushToken.updateMany({
-      where: { id: tokenId, disabledAt: null, lastSeenAt: { lte: sentAt } },
-      data: { disabledAt: now, disabledReason: 'DeviceNotRegistered' },
-    });
-    disabled += changed.count;
-  }
+  const disableCounts = await Promise.all(
+    Array.from(dead, async ([tokenId, sentAt]) => {
+      // A phone that registered again after this notification was sent is alive: keep it.
+      const changed = await db.autopostPushToken.updateMany({
+        where: { id: tokenId, disabledAt: null, lastSeenAt: { lte: sentAt } },
+        data: { disabledAt: now, disabledReason: 'DeviceNotRegistered' },
+      });
+      return changed.count;
+    }),
+  );
+  const disabled = disableCounts.reduce((sum, n) => sum + n, 0);
   if (done.length) await db.autopostPushTicket.deleteMany({ where: { id: { in: done } } });
   return { checked: done.length, disabled };
 }

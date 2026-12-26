@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import { MessageBubble } from "./MessageBubble";
@@ -19,7 +19,7 @@ export interface MessageListProps {
   onSelectPrompt: (prompt: string) => void;
 }
 
-export function MessageList({
+export const MessageList = memo(function MessageList({
   messages,
   isLoading,
   isStreaming,
@@ -27,16 +27,24 @@ export function MessageList({
 }: MessageListProps) {
   const t = useLocaleStore((s) => s.t);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const reducedMotionRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     const el = bottomRef.current;
     if (!el || typeof el.scrollIntoView !== "function") return;
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "end" });
-  }, [messages]);
+    if (reducedMotionRef.current === null) {
+      reducedMotionRef.current =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+    // Use instant scroll during active token streaming so overlapping smooth
+    // animations do not fight each other at 60fps; smooth-scroll for discrete turns.
+    el.scrollIntoView({
+      behavior: isStreaming || reducedMotionRef.current ? "auto" : "smooth",
+      block: "end",
+    });
+  }, [messages, isStreaming]);
 
   if (isLoading) {
     return (
@@ -68,4 +76,4 @@ export function MessageList({
       <div ref={bottomRef} />
     </div>
   );
-}
+});

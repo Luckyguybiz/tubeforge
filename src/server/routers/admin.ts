@@ -19,31 +19,53 @@ export const adminRouter = router({
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-    const [
-      totalUsers,
-      activeSubscriptions,
-      totalAI,
-      totalProjects,
-      videosToday,
-      usersThisWeek,
-      projectsThisWeek,
-      newUsersToday,
-      proCount,
-      studioCount,
-    ] = await Promise.all([
-      ctx.db.user.count(),
-      ctx.db.user.count({ where: { plan: { not: 'FREE' } } }),
-      ctx.db.user.aggregate({ _sum: { aiUsage: true } }),
-      ctx.db.project.count(),
+    // Single-pass FILTER aggregates cut 10 table scans down to 3 parallel queries.
+    const [userAggRows, projectAggRows, videosToday] = await Promise.all([
+      ctx.db.$queryRaw<
+        Array<{
+          total_users: bigint;
+          active_subs: bigint;
+          total_ai: bigint;
+          users_week: bigint;
+          users_today: bigint;
+          pro_count: bigint;
+          studio_count: bigint;
+        }>
+      >`
+        SELECT
+          COUNT(*)::bigint AS total_users,
+          COUNT(*) FILTER (WHERE plan <> 'FREE')::bigint AS active_subs,
+          COALESCE(SUM("aiUsage"), 0)::bigint AS total_ai,
+          COUNT(*) FILTER (WHERE "createdAt" >= ${weekAgo})::bigint AS users_week,
+          COUNT(*) FILTER (WHERE "createdAt" >= ${todayStart})::bigint AS users_today,
+          COUNT(*) FILTER (WHERE plan = 'PRO')::bigint AS pro_count,
+          COUNT(*) FILTER (WHERE plan = 'STUDIO')::bigint AS studio_count
+        FROM "User"
+      `,
+      ctx.db.$queryRaw<
+        Array<{ total_projects: bigint; projects_week: bigint }>
+      >`
+        SELECT
+          COUNT(*)::bigint AS total_projects,
+          COUNT(*) FILTER (WHERE "createdAt" >= ${weekAgo})::bigint AS projects_week
+        FROM "Project"
+      `,
       ctx.db.scene.count({
         where: { status: 'READY', project: { updatedAt: { gte: todayStart } } },
       }),
-      ctx.db.user.count({ where: { createdAt: { gte: weekAgo } } }),
-      ctx.db.project.count({ where: { createdAt: { gte: weekAgo } } }),
-      ctx.db.user.count({ where: { createdAt: { gte: todayStart } } }),
-      ctx.db.user.count({ where: { plan: 'PRO' } }),
-      ctx.db.user.count({ where: { plan: 'STUDIO' } }),
     ]);
+
+    const u = userAggRows[0];
+    const pr = projectAggRows[0];
+    const totalUsers = Number(u?.total_users ?? 0);
+    const activeSubscriptions = Number(u?.active_subs ?? 0);
+    const totalAIUsage = Number(u?.total_ai ?? 0);
+    const usersThisWeek = Number(u?.users_week ?? 0);
+    const newUsersToday = Number(u?.users_today ?? 0);
+    const proCount = Number(u?.pro_count ?? 0);
+    const studioCount = Number(u?.studio_count ?? 0);
+    const totalProjects = Number(pr?.total_projects ?? 0);
+    const projectsThisWeek = Number(pr?.projects_week ?? 0);
 
     // Estimated MRR based on current subscriber counts
     const estimatedMrr = proCount * 9.90 + studioCount * 24.90;
@@ -51,7 +73,7 @@ export const adminRouter = router({
     return {
       totalUsers,
       activeSubscriptions,
-      totalAIUsage: totalAI._sum.aiUsage ?? 0,
+      totalAIUsage,
       totalProjects,
       videosToday,
       usersThisWeek,
@@ -357,29 +379,42 @@ export const adminRouter = router({
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const prevMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
 
-    const [proCurrent, studioCurrent, proPrev, studioPrev, totalUsers] = await Promise.all([
-      ctx.db.user.count({ where: { plan: 'PRO' } }),
-      ctx.db.user.count({ where: { plan: 'STUDIO' } }),
-      // Approximate previous month paid users: users with plan != FREE created before this month
-      // (simplified — in production you'd track plan changes over time)
-      ctx.db.user.count({ where: { plan: 'PRO', createdAt: { lt: monthStart } } }),
-      ctx.db.user.count({ where: { plan: 'STUDIO', createdAt: { lt: monthStart } } }),
-      ctx.db.user.count(),
-    ]);
+    // Single-pass FILTER aggregate replaces 6 separate User count scans.
+    const [revAgg] = await ctx.db.$queryRaw<
+      Array<{
+        pro_current: bigint;
+        studio_current: bigint;
+        pro_prev: bigint;
+        studio_prev: bigint;
+        total_users: bigint;
+        churned: bigint;
+      }>
+    >`
+      SELECT
+        COUNT(*) FILTER (WHERE plan = 'PRO')::bigint AS pro_current,
+        COUNT(*) FILTER (WHERE plan = 'STUDIO')::bigint AS studio_current,
+        COUNT(*) FILTER (WHERE plan = 'PRO' AND "createdAt" < ${monthStart})::bigint AS pro_prev,
+        COUNT(*) FILTER (WHERE plan = 'STUDIO' AND "createdAt" < ${monthStart})::bigint AS studio_prev,
+        COUNT(*)::bigint AS total_users,
+        COUNT(*) FILTER (
+          WHERE plan = 'FREE'
+            AND "createdAt" < ${monthStart}
+            AND "updatedAt" >= ${prevMonthStart}
+        )::bigint AS churned
+      FROM "User"
+    `;
+
+    const proCurrent = Number(revAgg?.pro_current ?? 0);
+    const studioCurrent = Number(revAgg?.studio_current ?? 0);
+    const proPrev = Number(revAgg?.pro_prev ?? 0);
+    const studioPrev = Number(revAgg?.studio_prev ?? 0);
+    const totalUsers = Number(revAgg?.total_users ?? 0);
+    const churnedThisMonth = Number(revAgg?.churned ?? 0);
 
     const activeSubscriptions = proCurrent + studioCurrent;
     const mrr = proCurrent * 9.90 + studioCurrent * 24.90;
     const prevMrr = proPrev * 9.90 + studioPrev * 24.90;
     const mrrChange = prevMrr > 0 ? ((mrr - prevMrr) / prevMrr) * 100 : 0;
-
-    // Churn: users who were paid last month but are now FREE (simplified)
-    const churnedThisMonth = await ctx.db.user.count({
-      where: {
-        plan: 'FREE',
-        createdAt: { lt: monthStart },
-        updatedAt: { gte: prevMonthStart },
-      },
-    });
     const prevPaid = proPrev + studioPrev;
     const churnRate = prevPaid > 0 ? (churnedThisMonth / prevPaid) * 100 : null;
 
@@ -721,11 +756,14 @@ export const adminRouter = router({
       take: 50,
     });
 
-    return referrers.map(r => ({
-      ...r,
-      totalPaid: r.payouts.reduce((s, p) => s + p.amount, 0),
-      pending: r.referralEarnings - r.payouts.reduce((s, p) => s + p.amount, 0),
-    }));
+    return referrers.map(r => {
+      const totalPaid = r.payouts.reduce((s, p) => s + p.amount, 0);
+      return {
+        ...r,
+        totalPaid,
+        pending: r.referralEarnings - totalPaid,
+      };
+    });
   }),
 
   createPayout: adminProcedure

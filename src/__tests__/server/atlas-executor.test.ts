@@ -3,12 +3,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const {
   mockChannelFindMany,
+  mockWebhookEndpointFindMany,
+  mockQueryRaw,
   mockYoutubeGetChannels,
   mockUploadJobsList,
   mockUploadJobsByMonth,
   mockWebhookDeliveries,
 } = vi.hoisted(() => ({
   mockChannelFindMany: vi.fn(),
+  mockWebhookEndpointFindMany: vi.fn(),
+  mockQueryRaw: vi.fn(),
   mockYoutubeGetChannels: vi.fn(),
   mockUploadJobsList: vi.fn(),
   mockUploadJobsByMonth: vi.fn(),
@@ -18,6 +22,8 @@ const {
 vi.mock("@/server/db", () => ({
   db: {
     channel: { findMany: mockChannelFindMany },
+    webhookEndpoint: { findMany: mockWebhookEndpointFindMany },
+    $queryRaw: mockQueryRaw,
   },
 }));
 
@@ -110,6 +116,34 @@ describe("executeAtlasTool III.E.4.h compliance & validation", () => {
     expect(ATLAS_SYSTEM_PROMPT).not.toMatch(/47k views/i);
     expect(ATLAS_SYSTEM_PROMPT).not.toMatch(/average-watch-time/i);
     expect(ATLAS_SYSTEM_PROMPT).not.toMatch(/real retention graph/i);
+  });
+
+  it("batches aggregate get_webhooks_health into 2 queries instead of 2N+1 fan-out", async () => {
+    mockWebhookEndpointFindMany.mockResolvedValueOnce([
+      { id: "wh_1", url: "https://a.example.com/hook", active: true },
+      { id: "wh_2", url: "https://b.example.com/hook", active: false },
+    ]);
+    mockQueryRaw.mockResolvedValueOnce([
+      { webhookId: "wh_1", total: BigInt(5), succeeded: BigInt(4) },
+    ]);
+
+    const res = (await executeAtlasTool("get_webhooks_health", {}, ctx)) as {
+      webhooks: Array<{
+        id: string;
+        url: string;
+        active: boolean;
+        successRate: number | null;
+        recentFailures: number;
+      }>;
+    };
+
+    expect(mockWebhookEndpointFindMany).toHaveBeenCalledTimes(1);
+    expect(mockQueryRaw).toHaveBeenCalledTimes(1);
+    expect(mockWebhookDeliveries).not.toHaveBeenCalled();
+    expect(res.webhooks).toEqual([
+      { id: "wh_1", url: "https://a.example.com/hook", active: true, successRate: 80, recentFailures: 1 },
+      { id: "wh_2", url: "https://b.example.com/hook", active: false, successRate: null, recentFailures: 0 },
+    ]);
   });
 });
 

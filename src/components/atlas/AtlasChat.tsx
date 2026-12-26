@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Sparkles, Plus, History, Trash2, ChevronLeft } from "lucide-react";
 import { useLocaleStore } from "@/stores/useLocaleStore";
 import {
@@ -44,6 +44,13 @@ export function AtlasChat({ open, onOpenChange, route = "/publish/autopilot" }: 
     selectConversation,
     deleteConversation,
   } = useAtlasStream({ route, enabled: open });
+
+  const handleSend = useCallback(
+    (text: string) => {
+      void sendMessage(text);
+    },
+    [sendMessage],
+  );
 
   const totalTokensToday = todayUsage.inputTokens + todayUsage.outputTokens;
 
@@ -169,10 +176,10 @@ export function AtlasChat({ open, onOpenChange, route = "/publish/autopilot" }: 
               messages={messages}
               isLoading={isLoadingMessages}
               isStreaming={isStreaming}
-              onSelectPrompt={(prompt) => void sendMessage(prompt)}
+              onSelectPrompt={handleSend}
             />
             <Composer
-              onSend={(text) => void sendMessage(text)}
+              onSend={handleSend}
               onStop={stopStreaming}
               isStreaming={isStreaming}
             />

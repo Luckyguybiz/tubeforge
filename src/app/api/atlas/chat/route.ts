@@ -90,6 +90,7 @@ export async function POST(req: Request) {
   const today = todayUtcDate();
   const usage = await db.atlasUsageDaily.findUnique({
     where: { userId_date: { userId, date: today } },
+    select: { inputTokens: true },
   });
   if ((usage?.inputTokens ?? 0) >= limits.tokensPerDay) {
     return jsonError(429, 'TOKEN_BUDGET', 'Daily Atlas budget used up.', {
@@ -116,12 +117,27 @@ export async function POST(req: Request) {
   if (existingConversation && existingConversation.userId !== userId) {
     return jsonError(403, 'FORBIDDEN', 'Conversation belongs to another user.');
   }
-  let conversation;
+  let conversation: { id: string };
+  let userMessage: { id: string };
   if (existingConversation) {
-    conversation = await db.atlasConversation.update({
-      where: { id: existingConversation.id },
-      data: { updatedAt: new Date() },
-    });
+    const [updatedConv, createdMsg] = await Promise.all([
+      db.atlasConversation.update({
+        where: { id: existingConversation.id },
+        data: { updatedAt: new Date() },
+        select: { id: true },
+      }),
+      db.atlasMessage.create({
+        data: {
+          conversationId: existingConversation.id,
+          userId,
+          role: 'user',
+          content: [{ type: 'text', text: parsed.message }],
+        },
+        select: { id: true },
+      }),
+    ]);
+    conversation = updatedConv;
+    userMessage = createdMsg;
   } else {
     try {
       conversation = await db.atlasConversation.create({
@@ -130,6 +146,7 @@ export async function POST(req: Request) {
           userId,
           title: parsed.message.slice(0, 60),
         },
+        select: { id: true },
       });
     } catch (e) {
       const isUnique =
@@ -145,18 +162,19 @@ export async function POST(req: Request) {
       conversation = await db.atlasConversation.update({
         where: { id: raced.id },
         data: { updatedAt: new Date() },
+        select: { id: true },
       });
     }
+    userMessage = await db.atlasMessage.create({
+      data: {
+        conversationId: conversation.id,
+        userId,
+        role: 'user',
+        content: [{ type: 'text', text: parsed.message }],
+      },
+      select: { id: true },
+    });
   }
-
-  const userMessage = await db.atlasMessage.create({
-    data: {
-      conversationId: conversation.id,
-      userId,
-      role: 'user',
-      content: [{ type: 'text', text: parsed.message }],
-    },
-  });
 
   // Build context — last 20 messages (newest first → reverse for chrono)
   const history = await db.atlasMessage.findMany({
@@ -233,8 +251,9 @@ async function* runAtlasTurn(opts: {
     if (usagePersisted) return;
     if (usageAccum.input === 0 && usageAccum.output === 0 && usageAccum.cache_read === 0) return;
     usagePersisted = true;
+    const today = todayUtcDate();
     await db.atlasUsageDaily.upsert({
-      where: { userId_date: { userId: opts.userId, date: todayUtcDate() } },
+      where: { userId_date: { userId: opts.userId, date: today } },
       update: {
         inputTokens: { increment: usageAccum.input },
         outputTokens: { increment: usageAccum.output },
@@ -242,7 +261,7 @@ async function* runAtlasTurn(opts: {
       },
       create: {
         userId: opts.userId,
-        date: todayUtcDate(),
+        date: today,
         inputTokens: usageAccum.input,
         outputTokens: usageAccum.output,
         cacheReads: usageAccum.cache_read,
@@ -271,44 +290,87 @@ async function* runAtlasTurn(opts: {
       // Register 'abort' listener and synchronously attach a rejection handler
       // to `stream.done()` so MessageStream._emit('abort'|'error') never
       // executes bare Promise.reject(error) (which crashes Node 22).
+      // Event-driven wakeup signal eliminates 25ms busy-polling while keeping
+      // 0ms token emission latency and instant abort responsiveness.
       const deltaQueue: string[] = [];
+      let qHead = 0;
       let streamFinished = false;
       let streamAborted = false;
       let streamError: unknown = null;
+      let wake: (() => void) | null = null;
+      const notify = () => {
+        const fn = wake;
+        wake = null;
+        fn?.();
+      };
 
       stream.on('text', (delta: string) => {
         deltaQueue.push(delta);
+        notify();
       });
       stream.on('abort', () => {
         streamAborted = true;
         streamFinished = true;
+        notify();
       });
       stream.on('error', (err: unknown) => {
         streamError = err;
+        notify();
       });
       stream.on('end', () => {
         streamFinished = true;
+        notify();
       });
       void (stream as { done?: () => Promise<void> }).done?.().catch(() => undefined);
 
-      // Pump deltas to client until the stream ends or client disconnects.
-      while (!streamFinished && !streamError) {
-        if (opts.signal?.aborted) {
-          stream.abort?.();
-          activeStream = null;
-          return;
-        }
-        if (deltaQueue.length > 0) {
-          const delta = deltaQueue.shift()!;
-          yield { type: 'text_delta', data: { delta } };
+      const onIterAbort = () => {
+        stream.abort?.();
+        notify();
+      };
+      if (opts.signal) {
+        if (opts.signal.aborted) {
+          onIterAbort();
         } else {
-          // Yield to event loop so the stream's text events fire.
-          await new Promise((r) => setTimeout(r, 25));
+          opts.signal.addEventListener('abort', onIterAbort, { once: true });
         }
       }
-      // Drain any remaining deltas
-      while (deltaQueue.length > 0 && !opts.signal?.aborted && !streamAborted) {
-        yield { type: 'text_delta', data: { delta: deltaQueue.shift()! } };
+
+      try {
+        // Pump deltas reactively until the stream ends, errors, or aborts.
+        while (!streamFinished && !streamError) {
+          if (opts.signal?.aborted) {
+            stream.abort?.();
+            activeStream = null;
+            return;
+          }
+          if (qHead < deltaQueue.length) {
+            const delta = deltaQueue[qHead++]!;
+            if (qHead === deltaQueue.length) {
+              deltaQueue.length = 0;
+              qHead = 0;
+            }
+            yield { type: 'text_delta', data: { delta } };
+          } else {
+            await new Promise<void>((resolve) => {
+              if (
+                qHead < deltaQueue.length ||
+                streamFinished ||
+                streamError ||
+                opts.signal?.aborted
+              ) {
+                resolve();
+              } else {
+                wake = resolve;
+              }
+            });
+          }
+        }
+        // Drain any remaining buffered deltas
+        while (qHead < deltaQueue.length && !opts.signal?.aborted && !streamAborted) {
+          yield { type: 'text_delta', data: { delta: deltaQueue[qHead++]! } };
+        }
+      } finally {
+        opts.signal?.removeEventListener('abort', onIterAbort);
       }
 
       if (opts.signal?.aborted || streamAborted) {
@@ -353,47 +415,75 @@ async function* runAtlasTurn(opts: {
         (b): b is Anthropic.ToolUseBlock => b.type === 'tool_use',
       );
 
-      const toolResults: Anthropic.ToolResultBlockParam[] = [];
+      // Emit all tool_use_start events up-front, then execute tools concurrently
+      // while preserving deterministic tool_results ordering for Anthropic.
       for (const tu of toolUseBlocks) {
         if (opts.signal?.aborted) return;
         yield {
           type: 'tool_use_start',
           data: { id: tu.id, name: tu.name, args: tu.input },
         };
-        const t0 = Date.now();
-        try {
-          const result = await executeAtlasTool(tu.name, tu.input, {
-            userId: opts.userId,
-            session: opts.session,
-          });
-          toolResults.push({
-            type: 'tool_result',
-            tool_use_id: tu.id,
-            content: [{ type: 'text', text: JSON.stringify(result) }],
-          });
+      }
+
+      const settledTools = await Promise.all(
+        toolUseBlocks.map(async (tu) => {
+          const t0 = Date.now();
+          try {
+            const result = await executeAtlasTool(tu.name, tu.input, {
+              userId: opts.userId,
+              session: opts.session,
+            });
+            return {
+              id: tu.id,
+              ok: true as const,
+              durationMs: Date.now() - t0,
+              toolResult: {
+                type: 'tool_result' as const,
+                tool_use_id: tu.id,
+                content: [{ type: 'text' as const, text: JSON.stringify(result) }],
+              },
+            };
+          } catch (e) {
+            const isExpected = e instanceof ToolError;
+            const message = e instanceof Error ? e.message : String(e);
+            return {
+              id: tu.id,
+              ok: false as const,
+              isExpected,
+              message,
+              durationMs: Date.now() - t0,
+              toolResult: {
+                type: 'tool_result' as const,
+                tool_use_id: tu.id,
+                is_error: true,
+                content: [{ type: 'text' as const, text: message }],
+              },
+            };
+          }
+        }),
+      );
+
+      if (opts.signal?.aborted) return;
+
+      const toolResults: Anthropic.ToolResultBlockParam[] = [];
+      for (const item of settledTools) {
+        toolResults.push(item.toolResult);
+        if (item.ok) {
           yield {
             type: 'tool_use_end',
-            data: { id: tu.id, ok: true, durationMs: Date.now() - t0 },
+            data: { id: item.id, ok: true, durationMs: item.durationMs },
           };
-        } catch (e) {
-          const isExpected = e instanceof ToolError;
-          const message = e instanceof Error ? e.message : String(e);
-          toolResults.push({
-            type: 'tool_result',
-            tool_use_id: tu.id,
-            is_error: true,
-            content: [{ type: 'text', text: message }],
-          });
+        } else {
           yield {
             type: 'tool_use_end',
-            data: { id: tu.id, ok: false, durationMs: Date.now() - t0, error: message },
+            data: { id: item.id, ok: false, durationMs: item.durationMs, error: item.message },
           };
-          if (!isExpected) {
+          if (!item.isExpected) {
             // Unexpected — still feed back to Claude but log + signal
-            // a retriable failure to the client.
+            // a failure to the client.
             yield {
               type: 'error',
-              data: { code: 'TOOL_ERROR', message, retriable: false },
+              data: { code: 'TOOL_ERROR', message: item.message, retriable: false },
             };
           }
         }
